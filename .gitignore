@@ -11,8 +11,22 @@ node_modules/
 .venv/
 __pycache__/
 *.pyc
+*.egg-info/
+.pytest_cache/
+.gradle/
 dist/
 build/
+
+# local databases
+*.db
+*.sqlite3
+
+# terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
 
 # logs and OS files
 *.log

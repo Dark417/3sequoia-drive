@@ -6,4 +6,5 @@
 
 | Doc | Read when |
 |---|---|
-| None yet | Add a row here whenever you add a doc to `docs/` |
+| [architecture.md](architecture.md) | Working on gateway topology, GraphQL Federation, gRPC flows, switchable LB/router/rate-limiter, or `local` vs `dev` wiring |
+| [decisions.md](decisions.md) | Checking why an architectural, protocol, datastore, or cloud choice was made before proposing alternatives |

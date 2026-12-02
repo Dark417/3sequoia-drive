@@ -1,0 +1,8 @@
+project_name           = "sequoia"
+environment            = "dev"
+aws_region             = "us-west-2"
+active_backend_stack   = "python"
+container_image_tag    = "dev-latest"
+ecr_registry_prefix    = "123456789012.dkr.ecr.us-west-2.amazonaws.com/sequoia-drive"
+db_master_username     = "sequoia_admin"
+policy_source_endpoint = ""
