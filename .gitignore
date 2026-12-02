@@ -1,0 +1,20 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# local tool links (init-proj links .claude/skills to .agents/skills)
+.claude/
+
+# dependencies and build output
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+dist/
+build/
+
+# logs and OS files
+*.log
+.DS_Store
+Thumbs.db
