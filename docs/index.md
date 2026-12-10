@@ -12,6 +12,6 @@
 | [decisions.md](decisions.md) | Checking why an architectural, protocol, datastore, or cloud choice was made before proposing alternatives |
 | [Requirements](Requirements.md) | Deciding what a customer, staff member, admin or host sees and does: F1 to F8, non-functional requirements, out of scope, open assumptions |
 | [Roadmap](Roadmap.md) | Planning or starting a phase: goals, tasks and exit criteria for P0 to P10 (rental company first, Turo-style hosts from P9) |
-| [Design Doc](Design%20Doc.md) | Before any code work: directory layout, domain model, service rules, test layers, invariants, command contract, pre-approved dependencies |
-| [Tasks](Tasks.md) | Building the current phase (P0): one task per commit, ports, seed, UI test ids |
+| [Design Doc](Design%20Doc.md) | Before any code work: directory layout, domain model, the P1 booking path (hold atomicity, write order, pricing, error codes, gateway), service rules, test layers, invariants, command contract, pre-approved dependencies |
+| [Tasks](Tasks.md) | Building the current phase (P0 done, P1 in progress): one task per commit, ports, seed, UI test ids |
 | [Dev Loop](Dev%20Loop.md) | Starting or resuming a phase (`开工 P<n>`): roles, steps 0 to 6, task order, stop conditions, when to ask the user |

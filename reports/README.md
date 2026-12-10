@@ -5,4 +5,4 @@
 - `playtest/<YYMMDD-HHMM>/`: one play-test run: `Report.md`, `requests/`, `shots/`.
 - `eval/<phase>.md`: the evaluator's verdict for a phase.
 - Evidence worth keeping is promoted: a failing request becomes a regression test under `tests/e2e/`; conclusions go to `.agents/history.md`.
-- Format and severities: `docs/Design Doc.md` section 5.
+- Format and severities: `docs/Design Doc.md` section 6.

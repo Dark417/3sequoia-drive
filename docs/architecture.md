@@ -126,7 +126,7 @@ Both backend directories implement the exact same GraphQL schema (`contracts/gra
 | Service | `1java` (Spring Boot + DGS) | `2python` (FastAPI + Strawberry) | Protocol |
 |---|---|---|---|
 | `api-gateway` | `8080` | `9080` | HTTP (`/graphql`, `/healthz`) |
-| `graphql-gateway` | `8081` | `9081` | GraphQL Supergraph HTTP |
+| `graphql-gateway` (Hive Gateway, one program, two configs) | `8081` | `9081` | GraphQL Supergraph HTTP |
 | `user-service` | `8082` / gRPC `50052` | `9082` / gRPC `50062` | Subgraph HTTP + gRPC |
 | `fleet-service` | `8083` / gRPC `50053` | `9083` / gRPC `50063` | Subgraph HTTP + gRPC |
 | `booking-service` | `8084` / gRPC `50054` | `9084` / gRPC `50064` | Subgraph HTTP + gRPC |

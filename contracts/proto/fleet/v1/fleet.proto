@@ -1,0 +1,53 @@
+// East-west contract of fleet-service. booking-service is the only caller in P1.
+// Source of truth for 1java and 2python. Change this file first.
+//
+// Times are RFC 3339 UTC strings (YYYY-MM-DDTHH:MM:SSZ), the same text the GraphQL DateTime scalar emits.
+// Errors use gRPC status codes:
+//   NOT_FOUND            the vehicle does not exist (GetVehicle, CreateHold)
+//   ALREADY_EXISTS       CreateHold: another hold overlaps [start_at, end_at) for this vehicle
+//   INVALID_ARGUMENT     malformed id or time, or end_at <= start_at
+syntax = "proto3";
+
+package fleet.v1;
+
+option java_package = "com.sequoiadrive.fleet.v1";
+option java_multiple_files = true;
+
+service FleetService {
+  // The price and existence check booking needs before quoting.
+  rpc GetVehicle(GetVehicleRequest) returns (GetVehicleResponse);
+
+  // Atomically checks for an overlapping hold and inserts one. Two holds overlap when
+  // a.start_at < b.end_at AND b.start_at < a.end_at (half-open: back-to-back is allowed).
+  // Idempotent on reservation_id: repeating the call with the same reservation_id and the
+  // same arguments returns OK without inserting a second hold.
+  rpc CreateHold(CreateHoldRequest) returns (CreateHoldResponse);
+
+  // Deletes the hold of a reservation. Idempotent: OK even when there is no such hold.
+  rpc ReleaseHold(ReleaseHoldRequest) returns (ReleaseHoldResponse);
+}
+
+message GetVehicleRequest {
+  string vehicle_id = 1;
+}
+
+message GetVehicleResponse {
+  string vehicle_id = 1;
+  int32 daily_rate_cents = 2;
+}
+
+message CreateHoldRequest {
+  string vehicle_id = 1;
+  string start_at = 2;
+  string end_at = 3;
+  // Chosen by booking-service before the call; the key for ReleaseHold and for retries.
+  string reservation_id = 4;
+}
+
+message CreateHoldResponse {}
+
+message ReleaseHoldRequest {
+  string reservation_id = 1;
+}
+
+message ReleaseHoldResponse {}

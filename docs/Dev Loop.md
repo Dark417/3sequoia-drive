@@ -116,7 +116,7 @@ flowchart TD
 
 - **谁**：playtester。
 - **什么时候**：每做完一组任务（`tasks.json` 里同一个 `group`），以及阶段的任务全部做完时。
-- **做**：`python scripts/dev.py` 起本地整套服务；按 `docs/Design Doc.md` 第 5 节的不变量和探索清单去试；写报告。
+- **做**：`python scripts/dev.py` 起本地整套服务；按 `docs/Design Doc.md` 第 6 节的不变量和探索清单去试；写报告。
 - **处理报告**（调度员）
   - S1、S2：每个问题生成一个任务，排到队列最前面。这个任务的第一步是从回放文件写出一条会失败的回归测试，第二步才是修。
   - S3：生成任务，排到阶段末尾。

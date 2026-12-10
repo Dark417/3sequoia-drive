@@ -3,12 +3,23 @@
 
 extend schema @link(url: "https://specs.apollo.dev/federation/v2.3", import: ["@key"])
 
+"""
+An instant in UTC. Output is always YYYY-MM-DDTHH:MM:SSZ (seconds precision, literal Z).
+Input is any ISO-8601 date-time with an offset or Z; a value without an offset is rejected.
+"""
+scalar DateTime
+
 type Query {
   "All rental locations, ordered by code."
   locations: [Location!]!
 
-  "Vehicles ordered by id. Both filters are optional and combine with AND."
-  vehicles(locationId: ID, vehicleClass: VehicleClass): [Vehicle!]!
+  """
+  Vehicles ordered by id. Every argument is optional; filters combine with AND.
+  pickupAt and returnAt go together: with both, only vehicles with no hold overlapping
+  [pickupAt, returnAt) are returned. One without the other, or returnAt <= pickupAt,
+  is an error with extensions.code INVALID_DATES.
+  """
+  vehicles(locationId: ID, vehicleClass: VehicleClass, pickupAt: DateTime, returnAt: DateTime): [Vehicle!]!
 
   "One vehicle, or null when the id is unknown."
   vehicle(id: ID!): Vehicle

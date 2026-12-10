@@ -13,9 +13,14 @@
 - 2026-12-10: product order: rental company (Hertz / Enterprise style) through P7, cloud deploy P8 (P8-a AWS ECS, P8-b GCP Cloud Run), Turo-style host listings P9 to P10.
 - 2026-12-10: `2python` is built first (P0 to P3); `1java` catches up in P4 against the same black-box tests (`STACK=java`).
 - 2026-12-10: a reservation is for a specific vehicle (not a class), so host-owned vehicles later reuse the booking path.
+- 2026-12-10: `graphql-gateway` is Hive Gateway (npm, `graphql-gateway/`), shared by both stacks; the supergraph is composed from `contracts/graphql/`, not from running services.
+- 2026-12-10: no double booking = `vehicle_holds` in `fleet`, written only via gRPC `CreateHold` (SQLite `BEGIN IMMEDIATE`; Postgres exclusion constraint in P8). Write order: hold before reservation, cancel before release.
+- 2026-12-10: business errors are GraphQL errors with `extensions.code`; the list is in the header of `contracts/graphql/booking.graphqls`.
 
 ## Gotchas
 
+- Start every local server with `--host localhost`: on Windows `localhost` resolves to `::1` first, and a server on `127.0.0.1` only makes each request 2 s slower.
+- On Windows `npm --prefix ui-web install` adds the repo root as a dependency of `ui-web`; use `cd ui-web && npm install`.
 - Never add REST business endpoints yet (GraphQL north-south only; `/healthz` is the sole plain HTTP probe).
 - Rate limiter separates policy control plane (in-memory, seeded on startup via `etcd`/ZooKeeper adapter port) from counter data plane (`Local Cache` on `local`, `Redis` on `dev`).
 

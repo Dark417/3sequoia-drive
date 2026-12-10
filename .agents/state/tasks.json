@@ -57,6 +57,109 @@
       "passes": true,
       "status": "done",
       "notes": "ui-web done: Vite+React+TS, BrowsePage, hand-written CSS. verify.py phase P0 prints VERIFY OK. Refetch keeps the previous list on screen (no cards while loading would make the locked tests race). src/env.d.ts declares `process` so vite.config.ts typechecks without @types/node."
+    },
+    {
+      "id": "P1-1",
+      "phase": "P1",
+      "group": "P1-a",
+      "title": "fleet-service: DateTime scalar, vehicle_holds with atomic create_hold, availability filter on vehicles",
+      "tier": "hard",
+      "depends": [],
+      "spec": "docs/Tasks.md#p1-1",
+      "check": "python scripts/verify.py phase P0 --api-only",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P1-2",
+      "phase": "P1",
+      "group": "P1-a",
+      "title": "gRPC: scripts/gen_proto.py, fleet-service gRPC server (GetVehicle, CreateHold, ReleaseHold) on 50063",
+      "tier": "normal",
+      "depends": [
+        "P1-1"
+      ],
+      "spec": "docs/Tasks.md#p1-2",
+      "check": "python scripts/verify.py phase P0 --api-only",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P1-3",
+      "phase": "P1",
+      "group": "P1-a",
+      "title": "booking-service: pricing, reservations, Federation subgraph on 9084, fleet gRPC client, hold-then-reserve order",
+      "tier": "hard",
+      "depends": [
+        "P1-2"
+      ],
+      "spec": "docs/Tasks.md#p1-3",
+      "check": "python scripts/verify.py phase P0 --api-only",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P1-4",
+      "phase": "P1",
+      "group": "P1-a",
+      "title": "graphql-gateway: Hive Gateway on 9081, supergraph composed from contracts, ui-web proxies to it",
+      "tier": "normal",
+      "depends": [
+        "P1-3"
+      ],
+      "spec": "docs/Tasks.md#p1-4",
+      "check": "python scripts/verify.py phase P1 --api-only",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P1-5",
+      "phase": "P1",
+      "group": "P1-b",
+      "title": "ui-web: dates on browse, vehicle detail with quote, reserve, confirmation",
+      "tier": "normal",
+      "depends": [
+        "P1-4"
+      ],
+      "spec": "docs/Tasks.md#p1-5",
+      "check": "python scripts/verify.py phase P0",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P1-6",
+      "phase": "P1",
+      "group": "P1-b",
+      "title": "ui-web: my trips and cancel",
+      "tier": "normal",
+      "depends": [
+        "P1-5"
+      ],
+      "spec": "docs/Tasks.md#p1-6",
+      "check": "python scripts/verify.py phase P1",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P1-7",
+      "phase": "P1",
+      "group": "P1-b",
+      "title": "Playtester probes: scripts/probes/invariants.py (I1 to I5) and double_booking.py",
+      "tier": "normal",
+      "depends": [
+        "P1-4"
+      ],
+      "spec": "docs/Tasks.md#p1-7",
+      "check": "python scripts/verify.py phase P1",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
     }
   ]
 }

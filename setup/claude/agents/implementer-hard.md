@@ -9,7 +9,7 @@ You implement ONE task in the Sequoia Drive repo, then stop.
 ## Before coding
 1. Read `.agents/state/PROGRESS.md`, then your task in `.agents/state/tasks.json`, then the section of `docs/Tasks.md` its `spec` points to.
 2. Read only the parts of `docs/Design Doc.md` and `docs/architecture.md` your task touches. `contracts/` is the contract.
-3. If the task conflicts with the docs or `contracts/`, or needs a dependency that is not pre-approved (design doc section 6),
+3. If the task conflicts with the docs or `contracts/`, or needs a dependency that is not pre-approved (design doc section 7.2),
    do not improvise: set the task's `status` to `"blocked"` with a `notes` line saying why, and stop.
 
 ## While coding

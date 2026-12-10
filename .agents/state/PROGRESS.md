@@ -2,36 +2,35 @@
 
 > Handoff file for agents. Read this first in every session; update it before you stop. Keep it under 60 lines.
 
-## READY (pending review): P0 (browse the fleet), 2026-12-10
-
-- **Start**: `python scripts/dev.py`, then open `http://localhost:5173`. First time: see "Install" in `README.md` section 5.
-- **This phase added**: fleet-service (Python, SQLite, 4 locations, 20 vehicles, GraphQL Federation v2 subgraph on `:9083`); a browse page with location and class filters, an empty state and an error state.
-- **Evidence**: `python scripts/verify.py phase P0` prints `VERIFY OK` (6 unit, 4 UI unit, 3 e2e, 16 + 6 acceptance), re-run by the orchestrator after each task.
-- **Not done yet**: playtester run and evaluator review (Dev Loop steps 3 and 4); nothing was run on Windows.
-- **Questions for the user (yes / no)**:
-  1. Does `python scripts/dev.py` start both servers on your Windows machine, and does Ctrl+C stop both?
-  2. Does the page look like a rental site you would use (layout, card content, price format)?
-  3. Are the seeded locations and cars the right kind of data (DFW, Love Field, Plano, Austin)?
-  4. Python first, Java in P4: OK?
-  5. Apollo Router as the `graphql-gateway` in P1: OK?
-
 ## Now
 
-- **Phase**: P0 (browse the fleet). Planned 2026-12-10 (Dev Loop step 1 done). The user's "开始写" on 2026-12-10 is taken as the OK for the P0 task list.
-- **Last task**: P0-4 (ui-web browse page), done 2026-12-10.
-- **Next task**: none in P0; phase P0 check passes (`verify.py phase P0`). Planner decides next phase.
-- **Branch**: `claude/hopeful-wright-hqcenz` (cloud session; no `phase/P0` branch).
-- **Specs**: `docs/Tasks.md` section 2. Contract: `contracts/graphql/fleet.graphqls`. Seed: `contracts/seed/fleet.json`.
-  Acceptance tests: `tests/acceptance/P0/` (locked).
-- **Python env**: `.venv` at the repo root, `pip install -e "2python[dev]"` (from P0-1 on).
+- **Phase**: P1 (booking). Planned 2026-12-10 (Dev Loop step 1 done); the user said "start coding", task list reviewed after the fact.
+- **Branch**: `phase/P1` (local, from `main`).
+- **Last task**: none in P1 yet. P0-fix (`dev.py` on Windows) landed 2026-12-10.
+- **Next task**: P1-1 (fleet-service: DateTime scalar, holds, availability filter), `tier: hard`.
+- **Specs**: `docs/Tasks.md` section 3; design in `docs/Design Doc.md` section 4.
+  Contracts: `contracts/graphql/{fleet,booking}.graphqls`, `contracts/proto/fleet/v1/fleet.proto`.
+  Acceptance tests: `tests/acceptance/P1/` (locked; 31 API + 6 browser, all failing until P1-4 / P1-6).
+- **Expected red until P1-1**: `tests/acceptance/P0` `test_served_schema_matches_contract` (the contract gained `vehicles(pickupAt, returnAt)`).
+- **Python env**: `.venv` at the repo root, `pip install -e "2python[dev]"`. Use `.venv/Scripts/python` on Windows.
+
+## P0: built, verified on Windows, review folded into P1
+
+- `python scripts/verify.py phase P0` printed `VERIFY OK` on Windows on 2026-12-10 (before the P1 contract change).
+- Playtester and evaluator for P0 run together with P1's (user's choice, 2026-12-10).
+- Still open for the user: use the browse page for a few minutes (`python scripts/dev.py`, `http://localhost:5173`).
 
 ## Open questions for the user
 
-1. P1 needs a `graphql-gateway`. Recommended: Apollo Router (a new dependency). See `docs/Roadmap.md` P1.
-2. Assumptions A1 to A7 in `docs/Requirements.md` section 5, above all A3 (Python first, Java catches up in P4).
+1. Assumptions A1 to A7 in `docs/Requirements.md` section 5, above all A3 (Python first, Java catches up in P4).
+2. Two requirements docs exist: `docs/Requirements.md` (cloud, in use) and `docs/requirements-local-draft.md` (earlier local draft). Merge or drop the draft?
 
 ## Decisions made by agents (newest first)
 
+- 2026-12-10 (planner, P1): validation order is local checks first (INVALID_DATES, PICKUP_IN_PAST, RENTAL_TOO_LONG), then VEHICLE_NOT_FOUND, then VEHICLE_UNAVAILABLE.
+- 2026-12-10 (planner, P1): generated gRPC code is not committed; `scripts/gen_proto.py` writes `2python/sequoia_proto/`.
+- 2026-12-10 (planner, P1): UI uses hash routes (`#/`, `#/vehicles/<id>`, `#/trips`), no router library.
+- 2026-12-10 (planner, P1): acceptance tests book random far-future windows, so they pass against a stack that already has data.
 - 2026-12-10 (P0-4): while filters refetch, the previous list stays visible (list is not cleared), otherwise the locked tests read 0 cards mid-load. `src/env.d.ts` declares `process` so no `@types/node` is needed. Vite proxy default target `http://localhost:9083`.
 - 2026-12-10 (P0-3): GraphQL context is `{"session_factory": ...}` taken from `app.state`; `/graphql` is a Strawberry `GraphQLRouter` with the IDE off (POST only). Non-numeric ids are treated as not found. `Schema(...)` has no `enable_federation_2` arg in the installed Strawberry; it emits `@link` v2.11.
 - 2026-12-10 (P0-2): `db.make_engine(url=None)` and `db.init_db(engine)` take the engine as a parameter (no module-level engine); the lifespan in `main.py` creates it and stores `app.state.session_factory`. `pyproject.toml` now uses `sqlalchemy[asyncio]` (adds `greenlet`, which SQLAlchemy asyncio needs).
@@ -46,7 +45,7 @@
 
 ## Known issues
 
-- `scripts/dev.py` did not exit on SIGINT when run in the background of a non-interactive shell (P0-4 implementer); not checked in an interactive terminal or on Windows.
-
-- `verify.py` has no type check for Python (spec only asks pytest); `scripts/dev.py` and `verify.py` are untested on Windows.
+- Orphan holds (a crash between `CreateHold` and the reservation insert) are not swept in P1; see Design Doc 4.4.
+- `scripts/dev.py` Ctrl+C in an interactive Windows terminal is still unchecked (the context-manager exit path is verified).
+- `verify.py` has no type check for Python (spec only asks pytest).
 - `setup/claude/` is not installed into `.claude/`; `scripts/autorun.ps1` and the Stop hook are untested here.

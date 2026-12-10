@@ -1,18 +1,26 @@
 # Sequoia Drive Design Doc
 
 > 怎么做：目录、领域模型、服务规则、测试和反馈闭环、依赖清单。系统拓扑（gateway、Federation、限流）在 [architecture](architecture.md)，这里不重复。
-> 状态：v1（2026-12-10）。只写到 P1 需要的深度；后面的阶段开工时补。
+> 状态：v2（2026-12-10）。P1（预订）的设计已写到能直接拆任务的深度，见第 4 节；P2 起的阶段开工时补。
 
 ## Index
 
 - [1. 文档各管什么](#1-文档各管什么)
 - [2. 目录](#2-目录)
 - [3. 领域模型](#3-领域模型)
-- [4. 服务规则](#4-服务规则)
-- [5. 测试和反馈闭环](#5-测试和反馈闭环)
-- [6. 命令和依赖](#6-命令和依赖)
-- [7. Where This Fits](#7-where-this-fits)
-- [8. References](#8-references)
+- [4. P1 预订链路](#4-p1-预订链路)
+  - [4.1 进程和端口](#41-进程和端口)
+  - [4.2 订一辆车](#42-订一辆车)
+  - [4.3 不重复预订怎么保证](#43-不重复预订怎么保证)
+  - [4.4 两步写的顺序](#44-两步写的顺序)
+  - [4.5 报价和时间](#45-报价和时间)
+  - [4.6 错误码](#46-错误码)
+  - [4.7 graphql-gateway](#47-graphql-gateway)
+- [5. 服务规则](#5-服务规则)
+- [6. 测试和反馈闭环](#6-测试和反馈闭环)
+- [7. 命令和依赖](#7-命令和依赖)
+- [8. Where This Fits](#8-where-this-fits)
+- [9. References](#9-references)
 
 ---
 
@@ -36,9 +44,12 @@
   contracts/proto/               gRPC，Planner 写（P1 起）
   2python/
     pyproject.toml               一个 Python 项目，所有服务共用一个虚拟环境
-    fleet_service/               一个服务一个包：main.py、schema.py、models.py、db.py、seed.py
+    fleet_service/               一个服务一个包：main.py、schema.py、models.py、db.py、seed.py；P1 加 holds.py、grpc_server.py
+    booking_service/             P1：main.py、schema.py、models.py、db.py、pricing.py、fleet_client.py
+    sequoia_proto/               从 contracts/proto 生成的 gRPC 代码，不进 git（scripts/gen_proto.py 生成）
     tests/unit/                  这一套后端自己的单元测试
   1java/                         P4 起：Gradle 多模块，一个服务一个模块
+  graphql-gateway/               P1：Hive Gateway 的配置和合成 supergraph 的脚本；两套后端共用
   ui-web/                        Vite + React + TypeScript；src/ 下按页面分
   tests/
     acceptance/P<n>/             黑盒验收测试，Planner 写，对 implementer 锁定
@@ -68,14 +79,16 @@
 |---|---|---|---|
 | `Location` | fleet | `code`（如 `DFW`）、`name`、`city`、`state` | P0 |
 | `Vehicle` | fleet | `make`、`model`、`year`、`vehicleClass`、`seats`、`transmission`、`dailyRateCents`、`location` | P0 |
-| `VehicleHold` | fleet | `vehicleId`、`startAt`、`endAt`、`reservationId` | P1 |
-| `Reservation` | booking | `confirmationCode`、`vehicleId`、`customerId`、`pickupAt`、`returnAt`、`status`、`totalCents` | P1 |
+| `VehicleHold` | fleet | `vehicleId`、`startAt`、`endAt`、`reservationId`（唯一） | P1 |
+| `Reservation` | booking | `id`（UUID）、`confirmationCode`（唯一）、`vehicleId`、`customerId`、`pickupAt`、`returnAt`、`status`、`days`、`dailyRateCents`、`subtotalCents`、`taxCents`、`totalCents`、`createdAt` | P1 |
 | `User` | user | `email`、`passwordHash`、`role` | P2 |
 
 - **不重复预订靠 `VehicleHold`，而且只有 `fleet-service` 能写它。**
   - `booking` 订车时通过 gRPC 让 `fleet` 插入一条 hold；`fleet` 在一个事务里检查重叠再插入。
   - 两段时间重叠的定义：`a.start < b.end AND b.start < a.end`（半开区间，前一个人 10 点还、后一个人 10 点取不算重叠）。
-  - 具体怎么保证原子（SQLite 的写锁、Postgres 的 exclusion constraint）在 P1 的 Tasks 里定。
+  - 具体怎么保证原子见 4.3。
+- **订单存的是下单那一刻的价格**（`dailyRateCents` 到 `totalCents` 五个字段）。以后车的日租金变了，老订单不变。
+- **`Reservation.customerId`**：P1 一律是固定值 `demo`；P2 换成登录的人。列现在就有，P2 不用改表。
 - **订单状态机**（P1 只有前两个状态）
 
 ```text
@@ -90,7 +103,126 @@
 
 - **为车主模式留的口子**：现在什么都不加。P9 给 `Vehicle` 加 `ownerType` 和 `owner`，给状态机加 `PENDING`。订的一直是具体的车，所以预订这条链路不用改。
 
-## 4. 服务规则
+## 4. P1 预订链路
+
+平白地说：界面只找 `graphql-gateway`；查车问 `fleet`，订车问 `booking`；`booking` 自己不知道车空不空，每次都通过 gRPC 让 `fleet` 占住。
+
+### 4.1 进程和端口
+
+```text
++--------+  /graphql  +-----------------+  GraphQL  +-----------------+
+| ui-web | ---------> | graphql-gateway | --------> | fleet-service   |
+| :5173  |  (proxy)   | :9081 (Hive)    |           | :9083 HTTP      |
++--------+            +--------+--------+           | :50063 gRPC     |
+                               |                    +--------+--------+
+                               | GraphQL                     ^
+                               v                             | gRPC
+                      +-----------------+   GetVehicle       |
+                      | booking-service | --CreateHold-------+
+                      | :9084 HTTP      |   ReleaseHold
+                      +-----------------+
+```
+
+| 服务 | `STACK=python` | `STACK=java` | 库 |
+|---|---|---|---|
+| `graphql-gateway` | `9081` | `8081` | 无 |
+| `fleet-service` | HTTP `9083`、gRPC `50063` | `8083`、`50053` | `fleet.db`：`locations`、`vehicles`、`vehicle_holds` |
+| `booking-service` | HTTP `9084` | `8084` | `booking.db`：`reservations` |
+
+- 一个服务一个进程：`fleet-service` 的 HTTP 和 gRPC 在同一个进程里（gRPC server 在 FastAPI 的 lifespan 里起停）。
+- `booking-service` 在 P1 没有人通过 gRPC 调它，所以不开 gRPC 端口（`50064` 留着）。
+- `booking` 找 `fleet` 的地址来自环境变量 `FLEET_GRPC_TARGET`，默认 `localhost:50063`。
+
+### 4.2 订一辆车
+
+`createReservation(vehicleId, pickupAt, returnAt)` 在 `booking-service` 里按这个顺序走，前一步失败就不走后一步：
+
+1. **本地检查**（不出进程）：时间合不合法，见 4.5。
+2. **`GetVehicle`**（gRPC）：车存在吗，日租金多少。不存在 → `VEHICLE_NOT_FOUND`。
+3. **算价**：`pricing.quote(daily_rate_cents, pickup_at, return_at)`，纯函数。
+4. **生成 `reservation_id`**（UUID）。先有 id 再占车，这样占车这一步可以安全重试。
+5. **`CreateHold`**（gRPC）：`fleet` 原子地检查并插入。有重叠 → `VEHICLE_UNAVAILABLE`。
+6. **插入 `Reservation`**，状态 `CONFIRMED`，带确认号和价格。
+   - 这一步失败：调 `ReleaseHold(reservation_id)` 把车放掉，再把错误抛出去。
+
+- **确认号**：`SQ-` 加 6 位，字符集 `ABCDEFGHJKMNPQRSTUVWXYZ23456789`（去掉了容易看错的 `I`、`L`、`O`、`0`、`1`）。随机生成，撞了唯一约束就重新生成。
+- **`quote` query** 走第 1 到 3 步，不占车。所以"报价"和"下单的价格"是同一个函数算的，不会不一致。
+
+### 4.3 不重复预订怎么保证
+
+- **Goal**：不变量 I3：同一辆车的两个有效订单时间不重叠，任何并发下都成立。
+- **Must hold**："检查有没有重叠"和"插入 hold"之间不能插进别人的写入。
+- **Goes wrong**：先 `SELECT` 看有没有重叠，再 `INSERT`。两个请求同时 `SELECT` 都看到空的，然后都插入成功：重复预订。
+- **Fix**：让数据库来排队，而不是进程里的锁（进程里的锁在起两个副本时就失效了）。
+
+| 环境 | 做法 |
+|---|---|
+| `local`（SQLite） | 占车的事务用 `BEGIN IMMEDIATE` 开始：一开始就拿到写锁，别的写事务排队等。然后检查重叠、插入、提交 |
+| `dev`（Postgres，P8） | 表上加 exclusion constraint：`EXCLUDE USING gist (vehicle_id WITH =, tstzrange(start_at, end_at) WITH &&)`。数据库自己拒绝重叠的行 |
+
+- 这段逻辑只在一个函数里：`fleet_service/holds.py` 的 `create_hold(...)`。换数据库只改这一个函数。
+- `vehicle_holds.reservation_id` 有唯一约束。同一个 `reservation_id` 再来一次：参数相同就直接返回成功（幂等），不插第二条。
+- **查可用**（`vehicles(pickupAt, returnAt)`）是普通的读：`NOT EXISTS` 一条重叠的 hold。读到的结果可能马上过期，没关系：真正的裁决在 `CreateHold`。
+
+### 4.4 两步写的顺序
+
+订车和取消都要写两个库（`booking.db` 和 `fleet.db`），没有跨库事务。规则只有一条：**hold 可以比订单多活一会儿，订单不能比 hold 多活。**
+
+| 操作 | 顺序 | 中间崩了会怎样 |
+|---|---|---|
+| 订车 | 先占车（hold），再写订单 | 留下一条没有订单的 hold：这辆车这段时间白白被占。不好，但不是重复预订 |
+| 取消 | 先把订单改成 `CANCELLED`，再放车 | 同上：订单已取消，车还被占着 |
+
+- 反过来的顺序（先写订单再占车、先放车再改订单）中间崩了，会出现"有效订单没有 hold"，别人就能订走同一辆车。这是 S1，所以不许。
+- 孤儿 hold 怎么清：P1 不清（记为已知问题）。`ReleaseHold` 是幂等的，所以 P5 加一个对账任务按 `reservation_id` 扫一遍就行。
+
+### 4.5 报价和时间
+
+```text
+days          = ceil((returnAt - pickupAt) / 24h)，最少 1
+subtotalCents = days * dailyRateCents
+taxCents      = (subtotalCents * 825 + 5000) // 10000      # 8.25%，四舍五入到分，全程整数
+totalCents    = subtotalCents + taxCents
+```
+
+- **时间检查**，按这个顺序，第一个不过就返回它：
+  1. `returnAt <= pickupAt` → `INVALID_DATES`
+  2. `pickupAt < now` → `PICKUP_IN_PAST`
+  3. `returnAt - pickupAt > 30 天`（正好 30 天可以）→ `RENTAL_TOO_LONG`
+- **`now` 从外面传进来**：`pricing` 和校验函数的参数里有 `now`，resolver 从 context 里的 clock 取。单元测试传固定的时间。
+- **`DateTime` scalar**（两个 subgraph 各自定义，写法一样）
+  - 输出永远是 `YYYY-MM-DDTHH:MM:SSZ`：UTC、到秒、字面的 `Z`。
+  - 输入接受任何带时区的 ISO-8601（`Z` 或 `+05:00`），进来就转成 UTC；不带时区的拒绝。
+  - 不用 Strawberry 自带的 `DateTime`：它输出 `+00:00`，和 Java 那边对不上。
+- **取消**：状态是 `CONFIRMED` 且 `now < pickupAt` 才能取消，否则 `CANNOT_CANCEL`。
+
+### 4.6 错误码
+
+业务错误是 GraphQL error，`extensions.code` 是契约，`message` 只是给人看的。界面和测试只认 `code`。
+
+| `code` | 什么时候 | 谁返回 |
+|---|---|---|
+| `INVALID_DATES` | `returnAt <= pickupAt`；查车时只给了一个时间 | fleet、booking |
+| `PICKUP_IN_PAST` | 取车时间已过 | booking |
+| `RENTAL_TOO_LONG` | 超过 30 天 | booking |
+| `VEHICLE_NOT_FOUND` | 车不存在 | booking |
+| `VEHICLE_UNAVAILABLE` | 这段时间被别人订了 | booking |
+| `RESERVATION_NOT_FOUND` | 确认号不存在 | booking |
+| `CANNOT_CANCEL` | 已取消，或取车时间已过 | booking |
+
+- gRPC 这一层用状态码：`NOT_FOUND`、`ALREADY_EXISTS`（有重叠）、`INVALID_ARGUMENT`。`booking` 把它们翻译成上面的 `code`。
+- `fleet` 连不上：不是业务错误，返回不带业务 `code` 的 GraphQL error；不许当成"车不可用"。
+
+### 4.7 graphql-gateway
+
+- **用 Hive Gateway**（2026-12-10 定，MIT，npm 包）。Python 和 Java 两套后端共用同一个程序，只是 subgraph 的地址不同。
+- **supergraph 从 contract 合成，不从运行中的服务取**：`graphql-gateway/compose.mjs` 读 `contracts/graphql/*.graphqls`，用 `@apollo/composition` 合成 `supergraph.graphql`（不进 git）。
+  - 好处：contract 之间合不起来（比如两个 subgraph 对同一个类型说法不一）在启动前就报错。
+- **配置**：`/healthz` 做健康检查（`healthCheckEndpoint`）；关掉 landing page 和 GraphiQL，所以除了 `/graphql` 和 `/healthz` 其余都是 404。
+- 2026-12-10 在本机试过：跨 `fleet` 和 `booking` 的一个 query 能合并；subgraph 的 `extensions.code` 原样传到客户端（多一个 `serviceName` 字段）。
+- **界面**：Vite 的代理从 `fleet-service` 改成 `graphql-gateway`（`9081`）。浏览器里的代码还是只请求相对路径 `/graphql`。
+
+## 5. 服务规则
 
 每条都有测试或评审守着。
 
@@ -101,10 +233,11 @@
 5. **时间是 UTC**：API 里是 ISO-8601 字符串；业务逻辑不直接读系统时钟，时钟从外面传进来（测试才能控制"现在"）。
 6. **种子数据是确定的**：同样的代码每次启动得到同样的门店和车，id 也一样。
 7. **两套后端只差端口**：Python `9080-9089` / `50062-50064`，Java `8080-8089` / `50052-50054`。
+8. **业务错误带 `extensions.code`**：清单在 4.6 和 contract 文件头。新的错误先加进 contract。
 
-## 5. 测试和反馈闭环
+## 6. 测试和反馈闭环
 
-### 5.1 三层测试
+### 6.1 三层测试
 
 | 层 | 在哪 | 谁写 | 测什么 | 怎么跑 |
 |---|---|---|---|---|
@@ -116,7 +249,7 @@
   - `STACK=python`（默认）测 `9080` 段，`STACK=java` 测 `8080` 段。同一份测试就是 parity 检查。
 - API 测试用 pytest + httpx；界面测试用 Playwright。
 
-### 5.2 不变量（Playtester 每次写操作之后都检查）
+### 6.2 不变量（Playtester 每次写操作之后都检查）
 
 | # | 不变量 | 哪个阶段起 |
 |---|---|---|
@@ -127,14 +260,14 @@
 | I5 | 取消或结束的订单不占用车 | P1 |
 | I6 | 一个用户查不到别人的订单 | P2 |
 
-### 5.3 探索清单（Playtester 至少试这些）
+### 6.3 探索清单（Playtester 至少试这些）
 
 - 不存在的 id、错的枚举值、超长字符串、负数和极大的数。
 - 同一个 mutation 连发两次；两个重叠的预订同时发。
 - 还车早于取车、取车在过去、租期为 0。
 - 界面：筛选条件乱序切换、刷新、后退、把窗口缩到手机宽度。
 
-### 5.4 严重程度和报告格式
+### 6.4 严重程度和报告格式
 
 - **S1**：数据错了（重复预订、金额错）、崩溃、页面不能用。**S2**：明显不对但能用。**S3**：观感。
 
@@ -151,9 +284,9 @@
 - UI at phone width
 ```
 
-## 6. 命令和依赖
+## 7. 命令和依赖
 
-### 6.1 命令契约
+### 7.1 命令契约
 
 | 命令 | 内容 | 用在哪 |
 |---|---|---|
@@ -165,7 +298,7 @@
 - 两个脚本都认 `STACK=python|java`，默认 `python`。
 - 用 Python 写而不是 shell：你的机器是 Windows，两套后端也都需要 Python 来跑测试。
 
-### 6.2 预先批准的依赖
+### 7.2 预先批准的依赖
 
 清单以外的要问你。
 
@@ -175,22 +308,27 @@
 | `2python` 测试 | `pytest`、`pytest-asyncio`、`httpx` |
 | `ui-web` | `react`、`react-dom`、`vite`、`@vitejs/plugin-react`、`typescript`、`vitest`、`@types/react`、`@types/react-dom` |
 | 根目录测试 | `@playwright/test` |
+| `graphql-gateway`（P1） | `@graphql-hive/gateway`、`@apollo/composition`、`graphql` |
 | `1java`（P4） | Spring Boot 3、Netflix DGS、Spring Data JPA、`grpc-java`、SQLite JDBC、JUnit 5 |
 
-- **还没批准、到时候问**：`graphql-gateway` 用什么（P1）；密码哈希和 JWT 的库（P2）；Postgres 和 Redis 的驱动（P3 / P8）；界面的 GraphQL client 和 UI 组件库（现在用 `fetch` 和手写 CSS，够用就不加）。
+- **还没批准、到时候问**：密码哈希和 JWT 的库（P2）；Postgres 和 Redis 的驱动（P3 / P8）；界面的 GraphQL client 和 UI 组件库（现在用 `fetch` 和手写 CSS，够用就不加）。
 
-## 7. Where This Fits
+## 8. Where This Fits
 
 - **定位**：`architecture.md` 是"盒子和线"；本文是盒子里的数据和规则，以及怎么知道它是对的。
-- **值得的时间**：读一遍第 3 到 5 节；每个阶段开工前看一眼第 3 节有没有要改的。
+- **值得的时间**：读一遍第 3 到 6 节；每个阶段开工前看一眼第 3 节有没有要改的。
 - **我应该能说出**
   - "不重复预订靠 fleet 里的 hold 表，只有 fleet 能写，检查和插入在一个事务里。"
   - "验收测试是黑盒的，所以同一套测试同时证明 Java 和 Python 行为一致。"
   - "订的是具体的车，所以以后加车主模式不用动预订链路。"
+  - "两步写没有跨库事务，所以定顺序：hold 可以比订单多活，订单不能比 hold 多活。崩在中间只会白占一辆车，不会重复预订。"
+  - "SQLite 上用 `BEGIN IMMEDIATE` 让写事务排队；Postgres 上用 exclusion constraint 让数据库自己拒绝重叠。"
 
-## 8. References
+## 9. References
 
 - [Apollo Federation 2 subgraph spec](https://www.apollographql.com/docs/federation/subgraph-spec/)
 - [Strawberry Federation](https://strawberry.rocks/docs/guides/federation)
 - [Netflix DGS Federation](https://netflix.github.io/dgs/federation/)
+- [SQLite transactions: `BEGIN IMMEDIATE`](https://www.sqlite.org/lang_transaction.html)
+- [Hive Gateway](https://the-guild.dev/graphql/hive/docs/gateway)
 - [PostgreSQL exclusion constraints](https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-EXCLUSION)

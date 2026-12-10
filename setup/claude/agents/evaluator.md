@@ -10,7 +10,7 @@ You decide whether a phase of Sequoia Drive is really done. You did not build it
 ## Inputs (read these, nothing else first)
 - `docs/Requirements.md`: the requirements tagged with this phase.
 - `docs/Roadmap.md`: this phase's "做完的标志" (exit criteria).
-- `docs/Design Doc.md` sections 3 to 5 and `AGENTS.md` section 5: service rules, invariants, guardrails.
+- `docs/Design Doc.md` sections 3 to 6 and `AGENTS.md` section 5: service rules, invariants, guardrails.
 - The newest folder under `reports/playtest/`.
 
 ## Method

@@ -2,6 +2,15 @@
 
 > Newest first. One entry per work session: date, what changed, what is next. Not auto-loaded; read the top 3 entries when resuming.
 
+## 2026-12-10 (P0 verified on Windows, project update from base, P1 designed and planned)
+
+- Merged the cloud branch into `main`; brought the project up to date with `0base` (Round Summary rule, `update-base-project` skill).
+- Ran `verify.py phase P0` on Windows for the first time: fixed `scripts/dev.py` (leaked log handle, servers now bind `localhost` so `::1` works; API acceptance went from 97 s to 1 s).
+- P1 decisions: Hive Gateway for `graphql-gateway`; P0 playtest and evaluation folded into the end of P1.
+- P1 design: `docs/Design Doc.md` section 4; contracts `booking.graphqls`, `fleet/v1/fleet.proto`, `fleet.graphqls` (DateTime, availability arguments).
+- P1 plan: 7 tasks in `tasks.json` and `docs/Tasks.md` section 3; acceptance tests `tests/acceptance/P1/` (31 API, 6 browser), failing until built.
+- Next: task loop P1-1 to P1-7 on branch `phase/P1`, then playtester and evaluator.
+
 ## 2026-12-10 (Framework from g-rainierdrive, plan P0 to P10, P0 tasks built)
 
 - Copied the dev framework from `Dark417/g-rainierdrive` and adapted it: `docs/Dev Loop.md`, `.agents/state/` (`tasks.json`, `PROGRESS.md`), `setup/claude/` (agents, hooks, settings), `scripts/autorun.ps1`, locked `tests/acceptance/P<n>/`.
