@@ -10,6 +10,8 @@ import time
 import urllib.request
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+import gen_proto  # noqa: E402
 PORT_BASE = {"python": 9080, "java": 8080}
 STARTUP_SECONDS = 30
 
@@ -53,7 +55,7 @@ def _services(stack: str) -> list[dict]:
         # and a server on 127.0.0.1 only costs every client a 2 s fallback.
         "cmd": [sys.executable, "-m", "uvicorn", "fleet_service.main:app", "--host", "localhost", "--port", str(fleet_port)],
         "cwd": REPO / "2python",
-        "env": {},
+        "env": {"FLEET_GRPC_PORT": "50063"},
     }]
     if (REPO / "ui-web" / "package.json").exists():
         npm = shutil.which("npm")
@@ -72,6 +74,7 @@ def _services(stack: str) -> list[dict]:
 @contextlib.contextmanager
 def start_stack(stack: str = "python"):
     """Start every service of the stack, wait until reachable, stop what we started on exit."""
+    gen_proto.generate()
     started: list[tuple[subprocess.Popen, pathlib.Path]] = []
     try:
         for svc in _services(stack):

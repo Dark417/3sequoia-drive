@@ -82,9 +82,9 @@
       ],
       "spec": "docs/Tasks.md#p1-2",
       "check": "python scripts/verify.py phase P0 --api-only",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": ""
+      "notes": "gen_proto.py writes 2python/sequoia_proto (git-ignored); grpc.aio server in fleet_service/grpc_server.py, started in main lifespan on FLEET_GRPC_PORT (default 50063), bound to 127.0.0.1 and ::1; 7 unit tests. verify phase P0 --api-only: VERIFY OK."
     },
     {
       "id": "P1-3",

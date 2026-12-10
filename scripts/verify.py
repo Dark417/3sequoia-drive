@@ -7,6 +7,7 @@ import sys
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
+import gen_proto  # noqa: E402
 from dev import start_stack  # noqa: E402
 
 UI = REPO / "ui-web"
@@ -55,6 +56,7 @@ def main(argv: list[str]) -> None:
     mode = args[0] if args else "all"
     if mode not in ("all", "logic", "phase") or (mode == "phase" and len(args) != 2):
         sys.exit("usage: verify.py [logic | phase P<n>] [--api-only]")
+    gen_proto.generate()
     logic()
     if mode != "logic":
         shutil.rmtree(REPO / "2python" / ".data", ignore_errors=True)
