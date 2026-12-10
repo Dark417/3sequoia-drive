@@ -97,9 +97,9 @@
       ],
       "spec": "docs/Tasks.md#p1-3",
       "check": "python scripts/verify.py phase P0 --api-only",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": ""
+      "notes": "booking_service/ (pricing, models, db, fleet_client, schema, main) on 9084, started by dev.py after fleet. createReservation follows Design Doc 4.2/4.4 (hold, then row; ReleaseHold if the insert fails); cancel commits CANCELLED, then ReleaseHold. UtcDateTime moved to sequoia_common/db_types.py; gRPC fixture moved to tests/unit/conftest.py. 38 new unit tests, e2e quote smoke. Replayed tests/acceptance/P1/test_booking_api.py against 9084 (vehicles queries to 9083): 30/31 pass, the cross-subgraph join needs P1-4; 20-way race: 1 OK, 19 VEHICLE_UNAVAILABLE. verify phase P0 --api-only: VERIFY OK."
     },
     {
       "id": "P1-4",

@@ -56,6 +56,12 @@ def _services(stack: str) -> list[dict]:
         "cmd": [sys.executable, "-m", "uvicorn", "fleet_service.main:app", "--host", "localhost", "--port", str(fleet_port)],
         "cwd": REPO / "2python",
         "env": {"FLEET_GRPC_PORT": "50063"},
+    }, {
+        "name": "booking-service",
+        "url": f"http://localhost:{fleet_port + 1}/healthz",
+        "cmd": [sys.executable, "-m", "uvicorn", "booking_service.main:app", "--host", "localhost", "--port", str(fleet_port + 1)],
+        "cwd": REPO / "2python",
+        "env": {"FLEET_GRPC_TARGET": "localhost:50063"},
     }]
     if (REPO / "ui-web" / "package.json").exists():
         npm = shutil.which("npm")
