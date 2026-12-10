@@ -1,17 +1,31 @@
 # Sequoia Drive — Web UI (`ui-web`)
 
-> Shared React + TypeScript + Vite web client that runs unchanged against either `1java` (`:8080/graphql`) or `2python` (`:9080/graphql`).
+> Shared React + TypeScript + Vite web client. The browser only calls the relative `/graphql`; the Vite dev server proxies it to the chosen backend.
+
+## Run
+
+```bash
+cd ui-web
+npm install
+npm run dev        # http://localhost:5173
+npm run typecheck
+npm test
+```
+
+Normally start everything with `python scripts/dev.py` from the repo root, which sets `GRAPHQL_TARGET` for you.
 
 ## Backend Target Switch
 
-| Backend Stack | `VITE_GRAPHQL_URL` |
+Set `GRAPHQL_TARGET` before `npm run dev` (default `http://localhost:9083`).
+
+| Backend Stack | `GRAPHQL_TARGET` (P0: fleet-service) |
 |---|---|
-| `1java` (Spring Boot + DGS) | `http://localhost:8080/graphql` |
-| `2python` (FastAPI + Strawberry) | `http://localhost:9080/graphql` |
-| `dev` (AWS ALB) | `https://<alb-dns>/graphql` |
+| `2python` (FastAPI + Strawberry) | `http://localhost:9083` |
+| `1java` (Spring Boot + DGS) | `http://localhost:8083` |
 
-## Planned Screens (Phase 5)
+From P1 the target becomes the `graphql-gateway`, and from P3 the `api-gateway`.
 
-- **Browse Fleet**: filter available vehicles by location, dates, and class.
-- **Checkout / Reserve**: hold and book a vehicle in one federated GraphQL mutation/query flow.
-- **My Rentals**: inspect active and past reservations (`Booking + Vehicle + User` federated query).
+## Screens
+
+- **Browse Fleet** (P0): filter vehicles by location and class.
+- Later: checkout / reserve, My Rentals.

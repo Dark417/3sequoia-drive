@@ -54,9 +54,9 @@
       ],
       "spec": "docs/Tasks.md#p0-4",
       "check": "python scripts/verify.py phase P0",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "ui-web done: Vite+React+TS, BrowsePage, hand-written CSS. verify.py phase P0 prints VERIFY OK. Refetch keeps the previous list on screen (no cards while loading would make the locked tests race). src/env.d.ts declares `process` so vite.config.ts typechecks without @types/node."
     }
   ]
 }
