@@ -10,6 +10,17 @@
 - Not done for P0: playtester run, evaluator review, the user's own 10 minutes (Dev Loop steps 3 to 5).
 - Next: the user answers the open questions in `PROGRESS.md` (gateway choice for P1, assumptions A1 to A7); then close P0 and plan P1 (booking, gRPC hold, graphql-gateway).
 
+## 2026-12-09 (Requirements Doc)
+
+- Authored `docs/requirements.md` (renamed `docs/requirements-local-draft.md` on 2026-12-10 when the cloud `docs/Requirements.md` landed): roles, 43 functional requirements (`FR-1`..`FR-43`), screens, and 10 light `local` non-functional requirements; indexed in `docs/index.md`.
+- Next: review the open questions in section 8, then Phase 2 contracts (`contracts/graphql/`, `contracts/proto/`) derived from the `FR` list.
+
+## 2026-12-09 (Claude Remote Control)
+
+- Started `claude rc`, confirmed project trust, and verified `Connected` in `same-dir` mode.
+
+- Next: connect from Claude Code on the web or the Claude mobile app.
+
 ## 2026-12-02 (Phase 1 — Architecture, AWS Terraform & Dual-Stack Skeleton)
 
 - Authored `docs/architecture.md` and `docs/decisions.md` locking Topology A (`api-gateway` -> `graphql-gateway` virtual BFF -> `user`/`fleet`/`booking` subgraphs; gRPC east-west; switchable LB/router/sliding-window+burst rate limiter).

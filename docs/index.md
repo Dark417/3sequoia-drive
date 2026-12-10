@@ -7,6 +7,7 @@
 
 | Doc | Read when |
 |---|---|
+| [requirements-local-draft.md](requirements-local-draft.md) | Earlier local draft (2026-12-09), superseded candidate for [Requirements](Requirements.md). Deciding what a feature should do or show, which role may use it, or what `local` must satisfy (`FR-n`, `NFR-n`) |
 | [architecture.md](architecture.md) | Working on gateway topology, GraphQL Federation, gRPC flows, switchable LB/router/rate-limiter, or `local` vs `dev` wiring |
 | [decisions.md](decisions.md) | Checking why an architectural, protocol, datastore, or cloud choice was made before proposing alternatives |
 | [Requirements](Requirements.md) | Deciding what a customer, staff member, admin or host sees and does: F1 to F8, non-functional requirements, out of scope, open assumptions |

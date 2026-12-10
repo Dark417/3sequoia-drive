@@ -41,6 +41,7 @@ These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
   - touching anything outside this folder;
   - handling secrets or credentials;
   - an ambiguity that changes the design.
+- **Chat language**: reply to the user in Chinese in this project; technical and system terms stay in English. Code, commits and docs keep their own language.
 
 ## 3. What Loads When
 
