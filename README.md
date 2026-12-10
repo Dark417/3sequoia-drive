@@ -67,6 +67,11 @@ Pick: Run `2python` for rapid iteration on systems algorithms, or `1java` to com
 | Antigravity | `AGENTS.md` | auto-loaded from `.agents/rules/` | `.agents/skills` |
 | Cline | `AGENTS.md` | read by name | `.claude/skills` (link) |
 
+- `AGENTS.md` section 3 tells tools to read the rule files by name, skipping any already in context.
+- User-level rules and skills load too.
+  - Both layers are added together, not swapped; on a conflict the project wins (stated in `AGENTS.md`).
+  - Skills with the same name at both levels resolve differently per tool, so never reuse a name.
+- Keep the `CLAUDE.md` imports in step with the files in `.agents/rules/`.
 - Both `1java/` and `2python/` carry their own `README.md`, `AGENTS.md`, and `CLAUDE.md` extending root rules.
 
 ## 5. Run And Validate

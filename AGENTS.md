@@ -87,6 +87,8 @@ These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
 - **History** (`.agents/history.md`): add a dated entry at the top after each work session.
 - **Context** (`docs/`): add every new doc to `docs/index.md` with a "read when" line.
 - **Skills** (`.agents/skills/<name>/SKILL.md`): never reuse a user-level skill name.
+  - Exception: skills that ship with the base template (`update-base-project`); the template copy is the source of truth.
+- Explicit task instructions beat this file; this file beats user-level rules.
 
 ## 7. Autonomous Mode
 

@@ -9,7 +9,8 @@
 - [3. Surgical Changes](#3-surgical-changes)
 - [4. Goal-Driven Execution](#4-goal-driven-execution)
 - [5. Loop Habits](#5-loop-habits)
-- [6. Source](#6-source)
+- [6. Round Summary](#6-round-summary)
+- [7. Source](#7-source)
 
 ---
 
@@ -62,7 +63,34 @@ Plain idea: give the loop a finish line it can check.
 - Point to files by path; do not paste the whole repo into the prompt.
 - Apply the `coding-workflow` skill (change points, tests first) when it is installed.
 
-## 6. Source
+## 6. Round Summary
+
+Plain idea: every coding round ends with the same five short sections, so I can read the result in ten seconds.
+
+- When: at the end of every round that changed code, tests or config. Not for plain questions.
+- Use exactly these section names, in this order. Keep each to a few short bullets.
+
+```markdown
+## Goal
+What this round was meant to achieve, in one line.
+
+## Done
+What you changed or fixed. Files and commits.
+
+## Tests
+What you ran and the result: command, pass or fail, counts. Say "not run" if you did not run it.
+
+## Missed
+What is not done, not verified, skipped, or might be wrong. Write "Nothing known" only if that is true.
+
+## Next
+The follow-up or next step. One to three items.
+```
+
+- `Missed` is not optional: an untested path, a guess, or a known gap goes here, not in a footnote.
+- Report facts, not praise. A failed test is reported as failed.
+
+## 7. Source
 
 - Karpathy's post on LLM coding pitfalls: https://x.com/karpathy/status/2015883857489522876
 - Compiled as a CLAUDE.md by `forrestchang/andrej-karpathy-skills` on GitHub; this file is a rewrite, not a copy.
