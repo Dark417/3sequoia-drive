@@ -5,8 +5,8 @@
 ## Now
 
 - **Phase**: P0 (browse the fleet). Planned 2026-12-10 (Dev Loop step 1 done). The user's "开始写" on 2026-12-10 is taken as the OK for the P0 task list.
-- **Last task**: P0-1 (harness + /healthz fleet-service), done 2026-12-10.
-- **Next task**: P0-2, then P0-3 (fleet-service), P0-4 (ui-web).
+- **Last task**: P0-2 (fleet-service data layer), done 2026-12-10.
+- **Next task**: P0-3 (fleet-service GraphQL), then P0-4 (ui-web).
 - **Branch**: `claude/hopeful-wright-hqcenz` (cloud session; no `phase/P0` branch).
 - **Specs**: `docs/Tasks.md` section 2. Contract: `contracts/graphql/fleet.graphqls`. Seed: `contracts/seed/fleet.json`.
   Acceptance tests: `tests/acceptance/P0/` (locked).
@@ -19,6 +19,7 @@
 
 ## Decisions made by agents (newest first)
 
+- 2026-12-10 (P0-2): `db.make_engine(url=None)` and `db.init_db(engine)` take the engine as a parameter (no module-level engine); the lifespan in `main.py` creates it and stores `app.state.session_factory`. `pyproject.toml` now uses `sqlalchemy[asyncio]` (adds `greenlet`, which SQLAlchemy asyncio needs).
 - 2026-12-10 (P0-1): `start_stack` logs service output to a temp file (no pipe deadlock); POSIX stops via process group (`start_new_session`), Windows via `taskkill /T`. `pytest.ini_options` also sets `asyncio_default_fixture_loop_scope = "function"` to silence a warning.
 - 2026-12-10 (P0-1): `verify.py` runs the unit tests (`logic`) first in every mode, and skips a pytest step when its directory has no `test_*.py`.
 

@@ -24,9 +24,9 @@
       ],
       "spec": "docs/Tasks.md#p0-2",
       "check": "python scripts/verify.py --api-only",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "models.py, seed.py, db.py (make_engine/init_db), lifespan in main.py, tests/unit/test_db.py. Added the sqlalchemy[asyncio] extra (pulls greenlet, required by SQLAlchemy asyncio)."
     },
     {
       "id": "P0-3",
