@@ -5,8 +5,8 @@
 ## Now
 
 - **Phase**: P0 (browse the fleet). Planned 2026-12-10 (Dev Loop step 1 done). The user's "开始写" on 2026-12-10 is taken as the OK for the P0 task list.
-- **Last task**: none.
-- **Next task**: P0-1 (harness), then P0-2, P0-3 (fleet-service), P0-4 (ui-web).
+- **Last task**: P0-1 (harness + /healthz fleet-service), done 2026-12-10.
+- **Next task**: P0-2, then P0-3 (fleet-service), P0-4 (ui-web).
 - **Branch**: `claude/hopeful-wright-hqcenz` (cloud session; no `phase/P0` branch).
 - **Specs**: `docs/Tasks.md` section 2. Contract: `contracts/graphql/fleet.graphqls`. Seed: `contracts/seed/fleet.json`.
   Acceptance tests: `tests/acceptance/P0/` (locked).
@@ -19,6 +19,9 @@
 
 ## Decisions made by agents (newest first)
 
+- 2026-12-10 (P0-1): `start_stack` logs service output to a temp file (no pipe deadlock); POSIX stops via process group (`start_new_session`), Windows via `taskkill /T`. `pytest.ini_options` also sets `asyncio_default_fixture_loop_scope = "function"` to silence a warning.
+- 2026-12-10 (P0-1): `verify.py` runs the unit tests (`logic`) first in every mode, and skips a pytest step when its directory has no `test_*.py`.
+
 - 2026-12-10 (planner): the seed lives in `contracts/seed/fleet.json`, shared by both stacks, so black-box tests see the same data.
 - 2026-12-10 (planner): acceptance and e2e tests are black box at the repo root (`tests/`), selected by `STACK=python|java`.
 - 2026-12-10 (planner): check commands are Python scripts (`scripts/verify.py`, `scripts/dev.py`), not shell, so they run on Windows.
@@ -27,4 +30,5 @@
 
 ## Known issues
 
+- `verify.py` has no type check for Python (spec only asks pytest); `scripts/dev.py` and `verify.py` are untested on Windows.
 - `setup/claude/` is not installed into `.claude/`; `scripts/autorun.ps1` and the Stop hook are untested here.

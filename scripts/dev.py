@@ -1,0 +1,109 @@
+"""Start the local stack for a STACK (python|java). `python scripts/dev.py` runs it until Ctrl+C."""
+import contextlib
+import os
+import pathlib
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+
+REPO = pathlib.Path(__file__).resolve().parents[1]
+PORT_BASE = {"python": 9080, "java": 8080}
+STARTUP_SECONDS = 30
+
+
+def _responds(url: str) -> bool:
+    try:
+        with urllib.request.urlopen(url, timeout=2) as r:
+            return r.status == 200
+    except Exception:
+        return False
+
+
+def _stop(proc: subprocess.Popen) -> None:
+    if proc.poll() is not None:
+        return
+    if os.name == "nt":  # kill the whole tree (npm -> node -> vite)
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True)
+    else:
+        import signal
+
+        try:
+            os.killpg(proc.pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+    try:
+        proc.wait(timeout=10)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+
+
+def _services(stack: str) -> list[dict]:
+    if stack == "java":
+        raise SystemExit("1java is not implemented yet (P4)")
+    if stack != "python":
+        raise SystemExit(f"unknown STACK {stack!r}; use python or java")
+    fleet_port = PORT_BASE[stack] + 3
+    services = [{
+        "name": "fleet-service",
+        "url": f"http://localhost:{fleet_port}/healthz",
+        "cmd": [sys.executable, "-m", "uvicorn", "fleet_service.main:app", "--port", str(fleet_port)],
+        "cwd": REPO / "2python",
+        "env": {},
+    }]
+    if (REPO / "ui-web" / "package.json").exists():
+        npm = shutil.which("npm")
+        if not npm:
+            raise SystemExit("npm not found on PATH (needed for ui-web)")
+        services.append({
+            "name": "ui-web",
+            "url": "http://localhost:5173/",
+            "cmd": [npm, "run", "dev", "--", "--port", "5173", "--strictPort"],
+            "cwd": REPO / "ui-web",
+            "env": {"GRAPHQL_TARGET": f"http://localhost:{fleet_port}"},
+        })
+    return services
+
+
+@contextlib.contextmanager
+def start_stack(stack: str = "python"):
+    """Start every service of the stack, wait until reachable, stop what we started on exit."""
+    started: list[tuple[subprocess.Popen, pathlib.Path]] = []
+    try:
+        for svc in _services(stack):
+            if _responds(svc["url"]):
+                print(f"{svc['name']}: already running at {svc['url']}, reusing it")
+                continue
+            log = pathlib.Path(tempfile.mkstemp(prefix=f"{svc['name']}-", suffix=".log")[1])
+            kwargs = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
+            with open(log, "wb") as out:
+                proc = subprocess.Popen(
+                    svc["cmd"], cwd=svc["cwd"], env={**os.environ, **svc["env"]},
+                    stdout=out, stderr=subprocess.STDOUT, **kwargs,
+                )
+            started.append((proc, log))
+            deadline = time.time() + STARTUP_SECONDS
+            while not _responds(svc["url"]):
+                if proc.poll() is not None or time.time() > deadline:
+                    print(f"{svc['name']} did not become ready within {STARTUP_SECONDS}s; its output:")
+                    print(log.read_text(errors="replace"))
+                    raise SystemExit(1)
+                time.sleep(0.3)
+            print(f"{svc['name']}: ready at {svc['url']}")
+        yield
+    finally:
+        for proc, log in reversed(started):
+            _stop(proc)
+            log.unlink(missing_ok=True)
+
+
+if __name__ == "__main__":
+    with start_stack(os.environ.get("STACK", "python")):
+        print("ready")
+        try:
+            while True:
+                time.sleep(1)
+        except KeyboardInterrupt:
+            pass

@@ -9,9 +9,9 @@
       "depends": [],
       "spec": "docs/Tasks.md#p0-1",
       "check": "python scripts/verify.py --api-only",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "verify.py --api-only and logic pass; no server left on 9083. Playwright steps skipped (no ui-web/package.json)."
     },
     {
       "id": "P0-2",
