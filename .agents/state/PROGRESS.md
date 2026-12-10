@@ -6,12 +6,11 @@
 
 - **Phase**: P1 (booking). Planned 2026-12-10 (Dev Loop step 1 done); the user said "start coding", task list reviewed after the fact.
 - **Branch**: `phase/P1` (local, from `main`).
-- **Last task**: none in P1 yet. P0-fix (`dev.py` on Windows) landed 2026-12-10.
-- **Next task**: P1-1 (fleet-service: DateTime scalar, holds, availability filter), `tier: hard`.
+- **Last task**: P1-1 (fleet: DateTime scalar, holds, availability filter), done 2026-12-10.
+- **Next task**: P1-2 (gRPC codegen, fleet gRPC server).
 - **Specs**: `docs/Tasks.md` section 3; design in `docs/Design Doc.md` section 4.
   Contracts: `contracts/graphql/{fleet,booking}.graphqls`, `contracts/proto/fleet/v1/fleet.proto`.
   Acceptance tests: `tests/acceptance/P1/` (locked; 31 API + 6 browser, all failing until P1-4 / P1-6).
-- **Expected red until P1-1**: `tests/acceptance/P0` `test_served_schema_matches_contract` (the contract gained `vehicles(pickupAt, returnAt)`).
 - **Python env**: `.venv` at the repo root, `pip install -e "2python[dev]"`. Use `.venv/Scripts/python` on Windows.
 
 ## P0: built, verified on Windows, review folded into P1
@@ -27,6 +26,7 @@
 
 ## Decisions made by agents (newest first)
 
+- 2026-12-10 (P1-1): `BEGIN IMMEDIATE` only for transactions that pass `db.IMMEDIATE` (create_hold); reads use plain `BEGIN`. Times stored via `UtcDateTime` (naive UTC in SQLite, aware in Python). Same `reservation_id` with different arguments raises `HoldOverlapError`; `end_at <= start_at` raises `ValueError` (P1-2 maps it to INVALID_ARGUMENT). Booking must reuse `SCALAR_MAP` from `sequoia_common.scalars`.
 - 2026-12-10 (planner, P1): validation order is local checks first (INVALID_DATES, PICKUP_IN_PAST, RENTAL_TOO_LONG), then VEHICLE_NOT_FOUND, then VEHICLE_UNAVAILABLE.
 - 2026-12-10 (planner, P1): generated gRPC code is not committed; `scripts/gen_proto.py` writes `2python/sequoia_proto/`.
 - 2026-12-10 (planner, P1): UI uses hash routes (`#/`, `#/vehicles/<id>`, `#/trips`), no router library.

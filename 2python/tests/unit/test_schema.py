@@ -48,3 +48,38 @@ async def test_vehicle_by_id_and_unknown_ids(ctx):
         assert (await run(ctx, q, id=bad))["vehicle"] is None
     assert (await run(ctx, '{ vehicles(locationId: "abc") { id } }'))["vehicles"] == []
     assert (await run(ctx, '{ vehicles(locationId: "999") { id } }'))["vehicles"] == []
+
+
+AVAIL = "query($p: DateTime, $r: DateTime) { vehicles(pickupAt: $p, returnAt: $r) { id } }"
+
+
+async def test_availability_excludes_vehicles_with_overlapping_hold(ctx):
+    from datetime import datetime, timezone
+
+    from fleet_service.holds import create_hold
+
+    t = lambda h: datetime(2030, 6, 1, h, tzinfo=timezone.utc)  # noqa: E731
+    await create_hold(ctx["session_factory"], 2, t(10), t(14), "r1")
+    ids = lambda d: {v["id"] for v in d["vehicles"]}  # noqa: E731
+    overlapping = ids(await run(ctx, AVAIL, p="2030-06-01T17:00:00+05:00", r="2030-06-01T20:00:00Z"))
+    assert "2" not in overlapping and "1" in overlapping and len(overlapping) == 19
+    back_to_back = ids(await run(ctx, AVAIL, p="2030-06-01T14:00:00Z", r="2030-06-01T18:00:00Z"))
+    assert "2" in back_to_back and len(back_to_back) == 20
+
+
+@pytest.mark.parametrize(
+    "variables",
+    [{"p": "2030-06-01T10:00:00Z"}, {"r": "2030-06-01T10:00:00Z"},
+     {"p": "2030-06-01T10:00:00Z", "r": "2030-06-01T10:00:00Z"},
+     {"p": "2030-06-01T10:00:00Z", "r": "2030-06-01T09:00:00Z"}],
+    ids=["pickup-only", "return-only", "equal", "reversed"],
+)
+async def test_invalid_dates(ctx, variables):
+    result = await schema.execute(AVAIL, variable_values=variables, context_value=ctx)
+    assert result.errors and result.errors[0].extensions["code"] == "INVALID_DATES"
+
+
+async def test_naive_datetime_input_is_rejected(ctx):
+    result = await schema.execute(AVAIL, variable_values={"p": "2030-06-01T10:00:00", "r": "2030-06-01T12:00:00Z"},
+                                  context_value=ctx)
+    assert result.errors and result.data is None

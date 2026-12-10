@@ -3,12 +3,6 @@
 
 extend schema @link(url: "https://specs.apollo.dev/federation/v2.3", import: ["@key"])
 
-"""
-An instant in UTC. Output is always YYYY-MM-DDTHH:MM:SSZ (seconds precision, literal Z).
-Input is any ISO-8601 date-time with an offset or Z; a value without an offset is rejected.
-"""
-scalar DateTime
-
 type Query {
   "All rental locations, ordered by code."
   locations: [Location!]!
@@ -24,6 +18,12 @@ type Query {
   "One vehicle, or null when the id is unknown."
   vehicle(id: ID!): Vehicle
 }
+
+"""
+An instant in UTC. Output is always YYYY-MM-DDTHH:MM:SSZ (seconds precision, literal Z).
+Input is any ISO-8601 date-time with an offset or Z; a value without an offset is rejected.
+"""
+scalar DateTime
 
 type Location @key(fields: "id") {
   id: ID!

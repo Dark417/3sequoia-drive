@@ -67,9 +67,9 @@
       "depends": [],
       "spec": "docs/Tasks.md#p1-1",
       "check": "python scripts/verify.py phase P0 --api-only",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": ""
+      "notes": "sequoia_common/scalars.py (DateTime, SCALAR_MAP), fleet_service/holds.py (create_hold with BEGIN IMMEDIATE via the db.IMMEDIATE execution option, release_hold), UtcDateTime column type, vehicles(pickupAt, returnAt) with NOT EXISTS. 34 unit tests; the two-engine race test gives exactly one winner. Planner moved `scalar DateTime` below `type Query` in the fleet contract so the locked P0 contract test can read it."
     },
     {
       "id": "P1-2",
