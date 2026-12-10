@@ -11,7 +11,10 @@
 | Relational DB | Aurora PostgreSQL Serverless v2 | Cloud SQL for PostgreSQL (or AlloyDB) |
 | Cache / RL Counters | ElastiCache for Redis | Memorystore for Redis |
 | Secret Management | AWS Secrets Manager | Secret Manager |
+| Image Registry | ECR | Artifact Registry |
+| Workload Identity | ECS task role per service | Service account per Cloud Run service |
+| Private Networking | VPC subnets + security groups | Direct VPC egress (or Serverless VPC Access connector) |
 
 ## Status
 
-- Placeholder only in Phase 1 per project roadmap; application code stays cloud-agnostic (`APP_ENV`, standard PostgreSQL JDBC/asyncpg URL, standard Redis URL) so GCP modules can drop in here without touching service code.
+- Placeholder until P8-b (`docs/Roadmap.md`); application code stays cloud-agnostic (`APP_ENV`, standard PostgreSQL JDBC/asyncpg URL, standard Redis URL) so GCP modules can drop in here without touching service code.

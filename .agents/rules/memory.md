@@ -10,7 +10,7 @@
 - 2026-12-02: Only two environments exist (`local` = SQLite + Local Cache; `dev` = AWS ECS + Aurora Postgres + ElastiCache Redis); `infra/gcp/` is a backup placeholder and AWS Terraform is not deployed yet.
 
 - 2026-12-10: dev framework copied from `Dark417/g-rainierdrive` (Dev Loop, `tasks.json` + `PROGRESS.md`, locked `tests/acceptance/P<n>/`, `setup/claude/` agents and hooks); phases are now P0 to P10 in `docs/Roadmap.md`, replacing "Phase 1 to 5".
-- 2026-12-10: product order: rental company (Hertz / Enterprise style) through P7, AWS deploy P8, Turo-style host listings P9 to P10.
+- 2026-12-10: product order: rental company (Hertz / Enterprise style) through P7, cloud deploy P8 (P8-a AWS ECS, P8-b GCP Cloud Run), Turo-style host listings P9 to P10.
 - 2026-12-10: `2python` is built first (P0 to P3); `1java` catches up in P4 against the same black-box tests (`STACK=java`).
 - 2026-12-10: a reservation is for a specific vehicle (not a class), so host-owned vehicles later reuse the booking path.
 

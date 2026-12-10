@@ -36,7 +36,7 @@ ui ─> fleet   ui ─> graphql-gw   + user        ui ─> api-gw      1java
 | P4 Java | `1java` 通过 P0 到 P3 的全部验收测试；界面改一个 URL 就换后端 | `1java/*` | 无 |
 | P5 柜台 | 员工交车、收车；晚还加收；角色权限 | 无 | 无 |
 | P6 车队 | Admin 加车、定价、维修停用；按车型级别订；改订单日期 | 无 | 无 |
-| P7 价格 | 分项报价、选项、异地还车、模拟付款 | 可能有 `payment` 模块 | 是否单独成服务 |
+| P7 价格 | 分项报价、选项、异地还车、模拟付款 | `payment-service`（建议单独成服务，见 P7） | 确认是否单独成服务 |
 
 - **P7 结束 = 一个能用的租车行网站。**
 
@@ -44,11 +44,12 @@ ui ─> fleet   ui ─> graphql-gw   + user        ui ─> api-gw      1java
 
 | 阶段 | 做完后你能做什么 | 需要你 |
 |---|---|---|
-| P8 上 AWS | `dev` 环境真的跑在 ECS + Aurora + Redis 上 | `terraform apply`、花钱，全程要你批准 |
+| P8 上云 | P8-a：`dev` 跑在 AWS（ECS + Aurora + Redis）；P8-b：同一套跑在 GCP（Cloud Run + Cloud SQL + Memorystore） | `terraform apply`、花钱、两边的云账号，全程要你批准 |
 | P9 车主挂车 | 登录的人挂自己的车、定价、定可租日期；手动或自动接受订单 | 无 |
 | P10 评价和收入 | 互评、车的评分、车主收入（模拟结算） | 无 |
 
 - P8 和 P9 互不依赖，顺序可以换。
+- **登录和角色在哪**：登录是 P2（邮箱密码 + JWT，`api-gateway` 在 P3 验 JWT）；角色 Customer / Staff / Admin 是 P5，Host 是 P9。云上的身份和权限（IAM）是 P8。
 
 ## 2. 第一段的任务
 
@@ -143,16 +144,47 @@ ui ─> fleet   ui ─> graphql-gw   + user        ui ─> api-gw      1java
 
 - **Requirements**：F2.5、F2.6、F7.1 到 F7.3。
 - **任务**：分项报价；选项；异地还车；周租月租折扣；模拟付款（预授权、扣款、释放）。
-- **做完的标志**：每个报价的分项加起来等于合计；付款的每一步在订单上留有记录；取消一定释放预授权。
+- **付款单独成服务还是写在 `booking` 里**
+
+| | 写在 `booking` 里 | 单独的 `payment-service`（建议） |
+|---|---|---|
+| 一致性 | 订单和付款在同一个库、同一个事务里，最简单 | 跨服务：要 idempotency key，失败要补偿（订单建了、预授权失败就取消订单） |
+| 代价 | 几乎没有 | 多一个服务，两套后端各写一遍 |
+| 得到什么 | 功能 | 功能 + 这个项目本来想练的东西：幂等、saga、只追加的账本 |
+
+  - 建议单独成服务：付款的写入是只追加的账本，失败方式和订单不一样；真实系统里它也总是独立的。
+  - **读写不拆服务**。读多写少的是"找车"，它和写（hold）必须看同一份数据才不会重复预订。要分担读压力，用数据库层的办法：Aurora 的 reader endpoint / Cloud SQL 的 read replica，只给不要求最新的查询用（车的目录），查可用和下单永远走 writer。这是 P8 之后的配置项，不是新服务。
+- **做完的标志**：每个报价的分项加起来等于合计；付款的每一步在订单上留有记录；取消一定释放预授权；同一个付款请求重发不会扣两次。
 
 ## 3. 第二段的任务
 
-### P8 上 AWS
+### P8 上云：先 AWS，再 GCP
 
-- **目标**：`dev` 环境真的部署。
-- **任务**：容器镜像；SQLite 换 Aurora、Local Cache 换 Redis（只改配置）；`terraform apply`；验收测试对着 ALB 地址跑。
-- **做完的标志**：同一套验收测试对 `dev` 通过；业务代码零改动。
+- **目标**：同一份业务代码、同一套验收测试，在两朵云上都跑通。两组互不依赖，先做 P8-a。
 - **每一步花钱的操作都先问你。**
+
+| 层 | P8-a AWS（`infra/aws/`，已有模块） | P8-b GCP（`infra/gcp/`，现在是占位） |
+|---|---|---|
+| 跑容器 | ECS Fargate | **Cloud Run**（最像 Fargate：给镜像就跑，不管机器） |
+| 入口 | ALB | Global External Application Load Balancer + Serverless NEG |
+| 数据库 | Aurora PostgreSQL Serverless v2 | Cloud SQL for PostgreSQL |
+| 限流计数 | ElastiCache Redis | Memorystore for Redis |
+| 密钥 | Secrets Manager | Secret Manager |
+| 镜像仓库 | ECR | Artifact Registry |
+| 服务的身份 | 每个服务一个 ECS task role | 每个服务一个 service account |
+| 服务访问私网 | VPC 子网 + security group | Direct VPC egress（或 Serverless VPC Access connector） |
+
+- **任务（两组一样的步骤）**
+  1. 每个服务一个容器镜像（两朵云共用同一个 Dockerfile）。
+  2. SQLite 换 Postgres、Local Cache 换 Redis：只改配置。
+  3. 云上的身份和权限：每个服务一个最小权限的身份，只能读自己的密钥、连自己的库；服务之间只放行需要的调用。
+  4. Terraform：P8-a 用已有模块；P8-b 写 `infra/gcp/` 的模块，先 offline validate。
+  5. `terraform apply`，验收测试对着云上的入口地址跑。
+- **Cloud Run 和 ECS 的三个差别（P8-b 要处理）**
+  - 默认缩到 0：第一个请求有冷启动。`api-gateway` 设最少 1 个实例。
+  - 一个服务对外只有一个端口：现在 subgraph 同时开 HTTP 和 gRPC 两个端口，上 Cloud Run 要么合到一个端口（HTTP/2），要么拆成两个 Cloud Run 服务。
+  - 入口自带负载均衡：和 AWS 一样走 passthrough 策略，手写的 LB 只在本地用。
+- **做完的标志**：同一套验收测试对 AWS 的地址和 GCP 的地址都通过；业务代码零改动；每个服务用自己的身份，拿不到别的服务的密钥。
 
 ### P9 车主挂车
 
