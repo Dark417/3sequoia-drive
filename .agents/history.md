@@ -2,6 +2,14 @@
 
 > Newest first. One entry per work session: date, what changed, what is next. Not auto-loaded; read the top 3 entries when resuming.
 
+## 2026-12-10 (Framework from g-rainierdrive, plan P0 to P10, P0 tasks built)
+
+- Copied the dev framework from `Dark417/g-rainierdrive` and adapted it: `docs/Dev Loop.md`, `.agents/state/` (`tasks.json`, `PROGRESS.md`), `setup/claude/` (agents, hooks, settings), `scripts/autorun.ps1`, locked `tests/acceptance/P<n>/`.
+- Wrote `docs/Requirements.md` (rental company first, Turo-style hosts from P9), `docs/Roadmap.md` (P0 to P10), `docs/Design Doc.md`, `docs/Tasks.md` (P0), `contracts/graphql/fleet.graphqls`, `contracts/seed/fleet.json`.
+- Built P0 tasks P0-1 to P0-4 with implementer subagents: `scripts/verify.py` + `scripts/dev.py`, `2python/fleet_service` (SQLite, seed, Federation v2 subgraph), `ui-web` browse page. `python scripts/verify.py phase P0` passes (16 API + 6 browser acceptance tests).
+- Not done for P0: playtester run, evaluator review, the user's own 10 minutes (Dev Loop steps 3 to 5).
+- Next: the user answers the open questions in `PROGRESS.md` (gateway choice for P1, assumptions A1 to A7); then close P0 and plan P1 (booking, gRPC hold, graphql-gateway).
+
 ## 2026-12-02 (Phase 1 — Architecture, AWS Terraform & Dual-Stack Skeleton)
 
 - Authored `docs/architecture.md` and `docs/decisions.md` locking Topology A (`api-gateway` -> `graphql-gateway` virtual BFF -> `user`/`fleet`/`booking` subgraphs; gRPC east-west; switchable LB/router/sliding-window+burst rate limiter).

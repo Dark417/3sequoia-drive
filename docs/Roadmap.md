@@ -1,7 +1,7 @@
 # Sequoia Drive Roadmap
 
 > 每个阶段做什么、做完的标志是什么，high level。细到 commit 的拆分见 [Tasks](Tasks.md)（目前只有 P0）。
-> 状态：草稿（2026-12-10），等你确认。**进度：P0 进行中。**
+> 状态：草稿（2026-12-10），等你确认。**进度：P0 的四个任务已做完，`verify.py phase P0` 通过；还差试用、评审和你自己用一遍（Dev Loop 步骤 3 到 5）。**
 
 ## Index
 

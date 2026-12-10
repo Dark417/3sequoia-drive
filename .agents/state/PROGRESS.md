@@ -2,6 +2,19 @@
 
 > Handoff file for agents. Read this first in every session; update it before you stop. Keep it under 60 lines.
 
+## READY (pending review): P0 (browse the fleet), 2026-12-10
+
+- **Start**: `python scripts/dev.py`, then open `http://localhost:5173`. First time: see "Install" in `README.md` section 5.
+- **This phase added**: fleet-service (Python, SQLite, 4 locations, 20 vehicles, GraphQL Federation v2 subgraph on `:9083`); a browse page with location and class filters, an empty state and an error state.
+- **Evidence**: `python scripts/verify.py phase P0` prints `VERIFY OK` (6 unit, 4 UI unit, 3 e2e, 16 + 6 acceptance), re-run by the orchestrator after each task.
+- **Not done yet**: playtester run and evaluator review (Dev Loop steps 3 and 4); nothing was run on Windows.
+- **Questions for the user (yes / no)**:
+  1. Does `python scripts/dev.py` start both servers on your Windows machine, and does Ctrl+C stop both?
+  2. Does the page look like a rental site you would use (layout, card content, price format)?
+  3. Are the seeded locations and cars the right kind of data (DFW, Love Field, Plano, Austin)?
+  4. Python first, Java in P4: OK?
+  5. Apollo Router as the `graphql-gateway` in P1: OK?
+
 ## Now
 
 - **Phase**: P0 (browse the fleet). Planned 2026-12-10 (Dev Loop step 1 done). The user's "开始写" on 2026-12-10 is taken as the OK for the P0 task list.
@@ -32,6 +45,8 @@
 - 2026-12-10 (planner): a reservation is for a specific vehicle; booking by class ("or similar") is P6; host-owned vehicles are P9.
 
 ## Known issues
+
+- `scripts/dev.py` did not exit on SIGINT when run in the background of a non-interactive shell (P0-4 implementer); not checked in an interactive terminal or on Windows.
 
 - `verify.py` has no type check for Python (spec only asks pytest); `scripts/dev.py` and `verify.py` are untested on Windows.
 - `setup/claude/` is not installed into `.claude/`; `scripts/autorun.ps1` and the Stop hook are untested here.
