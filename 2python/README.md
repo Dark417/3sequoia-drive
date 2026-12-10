@@ -10,7 +10,11 @@
 - **Federation Gateway**: `graphql-gateway` (`9081`).
 - **Edge API Gateway**: `api-gateway` (`9080`) with switchable AWS ALB passthrough vs handwritten `NaiveLoadBalancer`, `NaiveRouter`, and `SlidingWindowBurstRateLimiter` (`etcd`/ZK policy port + `LocalCache` / `Redis` counter store).
 
-## Planned Modules (Phases 2-4)
+## Run
+
+From the repo root: `pip install -e "2python[dev]"`, then `python scripts/dev.py` (starts `fleet-service` on `9083`; `GraphQL` at `POST /graphql`). Checks: `python scripts/verify.py`.
+
+## Modules (only `fleet-service` exists so far; the rest are planned)
 
 | Module | HTTP Port | gRPC Port | Role |
 |---|---|---|---|

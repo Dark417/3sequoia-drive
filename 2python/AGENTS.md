@@ -13,6 +13,6 @@
 
 | Task | Command |
 |---|---|
-| Install | `pip install -e ".[dev]"` (wired in Phase 2) |
-| Run local | `python scripts/run_local.py` (wired in Phase 2-4) |
-| Test | `pytest` (wired in Phase 2) |
+| Install (from repo root) | `pip install -e "2python[dev]"` |
+| Run local (from repo root) | `python scripts/dev.py` |
+| Test (from repo root) | `python scripts/verify.py logic` (unit) or `python scripts/verify.py phase P0 --api-only` |

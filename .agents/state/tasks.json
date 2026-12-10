@@ -39,9 +39,9 @@
       ],
       "spec": "docs/Tasks.md#p0-3",
       "check": "python scripts/verify.py phase P0 --api-only",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "schema.py (Strawberry Federation, joinedload for Vehicle.location, filters in SQL), /graphql router in main.py, unit tests in test_schema.py, e2e locations smoke. Strawberry generates federation v2.11 @link; acceptance tests do not compare the version. README/AGENTS install+run commands updated."
     },
     {
       "id": "P0-4",
