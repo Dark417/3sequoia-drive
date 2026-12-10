@@ -59,7 +59,7 @@ These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
 
 | Task | Command |
 |---|---|
-| Install | `python -m venv .venv`, activate it, `pip install -e "2python[dev]"`, `npm install`, `npm --prefix ui-web install` |
+| Install | `python -m venv .venv`, activate it, `pip install -e "2python[dev]"`, `npm install`, `cd ui-web && npm install` |
 | Run the local stack | `python scripts/dev.py` (UI on `:5173`) |
 | Fast check | `python scripts/verify.py logic` (typecheck + unit tests) |
 | Task done check | `python scripts/verify.py` (adds a live local stack and `tests/e2e`) |

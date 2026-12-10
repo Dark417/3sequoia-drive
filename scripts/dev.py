@@ -49,7 +49,9 @@ def _services(stack: str) -> list[dict]:
     services = [{
         "name": "fleet-service",
         "url": f"http://localhost:{fleet_port}/healthz",
-        "cmd": [sys.executable, "-m", "uvicorn", "fleet_service.main:app", "--port", str(fleet_port)],
+        # --host localhost binds 127.0.0.1 and ::1; on Windows "localhost" resolves to ::1 first,
+        # and a server on 127.0.0.1 only costs every client a 2 s fallback.
+        "cmd": [sys.executable, "-m", "uvicorn", "fleet_service.main:app", "--host", "localhost", "--port", str(fleet_port)],
         "cwd": REPO / "2python",
         "env": {},
     }]
@@ -76,7 +78,9 @@ def start_stack(stack: str = "python"):
             if _responds(svc["url"]):
                 print(f"{svc['name']}: already running at {svc['url']}, reusing it")
                 continue
-            log = pathlib.Path(tempfile.mkstemp(prefix=f"{svc['name']}-", suffix=".log")[1])
+            fd, name = tempfile.mkstemp(prefix=f"{svc['name']}-", suffix=".log")
+            os.close(fd)  # Windows cannot delete a file that still has an open handle
+            log = pathlib.Path(name)
             kwargs = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
             with open(log, "wb") as out:
                 proc = subprocess.Popen(
@@ -96,7 +100,8 @@ def start_stack(stack: str = "python"):
     finally:
         for proc, log in reversed(started):
             _stop(proc)
-            log.unlink(missing_ok=True)
+            with contextlib.suppress(OSError):  # a just-killed child can hold it briefly on Windows
+                log.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

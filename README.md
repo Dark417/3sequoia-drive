@@ -80,7 +80,7 @@ Pick: Run `2python` for rapid iteration on systems algorithms, or `1java` to com
 |---|---|
 | Validate AWS Terraform | `terraform -chdir=infra/aws validate` |
 | Format check Terraform | `terraform -chdir=infra/aws fmt -check -recursive` |
-| Install | `python -m venv .venv`, activate it, `pip install -e "2python[dev]"`, `npm install`, `npm --prefix ui-web install` |
+| Install | `python -m venv .venv`, activate it, `pip install -e "2python[dev]"`, `npm install`, `cd ui-web && npm install` |
 | Run the local stack | `python scripts/dev.py`, then open `http://localhost:5173` |
 | Fast check | `python scripts/verify.py logic` |
 | Task check | `python scripts/verify.py` |
