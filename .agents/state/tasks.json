@@ -1,0 +1,62 @@
+{
+  "tasks": [
+    {
+      "id": "P0-1",
+      "phase": "P0",
+      "group": "P0-a",
+      "title": "Harness: scripts/verify.py, scripts/dev.py, 2python project, fleet-service with /healthz",
+      "tier": "normal",
+      "depends": [],
+      "spec": "docs/Tasks.md#p0-1",
+      "check": "python scripts/verify.py --api-only",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P0-2",
+      "phase": "P0",
+      "group": "P0-a",
+      "title": "fleet-service data layer: models, db, seed from contracts/seed/fleet.json",
+      "tier": "normal",
+      "depends": [
+        "P0-1"
+      ],
+      "spec": "docs/Tasks.md#p0-2",
+      "check": "python scripts/verify.py --api-only",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P0-3",
+      "phase": "P0",
+      "group": "P0-a",
+      "title": "fleet-service GraphQL: Federation v2 subgraph matching contracts/graphql/fleet.graphqls",
+      "tier": "normal",
+      "depends": [
+        "P0-2"
+      ],
+      "spec": "docs/Tasks.md#p0-3",
+      "check": "python scripts/verify.py phase P0 --api-only",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P0-4",
+      "phase": "P0",
+      "group": "P0-a",
+      "title": "ui-web: browse page with location and class filters",
+      "tier": "normal",
+      "depends": [
+        "P0-3"
+      ],
+      "spec": "docs/Tasks.md#p0-4",
+      "check": "python scripts/verify.py phase P0",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    }
+  ]
+}

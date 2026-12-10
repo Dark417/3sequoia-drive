@@ -1,0 +1,30 @@
+# Progress
+
+> Handoff file for agents. Read this first in every session; update it before you stop. Keep it under 60 lines.
+
+## Now
+
+- **Phase**: P0 (browse the fleet). Planned 2026-12-10 (Dev Loop step 1 done). The user's "开始写" on 2026-12-10 is taken as the OK for the P0 task list.
+- **Last task**: none.
+- **Next task**: P0-1 (harness), then P0-2, P0-3 (fleet-service), P0-4 (ui-web).
+- **Branch**: `claude/hopeful-wright-hqcenz` (cloud session; no `phase/P0` branch).
+- **Specs**: `docs/Tasks.md` section 2. Contract: `contracts/graphql/fleet.graphqls`. Seed: `contracts/seed/fleet.json`.
+  Acceptance tests: `tests/acceptance/P0/` (locked).
+- **Python env**: `.venv` at the repo root, `pip install -e "2python[dev]"` (from P0-1 on).
+
+## Open questions for the user
+
+1. P1 needs a `graphql-gateway`. Recommended: Apollo Router (a new dependency). See `docs/Roadmap.md` P1.
+2. Assumptions A1 to A7 in `docs/Requirements.md` section 5, above all A3 (Python first, Java catches up in P4).
+
+## Decisions made by agents (newest first)
+
+- 2026-12-10 (planner): the seed lives in `contracts/seed/fleet.json`, shared by both stacks, so black-box tests see the same data.
+- 2026-12-10 (planner): acceptance and e2e tests are black box at the repo root (`tests/`), selected by `STACK=python|java`.
+- 2026-12-10 (planner): check commands are Python scripts (`scripts/verify.py`, `scripts/dev.py`), not shell, so they run on Windows.
+- 2026-12-10 (planner): in P0 the browser calls relative `/graphql`; the Vite dev server proxies it to fleet-service (`GRAPHQL_TARGET`).
+- 2026-12-10 (planner): a reservation is for a specific vehicle; booking by class ("or similar") is P6; host-owned vehicles are P9.
+
+## Known issues
+
+- `setup/claude/` is not installed into `.claude/`; `scripts/autorun.ps1` and the Stop hook are untested here.

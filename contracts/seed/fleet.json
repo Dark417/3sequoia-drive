@@ -1,0 +1,31 @@
+{
+  "_comment": "Deterministic seed for fleet-service, shared by 1java and 2python. ids are fixed; load only into an empty database.",
+  "locations": [
+    {"id": 1, "code": "DFW", "name": "DFW Airport", "city": "Dallas", "state": "TX"},
+    {"id": 2, "code": "DAL", "name": "Dallas Love Field", "city": "Dallas", "state": "TX"},
+    {"id": 3, "code": "PLN", "name": "Plano", "city": "Plano", "state": "TX"},
+    {"id": 4, "code": "AUS", "name": "Austin Airport", "city": "Austin", "state": "TX"}
+  ],
+  "vehicles": [
+    {"id": 1, "make": "Toyota", "model": "Corolla", "year": 2024, "vehicleClass": "COMPACT", "seats": 5, "transmission": "AUTOMATIC", "dailyRateCents": 4200, "locationId": 1},
+    {"id": 2, "make": "Toyota", "model": "Camry", "year": 2024, "vehicleClass": "MIDSIZE", "seats": 5, "transmission": "AUTOMATIC", "dailyRateCents": 5200, "locationId": 1},
+    {"id": 3, "make": "Toyota", "model": "RAV4", "year": 2025, "vehicleClass": "SUV", "seats": 5, "transmission": "AUTOMATIC", "dailyRateCents": 6800, "locationId": 1},
+    {"id": 4, "make": "Chevrolet", "model": "Tahoe", "year": 2024, "vehicleClass": "SUV", "seats": 8, "transmission": "AUTOMATIC", "dailyRateCents": 11500, "locationId": 1},
+    {"id": 5, "make": "BMW", "model": "530i", "year": 2025, "vehicleClass": "LUXURY", "seats": 5, "transmission": "AUTOMATIC", "dailyRateCents": 14900, "locationId": 1},
+    {"id": 6, "make": "Chrysler", "model": "Pacifica", "year": 2023, "vehicleClass": "MINIVAN", "seats": 7, "transmission": "AUTOMATIC", "dailyRateCents": 9500, "locationId": 1},
+    {"id": 7, "make": "Kia", "model": "Rio", "year": 2023, "vehicleClass": "ECONOMY", "seats": 5, "transmission": "AUTOMATIC", "dailyRateCents": 3450, "locationId": 2},
+    {"id": 8, "make": "Nissan", "model": "Altima", "year": 2024, "vehicleClass": "MIDSIZE", "seats": 5, "transmission": "AUTOMATIC", "dailyRateCents": 5000, "locationId": 2},
+    {"id": 9, "make": "Subaru", "model": "Outback", "year": 2024, "vehicleClass": "SUV", "seats": 5, "transmission": "AUTOMATIC", "dailyRateCents": 7200, "locationId": 2},
+    {"id": 10, "make": "Tesla", "model": "Model 3", "year": 2025, "vehicleClass": "LUXURY", "seats": 5, "transmission": "AUTOMATIC", "dailyRateCents": 12900, "locationId": 2},
+    {"id": 11, "make": "Mitsubishi", "model": "Mirage", "year": 2022, "vehicleClass": "ECONOMY", "seats": 4, "transmission": "MANUAL", "dailyRateCents": 2999, "locationId": 3},
+    {"id": 12, "make": "Honda", "model": "Civic", "year": 2024, "vehicleClass": "COMPACT", "seats": 5, "transmission": "AUTOMATIC", "dailyRateCents": 4400, "locationId": 3},
+    {"id": 13, "make": "Chevrolet", "model": "Malibu", "year": 2023, "vehicleClass": "FULLSIZE", "seats": 5, "transmission": "AUTOMATIC", "dailyRateCents": 5800, "locationId": 3},
+    {"id": 14, "make": "Honda", "model": "CR-V", "year": 2025, "vehicleClass": "SUV", "seats": 5, "transmission": "AUTOMATIC", "dailyRateCents": 6900, "locationId": 3},
+    {"id": 15, "make": "Ford", "model": "F-150", "year": 2024, "vehicleClass": "TRUCK", "seats": 5, "transmission": "AUTOMATIC", "dailyRateCents": 9900, "locationId": 3},
+    {"id": 16, "make": "Hyundai", "model": "Elantra", "year": 2024, "vehicleClass": "COMPACT", "seats": 5, "transmission": "AUTOMATIC", "dailyRateCents": 4100, "locationId": 4},
+    {"id": 17, "make": "Dodge", "model": "Charger", "year": 2023, "vehicleClass": "FULLSIZE", "seats": 5, "transmission": "AUTOMATIC", "dailyRateCents": 6400, "locationId": 4},
+    {"id": 18, "make": "Ford", "model": "Explorer", "year": 2024, "vehicleClass": "SUV", "seats": 7, "transmission": "AUTOMATIC", "dailyRateCents": 8800, "locationId": 4},
+    {"id": 19, "make": "Toyota", "model": "Tacoma", "year": 2025, "vehicleClass": "TRUCK", "seats": 5, "transmission": "AUTOMATIC", "dailyRateCents": 8900, "locationId": 4},
+    {"id": 20, "make": "Toyota", "model": "Sienna", "year": 2024, "vehicleClass": "MINIVAN", "seats": 8, "transmission": "AUTOMATIC", "dailyRateCents": 9800, "locationId": 4}
+  ]
+}

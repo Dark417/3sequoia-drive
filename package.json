@@ -1,0 +1,8 @@
+{
+  "name": "sequoia-drive-tests",
+  "private": true,
+  "description": "Test tooling only: Playwright for tests/e2e and tests/acceptance. App code lives in ui-web/, 1java/ and 2python/.",
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}

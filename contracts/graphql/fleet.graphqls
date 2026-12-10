@@ -1,0 +1,54 @@
+# fleet subgraph: locations (branches) and vehicles.
+# Source of truth for 1java/fleet-service and 2python/fleet_service. Change this file first.
+
+extend schema @link(url: "https://specs.apollo.dev/federation/v2.3", import: ["@key"])
+
+type Query {
+  "All rental locations, ordered by code."
+  locations: [Location!]!
+
+  "Vehicles ordered by id. Both filters are optional and combine with AND."
+  vehicles(locationId: ID, vehicleClass: VehicleClass): [Vehicle!]!
+
+  "One vehicle, or null when the id is unknown."
+  vehicle(id: ID!): Vehicle
+}
+
+type Location @key(fields: "id") {
+  id: ID!
+  "Short unique code, e.g. DFW."
+  code: String!
+  name: String!
+  city: String!
+  "Two-letter US state."
+  state: String!
+}
+
+type Vehicle @key(fields: "id") {
+  id: ID!
+  make: String!
+  model: String!
+  year: Int!
+  vehicleClass: VehicleClass!
+  seats: Int!
+  transmission: Transmission!
+  "Price per rental day in US cents."
+  dailyRateCents: Int!
+  location: Location!
+}
+
+enum VehicleClass {
+  ECONOMY
+  COMPACT
+  MIDSIZE
+  FULLSIZE
+  SUV
+  LUXURY
+  MINIVAN
+  TRUCK
+}
+
+enum Transmission {
+  AUTOMATIC
+  MANUAL
+}

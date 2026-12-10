@@ -10,6 +10,7 @@
 - [4. Commands](#4-commands)
 - [5. Architecture Guardrails](#5-architecture-guardrails)
 - [6. Housekeeping, Memory, History, Skills](#6-housekeeping-memory-history-skills)
+- [7. Autonomous Mode](#7-autonomous-mode)
 
 ---
 
@@ -22,6 +23,8 @@
   - `ui-web/`: React, TypeScript, Vite (`5173`), shared across both backend stacks.
   - `infra/`: AWS Terraform primary (`infra/aws/`, ECS + ALB + Aurora PostgreSQL + ElastiCache Redis; **offline validate only until asked**); GCP backup placeholder (`infra/gcp/`).
 - **Environments**: `local` (`SQLite` + `Local Cache`) and `dev` (`Aurora PostgreSQL` + `Redis` on AWS ECS) only.
+- **Product**: a rental company first (branches, company fleet, like Hertz or Enterprise); peer-to-peer host listings (like Turo) from P9.
+- **Docs**: `docs/index.md` routes to Requirements (what), Design Doc and architecture (how), Roadmap (phases P0 to P10), Tasks.
 - **Layout**: see `README.md` section 2; update it whenever the layout changes.
 
 ## 2. Core Rules
@@ -55,11 +58,17 @@ These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
 
 | Task | Command |
 |---|---|
+| Install | `python -m venv .venv`, activate it, `pip install -e "2python[dev]"`, `npm install`, `npm --prefix ui-web install` |
+| Run the local stack | `python scripts/dev.py` (UI on `:5173`) |
+| Fast check | `python scripts/verify.py logic` (typecheck + unit tests) |
+| Task done check | `python scripts/verify.py` (adds a live local stack and `tests/e2e`) |
+| Phase check | `python scripts/verify.py phase P<n>` (adds `tests/acceptance/P0..P<n>`) |
 | Init Terraform (no backend) | `terraform -chdir=infra/aws init -backend=false` |
 | Format-check Terraform | `terraform -chdir=infra/aws fmt -check -recursive` |
 | Validate Terraform | `terraform -chdir=infra/aws validate` |
-| Build & test `1java` | `cd 1java && ./gradlew test` (Phase 2+) |
-| Build & test `2python` | `cd 2python && pytest` (Phase 2+) |
+| Build & test `1java` | `cd 1java && ./gradlew test` (P4+) |
+
+- `STACK=python` (default) or `STACK=java` selects which backend the scripts start and test.
 
 ## 5. Architecture Guardrails
 
@@ -77,3 +86,16 @@ These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
 - **History** (`.agents/history.md`): add a dated entry at the top after each work session.
 - **Context** (`docs/`): add every new doc to `docs/index.md` with a "read when" line.
 - **Skills** (`.agents/skills/<name>/SKILL.md`): never reuse a user-level skill name.
+
+## 7. Autonomous Mode
+
+Applies when working from `.agents/state/tasks.json` (interactive or `scripts/autorun.ps1`). It replaces "plan first and wait for OK" for tasks the user already approved.
+
+- Trigger: when the user says `开工 P<n>` or `run phase P<n>`, execute `docs/Dev Loop.md` from step 0 as the orchestrator. That file is the single definition of the loop.
+- Read `.agents/state/PROGRESS.md` first; update it before stopping. One task, one commit: `<task id>: <what>`.
+- Inside an approved task: decide small things yourself and log them in `PROGRESS.md`. Do not stop to ask.
+- The user's call (a dependency outside the pre-approved list in `docs/Design Doc.md` 6.2, a change to `contracts/`, cost, deleting data): mark the task `blocked` with the question in `notes`, continue with another task.
+- "Done" is `python scripts/verify.py` exiting 0, never your own claim. Never edit `tests/acceptance/**`, never add skip markers.
+- Generated output goes to `reports/`, never to `docs/`. `docs/` holds design and planning only.
+- Never push to `main`, never force-push, never run `terraform apply`. Never read or write `.env*`.
+- Roles: `implementer` (tier normal), `implementer-hard` (tier hard), `playtester`, `evaluator`; source in `setup/claude/agents/`, active once installed into `.claude/` (see `setup/README.md`).
