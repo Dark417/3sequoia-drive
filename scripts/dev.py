@@ -63,16 +63,29 @@ def _services(stack: str) -> list[dict]:
         "cwd": REPO / "2python",
         "env": {"FLEET_GRPC_TARGET": "localhost:50063"},
     }]
+    gateway_port = PORT_BASE[stack] + 1
+    gateway = REPO / "graphql-gateway"
+    npm, npx, node = (shutil.which(x) for x in ("npm", "npx", "node"))
+    if not (npm and npx and node):
+        raise SystemExit("node, npm and npx must be on PATH (needed for graphql-gateway)")
+    if not (gateway / "node_modules").exists():
+        raise SystemExit("graphql-gateway has no node_modules: run `cd graphql-gateway && npm install`")
+    services.append({
+        "name": "graphql-gateway",
+        "url": f"http://localhost:{gateway_port}/healthz",
+        # compose.mjs must finish before the gateway reads supergraph.graphql
+        "prepare": [node, "compose.mjs"],
+        "cmd": [npx, "hive-gateway", "supergraph", "--host", "localhost", "--port", str(gateway_port)],
+        "cwd": gateway,
+        "env": {"FLEET_URL": f"http://localhost:{fleet_port}", "BOOKING_URL": f"http://localhost:{fleet_port + 1}"},
+    })
     if (REPO / "ui-web" / "package.json").exists():
-        npm = shutil.which("npm")
-        if not npm:
-            raise SystemExit("npm not found on PATH (needed for ui-web)")
         services.append({
             "name": "ui-web",
             "url": "http://localhost:5173/",
             "cmd": [npm, "run", "dev", "--", "--port", "5173", "--strictPort"],
             "cwd": REPO / "ui-web",
-            "env": {"GRAPHQL_TARGET": f"http://localhost:{fleet_port}"},
+            "env": {"GRAPHQL_TARGET": f"http://localhost:{gateway_port}"},
         })
     return services
 
@@ -87,6 +100,13 @@ def start_stack(stack: str = "python"):
             if _responds(svc["url"]):
                 print(f"{svc['name']}: already running at {svc['url']}, reusing it")
                 continue
+            if "prepare" in svc:
+                done = subprocess.run(svc["prepare"], cwd=svc["cwd"], env={**os.environ, **svc["env"]},
+                                      capture_output=True, text=True)
+                if done.returncode != 0:
+                    print(f"{svc['name']}: composing the supergraph failed:")
+                    print(done.stdout + done.stderr)
+                    raise SystemExit(1)
             fd, name = tempfile.mkstemp(prefix=f"{svc['name']}-", suffix=".log")
             os.close(fd)  # Windows cannot delete a file that still has an open handle
             log = pathlib.Path(name)

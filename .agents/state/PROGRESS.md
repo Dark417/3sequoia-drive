@@ -6,8 +6,8 @@
 
 - **Phase**: P1 (booking). Planned 2026-12-10 (Dev Loop step 1 done); the user said "start coding", task list reviewed after the fact.
 - **Branch**: `phase/P1` (local, from `main`).
-- **Last task**: P1-3 (booking-service on 9084), done 2026-12-10.
-- **Next task**: P1-4 (graphql-gateway).
+- **Last task**: P1-4 (graphql-gateway on 9081), done 2026-12-10.
+- **Next task**: P1-5 (ui-web: search with times, detail, quote, order, confirmation).
 - **Specs**: `docs/Tasks.md` section 3; design in `docs/Design Doc.md` section 4.
   Contracts: `contracts/graphql/{fleet,booking}.graphqls`, `contracts/proto/fleet/v1/fleet.proto`.
   Acceptance tests: `tests/acceptance/P1/` (locked; 31 API + 6 browser, all failing until P1-4 / P1-6).
@@ -26,6 +26,7 @@
 
 ## Decisions made by agents (newest first)
 
+- 2026-12-10 (P1-4): `dev.py` services may carry a `prepare` command; for the gateway it is `node compose.mjs`, run before each start with `FLEET_URL`/`BOOKING_URL` taken from the ports. `compose.mjs` defaults those to 9083/9084 when unset. `dev.py` exits early if `graphql-gateway/node_modules` is missing. `graphql-gateway/.gitignore` holds `supergraph.graphql`. Gateway smoke test lives in `tests/e2e/test_smoke.py`.
 - 2026-12-10 (P1-3): GetVehicle `INVALID_ARGUMENT` (malformed id like `abc` or empty) maps to `VEHICLE_NOT_FOUND`. Input times are cut to whole seconds before validation, so the hold, the row and the output agree. fleet unreachable: GraphQL error without `extensions.code`. Step 6 failure: best-effort `ReleaseHold`, then the original error. A failed `ReleaseHold` after a committed cancel is logged and the cancel still succeeds (orphan hold, known issue). Cancel is a conditional `UPDATE ... WHERE status='CONFIRMED'`. booking disables FastAPI docs/OpenAPI (all paths but `/graphql`, `/healthz` are 404). `UtcDateTime` now lives in `sequoia_common/db_types.py`. Code collisions are retried 5 times.
 - 2026-12-10 (P1-2): gRPC binds `127.0.0.1:<port>` then `[::1]:<port>` explicitly (`start_grpc_server`, port 0 allowed, returns the port); a missing IPv6 loopback is tolerated. Malformed `vehicle_id`, empty `reservation_id`, bad or offset-less time, `end_at <= start_at` all give INVALID_ARGUMENT. `gen_proto.generate()` runs at the start of `verify.py` and in `start_stack`; it wipes and rebuilds `2python/sequoia_proto/` and rewrites the `_pb2_grpc` import. The `stub` and `fleet_channel` fixtures now live in `2python/tests/unit/conftest.py`.
 - 2026-12-10 (P1-1): `BEGIN IMMEDIATE` only for transactions that pass `db.IMMEDIATE` (create_hold); reads use plain `BEGIN`. Times stored via `UtcDateTime` (naive UTC in SQLite, aware in Python). Same `reservation_id` with different arguments raises `HoldOverlapError`; `end_at <= start_at` raises `ValueError` (P1-2 maps it to INVALID_ARGUMENT). Booking must reuse `SCALAR_MAP` from `sequoia_common.scalars`.
@@ -48,7 +49,7 @@
 ## Known issues
 
 - Orphan holds (a crash between `CreateHold` and the reservation insert, or a failed `ReleaseHold` after cancel) are not swept in P1; see Design Doc 4.4.
-- P1 acceptance `test_one_query_spans_both_subgraphs` needs the gateway (P1-4); the other 30 API tests passed when replayed directly against 9084/9083.
+- Windows: a stale Vite or service on 9081/9083/9084/50063/5173 is silently reused by `dev.py`; check `netstat` before trusting a run.
 - `scripts/dev.py` Ctrl+C in an interactive Windows terminal is still unchecked (the context-manager exit path is verified).
 - `verify.py` has no type check for Python (spec only asks pytest).
 - `setup/claude/` is not installed into `.claude/`; `scripts/autorun.ps1` and the Stop hook are untested here.

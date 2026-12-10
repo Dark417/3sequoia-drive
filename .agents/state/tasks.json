@@ -112,9 +112,9 @@
       ],
       "spec": "docs/Tasks.md#p1-4",
       "check": "python scripts/verify.py phase P1 --api-only",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "graphql-gateway/ (Hive Gateway :9081, compose.mjs from contracts, gateway.config.ts); dev.py composes then starts it; vite default target 9081; e2e gateway smoke test added. verify phase P1 --api-only: VERIFY OK, 31 P1 + 16 P0 api tests pass."
     },
     {
       "id": "P1-5",
