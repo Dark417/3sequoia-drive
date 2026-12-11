@@ -157,9 +157,9 @@
       ],
       "spec": "docs/Tasks.md#p1-7",
       "check": "python scripts/verify.py phase P1",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "scripts/probes/invariants.py (I1-I5, pure check_* functions) and double_booking.py; unit test 2python/tests/unit/test_probe_invariants.py feeds hand-made overlapping/mispriced/stale data (runs in verify.py logic). verify.py phase P1: VERIFY OK. Manual run against the live stack: `double_booking.py --n 20` printed: vehicle 1, window [2081-12-07T07:00:00Z, 2081-12-09T07:00:00Z), 20 concurrent bookings | succeeded: 1, failed: 19 | 19 x VEHICLE_UNAVAILABLE | invariants: OK (I1 to I5). invariants.py alone: invariants: OK (I1 to I5), exit 0."
     }
   ]
 }

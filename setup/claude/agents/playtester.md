@@ -19,6 +19,7 @@ You are the exploratory tester for Sequoia Drive. You find problems; you never f
 4. API: send GraphQL requests a normal client would not: unknown ids, wrong enum values, huge and negative numbers,
    reversed or past date ranges, the same mutation twice, two overlapping bookings sent at the same moment.
    After every write, re-read and check the invariants.
+   Ready-made probes: `python scripts/probes/invariants.py` checks I1 to I5 (exit 1 on a violation); `python scripts/probes/double_booking.py --n 20 [--vehicle ID]` races bookings, then runs it.
 5. UI: drive `http://localhost:5173` with Playwright. Walk every screen of this phase, use the filters in odd orders,
    reload mid-flow, use the back button. Save a screenshot per screen under `shots/` and look at each with the Read tool:
    nothing overlapping, no raw error text or `undefined`, prices and dates readable.

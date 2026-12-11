@@ -6,8 +6,8 @@
 
 - **Phase**: P1 (booking). Planned 2026-12-10 (Dev Loop step 1 done); the user said "start coding", task list reviewed after the fact.
 - **Branch**: `phase/P1` (local, from `main`).
-- **Last task**: P1-6 (ui-web: My trips page and cancel), done 2026-12-10.
-- **Next task**: P1-7 (probe scripts `invariants.py`, `double_booking.py` for the Playtester).
+- **Last task**: P1-7 (probe scripts for the Playtester), done 2026-12-10.
+- **Next**: Playtester and Evaluator for P0 and P1 together (probes: `python scripts/probes/invariants.py`, `double_booking.py --n 20`).
 - **Specs**: `docs/Tasks.md` section 3; design in `docs/Design Doc.md` section 4.
   Contracts: `contracts/graphql/{fleet,booking}.graphqls`, `contracts/proto/fleet/v1/fleet.proto`.
   Acceptance tests: `tests/acceptance/P1/` (locked; 31 API + 6 browser, all passing since P1-6).
@@ -26,6 +26,7 @@
 
 ## Decisions made by agents (newest first)
 
+- 2026-12-10 (P1-7): `invariants.py` reads `reservations` (the one demo customer sees all) and checks I1 to I5; I2 tries each location, each class present, up to 10 reservation windows and one random window; I5 looks up at most 200 cancelled reservations. I4 recomputes from each reservation's own `dailyRateCents`. Pure `check_*` functions are unit-tested in `2python/tests/unit/test_probe_invariants.py` (runs in `verify.py logic`). `double_booking.py` exits 1 unless exactly 1 booking wins and the rest are `VEHICLE_UNAVAILABLE`, or if an invariant fails; default vehicle is the first listed.
 - 2026-12-10 (P1-6): `TripsPage` loads `reservations` once on mount (server order, newest first) and updates the row in place from the `cancelReservation` result. A failed cancel shows `Could not cancel this trip.` in that row only. Dates are shown as `YYYY-MM-DD HH:MM UTC`. A failed list load shows an error notice; empty list shows `trips-empty`.
 - 2026-12-10 (P1-5): `App.tsx` owns the header (h1, `nav-browse`, `nav-trips`) and `<main>`; `BrowsePage` renders only filters and grid. Browse dates live in page state, so they reset when you leave the page (they travel to the detail page in the hash). Date inputs with only one value set request without dates. With `date-error` the request is skipped and the list is hidden. Detail with dates fetches `vehicle` and `quote` in one request; a quote error (INVALID_DATES, PICKUP_IN_PAST, RENTAL_TOO_LONG) shows in `detail-error` instead of the vehicle. After reserve, the same page swaps to the confirmation block. `gql` throws `ApiError` with `.code`.
 
