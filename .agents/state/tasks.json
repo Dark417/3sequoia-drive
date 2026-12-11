@@ -380,9 +380,9 @@
       ],
       "spec": "docs/Tasks.md#p2-9",
       "check": "python scripts/verify.py phase P2",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "session-races.spec.ts (5 tests): N2 stale login dropped, N1 Reserve disabled + Signed in + 5 s me retry, N3 location.replace (Reserve to login also replaces), gql clears only if token unchanged."
     },
     {
       "id": "P2-10",

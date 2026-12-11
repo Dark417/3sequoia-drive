@@ -1,6 +1,6 @@
-import { Component, useEffect, type ReactNode } from 'react';
+import { Component, useEffect, useState, type ReactNode } from 'react';
 import AuthPage from './AuthPage';
-import { clearSession, getToken, loginHash, safeNext, setEmail, useSession } from './auth';
+import { clearSession, getToken, loginHash, safeNext, setEmail, setIdentityFailed, useSession } from './auth';
 import { gql } from './graphql';
 import BrowsePage from './BrowsePage';
 import DetailPage from './DetailPage';
@@ -29,21 +29,28 @@ function logout() {
 
 export default function App() {
   const { path, params } = useHashRoute();
-  const { token, email } = useSession();
+  const { token, email, failed } = useSession();
+  const [retry, setRetry] = useState(0);
 
   // When a token arrives without an email (page load, or another tab signed in), ask the server whether it works; a token it rejects is dropped.
   useEffect(() => {
     const asked = token;
     if (!asked || email) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     gql<{ me: { email: string } | null }>('query Me { me { email } }')
       .then((d) => {
         if (getToken() !== asked) return; // signed in or out meanwhile
         if (d.me) setEmail(d.me.email);
         else clearSession();
       })
-      .catch(() => {});
+      .catch(() => {
+        if (getToken() !== asked) return;
+        setIdentityFailed(); // network error: stay signed in, identity unknown, ask again in 5 seconds
+        timer = setTimeout(() => setRetry((n) => n + 1), 5000);
+      });
+    return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token]);
+  }, [token, retry]);
 
   // Someone who is signed in has no use for the login and register pages.
   useEffect(() => {
@@ -70,7 +77,9 @@ export default function App() {
             <span className="nav-session">
               {token ? (
                 <>
-                  {email && <span className="nav-user" data-testid="nav-user" title={email}>{email}</span>}
+                  {(email || failed) && (
+                    <span className="nav-user" data-testid="nav-user" title={email ?? undefined}>{email ?? 'Signed in'}</span>
+                  )}
                   <button type="button" className="linkish" data-testid="nav-logout" onClick={logout}>Log out</button>
                 </>
               ) : (

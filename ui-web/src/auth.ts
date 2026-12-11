@@ -36,6 +36,8 @@ export function registerErrorText(code?: string): string {
 interface Session {
   token: string | null;
   email: string | null;
+  /** The server could not tell who the token belongs to (network error); the identity is still unknown. */
+  failed: boolean;
 }
 function stored(): string | null {
   try {
@@ -47,7 +49,7 @@ function stored(): string | null {
   }
   return null;
 }
-let session: Session = { token: stored(), email: null };
+let session: Session = { token: stored(), email: null, failed: false };
 const listeners = new Set<() => void>();
 function set(next: Session) {
   session = next;
@@ -59,7 +61,7 @@ if (typeof window !== 'undefined') {
   window.addEventListener('storage', (e) => {
     if (e.key !== null && e.key !== KEY) return;
     const token = stored();
-    if (token !== session.token) set({ token, email: null });
+    if (token !== session.token) set({ token, email: null, failed: false });
   });
 }
 
@@ -70,10 +72,13 @@ export function setSession(token: string, email: string | null) {
   } catch {
     /* private mode: the session lasts until reload */
   }
-  set({ token, email });
+  set({ token, email, failed: false });
 }
 export function setEmail(email: string) {
-  set({ ...session, email });
+  set({ ...session, email, failed: false });
+}
+export function setIdentityFailed() {
+  set({ ...session, failed: true });
 }
 export function clearSession() {
   try {
@@ -81,7 +86,7 @@ export function clearSession() {
   } catch {
     /* nothing to remove */
   }
-  set({ token: null, email: null });
+  set({ token: null, email: null, failed: false });
 }
 export function useSession(): Session {
   return useSyncExternalStore(

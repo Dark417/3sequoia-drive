@@ -413,7 +413,7 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
 | testid | 在哪 | 元素和文字 |
 |---|---|---|
 | `nav-login` | 页头，没登录时 | 链接 `Log in`，去 `#/login` |
-| `nav-user` | 页头，登录后 | 当前用户的邮箱 |
+| `nav-user` | 页头，登录后 | 当前用户的邮箱；token 还没确认是谁时不显示，`me` 因网络错误失败时显示 `Signed in` |
 | `nav-logout` | 页头，登录后 | 按钮 `Log out`；点了之后清掉 token，回到找车页 |
 | `login-email`、`login-password`、`login-submit` | `#/login` | 输入框和按钮 `Log in` |
 | `login-error` | `#/login`，登录失败时 | `INVALID_CREDENTIALS`：`Email or password is incorrect.`；其他：`Could not log in. Please try again.` |

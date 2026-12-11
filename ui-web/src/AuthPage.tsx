@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { clearSession, loginErrorText, loginHash, registerErrorText, safeNext, setSession } from './auth';
+import { clearSession, getToken, loginErrorText, loginHash, registerErrorText, safeNext, setSession } from './auth';
 import { ApiError, gql } from './graphql';
 
 const LOGIN = `mutation Login($e: String!, $p: String!) { login(email: $e, password: $p) { token user { email } } }`;
@@ -24,13 +24,18 @@ export default function AuthPage({ mode, next }: { mode: 'login' | 'register'; n
     setError(null);
     try {
       clearSession(); // never send a stale token with a sign-in request
+      const before = getToken(); // null; if the session changes while we wait, another sign-in won
       const d = await gql<{ login?: Payload; register?: Payload }>(login ? LOGIN : REGISTER, { e: email, p: password });
+      if (getToken() !== before) {
+        setBusy(false); // another tab signed in meanwhile: drop this answer
+        return;
+      }
       const p = (login ? d.login : d.register)!;
       setSession(p.token, p.user.email);
       // Read the route now, not at submit: a link clicked while the request was in flight (My trips sends a
       // signed-out customer back here with a new `next`, Browse leaves this page) is where the customer wants to be.
       const [path, query = ''] = window.location.hash.replace(/^#/, '').split('?');
-      if (path === '/login' || path === '/register') window.location.hash = safeNext(new URLSearchParams(query).get('next')) ?? '#/';
+      if (path === '/login' || path === '/register') window.location.replace(safeNext(new URLSearchParams(query).get('next')) ?? '#/'); // replace: the login page leaves the history
     } catch (err) {
       const code = (err as ApiError).code;
       setError(login ? loginErrorText(code) : registerErrorText(code));

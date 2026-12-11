@@ -35,6 +35,7 @@
 - P2 uses `argon2-cffi` and `PyJWT`. Rental days stay real hours across clock changes. Three retro rules written (Dev Loop step 1, implementer rules). Merge P1 into local `main`, no push.
 
 ## Decisions made by agents (newest first; details in each task's commit message and `.agents/rules/memory.md`)
+- 2026-12-10 (P2-9): `auth.ts` session has `failed`; Reserve is disabled while a token has no email; `me` network error shows `Signed in` and retries after 5 s; AuthPage drops a response if the token changed since submit; login, register and Reserve-to-login use `location.replace`; `gql()` clears only if the token it sent is still current.
 - 2026-12-10 (P2-10): all three services use `sequoia_common.gql.Schema` (overrides `process_errors`): a `GraphQLError` with `extensions.code` logs `business error <CODE> on <field>` at INFO (logger `sequoia.graphql`), anything else keeps the traceback; `verify_token` also needs int `iat`.
 - 2026-12-10 (P2-7): `auth.ts` validates the token shape (`isTokenShape`) when reading storage (load and `storage` event), so a bad token is removed with no request; App asks `me` whenever a token has no email (covers another tab signing in); a signed-in user on `#/login` or `#/register` is replaced to `next` or `#/`.
 - 2026-12-10 (P2-8): `verify_token` itself returns None unless `sub` passes `parse_id` (so both services agree); gateway `cors: false` (Yoga option, `false` is in its type); e2e `test_cors.py` checks POST and OPTIONS with a foreign Origin.
@@ -50,7 +51,7 @@
 
 ## Known issues (all S3 or lower; none blocks P1 or P2)
 
-- P2 eval S3: N1 swapped token shows no identity while `me` is slow; N2 a login in flight overrides another tab's user; N3 first Back after login does nothing; a signed token for a missing user id is a customer on booking (documented in Design Doc 4.8); `gql()` clears the session on a stale `UNAUTHENTICATED`.
+- P2 eval S3: a signed token for a missing user id is a customer on booking (documented in Design Doc 4.8).
 - P2 accepted limits (Design Doc 4.8): no token revocation; no login rate limit until P3; subgraph ports reachable locally; token in `localStorage`.
 - P1 F6: after a confirmation, reload or Forward on the detail URL shows `Reserve` again; clicking says "just booked", data stays correct.
 - Orphan holds (crash between `CreateHold` and the insert, or a failed `ReleaseHold`) are not swept; Design Doc 4.4.

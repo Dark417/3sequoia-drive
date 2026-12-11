@@ -19,7 +19,8 @@ export async function gql<T>(query: string, variables?: Record<string, unknown>)
   const body = await res.json();
   if (body.errors?.length) {
     const code: string | undefined = body.errors[0].extensions?.code;
-    if (code === 'UNAUTHENTICATED') {
+    // Only when the session still holds the token this request used: a late answer must not sign out a newer login.
+    if (code === 'UNAUTHENTICATED' && getToken() === (token ?? null)) {
       // The server does not accept this token (or there is none): forget it and ask to sign in again.
       clearSession();
       const here = window.location.hash;
