@@ -1,4 +1,4 @@
-"""Race N bookings for one vehicle and one random far-future window, then run invariants.py.
+"""Race N bookings (N different accounts, one token each) for one vehicle and one random far-future window, then run invariants.py.
 
     python scripts/probes/double_booking.py [--vehicle ID] [--n 20]
 
@@ -18,9 +18,9 @@ import invariants
 CREATE = "mutation($v: ID!, $p: DateTime!, $r: DateTime!) { createReservation(vehicleId: $v, pickupAt: $p, returnAt: $r) { confirmationCode } }"
 
 
-def book(client: httpx.Client, vehicle: str, start: datetime, end: datetime) -> str:
+def book(client: httpx.Client, token: str, vehicle: str, start: datetime, end: datetime) -> str:
     variables = {"v": vehicle, "p": invariants.z(start), "r": invariants.z(end)}
-    headers = {"Authorization": f"Bearer {invariants.sign_in()}"}
+    headers = {"Authorization": f"Bearer {token}"}
     body = client.post(f"{invariants.GATEWAY}/graphql", json={"query": CREATE, "variables": variables}, headers=headers).json()
     if body.get("errors"):
         return (body["errors"][0].get("extensions") or {}).get("code") or "ERROR: " + body["errors"][0]["message"]
@@ -32,14 +32,14 @@ def main() -> int:
     ap.add_argument("--vehicle", help="vehicle id (default: the first vehicle)")
     ap.add_argument("--n", type=int, default=20, help="concurrent bookings")
     a = ap.parse_args()
-    invariants.sign_in()  # one customer for every booking, before the threads start
+    tokens = [invariants.register_account() for _ in range(a.n)]  # one customer per request, before the threads start
     vehicle = a.vehicle or invariants.list_vehicles()[0]["id"]
     start = datetime(2035, 1, 1, tzinfo=timezone.utc) + random.randrange(50 * 365 * 24) * invariants.HOUR
     end = start + 2 * invariants.DAY
     with httpx.Client(timeout=30, limits=httpx.Limits(max_connections=a.n)) as client, ThreadPoolExecutor(a.n) as pool:
-        results = list(pool.map(lambda _: book(client, vehicle, start, end), range(a.n)))
+        results = list(pool.map(lambda tok: book(client, tok, vehicle, start, end), tokens))
     counts = Counter(results)
-    print(f"vehicle {vehicle}, window [{invariants.z(start)}, {invariants.z(end)}), {a.n} concurrent bookings")
+    print(f"vehicle {vehicle}, window [{invariants.z(start)}, {invariants.z(end)}), {a.n} concurrent bookings from {a.n} accounts")
     print(f"succeeded: {counts['OK']}, failed: {a.n - counts['OK']}")
     for outcome, n in sorted(counts.items()):
         if outcome != "OK":

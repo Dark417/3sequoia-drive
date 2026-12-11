@@ -20,7 +20,7 @@
 
 - **Phase**: P1 done (P1-1 to P1-13, playtest and evaluator round 2 PASS, S3 from round 2 fixed), merged into local `main` on 2026-12-10. P2 (accounts) is next.
 - **Branch**: work on `phase/P2` from `main`. Nothing pushed since `e506d29` (the user chose: merge locally, no push).
-- **Last task**: P2-5 done (booking-service: reservations belong to the token's `sub`, `UNAUTHENTICATED`, `Reservation.customer`; `verify.py phase P2` VERIFY OK twice). **Next task**: P2-6 (probes know accounts). Earlier: P2-4, P2-3, P2-2 (`user_service`). Earlier: design and plan P2 (Dev Loop step 1), then the task loop. The user's 10 minutes with P1 can happen any time; feedback becomes fix tasks at the front.
+- **Last task**: P2-6 done (probes know accounts: I6, I7, `cross_account.py`, double booking from N accounts; `verify.py phase P2` VERIFY OK). **Next task**: the next P2 task in `tasks.json` (likely the P2 playtest). Earlier: P2-4, P2-3, P2-2 (`user_service`). Earlier: design and plan P2 (Dev Loop step 1), then the task loop. The user's 10 minutes with P1 can happen any time; feedback becomes fix tasks at the front.
 - **Specs**: `docs/Tasks.md` section 3; design `docs/Design Doc.md` section 4; contracts `contracts/graphql/{fleet,booking}.graphqls`, `contracts/proto/fleet/v1/fleet.proto`; acceptance `tests/acceptance/P1/` (locked).
 - **Python env**: `.venv` at the repo root, `pip install -e "2python[dev]"`. Use `.venv/Scripts/python` on Windows.
 
@@ -34,6 +34,7 @@
 - P2 uses `argon2-cffi` and `PyJWT`. Rental days stay real hours across clock changes. Three retro rules written (Dev Loop step 1, implementer rules). Merge P1 into local `main`, no push.
 
 ## Decisions made by agents (newest first; details in each task's commit message and `.agents/rules/memory.md`)
+- 2026-12-10 (P2-6): probe `check_i5` takes an optional pooled list (another account's live booking can hold the car); `invariants.run` registers 3 accounts plus the shared `sign_in()` account; booking-service is reached directly at gateway port + 3.
 - 2026-12-10 (P2-5): `customer_id` (token `sub` or None) is computed in `get_context`; `signed_in(info)` is the first line of the 4 protected resolvers; cancel's UPDATE is `_cancel_confirmed(..., customer_id)`; `_entities` for Reservation is scoped too (null when signed out). AuthPage now follows the `next` in the URL at login completion, not at submit (fixed the P2 browser flake: My trips clicked during a slow first login was overridden). Malformed DateTime still gives INVALID_DATES before UNAUTHENTICATED (scalar coercion runs before resolvers).
 
 - 2026-12-10 (P2-4): session lives in `ui-web/src/auth.ts` (module store + `useSyncExternalStore`); `next` goes through `safeNext` (`#/` prefix only); signed-out `#/trips` is replaced by `#/login?next=%23%2Ftrips`; logout sets the hash to `#/` before clearing the token; e2e specs that book now sign in with `tests/e2e/auth-helper.ts`.
@@ -46,8 +47,7 @@
 - 2026-12-10 (P1-10): detail page checks URL times with `isInstant`; `ErrorBoundary` keyed by route; `TripsPage` takes `now` once on mount; `timezone.spec.ts` cancels confirmed bookings with pickup `2042-06-1*` before it runs.
 - 2026-12-10 (P1-9): fleet unreachable (UNAVAILABLE, DEADLINE_EXCEEDED) is an error without a code, never a business code.
 - 2026-12-10 (P1-8): UI shows times through `Intl` in the browser zone; `validateDates` mirrors the backend order.
-- 2026-12-10 (P1-3): times are cut to whole seconds before validation; cancel is a conditional `UPDATE ... WHERE status='CONFIRMED'`, then best-effort `ReleaseHold`.
-- 2026-12-10 (P1-2): gRPC binds `127.0.0.1` and `[::1]`; `gen_proto.generate()` rebuilds the git-ignored `2python/sequoia_proto/`.
+- 2026-12-10 (P1-3, P1-2): times cut to whole seconds before validation; cancel is a conditional `UPDATE`, then best-effort `ReleaseHold`; gRPC binds `127.0.0.1` and `[::1]`.
 - 2026-12-10 (P1-1): `BEGIN IMMEDIATE` only for `create_hold` (`db.IMMEDIATE`); same `reservation_id` with other arguments raises `HoldOverlapError`.
 - 2026-12-10 (planner): local checks first (INVALID_DATES, PICKUP_IN_PAST, RENTAL_TOO_LONG), then VEHICLE_NOT_FOUND, then VEHICLE_UNAVAILABLE; hash routes, no router library; seed in `contracts/seed/fleet.json`; black-box tests at the repo root, selected by `STACK`.
 

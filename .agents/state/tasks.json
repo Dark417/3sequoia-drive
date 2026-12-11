@@ -335,9 +335,9 @@
       ],
       "spec": "docs/Tasks.md#p2-6",
       "check": "python scripts/verify.py phase P2",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "invariants.py registers 3 accounts, I1-I5 per account (I3 and I5 pooled), I6, I7; double_booking uses N accounts; new cross_account.py (gateway and booking direct); unit tests for I6, I7, pooled I3/I5; Design Doc 6.2 has I6, I7. verify phase P2 OK, three probes exit 0."
     }
   ]
 }

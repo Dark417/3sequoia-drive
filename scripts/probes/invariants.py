@@ -1,4 +1,4 @@
-"""Check Design Doc 6.2 invariants I1 to I5 against a running stack, over HTTP only.
+"""Check Design Doc 6.2 invariants I1 to I7 against a running stack, over HTTP only.
 
     python scripts/probes/invariants.py        (STACK=python|java, default python)
 
@@ -26,22 +26,29 @@ VEHICLES = """query($l: ID, $c: VehicleClass, $p: DateTime, $r: DateTime) {
   vehicles(locationId: $l, vehicleClass: $c, pickupAt: $p, returnAt: $r) { id vehicleClass location { id } } }"""
 
 
-TOKEN: str | None = None  # the customer the probes act as; reservations are per customer since P2-5
+ACCOUNTS = 3  # probe accounts registered by run()
+RESERVATION = "query($c: String!) { reservation(confirmationCode: $c) { confirmationCode } }"
+_default_token: str | None = None
+
+
+def register_account() -> str:
+    """Registers a fresh probe account and returns its token."""
+    m = "mutation($e: String!) { register(email: $e, password: \"probe password\") { token } }"
+    r = httpx.post(f"{GATEWAY}/graphql", json={"query": m, "variables": {"e": f"probe-{uuid.uuid4().hex[:12]}@example.com"}}, timeout=30)
+    return r.json()["data"]["register"]["token"]
 
 
 def sign_in() -> str:
-    """Registers a fresh probe account (once per process) and returns its token."""
-    global TOKEN
-    if TOKEN is None:
-        m = "mutation($e: String!) { register(email: $e, password: \"probe password\") { token } }"
-        r = httpx.post(f"{GATEWAY}/graphql", json={"query": m, "variables": {"e": f"probe-{uuid.uuid4().hex[:12]}@example.com"}}, timeout=30)
-        TOKEN = r.json()["data"]["register"]["token"]
-    return TOKEN
+    """One shared probe account per process, for callers that need just one customer."""
+    global _default_token
+    if _default_token is None:
+        _default_token = register_account()
+    return _default_token
 
 
-def gql(query: str, variables: dict | None = None) -> dict:
+def gql(query: str, variables: dict | None = None, token: str | None = None) -> dict:
     r = httpx.post(f"{GATEWAY}/graphql", json={"query": query, "variables": variables or {}},
-                   headers={"Authorization": f"Bearer {sign_in()}"}, timeout=30)
+                   headers={"Authorization": f"Bearer {token or sign_in()}"}, timeout=30)
     body = r.json()
     if body.get("errors"):
         raise RuntimeError(f"GraphQL error: {body['errors']}")
@@ -125,12 +132,13 @@ def check_i4(reservations: list[dict]) -> list[str]:
     return out
 
 
-def check_i5(reservations: list[dict], available) -> list[str]:
+def check_i5(reservations: list[dict], available, everyone: list[dict] | None = None) -> list[str]:
     """A cancelled reservation's vehicle is available for its time, unless a CONFIRMED one holds it.
 
     `available(pickupAt, returnAt)` returns the set of vehicle ids the API lists for that window.
+    `everyone` is every account's reservations (a booking of another account can hold the vehicle too).
     """
-    out, live = [], confirmed(reservations)
+    out, live = [], confirmed(everyone if everyone is not None else reservations)
     for r in [x for x in reservations if x["status"] == "CANCELLED"][:MAX_CANCELLED]:
         vid = r["vehicle"]["id"]
         if any(o["vehicle"]["id"] == vid and overlap(o, r) for o in live):
@@ -141,14 +149,45 @@ def check_i5(reservations: list[dict], available) -> list[str]:
     return out
 
 
+def check_i6(by_account: dict[str, list[dict]]) -> list[str]:
+    """No confirmation code appears in two accounts' reservations."""
+    owner: dict[str, str] = {}
+    out = []
+    for account, rs in by_account.items():
+        for r in rs:
+            code = r["confirmationCode"]
+            if code in owner and owner[code] != account:
+                out.append(f"I6: {code} is listed for both {owner[code]} and {account}")
+            owner.setdefault(code, account)
+    return out
+
+
+def check_i7(by_account: dict[str, list[dict]], lookup) -> list[str]:
+    """`lookup(account, code)` is the `reservation` answer; for another account's code it must be None."""
+    out = []
+    for account in by_account:
+        for other, rs in by_account.items():
+            if other == account:
+                continue
+            for r in rs:
+                if lookup(account, r["confirmationCode"]) is not None:
+                    out.append(f"I7: {account} can read {r['confirmationCode']} of {other}")
+    return out
+
+
 def list_vehicles(**flt) -> list[dict]:
     variables = {"l": flt.get("locationId"), "c": flt.get("vehicleClass"), "p": flt.get("pickupAt"), "r": flt.get("returnAt")}
     return gql(VEHICLES, variables)["vehicles"]
 
 
 def run() -> list[str]:
+    tokens = {f"account{i + 1}": register_account() for i in range(ACCOUNTS)}
     locations = gql("{ locations { id } }")["locations"]
-    reservations = gql(RESERVATIONS)["reservations"]
+    by_account = {name: gql(RESERVATIONS, token=tok)["reservations"] for name, tok in tokens.items()}
+    # Probe accounts are new, so also look through the shared default account the other probes book with.
+    by_account["default"] = gql(RESERVATIONS)["reservations"]
+    tokens["default"] = sign_in()
+    reservations = [r for rs in by_account.values() for r in rs]
     everything = list_vehicles()
     problems = check_i1(everything, locations)
 
@@ -161,8 +200,12 @@ def run() -> list[str]:
     for flt in filters:
         problems += check_i2(everything, list_vehicles(**flt), flt, reservations)
 
-    problems += check_i3(reservations) + check_i4(reservations)
-    problems += check_i5(reservations, lambda p, r: {v["id"] for v in list_vehicles(pickupAt=p, returnAt=r)})
+    problems += check_i3(reservations)  # across accounts: one vehicle, one pool of CONFIRMED bookings
+    available = lambda p, r: {v["id"] for v in list_vehicles(pickupAt=p, returnAt=r)}  # noqa: E731
+    for rs in by_account.values():
+        problems += check_i4(rs) + check_i5(rs, available, reservations)
+    problems += check_i6(by_account)
+    problems += check_i7(by_account, lambda acc, code: gql(RESERVATION, {"c": code}, tokens[acc])["reservation"])
     return problems
 
 
@@ -170,7 +213,7 @@ def main() -> int:
     problems = run()
     for p in problems:
         print("VIOLATION", p)
-    print(f"invariants: {'FAIL, %d violation(s)' % len(problems) if problems else 'OK (I1 to I5)'}")
+    print(f"invariants: {'FAIL, %d violation(s)' % len(problems) if problems else 'OK (I1 to I7)'}")
     return 1 if problems else 0
 
 
