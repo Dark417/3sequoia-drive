@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "compose": "node compose.mjs",
-    "start": "hive-gateway supergraph --host localhost --port 9081"
+    "start": "hive-gateway supergraph --host localhost --port 9081",
+    "test": "node --test max-mutations.test.mjs"
   },
   "dependencies": {
     "@apollo/composition": ">=2.14.5",

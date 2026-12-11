@@ -328,6 +328,10 @@ P3 在最前面加一层 `api-gateway`（`9080`），界面从此只连它。它
   - `login`：成功和失败都算一次；超过后连正确的密码也拒绝，返回 GraphQL 错误 `RATE_LIMITED`（HTTP 200，和其他业务错误一样）。一个请求里用别名塞多个 `login` 也是一个一个算。
     - 代价：别人可以故意把你的邮箱打满，让你 60 秒登不上。P2 评审要求的是挡住暴力猜密码，这个代价接受。
   - `api-gateway` 的 429 带 `Retry-After`（秒，向上取整）。
+- **一个请求里塞很多操作**（第二轮试用 N2：一个请求用别名塞 70 个 `register`，只算 1 次限流，却做了 70 次 argon2）。`api-gateway` 按请求计数，所以由 `graphql-gateway` 在执行前挡两条：
+  - `maxTokens: 1000`：挡很长的文档（几千个别名的 query），解析时就拒绝。
+  - 一个 mutation 操作最多 5 个根字段（`graphql-gateway/max-mutations.mjs`，通过插件的 `onValidate` 加进校验）：别名、片段展开、内联片段里的字段都算，同一个片段引用两次算两次；超过就整个请求拒绝，一个字段都不执行，错误码 `TOO_MANY_MUTATIONS`（contract "Gateway Rules"）。query 不受这条限制。
+  - 为什么放在 `graphql-gateway`：`api-gateway` 不解析 GraphQL；subgraph 看不到"同一个请求"，因为 `graphql-gateway` 把 mutation 的每个根字段拆成单独一次调用发给它（P3-9 第一版在 `user-service` 里按请求计数，因此作废）。
 
 **本地怎么跑**
 
@@ -338,6 +342,8 @@ P3 在最前面加一层 `api-gateway`（`9080`），界面从此只连它。它
   - `api-gateway` 本地只起一个副本；"多个副本共用计数"用测试证明（两个应用实例连同一个 `local-cache`，限额不翻倍）。
   - `local-cache` 的计数只在内存里，重启清零。
   - `graphql-gateway` 打开了 `maxTokens: 1000`（一个查询最多 1000 个 token，挡住几千个别名的查询）；直接打 subgraph 端口仍然没有这个上限。
+  - 直接打 subgraph 端口不受 token 上限和 mutation 上限这两条限制。
+  - 1000 token 以内的查询仍可以让单个请求花到约 2 秒（第二轮 N1）；按请求计数的限流看不到这个成本，真正的解法是按查询成本限流，留到以后。
 
 ## 5. 服务规则
 

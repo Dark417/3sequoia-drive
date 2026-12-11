@@ -46,6 +46,7 @@ def npx_playwright(path: str) -> list[str]:
 
 def logic() -> None:
     step("unit tests", [sys.executable, "-m", "pytest", "2python/tests/unit", "-q"])
+    step("graphql-gateway unit tests", npm_run("test"), REPO / "graphql-gateway")
     if HAS_UI:
         step("ui typecheck", npm_run("run", "typecheck"), UI)
         step("ui unit tests", npm_run("test"), UI)
