@@ -62,3 +62,47 @@ def test_malformed_datetime_is_a_clean_error(bad):
     assert_clean(body)
     assert "Invalid DateTime" in body["errors"][0]["message"], body
     assert code_of(body) == "INVALID_DATES", body
+
+
+FLEET = f"http://localhost:{HTTP_BASE + 3}"
+BOOKING = f"http://localhost:{HTTP_BASE + 4}"
+
+
+@pytest.mark.skipif(os.environ.get("STACK", "python") != "python", reason="FastAPI doc routes are Python only")
+@pytest.mark.parametrize("base", [FLEET, BOOKING], ids=["fleet", "booking"])
+@pytest.mark.parametrize("path", ["/docs", "/redoc", "/openapi.json"])
+def test_no_doc_routes(base, path):
+    assert httpx.get(base + path, timeout=15).status_code == 404
+
+
+NOT_CANONICAL = ["007", "+7", " 7", "7.0"]
+
+
+@pytest.mark.parametrize("bad", NOT_CANONICAL)
+def test_non_canonical_id_create_reservation_is_vehicle_not_found(bad):
+    body = post("mutation($v:ID!,$p:DateTime!,$r:DateTime!){ createReservation(vehicleId:$v,pickupAt:$p,returnAt:$r){ id } }",
+                {"v": bad, **GOOD})
+    assert code_of(body) == "VEHICLE_NOT_FOUND", body
+    assert_clean(body)
+
+
+@pytest.mark.parametrize("bad", NOT_CANONICAL)
+def test_non_canonical_id_quote_is_vehicle_not_found(bad):
+    body = post("query($v:ID!,$p:DateTime!,$r:DateTime!){ quote(vehicleId:$v,pickupAt:$p,returnAt:$r){ days } }",
+                {"v": bad, **GOOD})
+    assert code_of(body) == "VEHICLE_NOT_FOUND", body
+    assert_clean(body)
+
+
+@pytest.mark.parametrize("bad", NOT_CANONICAL)
+def test_non_canonical_id_vehicle_is_null(bad):
+    body = post("query($id: ID!){ vehicle(id: $id){ id } }", {"id": bad})
+    assert "errors" not in body, body
+    assert body["data"]["vehicle"] is None
+
+
+@pytest.mark.parametrize("bad", ["2040-05-01t10:00:00Z", "2040-05-01 10:00:00Z", "2040-05-01T10:00Z", "2040-05-01T10:00:00+0530"])
+def test_non_rfc3339_datetime_is_invalid_dates(bad):
+    body = post("query($v:ID!,$p:DateTime!,$r:DateTime!){ quote(vehicleId:$v,pickupAt:$p,returnAt:$r){ days } }",
+                {"v": "1", "p": bad, "r": GOOD["r"]})
+    assert code_of(body) == "INVALID_DATES", body

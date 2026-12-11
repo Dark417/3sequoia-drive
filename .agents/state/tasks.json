@@ -217,9 +217,9 @@
       ],
       "spec": "docs/Tasks.md#p1-11",
       "check": "python scripts/verify.py phase P1",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "fleet docs/redoc/openapi off; parse_id canonical only (0|[1-9][0-9]*, <=2^63-1); parse_datetime RFC 3339 regex only (fullmatch, ASCII), booking format_datetime output still parses; error text unchanged"
     }
   ]
 }

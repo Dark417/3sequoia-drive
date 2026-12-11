@@ -21,7 +21,7 @@ async def lifespan(app: FastAPI):
     await engine.dispose()
 
 
-app = FastAPI(title="fleet-service", lifespan=lifespan)
+app = FastAPI(title="fleet-service", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 
 
 def get_context(request: Request) -> dict:

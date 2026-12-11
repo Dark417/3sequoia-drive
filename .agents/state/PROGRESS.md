@@ -6,8 +6,8 @@
 
 - **Phase**: P1 (booking). Planned 2026-12-10 (Dev Loop step 1 done); the user said "start coding", task list reviewed after the fact.
 - **Branch**: `phase/P1` (local, from `main`).
-- **Last task**: P1-10 (eval round 1, UI: bad dates in detail URL, trip location, detail specs and address, no Cancel on started trips, timezone test), done 2026-12-10.
-- **Next**: P1-11 (eval round 1, backend S3), then evaluator round 2.
+- **Last task**: P1-11 (eval round 1, backend S3: no docs routes on fleet, canonical ids, RFC 3339 DateTime input), done 2026-12-10.
+- **Next**: evaluator round 2.
 - **Specs**: `docs/Tasks.md` section 3; design in `docs/Design Doc.md` section 4.
   Contracts: `contracts/graphql/{fleet,booking}.graphqls`, `contracts/proto/fleet/v1/fleet.proto`.
   Acceptance tests: `tests/acceptance/P1/` (locked; 31 API + 6 browser, all passing since P1-6).
@@ -27,6 +27,7 @@
 
 ## Decisions made by agents (newest first)
 
+- 2026-12-10 (P1-11): `parse_datetime` is one `fullmatch` regex (ASCII, so no trailing newline or full-width digits) then `fromisoformat` for calendar checks; fraction beyond 6 digits is dropped, microseconds kept (callers cut to seconds). Error text kept as `expected ISO-8601 with an offset` (Tasks.md quotes it). `parse_id` is `fullmatch(0|[1-9][0-9]*)` and <= 2^63-1; fleet docs/redoc/openapi off. e2e doc-route test is skipped for STACK=java.
 - 2026-12-10 (P1-10): detail page treats a URL time as bad unless it is RFC 3339 with an offset and `Date.parse` reads it (`isInstant`); V8 accepts `02-30`, so that case still goes to the backend (`INVALID_DATES` text). `ErrorBoundary` in `App.tsx` is keyed by route, so navigating clears it. `TripsPage` takes `now` once on mount for `canCancel` (pickup strictly after now). `timezone.spec.ts` cancels confirmed bookings with pickup `2042-06-1*` through `/graphql` before it runs.
 - 2026-12-10 (P1-9): `sequoia_common/ids.py` `parse_id` (digits, <= 2^63-1, else None) is used by fleet GraphQL and gRPC. `parse_datetime` raises only `ValueError('Invalid DateTime: expected ISO-8601 with an offset')`; the scalar's `parse_value` turns it into a `GraphQLError` with `extensions.code=INVALID_DATES`, and the gateway keeps it. booking: `FleetUnreachableError` (UNAVAILABLE, DEADLINE_EXCEEDED only) says `not reachable`; other fleet failures say `unexpected answer`, no code. Detail page maps `VEHICLE_NOT_FOUND`, `INVALID_DATES`, `PICKUP_IN_PAST`, `RENTAL_TOO_LONG` to fixed texts. Planner to extend the INVALID_DATES comment in `contracts/graphql/booking.graphqls` (malformed DateTime too).
 - 2026-12-10 (P1-8): `format.ts` has `formatInstant`/`formatRange` (Intl, browser zone; U+202F before AM/PM is turned into a plain space so `9:00 AM` matches) and `validateDates(pickup, return, now)` (backend order; `pickup < now` fails, exactly 30 days is fine). Browse shows `date-hint` for one date only (list stays, request has no dates); `date-error` carries the first failing text. `detail-dates` shows before reserving, `confirmation-dates` after. "See my trips" is styled by `.confirmation a` (green-dark, bold, no underline). Regression test: `tests/e2e/timezone.spec.ts` (America/Chicago, fixed 2042-06-10 since P1-10).
@@ -46,8 +47,6 @@
 - 2026-12-10 (planner): the seed lives in `contracts/seed/fleet.json`, shared by both stacks, so black-box tests see the same data.
 - 2026-12-10 (planner): acceptance and e2e tests are black box at the repo root (`tests/`), selected by `STACK=python|java`.
 - 2026-12-10 (planner): check commands are Python scripts (`scripts/verify.py`, `scripts/dev.py`), not shell, so they run on Windows.
-- 2026-12-10 (planner): in P0 the browser calls relative `/graphql`; the Vite dev server proxies it to fleet-service (`GRAPHQL_TARGET`).
-- 2026-12-10 (planner): a reservation is for a specific vehicle; booking by class ("or similar") is P6; host-owned vehicles are P9.
 
 ## Known issues
 

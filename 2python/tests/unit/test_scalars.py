@@ -33,3 +33,42 @@ def test_format_is_utc_seconds_z():
 def test_format_rejects_naive():
     with pytest.raises(ValueError):
         format_datetime(datetime(2030, 1, 2))
+
+
+@pytest.mark.parametrize("good,expected", [
+    ("2040-05-01T10:00:00Z", datetime(2040, 5, 1, 10, 0, 0, tzinfo=timezone.utc)),
+    ("2040-05-01T10:00:00.123Z", datetime(2040, 5, 1, 10, 0, 0, 123000, tzinfo=timezone.utc)),
+    ("2040-05-01T10:00:00+05:30", datetime(2040, 5, 1, 4, 30, 0, tzinfo=timezone.utc)),
+    ("2040-05-01T05:00:00-05:00", datetime(2040, 5, 1, 10, 0, 0, tzinfo=timezone.utc)),
+    ("2040-05-01T10:00:00.123456789Z", datetime(2040, 5, 1, 10, 0, 0, 123456, tzinfo=timezone.utc)),
+])
+def test_rfc3339_accepted(good, expected):
+    assert parse_datetime(good) == expected
+
+
+@pytest.mark.parametrize("bad", [
+    "2040-05-01t10:00:00Z",
+    "2040-05-01T10:00:00z",
+    "2040-05-01 10:00:00Z",
+    "2040-05-01T10:00Z",
+    "2040-W18-2T10:00:00Z",
+    "2040-05-01T10:00:00",
+    "2040-05-01T10:00:00+0530",
+    "2040-05-01T10:00:00+05",
+    "2040-02-30T10:00:00Z",
+    "0000-01-01T00:00:00Z",
+    "20400501T100000Z",
+    "2040-05-01T10:00:00.Z",
+    "2040-05-01T10:00:00.1234567890Z",
+    " 2040-05-01T10:00:00Z",
+    "2040-05-01T10:00:00Z\n",
+    "２０４０-05-01T10:00:00Z",
+])
+def test_rfc3339_rejected(bad):
+    with pytest.raises(ValueError):
+        parse_datetime(bad)
+
+
+def test_booking_to_fleet_format_parses():
+    dt = datetime(2040, 5, 1, 10, 0, 0, 999999, tzinfo=timezone.utc)
+    assert parse_datetime(format_datetime(dt)) == dt.replace(microsecond=0)

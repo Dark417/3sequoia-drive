@@ -1,4 +1,5 @@
 """The `DateTime` GraphQL scalar shared by every Python subgraph (Design Doc 4.5)."""
+import re
 from datetime import datetime, timezone
 from typing import NewType
 
@@ -8,16 +9,25 @@ from graphql import GraphQLError
 INVALID_MESSAGE = "Invalid DateTime: expected ISO-8601 with an offset"
 
 
+_RFC3339 = re.compile(
+    r"(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})(?:\.(\d{1,9}))?(Z|[+-]\d{2}:\d{2})", re.ASCII
+)
+
+
 def parse_datetime(value: str) -> datetime:
-    """ISO-8601 with `Z` or an offset -> aware UTC datetime. No offset: ValueError."""
-    if not isinstance(value, str):
+    """RFC 3339 (`...T..:..:..[.f]Z` or an offset like `+05:30`) -> aware UTC datetime. Anything else: ValueError.
+
+    Fraction digits beyond microseconds are dropped; callers cut to whole seconds where the design says so.
+    """
+    match = _RFC3339.fullmatch(value) if isinstance(value, str) else None
+    if match is None:
         raise ValueError(INVALID_MESSAGE)
+    day, clock, fraction, zone = match.groups()
+    micro = f".{fraction[:6]}" if fraction else ""
     try:
-        parsed = datetime.fromisoformat(value)
-        if parsed.tzinfo is None or parsed.utcoffset() is None:
-            raise ValueError(INVALID_MESSAGE)
+        parsed = datetime.fromisoformat(f"{day}T{clock}{micro}{'+00:00' if zone == 'Z' else zone}")
         return parsed.astimezone(timezone.utc)
-    except (ValueError, OverflowError) as e:  # year 0, offset pushing past year 9999, garbage
+    except (ValueError, OverflowError) as e:  # year 0, month 13, 02-30, offset pushing past year 9999
         raise ValueError(INVALID_MESSAGE) from e
 
 
@@ -45,7 +55,8 @@ SCALAR_MAP = {
         name="DateTime",
         description=(
             "An instant in UTC. Output is always YYYY-MM-DDTHH:MM:SSZ (seconds precision, literal Z).\n"
-            "Input is any ISO-8601 date-time with an offset or Z; a value without an offset is rejected."
+            "Input is RFC 3339 only: YYYY-MM-DDTHH:MM:SS, optional .fraction, then Z or +HH:MM / -HH:MM.\n"
+            "Other forms (no offset, lowercase t or z, space instead of T, no seconds, week dates) are rejected."
         ),
         serialize=format_datetime,
         parse_value=parse_datetime_input,
