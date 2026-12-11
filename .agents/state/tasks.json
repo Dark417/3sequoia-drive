@@ -305,9 +305,9 @@
       ],
       "spec": "docs/Tasks.md#p2-4",
       "check": "python scripts/verify.py phase P1",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "auth.ts holds the session (token in localStorage sequoia.token, email after me); graphql.ts adds Bearer and on UNAUTHENTICATED clears it and goes to login with next; Reserve and My trips redirect when signed out. 5 non-isolation P2 tests pass; the 3 isolation ones fail until P2-5 (shared demo customer). e2e specs ui-errors/timezone now sign in via tests/e2e/auth-helper.ts."
     },
     {
       "id": "P2-5",

@@ -1,4 +1,7 @@
-import { Component, type ReactNode } from 'react';
+import { Component, useEffect, type ReactNode } from 'react';
+import AuthPage from './AuthPage';
+import { clearSession, getToken, loginHash, setEmail, useSession } from './auth';
+import { gql } from './graphql';
 import BrowsePage from './BrowsePage';
 import DetailPage from './DetailPage';
 import TripsPage from './TripsPage';
@@ -19,8 +22,35 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean
   }
 }
 
+function logout() {
+  window.location.hash = '#/'; // leave My trips first, then forget the token
+  clearSession();
+}
+
 export default function App() {
   const { path, params } = useHashRoute();
+  const { token, email } = useSession();
+
+  // On load, ask the server whether the stored token still works; a token it rejects is dropped.
+  useEffect(() => {
+    const asked = token;
+    if (!asked) return;
+    gql<{ me: { email: string } | null }>('query Me { me { email } }')
+      .then((d) => {
+        if (getToken() !== asked) return; // signed in or out meanwhile
+        if (d.me) setEmail(d.me.email);
+        else clearSession();
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // My trips needs an account: send a signed-out customer to log in and come back.
+  const needsLogin = path === '/trips' && !token;
+  useEffect(() => {
+    if (needsLogin && window.location.hash.startsWith('#/trips')) window.location.replace(loginHash('#/trips'));
+  }, [needsLogin]);
+
   const detail = path.match(/^\/vehicles\/([^/]+)$/);
   return (
     <>
@@ -31,6 +61,16 @@ export default function App() {
           <nav className="nav">
             <a href="#/" data-testid="nav-browse">Browse</a>
             <a href="#/trips" data-testid="nav-trips">My trips</a>
+            <span className="nav-session">
+              {token ? (
+                <>
+                  {email && <span data-testid="nav-user">{email}</span>}
+                  <button type="button" className="linkish" data-testid="nav-logout" onClick={logout}>Log out</button>
+                </>
+              ) : (
+                <a href="#/login" data-testid="nav-login">Log in</a>
+              )}
+            </span>
           </nav>
         </div>
       </header>
@@ -38,8 +78,10 @@ export default function App() {
         <ErrorBoundary key={path + params.toString()}>
           {detail ? (
             <DetailPage key={detail[1] + params.toString()} id={detail[1]} pickupAt={params.get('pickupAt')} returnAt={params.get('returnAt')} />
+          ) : path === '/login' || path === '/register' ? (
+            <AuthPage key={path} mode={path === '/login' ? 'login' : 'register'} next={params.get('next')} />
           ) : path === '/trips' ? (
-            <TripsPage />
+            needsLogin ? null : <TripsPage key={token} />
           ) : (
             <BrowsePage />
           )}

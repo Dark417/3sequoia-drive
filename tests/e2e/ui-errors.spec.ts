@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { signedIn } from './auth-helper';
 
 // S3 fixes N1, N2, N3 (playtest 261210-1852, eval P1 round 2). Backend answers are intercepted where a real
 // booking would be needed, so these tests leave nothing behind.
@@ -11,6 +12,7 @@ test('N1: a URL date the backend refuses says the dates are not valid', async ({
 });
 
 test('N2: Cancel on a trip that already started explains why and goes away', async ({ page }) => {
+  await signedIn(page);
   await page.route('**/graphql', async (route) => {
     const q: string = route.request().postDataJSON().query;
     if (q.includes('cancelReservation')) {
@@ -37,6 +39,7 @@ test('N2: Cancel on a trip that already started explains why and goes away', asy
 });
 
 test('N3: Reserve after pickup passed shows the fixed pickup text, not "try again"', async ({ page }) => {
+  await signedIn(page);
   await page.route('**/graphql', async (route) => {
     const q: string = route.request().postDataJSON().query;
     if (q.includes('createReservation')) {

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { formatAddress, dateErrorText, formatClass, formatDays, formatLocation, formatMoney, formatRange, formatRate, formatSpecs, isInstant } from './format';
+import { getToken, loginHash } from './auth';
 import { ApiError, gql } from './graphql';
 
 interface Vehicle {
@@ -77,6 +78,10 @@ export default function DetailPage({ id, pickupAt, returnAt }: { id: string; pic
   }, [id, hasDates, badDates, pickupAt, returnAt]);
 
   async function reserve() {
+    if (!getToken()) {
+      window.location.hash = loginHash(window.location.hash); // sign in first; signing in does not book
+      return;
+    }
     setReserving(true);
     setReserveError(null);
     try {

@@ -1,0 +1,68 @@
+import { useState, type FormEvent } from 'react';
+import { clearSession, loginErrorText, loginHash, registerErrorText, safeNext, setSession } from './auth';
+import { ApiError, gql } from './graphql';
+
+const LOGIN = `mutation Login($e: String!, $p: String!) { login(email: $e, password: $p) { token user { email } } }`;
+const REGISTER = `mutation Register($e: String!, $p: String!) { register(email: $e, password: $p) { token user { email } } }`;
+interface Payload {
+  token: string;
+  user: { email: string };
+}
+
+export default function AuthPage({ mode, next }: { mode: 'login' | 'register'; next: string | null }) {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const login = mode === 'login';
+  const id = login ? 'login' : 'register';
+  const target = safeNext(next);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      clearSession(); // never send a stale token with a sign-in request
+      const d = await gql<{ login?: Payload; register?: Payload }>(login ? LOGIN : REGISTER, { e: email, p: password });
+      const p = (login ? d.login : d.register)!;
+      setSession(p.token, p.user.email);
+      window.location.hash = target ?? '#/';
+    } catch (err) {
+      const code = (err as ApiError).code;
+      setError(login ? loginErrorText(code) : registerErrorText(code));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="auth" noValidate onSubmit={submit}>
+      <h2>{login ? 'Log in' : 'Create an account'}</h2>
+      <label>
+        Email
+        <input type="email" autoComplete="email" data-testid={`${id}-email`} value={email} onChange={(e) => setEmail(e.target.value)} />
+      </label>
+      <label>
+        Password
+        <input
+          type="password"
+          autoComplete={login ? 'current-password' : 'new-password'}
+          data-testid={`${id}-password`}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+      </label>
+      {error && (
+        <p className="notice error" data-testid={`${id}-error`} role="alert">{error}</p>
+      )}
+      <button type="submit" className="primary" data-testid={`${id}-submit`} disabled={busy}>
+        {login ? 'Log in' : 'Create account'}
+      </button>
+      {login ? (
+        <a href={loginHash(target, 'register')} data-testid="link-register">Create an account</a>
+      ) : (
+        <a href={loginHash(target, 'login')} data-testid="link-login">Log in</a>
+      )}
+    </form>
+  );
+}

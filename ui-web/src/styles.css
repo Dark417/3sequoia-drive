@@ -81,3 +81,12 @@ body { margin: 0; background: var(--bg); line-height: 1.4; }
 .secondary { padding: 6px 18px; font: inherit; font-weight: 600; color: var(--green-dark); background: #fff; border: 1px solid var(--green); border-radius: 6px; cursor: pointer; }
 .secondary:hover:not(:disabled) { background: var(--green-tint); }
 .secondary:disabled { opacity: 0.6; cursor: default; }
+
+.nav .nav-session { margin-left: auto; display: flex; gap: 16px; align-items: center; color: #fff; }
+.nav .linkish { font: inherit; font-weight: 600; color: #fff; background: none; border: 0; padding: 0; cursor: pointer; }
+.auth { display: grid; gap: 14px; max-width: 360px; margin: 32px 0 40px; padding: 24px; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+.auth h2 { margin: 0; }
+.auth label { display: grid; gap: 4px; font-weight: 600; }
+.auth input { padding: 8px 10px; font: inherit; border: 1px solid var(--line); border-radius: 6px; }
+.auth .notice { margin: 0; padding: 10px; }
+.auth a { color: var(--green); font-weight: 600; }

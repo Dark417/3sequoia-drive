@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { signedIn } from './auth-helper';
 
 // Regression for playtest 261210-1812 F1/F2: times must show in the browser time zone, not UTC.
 test.use({ timezoneId: 'America/Chicago' });
@@ -8,8 +9,9 @@ test('dates show as typed (browser time zone) on detail, confirmation and trips'
   // clock change in America/Chicago, so 3 days are 72 hours. The list shows the lowest free id, so freeing vehicle 1
   // makes it the card clicked. Only bookings on vehicle 1 that overlap this window are cancelled (a crashed earlier
   // run may have left one); the booking this test makes is cancelled at the end.
+  const token = await signedIn(page);
   const gql = async (query: string, variables?: object) =>
-    (await (await page.request.post('/graphql', { data: { query, variables } })).json()).data;
+    (await (await page.request.post('/graphql', { data: { query, variables }, headers: { Authorization: `Bearer ${token}` } })).json()).data;
   const cancel = (c: string) =>
     gql('mutation($c: String!) { cancelReservation(confirmationCode: $c) { status } }', { c });
   const winStart = '2042-06-10T14:00:00Z';
