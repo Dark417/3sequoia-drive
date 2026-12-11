@@ -513,9 +513,9 @@
       ],
       "spec": "docs/Tasks.md#p3-8",
       "check": "python scripts/verify.py phase P3",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "F2 early 413 on declared Content-Length; F3 catch-all route accepts every method (404 NOT_FOUND body); F4 parse_id length check before int(); F7 login refuses un-normalisable emails before hashing. No conflicts with acceptance tests or contracts. Request lines that never reach the app (POST *, absolute-form) not handled."
     }
   ]
 }

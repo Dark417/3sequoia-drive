@@ -151,6 +151,16 @@ async def test_an_invalid_email_is_never_limited(limited):
         assert await code(c, "not an email", "wrong password") == "INVALID_CREDENTIALS"
 
 
+@pytest.mark.parametrize("email", ["k@example.com".replace("k", "\u212a"), "j\u00e9@example.com", "\u4f60@example.com"])
+async def test_an_email_that_cannot_be_normalised_is_refused_without_hashing(limited, monkeypatch, email):
+    from sequoia_common import auth
+    calls = []
+    monkeypatch.setattr(auth, "verify_password", lambda *a: calls.append(a) or False)
+    c, _ = limited
+    assert await code(c, email, "wrong password") == "INVALID_CREDENTIALS"
+    assert calls == []
+
+
 async def test_aliased_logins_in_one_request_count_one_by_one(limited):
     c, _ = limited
     await gql(c, REGISTER, {"e": "a@example.com", "p": "longenough"})

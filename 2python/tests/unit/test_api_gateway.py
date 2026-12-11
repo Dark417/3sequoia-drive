@@ -78,6 +78,18 @@ async def test_unknown_routes_are_404_in_the_error_shape(upstreams):
     assert upstreams.seen == []
 
 
+@pytest.mark.parametrize("method", ["TRACE", "FOO", "HEAD", "CONNECT"])
+async def test_every_method_outside_the_route_table_gets_the_same_404(upstreams, method):
+    _, gw = make(upstreams)
+    expected = await gw.get("/graphql")
+    r = await gw.request(method, "/graphql")
+    assert r.status_code == expected.status_code == 404
+    assert "detail" not in r.text and r.headers["content-type"].startswith("application/json")
+    if method != "HEAD":
+        assert r.json() == expected.json()
+    assert upstreams.seen == []
+
+
 # --- balancers -----------------------------------------------------------------------------------
 async def test_round_robin_is_strict_and_health_checks_do_not_take_a_turn(upstreams):
     b = NaiveRoundRobinBalancer([A, B], httpx.AsyncClient(transport=httpx.MockTransport(upstreams)))
@@ -221,6 +233,24 @@ async def test_a_valid_token_goes_on_unchanged_and_a_bad_one_is_removed(upstream
     for bad in ["Bearer garbage", f"Bearer {other}", good, "Basic dXNlcjpwYXNz", f"Bearer {good[:-3]}AAA"]:
         r = await ping(gw, headers={"authorization": bad})
         assert r.status_code == 207 and "authorization" not in upstreams.seen[-1].headers, bad
+
+
+async def test_a_declared_length_over_100_kb_is_413_without_reading_the_body(upstreams):
+    _, gw = make(upstreams)
+    consumed = []
+
+    async def body():  # a client that declares 200000 bytes and then sends nothing more
+        consumed.append(1)
+        yield b"{"
+        raise AssertionError("the body must not be read")
+
+    h = {"content-type": "application/json", "content-length": "200000"}
+    r = await gw.post("/graphql", content=body(), headers=h)
+    assert r.status_code == 413 and r.json()["errors"][0]["extensions"]["code"] == "PAYLOAD_TOO_LARGE"
+    assert upstreams.seen == []
+    for bad in ["-1", "abc", "1e5", "+5", " 5"]:
+        r = await gw.post("/graphql", content=b"{}", headers={"content-length": bad})
+        assert r.status_code < 500, bad
 
 
 async def test_bodies_over_100_kb_are_413_and_not_forwarded(upstreams):

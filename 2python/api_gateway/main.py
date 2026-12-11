@@ -15,18 +15,16 @@ remember_missing_sniffio()  # before httpx is imported
 import httpx  # noqa: E402
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
+from starlette.routing import Route as StarletteRoute
 
 from api_gateway.balancing import AwsAlbPassthroughBalancer, NaiveRoundRobinBalancer, UpstreamBalancer
 from api_gateway.config import load_settings
 from api_gateway.policy import DEFAULT_POLICY_FILE, FilePolicyAdapter, InMemoryPolicyStore, PolicyProvider
-from api_gateway.proxy import UPSTREAM_TIMEOUT, error, forward, read_body, token_subject, upstream_headers
+from api_gateway.proxy import MAX_BODY_BYTES, UPSTREAM_TIMEOUT, error, forward, read_body, token_subject, upstream_headers
 from api_gateway.ratelimit import refuse_if_limited
 from api_gateway.routing import AwsPassthroughRouter, NaivePrefixRouter, Route, RouteMatcher
 from sequoia_common.auth import load_secret
 from sequoia_common.ratelimit import InProcessCounterStore, LocalCacheCounterStore, RateLimitCounterStore
-
-METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]
-
 
 @dataclass
 class Edge:
@@ -79,6 +77,9 @@ async def handle(request: Request) -> Response:
         return error(404, "NOT_FOUND", "Not found.")
     if route is Route.HEALTHZ:
         return JSONResponse({"status": "ok"})
+    declared = request.headers.get("content-length", "")
+    if declared.isascii() and declared.isdigit() and int(declared) > MAX_BODY_BYTES:
+        return error(413, "PAYLOAD_TOO_LARGE", "The request body is larger than 100 KB.")
     body = await read_body(request)
     if body is None:
         return error(413, "PAYLOAD_TOO_LARGE", "The request body is larger than 100 KB.")
@@ -111,7 +112,10 @@ def create_app(edge: Edge | None = None) -> FastAPI:
     app = FastAPI(title="api-gateway", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     if edge is not None:
         app.state.edge = edge
-    app.add_api_route("/{path:path}", handle, methods=METHODS)
+    # methods=None: any method, even TRACE or a made-up one, reaches the RouteMatcher.
+    route = StarletteRoute("/{path:path}", handle)
+    route.methods = None
+    app.router.routes.append(route)
     return app
 
 

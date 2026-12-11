@@ -103,13 +103,13 @@ class Mutation:
     @strawberry.mutation(description="Signs in with the email (any letter case) and the password.")
     async def login(self, info: Info, email: str, password: str) -> AuthPayload:
         normal = auth.normalize_email(email)
-        row = None
-        if normal is not None:
-            ctx = info.context  # every attempt counts, right or wrong; a refused one is not recorded
-            if not (await ctx["login_store"].record_and_allow(f"login:{normal}", ctx["login_rules"])).allowed:
-                raise rate_limited()
-            async with info.context["session_factory"]() as session:
-                row = await session.scalar(select(models.User).where(models.User.email == normal))
+        if normal is None:  # no account can have this email: no hashing, nothing to learn
+            raise invalid_credentials()
+        ctx = info.context  # every attempt counts, right or wrong; a refused one is not recorded
+        if not (await ctx["login_store"].record_and_allow(f"login:{normal}", ctx["login_rules"])).allowed:
+            raise rate_limited()
+        async with info.context["session_factory"]() as session:
+            row = await session.scalar(select(models.User).where(models.User.email == normal))
         hashed = row.password_hash if row else _fake_hash()
         ok = await anyio.to_thread.run_sync(auth.verify_password, hashed, password)
         if row is None or not ok:
