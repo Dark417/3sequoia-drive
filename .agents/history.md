@@ -2,6 +2,15 @@
 
 > Newest first. One entry per work session: date, what changed, what is next. Not auto-loaded; read the top 3 entries when resuming.
 
+## 2026-12-11 (P3 edge: playtest three rounds, evaluation passed, READY for the user; cloud session)
+
+- Branch `claude/hopeful-wright-hqcenz`, a fast-forward of `phase/P3` (`c5eaa39`, tasks P3-1 to P3-6 built locally) plus 13 commits; nothing pushed to `phase/P3` or `main`.
+- Playtest round 1 FAIL (S2: forged `X-Forwarded-For` bypassed the anonymous limit; S2: one 2500-alias query stalled a gateway replica). Fixed by P3-7 (`--no-proxy-headers`, probe `xff_spoof.py`, `maxTokens: 1000`) and P3-8 (login limit counts in process when `local-cache` is down; reserve text on 502 / 504).
+- Round 2 found S2 N2 (70 `register` aliases in one request). First design (count in `user-service`) was wrong: Hive Gateway sends each root mutation field as its own subgraph call. Re-planned as a gateway rule, contract `TOO_MANY_MUTATIONS` (planner commits `703c41c`, `4c36350`), built by P3-9.
+- Round 3 PASS WITH FINDINGS (0 S1, 0 S2). Evaluator PASS at `90382eb` with nine S3; P3-10 fixed four (circuit breaker for a hung `local-cache`, `[SWITCH: POLICY_SOURCE]`, `dev.py` stops children on SIGTERM, a test for six login aliases).
+- `verify.py phase P3` `VERIFY OK` at `2e1274e` (379 unit, 7 gateway, 30 UI unit, 47 + 14 e2e, P0 16 + 6, P1 31 + 11, P2 56 + 10, P3 34 + 2).
+- Next: the user's 10 minutes for P1, P2 and P3 (`READY` blocks in `PROGRESS.md`, P3 questions 3 to 5 are decisions); retro; merge; plan P4 (Java).
+
 ## 2026-12-10 (P1 closed and merged locally, P2 accounts built, playtest and evaluation passed)
 
 - P1: fixed the S3 left after eval round 2 (P1-12, P1-13); `dev.py` refuses a port that already answers; three retro rules written; merged `phase/P1` into local `main` (no push).
