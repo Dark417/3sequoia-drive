@@ -1,8 +1,35 @@
 # Progress
 
-> Handoff file for agents. Read this first in every session; update it before you stop. Keep it under 60 lines.
+> Where this project stands. Newest entry on top; read only the top entry.
+> Add a new entry with every task commit (same commit); never edit older ones. No length limit.
+> Every field is required and the top entry must stand alone. Task detail goes in the task list's notes; what happened goes in `.agents/history.md`.
+>
+> Entry format:
+> ## YYYY-MM-DD HH:MM · <task id or "session start"> · <tool> on <device>
+> - Goal: <phase and what it is for>
+> - Branch: <branch> · PR: <#n draft / needs-review / none> · Base: main@<sha>
+> - Verified: <sha> · `<check command>` → green / red
+> - Review: done / needs-review / n.a.
+> - Next: <task id> <one line>
+> - Blocked: <task id: why> | none
+> - Watch out: <traps the next agent would hit> | none
+> - For the user: <open questions> | none
 
-## READY: P3 edge waits for the user's 10 minutes (2026-12-11); P1 and P2 still wait too
+
+## 2026-12-11 14:45 · session start (handoff format changed) · Claude chat on PC
+
+- Goal: P3, the edge (api-gateway, rate limits, local-cache) is built, verified and evaluated; it waits for review and merge. P4 (`1java`) is next.
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@6552809 (P0 to P2)
+- Verified: d97d0cf · `python scripts/verify.py phase P3` → VERIFY OK (orchestrator twice, evaluator once); later commits are docs only.
+- Review: needs-review (`review-code` not run).
+- Next: on the PC: `review-code` PR #2, fix, merge into main, tag `p3-done`; then start P4 on a new session branch from main. `phase/*` branches are retired from now on (AGENTS.md section 8).
+- Blocked: none.
+- Watch out: use `.venv/Scripts/python`; set `UI_PORT=5174` when another project holds 5173; PR #1 (`claude/hopeful-wright-hqcenz`, a cloud draft from 2026-12-10) is in neither main nor phase/P3: check it before closing; the new SessionStart and push-check hooks are in `setup/claude/settings.json` but not yet installed into `.claude/`.
+- For the user: READY questions for P1, P2 and P3 are unanswered (older entry below).
+
+## 2026-12-11 earlier · state in the old format (read only if the top entry points here)
+
+### READY: P3 edge waits for the user's 10 minutes (2026-12-11); P1 and P2 still wait too
 
 - **Start**: `.venv/Scripts/python scripts/dev.py`, then open `http://localhost:5173` (`UI_PORT=5174` in front when another project holds 5173). The UI now talks only to `api-gateway` on 9080. Each start makes a new signing key (log in again); for an empty start remove `2python/.data`.
 - **What P3 added**: `api-gateway` (route table, round-robin over two `graphql-gateway` replicas 9081 / 9085 with health checks, edge token check), rate limit (sliding window + burst: signed-in 600 per 60 s and 100 per second; anonymous per IP 6000 per 60 s and 600 per second), `local-cache` counters on 9089, login limit of 10 attempts per email per 60 s, "Too many requests" and "Too many attempts" texts in the UI. Strategies switch by env: `GATEWAY_ROUTER_STRATEGY`, `GATEWAY_LB_STRATEGY`, `GATEWAY_RL_STORE`.
@@ -15,7 +42,7 @@
   4. Anonymous clients of one IP share one bucket, and the edge `/healthz` says ok when both replicas are down (F5, F6). Leave both until P8?
   5. `python scripts/probes/rate_limit.py` and `python scripts/probes/latency.py` with the stack up: do the printed numbers match what you expect from the policy?
 
-## Now
+### Now
 
 - **Phase**: P3 built, verified, play-tested and evaluated on 2026-12-11. Left: the user's 10 minutes (step 5), retro confirmation and merge (step 6). P4 is not started.
 - **Branch**: `phase/P3`, local commits `f8ae9e8`, `660010b`, `85268a5`, `d58ce39`, `d97d0cf` and the closing docs commit are ahead of `origin/phase/P3` (`c5eaa39`). Not pushed, not merged (user's instruction).
@@ -23,7 +50,7 @@
 - **Specs**: `docs/Tasks.md` section 5 (P3-1 to P3-9); design `docs/Design Doc.md` 4.9; acceptance `tests/acceptance/P<n>/` (locked).
 - **Python env**: `.venv` at the repo root, `pip install -e "2python[dev]"`. Use `.venv/Scripts/python` on Windows. Run checks with `UI_PORT=5174` while another project holds 5173.
 
-## Open questions for the user
+### Open questions for the user
 
 1. The five P3 questions above, and the P1 / P2 questions still open.
 2. Retro proposals for P3 (Dev Loop step 6; nothing written into rules until confirmed):
@@ -32,23 +59,7 @@
    - R3: E1 was missed by the acceptance tests and two playtests (all used 60 threads or fewer). Add "one client on 300 or more keep-alive connections, with a bystander" to Design Doc 6.3.
 3. Assumptions A1 to A7 in `docs/Requirements.md` section 5; and whether to merge or drop `docs/requirements-local-draft.md`.
 
-## Decisions by the user (2026-12-10, Jarvis Decide and chat)
-
-- P3: `httpx` at runtime; `RedisCounterStore` in P8; `local-cache` speaks HTTP + JSON. P2: `argon2-cffi` and `PyJWT`. Rental days stay real hours across clock changes. Merge P1 and P2 into local `main`, no push.
-
-## Decisions made by agents (newest first; details in each task's commit message and `.agents/rules/memory.md`)
-- 2026-12-11 (orchestrator, P3 close): F5, F6, N1 to N4, E2, E4, E5 and AWS-mode `/healthz` are left as known issues, not tasks: each needs the user's call or belongs to P8. Fix tasks came from playtest round 1 (P3-7, P3-8) and evaluator round 1 (P3-9).
-- 2026-12-11 (P3-9): E1 and E3 fixed; evaluator round 2 next. Cause was pool starvation (log showed `PoolTimeout`): `build_edge` now makes three `httpx` clients (forwards 100 conns with 100 keep-alive, health checks their own, counter calls 10 with 10 keep-alive; 10 is faster than 100 because httpcore's pool work grows with its size); `Edge.other_clients` are closed at shutdown. `LocalCacheCounterStore.CALL_TIMEOUT = httpx.Timeout(1.0, pool=None)`: waiting for our own pool is never "local-cache down" (user-service too). New e2e `tests/e2e/test_many_connections.py` (~35 s, 300 async connections, `keepalive_expiry=1.0` in the client to avoid the server's 5 s keep-alive close race; bystander in its own thread). Left: bystander can still wait ~1 to 1.6 s during the first seconds of a crowd (forwards queue in the shared upstream pool).
-- 2026-12-11 (P3-8): F2, F3, F4, F7 fixed; playtester round 2 next. F2: `handle` answers 413 PAYLOAD_TOO_LARGE when a plain-digit `Content-Length` is over 102400, before reading the body (other values fall through to the stream check). F3: the catch-all route has `methods=None`, so TRACE, CONNECT and made-up methods reach the RouteMatcher and get the same 404 NOT_FOUND body; HEAD already did. F4: `parse_id` rejects strings longer than 19 chars before `int()` (4301+ digits used to raise ValueError). F7: `login` returns INVALID_CREDENTIALS at once when `normalize_email` fails (no counter, no Argon2). Not covered: request lines that never reach the app (`POST *`, absolute-form). First full verify run had one P1 browser flake ('Vehicle not found.'), second run VERIFY OK.
-- 2026-12-11 (P3-7): F1 fixed; P3-8 next. `LocalCacheCounterStore(base_url, client, clock=time.monotonic)` cools down `COOL_DOWN_S = 5.0` after a failure: calls inside it return allow without a request; the per-call timeout stays 1 s; the ERROR log is still at most every 10 s. Manual: local-cache stopped, 20 `{ __typename }` via 9080 = first 1.04 s, other 19 all under 15 ms; after restart login limit applied again (10 x INVALID_CREDENTIALS, then RATE_LIMITED). Design Doc 4.9 updated.
-- 2026-12-11 (P3-6): P3 task loop done; playtester and evaluator next. Vite proxy default and dev.py `GRAPHQL_TARGET` are `api-gateway` 9080. `gql()` throws `ApiError(status=429, code RATE_LIMITED)` on HTTP 429; `failureText(e, fallback)` in `ui-web/src/graphql.ts` swaps in the too-many-requests text on every page; `loginErrorText('RATE_LIMITED')` gives the attempts text. `verify.py phase P<n>=3+` runs `probes/failover.run(stack)` after the acceptance tests. Probes `rate_limit.py` (burst 400: 200 x 200, 200 x 429, recovery 0.5 s) and `latency.py` (p95 about 14 ms) are for the playtester. No existing test tripped a limit.
-- 2026-12-11 (P3-5): login limit done; P3-6 next. Default `policies.json` now lives in `sequoia_common/` (`DEFAULT_POLICY_FILE` in `sequoia_common/ratelimit.py`; `api_gateway.policy` re-exports it); `GATEWAY_RL_POLICY_FILE` overrides it for both services (user-service reads it once at start-up, no watching). `user_service.main.build_login_store(client)` picks `LocalCacheCounterStore` if `LOCAL_CACHE_URL` is set, else an in-process store; unit tests swap `app.state.login_store`. The sniffio guard is `sequoia_common.compat.remember_missing_sniffio()`, called before `import httpx` in both mains. Note: login mutation aliases stop at the first error, so one request with wrong passwords spends only 1 attempt.
-- 2026-12-11 (P3-4): rate limit at the edge done; P3-5 next. Policy JSON is `{"<name>": {"sustained_limit", "window_seconds", "burst_limit"}}`; `sequoia_common.ratelimit.load_policy_file(path)` / `parse_policies(text)` parse it (P3-5 reuses them). Default file `api_gateway/policies.json` (package data; `GATEWAY_RL_POLICY_FILE` overrides). `FilePolicyAdapter(path, required=...)` polls in a daemon thread, rejects a file missing a required name. `Edge` gained `store`, `policies`, `policy_source`; `token_subject()` gives the `sub`, `upstream_headers(request, sub)`. Perf: httpcore 1.0.9 does `import sniffio` on every pool lock and sniffio is not installed, so each failed import rescanned sys.path; `api_gateway/main.py` sets `sys.modules["sniffio"] = None` when it is missing (edge ~70 -> ~200 req/s; the burst acceptance test needs > 100/s). user-service (P3-5) uses httpx too: same fix or add `sniffio` as a dependency (user decision).
-- 2026-12-10 (P3-3): `api_gateway` done; P3-4 next. Handler `main.handle` reads `app.state.edge` (`Edge`: router, balancer, shared client, secret); `build_edge()` is the one `[SWITCH]` binding; `create_app(edge)` for tests (no lifespan under ASGITransport: call `balancer.check_once()` yourself). Upstream dropped after sending = 502 `UPSTREAM_ERROR`; connect timeout 2 s, read 10 s. `start_stack` yields a `Stack` (`stop(name)`, `start(name)`); replica B is `graphql-gateway-b` (9085), edge is `api-gateway` (9080). ui-web still on 9081 until P3-6.
-- 2026-12-10 (P3-1): `sequoia_common/ratelimit.py` done; P3-2 next. Later stores reuse the contract by subclassing `RateLimitStoreContract` (`from ratelimit_contract import RateLimitStoreContract`) in a `Test...` class with fixtures `store` and `advance(ms)`. `Rule` raises `ValueError` on non-positive values; `InProcessCounterStore` uses a `threading.Lock` (no await inside); idle keys are swept every `len(keys)` calls.
-- P3-2, P2 and P1 decisions: `git show c5eaa39:.agents/state/PROGRESS.md` and the commit messages.
-
-## Known issues (all S3 or lower; none blocks P3)
+### Known issues (all S3 or lower; none blocks P3)
 
 - P3 open S3 (`reports/eval/P3.md`, `reports/playtest/261211-0209/Report.md`): F5 shared anonymous bucket per IP, `127.0.0.1` and `::1` count as two clients; F6 edge `/healthz` is liveness only; N1 flapping cache leaves the limit off; N2 502 on a booking that exists; N3 idle request bodies never time out; N4 `POST *` and absolute-form request lines get `{"detail":"Not Found"}`; E4 an 800-connection burst from one client makes others wait up to 7 s (all answered 200); E5 `tests/e2e/test_many_connections.py` failed on the old code only in 1 of 2 evaluator runs.
 - For P8: E2 `infra/aws/modules/ecs/main.tf` env names (`RATELIMIT_STORE`, `UPSTREAM_GRAPHQL_URL`, `APP_ENV`) do not match the code (`GATEWAY_RL_STORE`, `GATEWAY_UPSTREAM_URL`, `LOCAL_CACHE_URL`); in `aws_passthrough` mode `/healthz` is proxied and rate limited; the balancer switch needs `GATEWAY_UPSTREAM_URL` too; counter pool size 10 was tuned on this Windows machine only.

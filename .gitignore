@@ -41,7 +41,6 @@ reports/*
 .agents/state/.verified
 .agents/state/ACCEPTANCE_UNLOCKED
 STOP
-.chat-log/
 
 # Playwright output
 tests/test-results/

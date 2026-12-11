@@ -1,6 +1,19 @@
 # Work History
 
-> Newest first. One entry per work session: date, what changed, what is next. Not auto-loaded; read the top 3 entries when resuming.
+> What happened, one entry per session, newest on top. Where things stand now: `.agents/state/PROGRESS.md`.
+>
+> Entry format:
+> ## YYYY-MM-DD · <tool> on <device> · <branch>
+> - Done: <tasks and what they changed>
+> - Decisions: <one line each, or "see docs/decisions.md">
+> - Next: <next task>
+
+
+## 2026-12-11 · Claude chat on PC · phase/P3
+
+- Done: pushed local `main` (P0 to P2) and `phase/P3`; opened PR #2 (needs-review). Handoff format from the base template: Progress is a stack of state snapshots, decisions moved to `docs/decisions.md` (9 rows), chat log committed, AGENTS.md section 8 (trunk-based sessions) added, `scripts/session-start.sh` and the push-check hook added.
+- Decisions: see `docs/decisions.md` (2026-12-11 row).
+- Next: review and merge PR #2, then P4.
 
 ## 2026-12-11 (P3 edge built, playtest and evaluation passed, READY for the user)
 
