@@ -290,9 +290,9 @@
       ],
       "spec": "docs/Tasks.md#p2-3",
       "check": "python scripts/verify.py phase P1",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "Gateway composes user (USER_URL, default 9082); propagateHeaders.fromClientToSubgraphs returns authorization or null (null = no header). dev.py passes USER_URL. e2e test added (failed first). test_register_signs_in[anon_gw] and test_me_is_null...[anon_gw] pass; 8 of 34 in test_accounts_api still fail (booking auth P2-5, Reservation.customer). verify phase P1 ran with UI_PORT=5174."
     },
     {
       "id": "P2-4",

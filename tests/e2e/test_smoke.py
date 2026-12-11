@@ -48,3 +48,15 @@ def test_gateway_spans_both_subgraphs():
     r = httpx.post(f"{GATEWAY}/graphql", json={"query": q}, timeout=10)
     data = r.json()["data"]
     assert len(data["locations"]) == 4 and isinstance(data["reservations"], list)
+
+
+def test_gateway_register_and_me_with_and_without_token():
+    """register through the gateway (user subgraph); `me` returns the same user with the token and null without."""
+    import uuid
+    e = f"gw-{uuid.uuid4().hex[:12]}@example.com"
+    m = "mutation($e: String!) { register(email: $e, password: \"gateway password\") { token user { id email } } }"
+    made = httpx.post(f"{GATEWAY}/graphql", json={"query": m, "variables": {"e": e}}, timeout=10).json()["data"]["register"]
+    q = {"query": "{ me { id email } }"}
+    with_token = httpx.post(f"{GATEWAY}/graphql", json=q, headers={"Authorization": f"Bearer {made['token']}"}, timeout=10)
+    assert with_token.json()["data"]["me"] == made["user"] and made["user"]["email"] == e
+    assert httpx.post(f"{GATEWAY}/graphql", json=q, timeout=10).json()["data"]["me"] is None

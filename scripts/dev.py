@@ -87,7 +87,8 @@ def _services(stack: str) -> list[dict]:
         "prepare": [node, "compose.mjs"],
         "cmd": [npx, "hive-gateway", "supergraph", "--host", "localhost", "--port", str(gateway_port)],
         "cwd": gateway,
-        "env": {"FLEET_URL": f"http://localhost:{fleet_port}", "BOOKING_URL": f"http://localhost:{fleet_port + 1}"},
+        "env": {"FLEET_URL": f"http://localhost:{fleet_port}", "BOOKING_URL": f"http://localhost:{fleet_port + 1}",
+                "USER_URL": f"http://localhost:{user_port}"},
     })
     ui_port = os.environ.get("UI_PORT", "5173")  # set UI_PORT when another project holds 5173
     if (REPO / "ui-web" / "package.json").exists():
