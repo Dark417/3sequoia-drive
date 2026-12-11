@@ -89,11 +89,12 @@ def _services(stack: str) -> list[dict]:
         "cwd": gateway,
         "env": {"FLEET_URL": f"http://localhost:{fleet_port}", "BOOKING_URL": f"http://localhost:{fleet_port + 1}"},
     })
+    ui_port = os.environ.get("UI_PORT", "5173")  # set UI_PORT when another project holds 5173
     if (REPO / "ui-web" / "package.json").exists():
         services.append({
             "name": "ui-web",
-            "url": "http://localhost:5173/",
-            "cmd": [npm, "run", "dev", "--", "--port", "5173", "--strictPort"],
+            "url": f"http://localhost:{ui_port}/",
+            "cmd": [npm, "run", "dev", "--", "--port", ui_port, "--strictPort"],
             "cwd": REPO / "ui-web",
             "env": {"GRAPHQL_TARGET": f"http://localhost:{gateway_port}"},
         })
