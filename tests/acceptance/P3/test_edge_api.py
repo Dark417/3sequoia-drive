@@ -214,3 +214,38 @@ def test_the_queries_the_product_uses_still_pass(edge):
       reservations { confirmationCode status pickupAt returnAt totalCents
         vehicle { make model location { code name } } customer { email } } }""")
     assert len(listed["vehicles"]) >= 20 and listed["me"] == c["user"]
+
+
+# --- playtest round 2 (reports/playtest/261211-0208): N2, one request may hash at most 5 passwords -----------
+def _exists(email: str) -> bool:
+    return attempt(email, PASSWORD) is None
+
+
+def test_one_request_cannot_register_more_than_five_accounts():
+    emails = [f"bulk-{uuid.uuid4().hex[:12]}-{i}@example.com" for i in range(20)]
+    fields = " ".join(f'a{i}: register(email: "{e}", password: "{PASSWORD}") {{ token }}' for i, e in enumerate(emails))
+    started = time.monotonic()
+    r = post("mutation { %s }" % fields)
+    assert time.monotonic() - started < 3, "20 register fields must not cost 20 password hashes"
+    assert r.status_code == 200 and "RATE_LIMITED" in [
+        (e.get("extensions") or {}).get("code") for e in r.json()["errors"]], r.text[:300]
+    assert [_exists(e) for e in emails] == [True] * 5 + [False] * 15
+
+
+def test_five_register_fields_in_one_request_are_fine():
+    emails = [f"five-{uuid.uuid4().hex[:12]}-{i}@example.com" for i in range(5)]
+    fields = " ".join(f'a{i}: register(email: "{e}", password: "{PASSWORD}") {{ token }}' for i, e in enumerate(emails))
+    body = post("mutation { %s }" % fields).json()
+    assert "errors" not in body and all(body["data"][f"a{i}"]["token"] for i in range(5)), body
+
+
+def test_register_and_login_fields_share_the_budget_of_one_request():
+    c = new_customer()
+    fresh = [f"mix-{uuid.uuid4().hex[:12]}-{i}@example.com" for i in range(3)]
+    fields = [f'l{i}: login(email: "{c["user"]["email"]}", password: "{PASSWORD}") {{ token }}' for i in range(3)]
+    fields += [f'r{i}: register(email: "{e}", password: "{PASSWORD}") {{ token }}' for i, e in enumerate(fresh)]
+    body = post("mutation { %s }" % " ".join(fields)).json()  # 3 logins + 3 registers = 6 password hashes asked for
+    assert [(e.get("extensions") or {}).get("code") for e in body["errors"]] == ["RATE_LIMITED"], body
+    assert [_exists(e) for e in fresh] == [True, True, False]
+    # the refused field cost the customer's email nothing: 3 logins above + 2 checks here + 5 more = 10, the 11th is limited
+    assert [attempt(c["user"]["email"], PASSWORD) for _ in range(6)] == [None] * 5 + ["RATE_LIMITED"]

@@ -758,6 +758,24 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
 - 不改 `contracts/**` 和 `tests/acceptance/**`。
 - **Check**：`python scripts/verify.py phase P3`。
 
+### P3-9
+
+**修第二轮试用 `reports/playtest/261211-0208/Report.md` 的 N2（S2）和 N4（S3）。**
+
+- **N2 一个请求用别名塞 70 个 `register`**：只占 1 次限流计数，却做了 70 次 argon2、建了 70 个账号，4 个并发就把 `user-service` 拖到 504。
+  - Planner 已经改了 `contracts/graphql/user.graphqls`（`RATE_LIMITED` 的说明）并在 `tests/acceptance/P3/test_edge_api.py` 末尾加了三条测试。先跑一遍，看 `test_one_request_cannot_register_more_than_five_accounts` 和 `test_register_and_login_fields_share_the_budget_of_one_request` 失败。
+  - 规则：**一个请求最多做 5 次密码哈希**。同一个请求里第 6 个及之后的 `register` / `login` 字段直接报 `RATE_LIMITED`（文字用登录限流的那句），在做任何检查、任何存储、任何计数之前。两种字段合起来算。
+  - 做法：计数放在这一个请求的 GraphQL context 里（`get_context` 里放一个计数器），`register` 和 `login` 两个 resolver 的第一步去领一个名额。不要用全局变量。
+    - 被这条规则拒绝的 `login` 不计入那个邮箱的 10 次额度（锁定的测试会查）。
+    - `login` 里已有的顺序不变：领到名额之后，才是邮箱的 10 次限流，再是密码。
+    - mutation 的根字段是串行执行的，而且 `register` / `login` 返回非空类型，所以第一个报错之后的字段本来就不会执行；不要依赖这一点来实现规则，但测试的断言是按它写的。
+  - 单元测试：直接执行 schema，覆盖 5 个通过、第 6 个被拒、被拒的不建账号、混合 `login` 和 `register`。
+  - `docs/Design Doc.md` 4.9 "本地的三条策略"下面 `login` 那条后面补一句这个规则和它为什么放在 `user-service`（`api-gateway` 不解析 GraphQL）；"已知的限制"补一句：1000 token 以内的查询仍可以让单个请求花到约 2 秒（第二轮 N1），按请求计数的限流看不到这个成本，真正的解法是按查询成本限流，留到以后（这两处文档可以改）。
+- **N4 预订错误提示里的 `My trips` 链接是浏览器默认的蓝色**：在错误提示框里的链接用和提示文字协调的颜色（继承文字颜色、保留下划线即可）。只改 CSS。
+- 不做：N1、N3（记进 `PROGRESS.md` 的已知问题）。
+- 不改 `contracts/**` 和 `tests/acceptance/**`。
+- **Check**：`python scripts/verify.py phase P3`。
+
 ## 6. 给实现者的风险清单
 
 - **Strawberry 的字段名**：Python 里写 `daily_rate_cents`，默认会自动变成 `dailyRateCents`；`ID` 类型用 `strawberry.ID`。验收测试会用 introspection 逐字段对照 contract，包括可空性和参数。

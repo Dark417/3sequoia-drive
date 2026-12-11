@@ -21,7 +21,7 @@
 
 - **Phase**: P3 (edge: `api-gateway`, rate limit). Tasks P3-1 to P3-8 done. Playtest round 1 (`reports/playtest/261211-0133/`, cloud session, 2026-12-11): FAIL, 0 S1, 2 S2, 4 S3. Fix tasks P3-7 (S2: F1 `X-Forwarded-For` bypass, F2 oversized query) and P3-8 (S3: F5, F6) planned; F3 and F4 left for the user (Known issues).
 - **Branch**: cloud session works on `claude/hopeful-wright-hqcenz`, fast-forwarded from `phase/P3` (`c5eaa39`); pushed there only. P1 and P2 READY block above still waits for the user's 10 minutes.
-- **Next**: playtest round 2, evaluator, READY note for P3.
+- **Next**: P3-9 (playtest round 2 `reports/playtest/261211-0208/`: 0 S1, 1 S2 N2 register aliases, 3 S3; round 1 F1, F2, F5, F6 confirmed fixed), then evaluator, READY note for P3.
 - **Specs**: `docs/Tasks.md` sections 3 (P1) and 4 (P2); design `docs/Design Doc.md` section 4; contracts `contracts/graphql/{fleet,booking,user}.graphqls`, `contracts/proto/fleet/v1/fleet.proto`; acceptance `tests/acceptance/P<n>/` (locked).
 - **Python env**: `.venv` at the repo root, `pip install -e "2python[dev]"`. Use `.venv/Scripts/python` on Windows. Run checks with `UI_PORT=5174` while another project holds 5173.
 

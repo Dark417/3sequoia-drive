@@ -516,6 +516,21 @@
       "passes": true,
       "status": "done",
       "notes": "F5: LocalCacheCounterStore(fail_open=False) raises CounterStoreUnavailable; FallbackCounterStore (primary, in-process) used only by user_service.build_login_store; api-gateway unchanged. F6: DetailPage shows the My trips text on 502/504 only. verify.py phase P3 VERIFY OK."
+    },
+    {
+      "id": "P3-9",
+      "phase": "P3",
+      "group": "P3-c",
+      "title": "Fix playtest round 2: at most 5 register / login fields per request (N2, S2); link colour in the reserve error (N4)",
+      "tier": "normal",
+      "depends": [
+        "P3-8"
+      ],
+      "spec": "docs/Tasks.md#p3-9",
+      "check": "python scripts/verify.py phase P3",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
     }
   ]
 }
