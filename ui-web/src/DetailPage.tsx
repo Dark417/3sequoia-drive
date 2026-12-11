@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { formatAddress, dateErrorText, formatClass, formatDays, formatLocation, formatMoney, formatRange, formatRate, formatSpecs, isInstant } from './format';
+import { getToken, loginHash, useSession } from './auth';
 import { ApiError, gql } from './graphql';
 
 interface Vehicle {
@@ -40,6 +41,8 @@ const CODE_TEXT: Record<string, string> = {
 };
 
 export default function DetailPage({ id, pickupAt, returnAt }: { id: string; pickupAt: string | null; returnAt: string | null }) {
+  const { token, email } = useSession();
+  const identityUnknown = !!token && !email; // a token whose owner the server has not confirmed yet
   const hasDates = !!pickupAt && !!returnAt;
   const badDates = (!!pickupAt || !!returnAt) && !(isInstant(pickupAt) && isInstant(returnAt));
   const range = !badDates && pickupAt && returnAt ? formatRange(pickupAt, returnAt) : null;
@@ -77,6 +80,10 @@ export default function DetailPage({ id, pickupAt, returnAt }: { id: string; pic
   }, [id, hasDates, badDates, pickupAt, returnAt]);
 
   async function reserve() {
+    if (!getToken()) {
+      window.location.replace(loginHash(window.location.hash)); // sign in first; signing in does not book. Replace, so one Back after signing in leaves the vehicle
+      return;
+    }
     setReserving(true);
     setReserveError(null);
     try {
@@ -155,7 +162,7 @@ export default function DetailPage({ id, pickupAt, returnAt }: { id: string; pic
             {reserveError && (
               <p className="notice error" data-testid="reserve-error" role="alert">{reserveError}</p>
             )}
-            <button type="button" className="primary" data-testid="reserve-button" disabled={reserving} onClick={reserve}>
+            <button type="button" className="primary" data-testid="reserve-button" disabled={reserving || identityUnknown} onClick={reserve}>
               Reserve
             </button>
           </div>

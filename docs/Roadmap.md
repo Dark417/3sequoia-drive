@@ -1,7 +1,7 @@
 # Sequoia Drive Roadmap
 
-> 每个阶段做什么、做完的标志是什么，high level。细到 commit 的拆分见 [Tasks](Tasks.md)（P0 和 P1）。
-> 状态：草稿（2026-12-10），等你确认。**进度：P0 的四个任务已做完，`verify.py phase P0` 在 Windows 上通过；P0 的试用和评审并到 P1 结束时一起做。P1 的 11 个任务已做完，试用和评审第 2 轮通过（2026-12-10，P0 一并通过），等你试用；任务见 [Tasks](Tasks.md) 第 3 节。**
+> 每个阶段做什么、做完的标志是什么，high level。细到 commit 的拆分见 [Tasks](Tasks.md)（P0 到 P2）。
+> 状态：草稿（2026-12-10），等你确认。**进度：P0 的四个任务已做完，`verify.py phase P0` 在 Windows 上通过；P0 的试用和评审并到 P1 结束时一起做。P1 的 11 个任务已做完，试用和评审第 2 轮通过（2026-12-10，P0 一并通过），已合并到本地 `main`，等你试用；任务见 [Tasks](Tasks.md) 第 3 节。P2 的 8 个任务已做完，试用第 2 轮和评审第 1 轮通过（2026-12-10），等你试用；任务见第 4 节。**
 
 ## Index
 
@@ -107,7 +107,7 @@ ui ─> fleet   ui ─> graphql-gw   + user        ui ─> api-gw      1java
   3. `booking-service` 从请求里取用户身份；只返回自己的订单。
   4. `ui-web`：注册、登录、退出；没登录点预订时跳去登录。
 - **做完的标志**：A 看不到也取消不了 B 的订单；一个 query 同时取回 `Reservation` + `Vehicle` + `User`（三个 subgraph）。
-- **需要定**（开工时问）：密码哈希和 JWT 用哪个库。
+- **已定**（2026-12-10）：密码哈希用 `argon2-cffi`（Argon2id），JWT 用 `PyJWT`（HS256）。细节：[Design Doc](Design%20Doc.md) 4.8。
 
 ### P3 入口
 

@@ -2,27 +2,28 @@
 
 > Handoff file for agents. Read this first in every session; update it before you stop. Keep it under 60 lines.
 
-## READY: P1 booking waits for the user's 10 minutes (2026-12-10)
+## READY: P1 booking and P2 accounts wait for the user's 10 minutes (2026-12-10)
 
-- **Start**: `.venv/Scripts/python scripts/dev.py`, then open `http://localhost:5173`. First time only: `cd ui-web && npm install`, `cd graphql-gateway && npm install`.
-  - `dev.py` stops with a message if something already answers on its ports; stop that process first (or `SEQUOIA_REUSE=1`).
-  - Trips shows about 48 test bookings left by the checks; remove the folder `2python/.data` for an empty start.
-- **What P1 added**: pick dates and see only free cars; detail page with specs, address and quote; reserve and get a code `SQ-XXXXXX`; My trips with location; cancel before pickup. Behind it: `booking-service`, gRPC hold in `fleet-service`, Hive Gateway.
-- **Checked**: `verify.py phase P1` `VERIFY OK` after P1-13 and the `dev.py` change (148 unit, 18 UI unit, 40 + 5 e2e, P0 16 + 6, P1 31 + 11, none skipped). Playtest round 2 PASS, evaluator round 2 PASS (`reports/playtest/261210-1852/`, `reports/eval/P1.md`). 60 identical requests: 1 booking.
-- **Five yes/no questions**
-  1. With dates chosen, does the list show what you expect, and is the quote on the detail page the number you would work out yourself?
-  2. Is reserve, confirmation, My trips clear without anyone explaining it?
-  3. After you cancel, is the car back in the list for the same dates?
-  4. Are the messages for reversed dates, a past pickup and more than 30 days clear enough?
-  5. Times are shown in your browser's time zone. Is that what you want (not the branch's local time)?
+- **Start**: `.venv/Scripts/python scripts/dev.py`, then open `http://localhost:5173`. First time only: `cd ui-web && npm install`, `cd graphql-gateway && npm install`, `.venv/Scripts/python -m pip install -e "2python[dev]"`.
+  - If another project holds 5173: `UI_PORT=5174` in front (PowerShell: `$env:UI_PORT=5174`), and open port 5174. `dev.py` stops with a message when a port is taken.
+  - Each start of `dev.py` makes a new signing key, so you log in again after a restart. For an empty start remove the folder `2python/.data`.
+- **What P1 added**: dates and availability, detail page with quote, reserve (`SQ-XXXXXX`), My trips, cancel before pickup.
+- **What P2 added**: Create account, Log in, Log out; Reserve and My trips ask you to sign in and bring you back; each person sees and cancels only their own trips. Behind it: `user-service`, Argon2id password hashes, 24-hour JWT, gateway forwards the header.
+- **Checked**: `verify.py phase P2` `VERIFY OK` at `b46a9d8` (271 unit, 27 UI unit, 46 + 11 e2e, P0 16 + 6, P1 31 + 11, P2 56 + 10, none skipped). P2 playtest round 2 PASS, evaluator PASS (`reports/playtest/261210-2223/`, `reports/eval/P2.md`); P1 the same (`reports/eval/P1.md`).
+- **Yes/no questions**
+  1. P1: with dates chosen, is the list what you expect, and is the quote the number you would work out yourself?
+  2. P1: after you cancel, is the car back in the list for the same dates? Are the date error messages clear?
+  3. P2: create an account, reserve, log out, log in again: are your trips still there, and is the path clear without explanation?
+  4. P2: open a second account (a private window): can it see anything of the first one?
+  5. Times are shown in your browser's time zone, and a restart of the stack signs you out. Are both acceptable for now?
 
 ## Now
 
-- **Phase**: P1 done (P1-1 to P1-13, playtest and evaluator round 2 PASS, S3 from round 2 fixed), merged into local `main` on 2026-12-10. P2 (accounts) is next.
-- **Branch**: work on `phase/P2` from `main`. Nothing pushed since `e506d29` (the user chose: merge locally, no push).
-- **Next**: design and plan P2 (Dev Loop step 1), then the task loop. The user's 10 minutes with P1 can happen any time; feedback becomes fix tasks at the front.
-- **Specs**: `docs/Tasks.md` section 3; design `docs/Design Doc.md` section 4; contracts `contracts/graphql/{fleet,booking}.graphqls`, `contracts/proto/fleet/v1/fleet.proto`; acceptance `tests/acceptance/P1/` (locked).
-- **Python env**: `.venv` at the repo root, `pip install -e "2python[dev]"`. Use `.venv/Scripts/python` on Windows.
+- **Phase**: P2 (accounts) built and reviewed: P2-1 to P2-10 `done`, playtest round 2 PASS, evaluator round 1 PASS, its S3 fixed (P2-9, P2-10). P1 is merged into local `main`.
+- **Branch**: `phase/P2`, local only. Nothing pushed since `e506d29`.
+- **Next**: WAITING for the user to confirm Jarvis Decide round `261210-2246-sequoia-p2-close-p3-edge` (merge `phase/P2`; P3 choices: HTTP client, Redis store scope, local-cache protocol). Read it with `GET http://localhost:8765/api/decide/<id>`; act only when `status` is `confirmed`. Then plan P3 (`api-gateway`; the login rate limit is a P3 exit criterion).
+- **Specs**: `docs/Tasks.md` sections 3 (P1) and 4 (P2); design `docs/Design Doc.md` section 4; contracts `contracts/graphql/{fleet,booking,user}.graphqls`, `contracts/proto/fleet/v1/fleet.proto`; acceptance `tests/acceptance/P<n>/` (locked).
+- **Python env**: `.venv` at the repo root, `pip install -e "2python[dev]"`. Use `.venv/Scripts/python` on Windows. Run checks with `UI_PORT=5174` while another project holds 5173.
 
 ## Open questions for the user
 
@@ -34,21 +35,25 @@
 - P2 uses `argon2-cffi` and `PyJWT`. Rental days stay real hours across clock changes. Three retro rules written (Dev Loop step 1, implementer rules). Merge P1 into local `main`, no push.
 
 ## Decisions made by agents (newest first; details in each task's commit message and `.agents/rules/memory.md`)
+- 2026-12-10 (P2-9): `auth.ts` session has `failed`; Reserve is disabled while a token has no email; `me` network error shows `Signed in` and retries after 5 s; AuthPage drops a response if the token changed since submit; login, register and Reserve-to-login use `location.replace`; `gql()` clears only if the token it sent is still current.
+- 2026-12-10 (P2-10): all three services use `sequoia_common.gql.Schema` (overrides `process_errors`): a `GraphQLError` with `extensions.code` logs `business error <CODE> on <field>` at INFO (logger `sequoia.graphql`), anything else keeps the traceback; `verify_token` also needs int `iat`.
+- 2026-12-10 (P2-7): `auth.ts` validates the token shape (`isTokenShape`) when reading storage (load and `storage` event), so a bad token is removed with no request; App asks `me` whenever a token has no email (covers another tab signing in); a signed-in user on `#/login` or `#/register` is replaced to `next` or `#/`.
+- 2026-12-10 (P2-8): `verify_token` itself returns None unless `sub` passes `parse_id` (so both services agree); gateway `cors: false` (Yoga option, `false` is in its type); e2e `test_cors.py` checks POST and OPTIONS with a foreign Origin.
+- 2026-12-10 (P2-6): probe `check_i5` takes an optional pooled list (another account's live booking can hold the car); `invariants.run` registers 3 accounts plus the shared `sign_in()` account; booking-service is reached directly at gateway port + 3.
+- 2026-12-10 (P2-5): `customer_id` (token `sub` or None) is computed in `get_context`; `signed_in(info)` is the first line of the 4 protected resolvers; cancel's UPDATE is `_cancel_confirmed(..., customer_id)`; `_entities` for Reservation is scoped too (null when signed out). AuthPage now follows the `next` in the URL at login completion, not at submit (fixed the P2 browser flake: My trips clicked during a slow first login was overridden). Malformed DateTime still gives INVALID_DATES before UNAUTHENTICATED (scalar coercion runs before resolvers).
 
-- 2026-12-10 (P1-13): offset limit is checked in `parse_datetime` (hours*60+minutes <= 1080, minutes <= 59); the served `DateTime` description is the contract text copied verbatim.
-- 2026-12-10 (P1-12): `INVALID_DATES` text depends on a local order check (`dateErrorText`), same table for quote and reserve; CANNOT_CANCEL hides Cancel for that row only.
-- 2026-12-10 (P1-11): `parse_datetime` = one ASCII `fullmatch` regex, then `fromisoformat`; `parse_id` = `0|[1-9][0-9]*`, at most 2^63-1; fleet docs routes off.
-- 2026-12-10 (P1-10): detail page checks URL times with `isInstant`; `ErrorBoundary` keyed by route; `TripsPage` takes `now` once on mount; `timezone.spec.ts` cancels confirmed bookings with pickup `2042-06-1*` before it runs.
-- 2026-12-10 (P1-9): fleet unreachable (UNAVAILABLE, DEADLINE_EXCEEDED) is an error without a code, never a business code.
-- 2026-12-10 (P1-8): UI shows times through `Intl` in the browser zone; `validateDates` mirrors the backend order.
-- 2026-12-10 (P1-3): times are cut to whole seconds before validation; cancel is a conditional `UPDATE ... WHERE status='CONFIRMED'`, then best-effort `ReleaseHold`.
-- 2026-12-10 (P1-2): gRPC binds `127.0.0.1` and `[::1]`; `gen_proto.generate()` rebuilds the git-ignored `2python/sequoia_proto/`.
-- 2026-12-10 (P1-1): `BEGIN IMMEDIATE` only for `create_hold` (`db.IMMEDIATE`); same `reservation_id` with other arguments raises `HoldOverlapError`.
+- 2026-12-10 (P2-4): session lives in `ui-web/src/auth.ts` (module store + `useSyncExternalStore`); `next` goes through `safeNext` (`#/` prefix only); signed-out `#/trips` is replaced by `#/login?next=%23%2Ftrips`; logout sets the hash to `#/` before clearing the token; e2e specs that book now sign in with `tests/e2e/auth-helper.ts`.
+- 2026-12-10 (P2-3): `fromClientToSubgraphs` returns `authorization: header || null`; Hive skips null values, so no empty header is sent. 5173 is held by another project: run with `UI_PORT=5174`.
+- 2026-12-10 (P2-2): `me` and `User.resolve_reference` accept only all-digit ids (else null); `register` hashes in `anyio.to_thread` and relies on the unique constraint; dev.py passes the same `JWT_SECRET` (env or `token_hex(32)`) to user and booking.
+- 2026-12-10 (P2-1): `verify_token` turns PyJWT's own exp check off and compares `exp` with the passed `now` (needs int `exp`, non-empty string `sub`); `bearer` accepts exactly `Bearer <one token>`; `load_secret` raises `RuntimeError`.
+- P1 decisions (P1-1 to P1-13): see the commit messages and `git show 3a48033:.agents/state/PROGRESS.md`.
 - 2026-12-10 (planner): local checks first (INVALID_DATES, PICKUP_IN_PAST, RENTAL_TOO_LONG), then VEHICLE_NOT_FOUND, then VEHICLE_UNAVAILABLE; hash routes, no router library; seed in `contracts/seed/fleet.json`; black-box tests at the repo root, selected by `STACK`.
 
-## Known issues (all S3 or lower; none blocks P1)
+## Known issues (all S3 or lower; none blocks P1 or P2)
 
-- F6: after a confirmation, reload or Forward on the detail URL shows `Reserve` again; clicking says "just booked", data stays correct.
-- Orphan holds (crash between `CreateHold` and the insert, or a failed `ReleaseHold`) are not swept in P1; Design Doc 4.4.
-- Not exercised: the `ErrorBoundary` fallback; `dev.py` Ctrl+C in an interactive Windows terminal; fleet down with the UI open; browsers other than Chromium.
+- P2 eval S3: a signed token for a missing user id is a customer on booking (documented in Design Doc 4.8).
+- P2 accepted limits (Design Doc 4.8): no token revocation; no login rate limit until P3; subgraph ports reachable locally; token in `localStorage`.
+- P1 F6: after a confirmation, reload or Forward on the detail URL shows `Reserve` again; clicking says "just booked", data stays correct.
+- Orphan holds (crash between `CreateHold` and the insert, or a failed `ReleaseHold`) are not swept; Design Doc 4.4.
+- Not exercised: the `ErrorBoundary` fallback; `dev.py` Ctrl+C in an interactive Windows terminal (agents use `taskkill /T`, so service logs stay in `%TEMP%`); services down with the UI open; browsers other than Chromium.
 - `setup/claude/` is not installed into `.claude/`; `scripts/autorun.ps1` and the Stop hook are untested here. `verify.py` has no Python type check.

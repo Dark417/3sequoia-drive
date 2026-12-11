@@ -250,6 +250,154 @@
       "passes": true,
       "status": "done",
       "notes": "parse_datetime rejects offsets beyond +-18:00 or minutes > 59; scalar description copied from the contract; message says RFC 3339; timezone.spec.ts frees only vehicle 1 in its window and cancels its own booking. verify OK twice."
+    },
+    {
+      "id": "P2-1",
+      "phase": "P2",
+      "group": "P2-a",
+      "title": "sequoia_common/auth.py: password hashing (argon2-cffi), JWT issue and verify (PyJWT), email normalisation",
+      "tier": "normal",
+      "depends": [],
+      "spec": "docs/Tasks.md#p2-1",
+      "check": "python scripts/verify.py logic",
+      "passes": true,
+      "status": "done",
+      "notes": "auth.py with 46 unit tests; verify.py logic VERIFY OK. verify_token checks exp against the passed now (PyJWT verify_exp off, exp required and checked by hand)."
+    },
+    {
+      "id": "P2-2",
+      "phase": "P2",
+      "group": "P2-a",
+      "title": "user-service: register, login, me as a Federation subgraph on 9082; dev.py starts it with JWT_SECRET",
+      "tier": "normal",
+      "depends": [
+        "P2-1"
+      ],
+      "spec": "docs/Tasks.md#p2-2",
+      "check": "python scripts/verify.py phase P1 --api-only",
+      "passes": true,
+      "status": "done",
+      "notes": "user_service on 9082 (register, login, me, User @key); dev.py makes JWT_SECRET per run and passes it to user and booking. 7 unit + e2e smoke added. P2 API tests using only the users fixture pass (24 of 34); the 10 others need the gateway (P2-3) or booking auth (P2-5). 5173 was held by another project vite, so verify ran with SEQUOIA_REUSE=1."
+    },
+    {
+      "id": "P2-3",
+      "phase": "P2",
+      "group": "P2-a",
+      "title": "graphql-gateway: compose the user subgraph, pass Authorization on to subgraphs",
+      "tier": "normal",
+      "depends": [
+        "P2-2"
+      ],
+      "spec": "docs/Tasks.md#p2-3",
+      "check": "python scripts/verify.py phase P1",
+      "passes": true,
+      "status": "done",
+      "notes": "Gateway composes user (USER_URL, default 9082); propagateHeaders.fromClientToSubgraphs returns authorization or null (null = no header). dev.py passes USER_URL. e2e test added (failed first). test_register_signs_in[anon_gw] and test_me_is_null...[anon_gw] pass; 8 of 34 in test_accounts_api still fail (booking auth P2-5, Reservation.customer). verify phase P1 ran with UI_PORT=5174."
+    },
+    {
+      "id": "P2-4",
+      "phase": "P2",
+      "group": "P2-b",
+      "title": "ui-web: register, log in, log out, send the token, Reserve and My trips ask to sign in",
+      "tier": "normal",
+      "depends": [
+        "P2-3"
+      ],
+      "spec": "docs/Tasks.md#p2-4",
+      "check": "python scripts/verify.py phase P1",
+      "passes": true,
+      "status": "done",
+      "notes": "auth.ts holds the session (token in localStorage sequoia.token, email after me); graphql.ts adds Bearer and on UNAUTHENTICATED clears it and goes to login with next; Reserve and My trips redirect when signed out. 5 non-isolation P2 tests pass; the 3 isolation ones fail until P2-5 (shared demo customer). e2e specs ui-errors/timezone now sign in via tests/e2e/auth-helper.ts."
+    },
+    {
+      "id": "P2-5",
+      "phase": "P2",
+      "group": "P2-b",
+      "title": "booking-service: reservations belong to the signed-in customer; UNAUTHENTICATED; Reservation.customer",
+      "tier": "hard",
+      "depends": [
+        "P2-4"
+      ],
+      "spec": "docs/Tasks.md#p2-5",
+      "check": "python scripts/verify.py phase P2",
+      "passes": true,
+      "status": "done",
+      "notes": "Identity in context from Authorization (verify_token, secret loaded at start-up); UNAUTHENTICATED first in the 4 resolvers; every reservations SELECT/UPDATE (incl. cancel UPDATE and _entities) has customer_id; Reservation.customer = User stub. 11 new unit tests, each cross-customer one fails without its customer_id condition (checked by mutation). e2e and probes sign in. Fixed a UI race found here: a link clicked during login was overridden by the login redirect (deterministic e2e login-race.spec.ts). Malformed DateTime literals still fail at scalar coercion (INVALID_DATES) before the UNAUTHENTICATED check. P2 API has 34 tests, not 35. verify phase P2 VERIFY OK twice with UI_PORT=5174."
+    },
+    {
+      "id": "P2-6",
+      "phase": "P2",
+      "group": "P2-c",
+      "title": "Probes know accounts: invariants I6 and I7, double booking across accounts, cross-account probe",
+      "tier": "normal",
+      "depends": [
+        "P2-5"
+      ],
+      "spec": "docs/Tasks.md#p2-6",
+      "check": "python scripts/verify.py phase P2",
+      "passes": true,
+      "status": "done",
+      "notes": "invariants.py registers 3 accounts, I1-I5 per account (I3 and I5 pooled), I6, I7; double_booking uses N accounts; new cross_account.py (gateway and booking direct); unit tests for I6, I7, pooled I3/I5; Design Doc 6.2 has I6, I7. verify phase P2 OK, three probes exit 0."
+    },
+    {
+      "id": "P2-7",
+      "phase": "P2",
+      "group": "P2-d",
+      "title": "Fix playtest round 1, UI: Log out off-screen at 375 px (S2), logout across tabs, unsendable token, next pointing at login",
+      "tier": "normal",
+      "depends": [
+        "P2-6"
+      ],
+      "spec": "docs/Tasks.md#p2-7",
+      "check": "python scripts/verify.py phase P2",
+      "passes": true,
+      "status": "done",
+      "notes": "F1 header wraps, nav-user ellipsis (375 px screenshot checked); F2 storage listener in auth.ts, App asks me when a token arrives without email; F4 isTokenShape (3 base64url parts, <=4096) at load/storage; F5 safeNext drops #/login and #/register, signed-in user on those pages is replaced to next or #/. verify phase P2 VERIFY OK twice."
+    },
+    {
+      "id": "P2-8",
+      "phase": "P2",
+      "group": "P2-d",
+      "title": "Fix playtest round 1, backend: strict email rule, canonical token sub, gateway CORS off",
+      "tier": "normal",
+      "depends": [
+        "P2-6"
+      ],
+      "spec": "docs/Tasks.md#p2-8",
+      "check": "python scripts/verify.py phase P2",
+      "passes": true,
+      "status": "done",
+      "notes": "Strict normalize_email regex; verify_token requires canonical sub via parse_id (user me and resolve_reference use parse_id too); gateway cors: false; tests/e2e/test_cors.py. verify --api-only VERIFY OK."
+    },
+    {
+      "id": "P2-9",
+      "phase": "P2",
+      "group": "P2-e",
+      "title": "Fix S3, UI: login in flight must not override another tab's user, no Reserve while identity is unknown, Back after login, stale UNAUTHENTICATED",
+      "tier": "normal",
+      "depends": [
+        "P2-8"
+      ],
+      "spec": "docs/Tasks.md#p2-9",
+      "check": "python scripts/verify.py phase P2",
+      "passes": true,
+      "status": "done",
+      "notes": "session-races.spec.ts (5 tests): N2 stale login dropped, N1 Reserve disabled + Signed in + 5 s me retry, N3 location.replace (Reserve to login also replaces), gql clears only if token unchanged."
+    },
+    {
+      "id": "P2-10",
+      "phase": "P2",
+      "group": "P2-e",
+      "title": "Fix S3, backend: ASCII check before lowercasing, business errors logged on one line, exp at most 24 h after iat, doc note",
+      "tier": "normal",
+      "depends": [
+        "P2-8"
+      ],
+      "spec": "docs/Tasks.md#p2-10",
+      "check": "python scripts/verify.py phase P2",
+      "passes": true,
+      "status": "done",
+      "notes": "N4 ASCII check before lower(); business errors one INFO line via sequoia_common/gql.py Schema (3 services); verify_token needs int iat, exp-iat<=24h, iat<=now+60s; Design Doc 4.8 limit line added. verify P2 OK."
     }
   ]
 }

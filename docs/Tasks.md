@@ -11,7 +11,10 @@
 - [3. P1 预订](#3-p1-预订)
   - [3.1 端口和环境变量](#31-端口和环境变量)
   - [3.2 界面的 data-testid（P1 新增）](#32-界面的-data-testidp1-新增)
-- [4. 给实现者的风险清单](#4-给实现者的风险清单)
+- [4. P2 账号](#4-p2-账号)
+  - [4.1 端口和环境变量（P2 新增）](#41-端口和环境变量p2-新增)
+  - [4.2 界面的 data-testid（P2 新增）](#42-界面的-data-testidp2-新增)
+- [5. 给实现者的风险清单](#5-给实现者的风险清单)
 
 ---
 
@@ -384,7 +387,193 @@ P0 的那一张表（1.3）继续有效。页面用 hash 路由，不引入路�
 - 不改 `contracts/**` 和 `tests/acceptance/**`。
 - **Check**：`python scripts/verify.py phase P1`。连跑两遍。
 
-## 4. 给实现者的风险清单
+## 4. P2 账号
+
+设计在 [Design Doc](Design%20Doc.md) 4.8，先读它。Contract：`contracts/graphql/user.graphqls`（新）、`contracts/graphql/booking.graphqls`（P2-5 开工前 Planner 会加 `Reservation.customer` 和 `UNAUTHENTICATED`）。验收测试：`tests/acceptance/P2/`（56 条 API，10 条浏览器；试用第 1 轮之后加过一批）。
+
+顺序：P2-1 → P2-2 → P2-3 → P2-4 → P2-5 → P2-6。P2-7、P2-8 是 2026-12-10 试用第 1 轮之后加的修复任务。P2-9、P2-10 是评审通过之后，把留下的 S3 修掉。这个顺序是故意的：先让所有调用方都带上 token（界面、测试），最后才让 `booking-service` 强制要求登录，中间每一步 P0 和 P1 的验收测试都保持通过。
+
+依赖（2026-12-10 你批准）：`argon2-cffi`、`PyJWT`。
+
+### 4.1 端口和环境变量（P2 新增）
+
+| 服务 | `STACK=python` | `STACK=java` | 环境变量 |
+|---|---|---|---|
+| `user-service` | HTTP `9082` | `8082` | `USER_DB_URL`、`JWT_SECRET` |
+| `booking-service` | 不变 | 不变 | 多一个 `JWT_SECRET` |
+| `graphql-gateway` | 不变 | 不变 | 多一个 `USER_URL` |
+
+- `JWT_SECRET`：至少 32 个字符；`user-service` 和 `booking-service` 没有它就拒绝启动，错误信息说清楚缺什么。
+- `scripts/dev.py`：环境里有 `JWT_SECRET` 就用，没有就 `secrets.token_hex(32)` 生成一个，传给这两个服务。不把它打印出来，不写进任何文件。
+
+### 4.2 界面的 `data-testid`（P2 新增）
+
+token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这个 key 来登录）。两个表单都加 `noValidate`，校验以后端返回的 code 为准。
+
+| testid | 在哪 | 元素和文字 |
+|---|---|---|
+| `nav-login` | 页头，没登录时 | 链接 `Log in`，去 `#/login` |
+| `nav-user` | 页头，登录后 | 当前用户的邮箱；token 还没确认是谁时不显示，`me` 因网络错误失败时显示 `Signed in` |
+| `nav-logout` | 页头，登录后 | 按钮 `Log out`；点了之后清掉 token，回到找车页 |
+| `login-email`、`login-password`、`login-submit` | `#/login` | 输入框和按钮 `Log in` |
+| `login-error` | `#/login`，登录失败时 | `INVALID_CREDENTIALS`：`Email or password is incorrect.`；其他：`Could not log in. Please try again.` |
+| `link-register` | `#/login` | 链接 `Create an account`，去 `#/register`（带着同一个 `next`） |
+| `register-email`、`register-password`、`register-submit` | `#/register` | 输入框和按钮 `Create account` |
+| `register-error` | `#/register`，注册失败时 | `INVALID_EMAIL`：`Enter a valid email address.`；`WEAK_PASSWORD`：`Password must be 8 to 128 characters.`；`EMAIL_TAKEN`：`This email is already registered.`；其他：`Could not create the account. Please try again.` |
+| `link-login` | `#/register` | 链接 `Log in`，去 `#/login`（带着同一个 `next`） |
+
+- 登录或注册成功：有 `next` 就去 `next`，没有就去找车页。
+- 没登录时点 `reserve-button`：去 `#/login?next=<当前的 hash，编码过>`，不发下单请求。
+- 没登录时进 `#/trips`：直接显示登录表单（去 `#/login?next=%23%2Ftrips` 即可）。
+- 退出时如果正在 My trips，屏幕上不能留下任何 `trip-row`。
+
+### P2-1
+
+**`sequoia_common/auth.py`：密码哈希和 token，纯函数，带单元测试。**
+
+- `2python/pyproject.toml` 加 `argon2-cffi>=23.1`、`PyJWT>=2.8`；`pip install -e "2python[dev]"` 装上。
+- `hash_password(password) -> str`、`verify_password(hash, password) -> bool`（Argon2id，`argon2-cffi` 默认参数；哈希不合法或不匹配都返回 `False`，不抛错）。
+- `issue_token(user_id: str, secret: str, now: datetime) -> str`：HS256，claims `sub`、`iat`、`exp = iat + 24h`。`now` 从外面传。
+- `verify_token(token: str | None, secret: str, now: datetime) -> str | None`：返回 `sub`，任何问题都返回 `None`（缺失、不是 JWT、签名错、过期、缺 `sub` 或 `exp`、`alg` 不是 HS256）。算法写死 `algorithms=["HS256"]`；过期按传进来的 `now` 判断，不读系统时钟。
+- `bearer(header_value: str | None) -> str | None`：从 `Authorization` 的值里取 token；只认 `Bearer <token>`（`Bearer` 大小写不敏感），其他返回 `None`。
+- `load_secret() -> str`：读 `JWT_SECRET`，没有或短于 32 个字符就抛一个说清楚原因的错误。
+- `normalize_email(raw) -> str | None`：去首尾空白、转小写；不符合 `^[^@\s]+@[^@\s]+\.[^@\s]+$` 或超过 254 个字符返回 `None`。
+- 单元测试 `2python/tests/unit/test_auth.py`：往返；过期前一秒和过期那一秒；改一个字符的签名；`alg: none`；另一个密钥签的；没有 `sub`；`bearer` 的各种写法；邮箱的边界；密码哈希每次不同但都能验证。
+- **Check**：`python scripts/verify.py logic`。（这一步 `user-service` 还不存在，验收测试的登录夹具要到 P2-2 才能用。）
+
+### P2-2
+
+**`user-service`：注册、登录、`me`，Federation subgraph。**
+
+- 新包 `2python/user_service/`（`main.py`、`schema.py`、`models.py`、`db.py`），结构照 `booking_service`。记得加进 `pyproject.toml` 的 `packages.find.include`。
+- 库 `2python/.data/user.db`（`USER_DB_URL` 可改）。表 `users`：`id` 自增整数（对外是字符串）、`email` 唯一、`password_hash`、`created_at`（`UtcDateTime`）。
+- Schema 严格照 `contracts/graphql/user.graphqls`：`me`、`register`、`login`、`User @key(fields: "id")`（实现 `resolve_reference`，gateway 用它按 id 取邮箱）、`AuthPayload`。
+- 规则照 Design Doc 4.8 和 contract 开头的注释：
+  - `register` 的检查顺序：`INVALID_EMAIL`、`WEAK_PASSWORD`（按字符数，8 到 128）、`EMAIL_TAKEN`。并发注册同一个邮箱靠唯一约束，捕获 `IntegrityError` 返回 `EMAIL_TAKEN`。
+  - `login`：邮箱先规范化；找不到用户时也对一个固定的假哈希跑一次 `verify_password`；两种失败的 code 和 message 完全相同。
+  - `me`：从请求的 `Authorization` 取 token，验证通过且用户存在才返回，否则 `null`。
+  - Argon2 哈希是 CPU 活，别堵住事件循环（`anyio.to_thread` 或同步 resolver）。
+- 只有 `/graphql` 和 `/healthz`；关掉 FastAPI 的文档路由。
+- `scripts/dev.py`：加 `user-service`（`9082`，`--host localhost`），按 4.1 生成并传 `JWT_SECRET`（`booking-service` 也传，它 P2-5 才用）。`tests/e2e/test_smoke.py` 加一条 `user-service` 的冒烟测试。
+- 先跑 `tests/acceptance/P2/test_accounts_api.py -k "users or healthz or schema or subgraph"` 看失败，再做。做完后这个文件里只用 `users` 夹具的测试都应该通过（用 `anon_gw`、`anon_booking` 的要等 P2-3、P2-5）。
+- **Check**：`python scripts/verify.py phase P1 --api-only`。（P1 的浏览器验收从这次 Planner 提交起要通过 gateway 注册用户，P2-3 才行。）
+
+### P2-3
+
+**`graphql-gateway`：合成第三个 subgraph，把 `Authorization` 转给 subgraph。**
+
+- `compose.mjs` 加 `user`（`contracts/graphql/user.graphqls`，地址 `USER_URL`，默认 `http://localhost:9082`）。`dev.py` 传 `USER_URL`，并且 `user-service` 在 gateway 之前启动。
+- `gateway.config.ts`：把客户端请求的 `Authorization` header 原样转给每个 subgraph（Hive Gateway 的 `propagateHeaders.fromClientToSubgraphs`）。没有这个 header 时不要发一个空的。先查 `node_modules/@graphql-hive/gateway` 里的类型和文档确认写法，不要凭记忆。
+- 测试（`tests/e2e/`）：通过 gateway 注册，再带 token 查 `me`，拿回同一个用户；不带 token `me` 是 `null`。
+- 做完后 `tests/acceptance/P2/test_accounts_api.py` 里 `test_register_signs_in[anon_gw]`、`test_me_is_null_when_nobody_is_signed_in[anon_gw]` 通过。
+- **Check**：`python scripts/verify.py phase P1`（含浏览器）。
+
+### P2-4
+
+**`ui-web`：注册、登录、退出；带 token 发请求；没登录时点预订去登录。**
+
+- 按 4.2 的表和 Design Doc 4.8 的"界面"一段做。不加依赖，不加路由库。
+- `graphql.ts`：有 token 就加 `Authorization: Bearer <token>`。任何响应的 code 是 `UNAUTHENTICATED`：清掉 token，去 `#/login?next=<当前 hash>`。
+- 一个很小的 auth 状态（React context 或一个 hook 即可）：启动时有 token 就查一次 `me`；`me` 是 `null` 就清掉 token。页头据此显示 `nav-login` 或 `nav-user` + `nav-logout`。
+- `next` 只接受以 `#/` 开头的值，其他的忽略（不要变成开放跳转）。
+- 单元测试：`next` 的校验；错误码到文字的函数。
+- 这一步 `booking-service` 还不强制登录，所以"没登录不能下单"是界面自己拦的。
+- **Check**：`python scripts/verify.py phase P1`，并且 `tests/acceptance/P2/accounts.acceptance.spec.ts` 里标题不以 `isolation:` 开头的 5 条通过（`isolation:` 的 3 条要等 P2-5）。
+  - 跑法：一个终端 `python scripts/dev.py`，另一个 `npx playwright test tests/acceptance/P2 --grep-invert "isolation:"`。跑完把 `dev.py` 停掉，确认端口空了。
+
+### P2-5
+
+**`booking-service`：订单属于登录的人。（`tier: hard`：这是权限检查，错了就是越权。）**
+
+- Planner 已经改好 `contracts/graphql/booking.graphqls`：`Reservation.customer: User!`、`User @key(fields: "id", resolvable: false)`、错误码 `UNAUTHENTICATED`。
+- 每个请求从 `Authorization` 取身份（`sequoia_common.auth`，密钥 `load_secret()`，启动时就读，缺了拒绝启动），放进 GraphQL context。时钟照旧从 context 取。
+- `reservations`、`reservation`、`createReservation`、`cancelReservation`：没有身份就返回 `UNAUTHENTICATED`，并且排在所有输入校验和对 `fleet` 的调用之前。`quote` 不需要身份。
+- `customer_id` 用 token 的 `sub`。**每一条**读写订单的 SQL 都带 `customer_id = <我>`：
+  - `reservation(code)`：别人的返回 `null`。
+  - `cancelReservation`：别人的返回 `RESERVATION_NOT_FOUND`。那条有条件的 `UPDATE` 也要带 `customer_id`，不能只靠前面的查询。
+  - `reservations`：只有我的。
+- `Reservation.customer` 返回 `User(id=customer_id)`；`booking` 不存也不查邮箱。
+- 把所有现在不带 token 调 `booking` 的地方改成先注册一个用户再带 token：`tests/e2e/*`（Python 和浏览器）、`scripts/probes/*`（P2-6 会再加强，这里先让它们能跑）。不许删断言。
+- 单元测试：越权的三条路径各一条（查、列、取消），直接对 resolver 或仓储层，证明少了 `customer_id` 条件测试就会失败。
+- **Check**：`python scripts/verify.py phase P2`。连跑两遍。
+
+### P2-6
+
+**Playtester 的探索脚本认识"人"。**
+
+- `scripts/probes/invariants.py`：接受一组账号（脚本自己注册 2 到 3 个），对每个账号检查原有的 I1 到 I5（现在 `reservations` 只返回自己的），再加：
+  - **I6**：任何两个账号的 `reservations` 没有相同的确认号。
+  - **I7**：账号 B 用账号 A 的每个确认号查 `reservation` 都是 `null`。
+  - 重叠检查（I1）要跨账号做：把各账号的 `CONFIRMED` 订单合在一起，同一辆车不能有重叠。
+- `scripts/probes/double_booking.py`：N 个请求来自 N 个不同的账号（各自的 token），仍然恰好 1 个成功。
+- 新脚本 `scripts/probes/cross_account.py`：A 下单；B 试着查、列、取消（经 gateway 和直接对 `booking`）；不带 token、带坏 token 各试一遍。全部被拒才退出 0，并打印每一步的结果。
+- 纯检查函数配单元测试（照 `test_probe_invariants.py` 的做法：喂手工造的坏数据，证明它会失败）。
+- `docs/Design Doc.md` 6.2 的不变量表加 I6、I7（这一处文档可以改）。
+- **Check**：`python scripts/verify.py phase P2`，并且起着 stack 时三个脚本都退出 0。
+
+### P2-7
+
+**修试用 `reports/playtest/261210-2159/Report.md` 里界面的问题：F1（S2）、F2、F4、F5。**
+
+- Planner 已经加了会失败的验收测试（`tests/acceptance/P2/accounts.acceptance.spec.ts` 最后两条：`375 px ...` 和 `logging out in one tab ...`）。先跑一遍看它们失败。
+- **F1（S2）窄屏上 Log out 被挤出屏幕**：375 px 宽、登录着的时候，`nav-logout` 必须完整在屏幕内，页面不能横向滚动；邮箱再长也一样。
+  - 做法自定，建议：页头允许换行；`nav-user` 设 `min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap`，完整邮箱放进 `title`。`nav-user` 的文字内容仍然是完整邮箱（其他测试按文字断言）。
+- **F2 一个标签页退出，另一个还登录着**：`auth.ts` 监听 `storage` 事件，`sequoia.token` 在别的标签页被删掉或改了，本页的登录状态跟着变；被删掉时如果正在 My trips，屏幕上不留 `trip-row`（去找车页或登录页都行）。
+- **F4 浏览器发不出去的 token**（含非 Latin-1 字符，或几百 KB）：现在 `me` 请求抛错被吞掉，界面半登录。规则：token 不是三段 `A-Za-z0-9_-` 用 `.` 连起来、或长度超过 4096，直接当作没有 token 并清掉，不发请求。配单元测试。
+  - `me` 因为网络错误失败时保留 token（已有的行为，不改）。
+- **F5 `next` 指向登录页或注册页**：`safeNext` 对 `#/login`、`#/register` 开头的值返回空（去找车页）。已登录的人直接打开 `#/login` 或 `#/register`：去 `next`（合法时）或找车页。配单元测试。
+- 不改 `contracts/**` 和 `tests/acceptance/**`。
+- **Check**：`python scripts/verify.py phase P2`。
+
+### P2-8
+
+**修试用里后端的 S3：F3、F6、F7。**
+
+- Planner 已经改了 `contracts/graphql/user.graphqls`（邮箱规则）并在 `tests/acceptance/P2/test_accounts_api.py` 加了例子。先跑一遍看失败。
+- **F3 邮箱规则太松**：`normalize_email` 改成（去首尾空白、转小写之后）只接受：
+  - 全部是可见 ASCII 字符，总长不超过 254；
+  - 恰好一个 `@`；
+  - `@` 前面：1 到 64 个字符，取自 `a-z 0-9 . _ % + -`，不以 `.` 开头或结尾，没有连续的 `..`；
+  - `@` 后面：至少两段，用 `.` 分开；每段 1 到 63 个字符，取自 `a-z 0-9 -`，不以 `-` 开头或结尾；最后一段至少 2 个字母且全是字母。
+  - 所以 NUL、零宽空格、从右到左控制符、`example..com`、结尾的点、`<script>` 都是 `INVALID_EMAIL`。单元测试把试用报告 `reg.log` 里被错收的例子都加上。
+- **F6 token 的 `sub` 必须是规范的 id**：`verify_token` 之后再过一遍 `sequoia_common.ids.parse_id`（`0|[1-9][0-9]*`，不超过 2^63-1）；不合规范的 `sub`（`"01"`、50 位数字、`"abc"`）一律当作没人登录。放在 `sequoia_common/auth.py` 里做一次（比如 `verify_token` 自己检查），`user-service` 和 `booking-service` 都受益。
+  - `me` 遇到不存在的用户 id 返回 `null`，不能把数据库错误抛给客户端。
+  - 单元测试：用测试密钥签这些 `sub`，证明两个服务的身份解析都得到"没人"。
+- **F7 gateway 的 CORS**：现在对任何 `Origin` 都回显并带 `allow-credentials: true`。界面和 gateway 同源（Vite 代理），不需要 CORS：在 `gateway.config.ts` 里关掉（先查 `@graphql-hive/gateway` 的类型确认写法）。
+  - 测试（`tests/e2e/`）：带 `Origin: https://evil.example` 请求 gateway，响应里没有 `access-control-allow-origin`；预检请求 `OPTIONS` 同样没有。
+- 不改 `contracts/**` 和 `tests/acceptance/**`。
+- **Check**：`python scripts/verify.py phase P2`。
+
+### P2-9
+
+**修评审 `reports/eval/P2.md` 和试用第 2 轮留下的界面 S3（N1、N2、N3、过期响应清掉新登录）。每条先写会失败的浏览器测试（`tests/e2e/`，用 Playwright 的 route 延迟或中断请求），再改。**
+
+- **N2 还在路上的登录覆盖了别的标签页刚登录的人**：`AuthPage` 提交时记下当时的 token（或一个递增的会话序号）；响应回来时如果会话已经变了（别的标签页登录了、或本页已经登录），丢掉这次响应，不写 token。
+  - 测试：两个 page，同一个 context。page 1 的 login 请求延迟 2 秒；page 2 这期间用 B 登录；等 page 1 的响应回来后，两个页面的 `nav-user` 都还是 B。
+- **N1 token 被别的标签页换掉后，页头没有邮箱但还能下单**：登录状态里"有 token 但还不知道是谁"的期间，`reserve-button` 不可点（`disabled`）；`me` 取到邮箱后恢复。`me` 因为网络错误失败时，页头显示 `nav-user`，文字 `Signed in`，按钮保持不可点，并在 5 秒后重试 `me`（成功后恢复）。
+  - 测试：登录后把 `me` 请求中断（`route.abort`），从第二个 page 换 token；第一个 page 的 `reserve-button` 是 disabled。
+- **N3 登录后第一次按返回没反应**：登录或注册成功后用 `location.replace` 去 `next`（替换掉历史里的登录页），所以从详情页去登录再回来，按一次返回就离开详情页。
+  - 测试：找车页 → 详情页 → Reserve → 登录 → 回到详情页；`page.goBack()` 一次后在找车页。
+- **过期的 `UNAUTHENTICATED` 清掉了新登录**：`gql()` 发请求时记下用的 token；收到 `UNAUTHENTICATED` 时只有当前 token 还是那一个才清掉并跳登录页。
+  - 测试：用旧 token 发的请求延迟返回 `UNAUTHENTICATED`（route 拦截），这期间登录新用户；新登录保留。单元测试也行，如果浏览器里不好造。
+- 把 `nav-user` 的 `Signed in` 写进本文 4.2 的表。
+- 不改 `contracts/**` 和 `tests/acceptance/**`。
+- **Check**：`python scripts/verify.py phase P2`。连跑两遍。
+
+### P2-10
+
+**修评审留下的后端 S3。每条先写会失败的测试，再改。**
+
+- **N4 Kelvin 符号被当成 `k`**：`normalize_email` 先去首尾空白，再检查全部是可见 ASCII，然后才转小写。`"\u212a@example.com"`、`"a@example.\u212aom"` 是 `INVALID_EMAIL`。单元测试，加一条 `tests/e2e/` 的 API 测试。
+- **业务错误被记成整段 traceback**：`booking-service`、`user-service`、`fleet-service` 里，带 `extensions.code` 的 `GraphQLError`（业务错误）不打 traceback；每个记一行 INFO：`business error <CODE> on <operation or field>`，不带参数值（不记确认号、邮箱、token）。没有 code 的意外错误照旧打完整 traceback。
+  - 做法提示：Strawberry 的 schema 可以覆盖 `process_errors`。
+  - 测试：单元测试用 `caplog`，触发 `RESERVATION_NOT_FOUND` 和 `INVALID_CREDENTIALS`，断言日志里没有 `Traceback`、没有确认号和邮箱；触发一个意外错误，断言 traceback 还在。
+- **`exp` 没有上限**：`verify_token` 要求 `iat` 存在且是整数，`exp - iat` 不超过 24 小时，`iat` 不晚于 `now` + 60 秒。不满足的当作没人登录。单元测试。
+- **合法签名但用户不存在的 token**：不改代码（`booking` 不查 `user` 的库，这是设计）。在 `docs/Design Doc.md` 4.8 的"已知的限制"里加一条：token 的 `sub` 指向不存在的用户时 `booking` 仍把它当客户；所以固定 `JWT_SECRET` 时不要只删 `user.db`，三个库一起删（`verify.py` 就是这么做的）。这一处文档可以改。
+- 不改 `contracts/**` 和 `tests/acceptance/**`。
+- **Check**：`python scripts/verify.py phase P2`。
+
+## 5. 给实现者的风险清单
 
 - **Strawberry 的字段名**：Python 里写 `daily_rate_cents`，默认会自动变成 `dailyRateCents`；`ID` 类型用 `strawberry.ID`。验收测试会用 introspection 逐字段对照 contract，包括可空性和参数。
 - **Strawberry Federation 的 `@link` 版本**：contract 写的是 v2.3，`strawberry.federation.Schema(enable_federation_2=True)` 生成的版本可能不同。验收测试只要求 SDL 里有 `@key`，不比版本号。

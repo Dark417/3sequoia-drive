@@ -9,20 +9,31 @@ from booking_service.fleet_client import FleetClient
 from booking_service.schema import schema
 
 NOW = datetime(2030, 1, 1, tzinfo=timezone.utc)
+ALICE, BOB = "1", "2"  # customer ids, as the token's sub would carry them
 P, R = "2030-06-01T10:00:00Z", "2030-06-04T10:00:00Z"
 FIELDS = "id confirmationCode status pickupAt returnAt days dailyRateCents subtotalCents taxCents totalCents createdAt vehicle { id }"
 QUOTE = "query($v: ID!, $p: DateTime!, $r: DateTime!) { quote(vehicleId: $v, pickupAt: $p, returnAt: $r) { days dailyRateCents subtotalCents taxCents totalCents pickupAt returnAt vehicle { id } } }"
 CREATE = "mutation($v: ID!, $p: DateTime!, $r: DateTime!) { createReservation(vehicleId: $v, pickupAt: $p, returnAt: $r) { " + FIELDS + " } }"
 CANCEL = "mutation($c: String!) { cancelReservation(confirmationCode: $c) { " + FIELDS + " } }"
 LIST = "{ reservations { confirmationCode status createdAt } }"
+ONE = "query($c: String!) { reservation(confirmationCode: $c) { confirmationCode status customer { id } } }"
 
 
 class SpyFleet(FleetClient):
-    """The real client, recording which reservation ids were released."""
+    """The real client, recording which reservation ids were released and how often fleet was asked anything."""
 
     def __init__(self, channel):
         super().__init__(channel)
         self.released: list[str] = []
+        self.calls = 0
+
+    async def get_daily_rate(self, vehicle_id):
+        self.calls += 1
+        return await super().get_daily_rate(vehicle_id)
+
+    async def create_hold(self, *args):
+        self.calls += 1
+        return await super().create_hold(*args)
 
     async def release_hold(self, reservation_id):
         self.released.append(reservation_id)
@@ -41,7 +52,7 @@ class Clock:
 async def ctx(tmp_path, fleet_channel):
     engine = make_engine(f"sqlite+aiosqlite:///{(tmp_path / 'booking.db').as_posix()}")
     await init_db(engine)
-    yield {"session_factory": make_session_factory(engine), "fleet": SpyFleet(fleet_channel), "clock": Clock(NOW)}
+    yield {"session_factory": make_session_factory(engine), "fleet": SpyFleet(fleet_channel), "clock": Clock(NOW), "customer_id": ALICE}
     await engine.dispose()
 
 
@@ -152,3 +163,94 @@ async def test_fleet_unreachable_is_not_a_business_error(ctx):
         ctx["fleet"] = FleetClient(dead)
         for op in (QUOTE, CREATE):
             assert await error_of(ctx, op, v="1", p=P, r=R) is None
+
+
+def as_customer(ctx, customer_id):
+    return {**ctx, "customer_id": customer_id}
+
+
+async def test_reservation_customer_is_the_signed_in_one(ctx):
+    r = (await run(ctx, "mutation($v: ID!, $p: DateTime!, $r: DateTime!) { createReservation(vehicleId: $v, pickupAt: $p, returnAt: $r) { customer { id } } }", v="1", p=P, r=R))
+    assert r["createReservation"]["customer"] == {"id": ALICE}
+
+
+@pytest.mark.parametrize("customer_id", [None, ""])
+@pytest.mark.parametrize(
+    "operation, variables",
+    [
+        (LIST, {}),
+        (ONE, {"c": "SQ-AAAAAA"}),
+        (CANCEL, {"c": "SQ-AAAAAA"}),
+        (CREATE, {"v": "1", "p": P, "r": R}),
+        (CREATE, {"v": "999999", "p": R, "r": P}),  # identity before any input check
+    ],
+    ids=["list", "get", "cancel", "create", "create-bad-input"],
+)
+async def test_nobody_signed_in_is_unauthenticated(ctx, customer_id, operation, variables):
+    anon = as_customer(ctx, customer_id)
+    assert await error_of(anon, operation, **variables) == "UNAUTHENTICATED"
+    assert ctx["fleet"].calls == 0  # refused before fleet was asked anything
+
+
+async def test_quote_needs_nobody(ctx):
+    assert (await run(as_customer(ctx, None), QUOTE, v="1", p=P, r=R))["quote"]["days"] == 3
+
+
+# Cross-customer paths: each fails if the customer_id condition is dropped from its statement.
+async def test_get_another_customers_reservation_is_null(ctx):
+    code = (await run(ctx, CREATE, v="1", p=P, r=R))["createReservation"]["confirmationCode"]
+    assert (await run(as_customer(ctx, BOB), ONE, c=code))["reservation"] is None
+    assert (await run(ctx, ONE, c=code))["reservation"]["customer"] == {"id": ALICE}
+
+
+async def test_list_shows_only_my_reservations(ctx):
+    mine = (await run(ctx, CREATE, v="1", p=P, r=R))["createReservation"]["confirmationCode"]
+    theirs = (await run(as_customer(ctx, BOB), CREATE, v="2", p=P, r=R))["createReservation"]["confirmationCode"]
+    assert [r["confirmationCode"] for r in (await run(ctx, LIST))["reservations"]] == [mine]
+    assert [r["confirmationCode"] for r in (await run(as_customer(ctx, BOB), LIST))["reservations"]] == [theirs]
+
+
+async def test_cancel_another_customers_reservation_is_not_found(ctx):
+    code = (await run(ctx, CREATE, v="1", p=P, r=R))["createReservation"]["confirmationCode"]
+    assert await error_of(as_customer(ctx, BOB), CANCEL, c=code) == "RESERVATION_NOT_FOUND"
+    assert (await run(ctx, ONE, c=code))["reservation"]["status"] == "CONFIRMED"
+    assert ctx["fleet"].released == []
+
+
+async def test_cancel_update_itself_is_scoped_to_the_customer(ctx):
+    """The conditional UPDATE carries customer_id too; it does not rely on the SELECT before it."""
+    r = (await run(ctx, CREATE, v="1", p=P, r=R))["createReservation"]
+    assert await booking_schema._cancel_confirmed(ctx["session_factory"], r["id"], BOB) is False
+    assert (await run(ctx, ONE, c=r["confirmationCode"]))["reservation"]["status"] == "CONFIRMED"
+    assert await booking_schema._cancel_confirmed(ctx["session_factory"], r["id"], ALICE) is True
+    assert (await run(ctx, ONE, c=r["confirmationCode"]))["reservation"]["status"] == "CANCELLED"
+
+
+async def test_entity_lookup_is_scoped_to_the_customer(ctx):
+    rid = (await run(ctx, CREATE, v="1", p=P, r=R))["createReservation"]["id"]
+    q = 'query($r: [_Any!]!) { _entities(representations: $r) { ... on Reservation { id } } }'
+
+    def reps():  # Strawberry consumes __typename from the dict, so each call gets a fresh one
+        return [{"__typename": "Reservation", "id": rid}]
+
+    assert (await run(ctx, q, r=reps()))["_entities"] == [{"id": rid}]
+    assert (await run(as_customer(ctx, BOB), q, r=reps()))["_entities"] == [None]
+    assert (await run(as_customer(ctx, None), q, r=reps()))["_entities"] == [None]
+
+
+async def test_business_error_is_one_info_line_without_arguments(ctx, caplog):
+    caplog.set_level("INFO")
+    assert await error_of(ctx, CANCEL, c="SQ-NOPE00") == "RESERVATION_NOT_FOUND"
+    text = caplog.text
+    assert "business error RESERVATION_NOT_FOUND on cancelReservation" in text
+    assert "Traceback" not in text and "SQ-NOPE00" not in text
+    assert [r.levelname for r in caplog.records if "business error" in r.getMessage()] == ["INFO"]
+
+
+async def test_unexpected_error_keeps_its_traceback(ctx, monkeypatch, caplog):
+    first = (await run(ctx, CREATE, v="1", p=P, r=R))["createReservation"]
+    monkeypatch.setattr(booking_schema, "new_confirmation_code", lambda: first["confirmationCode"])
+    caplog.clear()
+    result = await schema.execute(CREATE, variable_values={"v": "2", "p": P, "r": R}, context_value=ctx)
+    assert result.errors
+    assert "Traceback" in caplog.text

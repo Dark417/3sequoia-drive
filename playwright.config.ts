@@ -5,6 +5,6 @@ export default defineConfig({
   testDir: 'tests',
   testMatch: '**/*.spec.ts',
   outputDir: 'tests/test-results',
-  use: { baseURL: 'http://localhost:5173' },
+  use: { baseURL: `http://localhost:${process.env.UI_PORT ?? '5173'}` }, // UI_PORT: same variable scripts/dev.py reads
   projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
 });

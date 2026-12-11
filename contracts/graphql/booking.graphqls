@@ -2,12 +2,16 @@
 # Source of truth for 1java/booking-service and 2python/booking_service. Change this file first.
 #
 # Errors are GraphQL errors with extensions.code (clients switch on the code, never on the message):
+#   UNAUTHENTICATED        nobody is signed in (see user.graphqls); checked before every other rule of the operation.
+#                          (A DateTime argument that cannot be parsed is still INVALID_DATES: it is refused before any operation runs.)
+#                          Needed by reservations, reservation, createReservation, cancelReservation; not by quote.
 #   VEHICLE_NOT_FOUND      the vehicleId does not exist
 #   INVALID_DATES          returnAt <= pickupAt, or a DateTime that is malformed or has no offset
 #   PICKUP_IN_PAST         pickupAt is before now
 #   RENTAL_TOO_LONG        returnAt - pickupAt is more than 30 days
 #   VEHICLE_UNAVAILABLE    another reservation holds the vehicle for an overlapping time
-#   RESERVATION_NOT_FOUND  no reservation with that confirmation code
+#   RESERVATION_NOT_FOUND  the signed-in customer has no reservation with that confirmation code
+#                          (another customer's reservation looks exactly like one that does not exist)
 #   CANNOT_CANCEL          the reservation is not CONFIRMED, or pickupAt has passed
 # Validation order when several apply (local checks first, then the calls to fleet):
 # INVALID_DATES, PICKUP_IN_PAST, RENTAL_TOO_LONG, VEHICLE_NOT_FOUND, VEHICLE_UNAVAILABLE.
@@ -26,15 +30,15 @@ type Query {
   "Price for renting one vehicle for a time range. Reads only; holds nothing."
   quote(vehicleId: ID!, pickupAt: DateTime!, returnAt: DateTime!): Quote!
 
-  "The current customer's reservations, newest first (by createdAt, then id)."
+  "The signed-in customer's reservations, newest first (by createdAt, then id)."
   reservations: [Reservation!]!
 
-  "One of the current customer's reservations, or null when the code is unknown."
+  "One of the signed-in customer's reservations, or null when the code is unknown or belongs to somebody else."
   reservation(confirmationCode: String!): Reservation
 }
 
 type Mutation {
-  "Books the vehicle for [pickupAt, returnAt). The price is the quote for the same arguments."
+  "Books the vehicle for [pickupAt, returnAt) for the signed-in customer. The price is the quote for the same arguments."
   createReservation(vehicleId: ID!, pickupAt: DateTime!, returnAt: DateTime!): Reservation!
 
   "CONFIRMED -> CANCELLED, and the vehicle is free again for that time range."
@@ -63,6 +67,8 @@ type Reservation @key(fields: "id") {
   "What the customer quotes at the counter, e.g. SQ-7K3M9P. Unique."
   confirmationCode: String!
   status: ReservationStatus!
+  "Who booked it. Always the signed-in customer."
+  customer: User!
   vehicle: Vehicle!
   pickupAt: DateTime!
   returnAt: DateTime!
@@ -82,5 +88,10 @@ enum ReservationStatus {
 
 "Owned by the fleet subgraph; booking only references it by id."
 type Vehicle @key(fields: "id", resolvable: false) {
+  id: ID!
+}
+
+"Owned by the user subgraph; booking only references it by id."
+type User @key(fields: "id", resolvable: false) {
   id: ID!
 }

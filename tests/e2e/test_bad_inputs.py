@@ -1,6 +1,7 @@
 """Regression for playtest F3: out-of-range ids and malformed DateTime values, through the gateway."""
 import json
 import os
+import uuid
 from pathlib import Path
 
 import httpx
@@ -14,8 +15,22 @@ FORBIDDEN = ("sqlite", "traceback", "not reachable")
 GOOD = {"p": "2040-05-01T10:00:00Z", "r": "2040-05-03T10:00:00Z"}
 
 
+_token: list[str] = []
+
+
+def token() -> str:
+    """One fresh account per run: createReservation needs a signed-in customer since P2-5."""
+    if not _token:
+        m = "mutation($e: String!) { register(email: $e, password: \"e2e password\") { token } }"
+        e = f"bad-inputs-{uuid.uuid4().hex[:12]}@example.com"
+        body = httpx.post(f"{GATEWAY}/graphql", json={"query": m, "variables": {"e": e}}, timeout=15).json()
+        _token.append(body["data"]["register"]["token"])
+    return _token[0]
+
+
 def post(query: str, variables: dict | None = None) -> dict:
-    r = httpx.post(f"{GATEWAY}/graphql", json={"query": query, "variables": variables or {}}, timeout=15)
+    r = httpx.post(f"{GATEWAY}/graphql", json={"query": query, "variables": variables or {}},
+                   headers={"Authorization": f"Bearer {token()}"}, timeout=15)
     return r.json()
 
 

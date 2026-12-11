@@ -2,6 +2,15 @@
 
 > Newest first. One entry per work session: date, what changed, what is next. Not auto-loaded; read the top 3 entries when resuming.
 
+## 2026-12-10 (P1 closed and merged locally, P2 accounts built, playtest and evaluation passed)
+
+- P1: fixed the S3 left after eval round 2 (P1-12, P1-13); `dev.py` refuses a port that already answers; three retro rules written; merged `phase/P1` into local `main` (no push).
+- User decisions through Jarvis Decide: `argon2-cffi` + `PyJWT` for P2; merge locally and start P2; rental days stay real hours across clock changes.
+- P2 design (`docs/Design Doc.md` 4.8), contract `user.graphqls`, acceptance tests `tests/acceptance/P2/`; built P2-1 to P2-6 on `phase/P2`: `sequoia_common/auth.py`, `user-service` (9082), gateway header forwarding, UI login and register, booking scoped to the signed-in customer, probes with accounts (I6, I7, `cross_account.py`).
+- Playtest round 1 FAIL (S2: Log out off-screen at 375 px), fixed by P2-7 and P2-8 with six S3. Playtest round 2 PASS; evaluator round 1 PASS at `41ebf87` (`verify.py phase P2` `VERIFY OK`: 263 unit, 27 UI unit, 44 + 6 e2e, P0 16 + 6, P1 31 + 11, P2 56 + 10).
+- Port 5173 was held by another project's Vite; `UI_PORT` added, runs used 5174.
+- Next: fix the nine S3 from the evaluator; the user's 10 minutes with P1 and P2 (`READY` in `PROGRESS.md`); then merge `phase/P2` and plan P3 (api-gateway).
+
 ## 2026-12-10 (P1 booking built, playtest and evaluation passed, READY for the user)
 
 - Built P1-1 to P1-7 on `phase/P1` with implementer subagents: hold table with `BEGIN IMMEDIATE`, fleet gRPC, `booking-service`, Hive Gateway, detail and trips pages, probes `invariants.py` and `double_booking.py`.

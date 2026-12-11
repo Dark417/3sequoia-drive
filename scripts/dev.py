@@ -2,6 +2,7 @@
 import contextlib
 import os
 import pathlib
+import secrets
 import shutil
 import subprocess
 import sys
@@ -48,6 +49,9 @@ def _services(stack: str) -> list[dict]:
     if stack != "python":
         raise SystemExit(f"unknown STACK {stack!r}; use python or java")
     fleet_port = PORT_BASE[stack] + 3
+    user_port = PORT_BASE[stack] + 2
+    # The secret lives only in this process and its children's environment: never printed, never written.
+    jwt = {"JWT_SECRET": os.environ.get("JWT_SECRET") or secrets.token_hex(32)}
     services = [{
         "name": "fleet-service",
         "url": f"http://localhost:{fleet_port}/healthz",
@@ -61,7 +65,13 @@ def _services(stack: str) -> list[dict]:
         "url": f"http://localhost:{fleet_port + 1}/healthz",
         "cmd": [sys.executable, "-m", "uvicorn", "booking_service.main:app", "--host", "localhost", "--port", str(fleet_port + 1)],
         "cwd": REPO / "2python",
-        "env": {"FLEET_GRPC_TARGET": "localhost:50063"},
+        "env": {"FLEET_GRPC_TARGET": "localhost:50063", **jwt},
+    }, {
+        "name": "user-service",
+        "url": f"http://localhost:{user_port}/healthz",
+        "cmd": [sys.executable, "-m", "uvicorn", "user_service.main:app", "--host", "localhost", "--port", str(user_port)],
+        "cwd": REPO / "2python",
+        "env": jwt,
     }]
     gateway_port = PORT_BASE[stack] + 1
     gateway = REPO / "graphql-gateway"
@@ -77,13 +87,15 @@ def _services(stack: str) -> list[dict]:
         "prepare": [node, "compose.mjs"],
         "cmd": [npx, "hive-gateway", "supergraph", "--host", "localhost", "--port", str(gateway_port)],
         "cwd": gateway,
-        "env": {"FLEET_URL": f"http://localhost:{fleet_port}", "BOOKING_URL": f"http://localhost:{fleet_port + 1}"},
+        "env": {"FLEET_URL": f"http://localhost:{fleet_port}", "BOOKING_URL": f"http://localhost:{fleet_port + 1}",
+                "USER_URL": f"http://localhost:{user_port}"},
     })
+    ui_port = os.environ.get("UI_PORT", "5173")  # set UI_PORT when another project holds 5173
     if (REPO / "ui-web" / "package.json").exists():
         services.append({
             "name": "ui-web",
-            "url": "http://localhost:5173/",
-            "cmd": [npm, "run", "dev", "--", "--port", "5173", "--strictPort"],
+            "url": f"http://localhost:{ui_port}/",
+            "cmd": [npm, "run", "dev", "--", "--port", ui_port, "--strictPort"],
             "cwd": REPO / "ui-web",
             "env": {"GRAPHQL_TARGET": f"http://localhost:{gateway_port}"},
         })
