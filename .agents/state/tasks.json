@@ -368,6 +368,36 @@
       "passes": true,
       "status": "done",
       "notes": "Strict normalize_email regex; verify_token requires canonical sub via parse_id (user me and resolve_reference use parse_id too); gateway cors: false; tests/e2e/test_cors.py. verify --api-only VERIFY OK."
+    },
+    {
+      "id": "P2-9",
+      "phase": "P2",
+      "group": "P2-e",
+      "title": "Fix S3, UI: login in flight must not override another tab's user, no Reserve while identity is unknown, Back after login, stale UNAUTHENTICATED",
+      "tier": "normal",
+      "depends": [
+        "P2-8"
+      ],
+      "spec": "docs/Tasks.md#p2-9",
+      "check": "python scripts/verify.py phase P2",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P2-10",
+      "phase": "P2",
+      "group": "P2-e",
+      "title": "Fix S3, backend: ASCII check before lowercasing, business errors logged on one line, exp at most 24 h after iat, doc note",
+      "tier": "normal",
+      "depends": [
+        "P2-8"
+      ],
+      "spec": "docs/Tasks.md#p2-10",
+      "check": "python scripts/verify.py phase P2",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
     }
   ]
 }

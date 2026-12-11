@@ -391,7 +391,7 @@ P0 的那一张表（1.3）继续有效。页面用 hash 路由，不引入路�
 
 设计在 [Design Doc](Design%20Doc.md) 4.8，先读它。Contract：`contracts/graphql/user.graphqls`（新）、`contracts/graphql/booking.graphqls`（P2-5 开工前 Planner 会加 `Reservation.customer` 和 `UNAUTHENTICATED`）。验收测试：`tests/acceptance/P2/`（56 条 API，10 条浏览器；试用第 1 轮之后加过一批）。
 
-顺序：P2-1 → P2-2 → P2-3 → P2-4 → P2-5 → P2-6。P2-7、P2-8 是 2026-12-10 试用第 1 轮之后加的修复任务。这个顺序是故意的：先让所有调用方都带上 token（界面、测试），最后才让 `booking-service` 强制要求登录，中间每一步 P0 和 P1 的验收测试都保持通过。
+顺序：P2-1 → P2-2 → P2-3 → P2-4 → P2-5 → P2-6。P2-7、P2-8 是 2026-12-10 试用第 1 轮之后加的修复任务。P2-9、P2-10 是评审通过之后，把留下的 S3 修掉。这个顺序是故意的：先让所有调用方都带上 token（界面、测试），最后才让 `booking-service` 强制要求登录，中间每一步 P0 和 P1 的验收测试都保持通过。
 
 依赖（2026-12-10 你批准）：`argon2-cffi`、`PyJWT`。
 
@@ -541,6 +541,35 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
   - 单元测试：用测试密钥签这些 `sub`，证明两个服务的身份解析都得到"没人"。
 - **F7 gateway 的 CORS**：现在对任何 `Origin` 都回显并带 `allow-credentials: true`。界面和 gateway 同源（Vite 代理），不需要 CORS：在 `gateway.config.ts` 里关掉（先查 `@graphql-hive/gateway` 的类型确认写法）。
   - 测试（`tests/e2e/`）：带 `Origin: https://evil.example` 请求 gateway，响应里没有 `access-control-allow-origin`；预检请求 `OPTIONS` 同样没有。
+- 不改 `contracts/**` 和 `tests/acceptance/**`。
+- **Check**：`python scripts/verify.py phase P2`。
+
+### P2-9
+
+**修评审 `reports/eval/P2.md` 和试用第 2 轮留下的界面 S3（N1、N2、N3、过期响应清掉新登录）。每条先写会失败的浏览器测试（`tests/e2e/`，用 Playwright 的 route 延迟或中断请求），再改。**
+
+- **N2 还在路上的登录覆盖了别的标签页刚登录的人**：`AuthPage` 提交时记下当时的 token（或一个递增的会话序号）；响应回来时如果会话已经变了（别的标签页登录了、或本页已经登录），丢掉这次响应，不写 token。
+  - 测试：两个 page，同一个 context。page 1 的 login 请求延迟 2 秒；page 2 这期间用 B 登录；等 page 1 的响应回来后，两个页面的 `nav-user` 都还是 B。
+- **N1 token 被别的标签页换掉后，页头没有邮箱但还能下单**：登录状态里"有 token 但还不知道是谁"的期间，`reserve-button` 不可点（`disabled`）；`me` 取到邮箱后恢复。`me` 因为网络错误失败时，页头显示 `nav-user`，文字 `Signed in`，按钮保持不可点，并在 5 秒后重试 `me`（成功后恢复）。
+  - 测试：登录后把 `me` 请求中断（`route.abort`），从第二个 page 换 token；第一个 page 的 `reserve-button` 是 disabled。
+- **N3 登录后第一次按返回没反应**：登录或注册成功后用 `location.replace` 去 `next`（替换掉历史里的登录页），所以从详情页去登录再回来，按一次返回就离开详情页。
+  - 测试：找车页 → 详情页 → Reserve → 登录 → 回到详情页；`page.goBack()` 一次后在找车页。
+- **过期的 `UNAUTHENTICATED` 清掉了新登录**：`gql()` 发请求时记下用的 token；收到 `UNAUTHENTICATED` 时只有当前 token 还是那一个才清掉并跳登录页。
+  - 测试：用旧 token 发的请求延迟返回 `UNAUTHENTICATED`（route 拦截），这期间登录新用户；新登录保留。单元测试也行，如果浏览器里不好造。
+- 把 `nav-user` 的 `Signed in` 写进本文 4.2 的表。
+- 不改 `contracts/**` 和 `tests/acceptance/**`。
+- **Check**：`python scripts/verify.py phase P2`。连跑两遍。
+
+### P2-10
+
+**修评审留下的后端 S3。每条先写会失败的测试，再改。**
+
+- **N4 Kelvin 符号被当成 `k`**：`normalize_email` 先去首尾空白，再检查全部是可见 ASCII，然后才转小写。`"\u212a@example.com"`、`"a@example.\u212aom"` 是 `INVALID_EMAIL`。单元测试，加一条 `tests/e2e/` 的 API 测试。
+- **业务错误被记成整段 traceback**：`booking-service`、`user-service`、`fleet-service` 里，带 `extensions.code` 的 `GraphQLError`（业务错误）不打 traceback；每个记一行 INFO：`business error <CODE> on <operation or field>`，不带参数值（不记确认号、邮箱、token）。没有 code 的意外错误照旧打完整 traceback。
+  - 做法提示：Strawberry 的 schema 可以覆盖 `process_errors`。
+  - 测试：单元测试用 `caplog`，触发 `RESERVATION_NOT_FOUND` 和 `INVALID_CREDENTIALS`，断言日志里没有 `Traceback`、没有确认号和邮箱；触发一个意外错误，断言 traceback 还在。
+- **`exp` 没有上限**：`verify_token` 要求 `iat` 存在且是整数，`exp - iat` 不超过 24 小时，`iat` 不晚于 `now` + 60 秒。不满足的当作没人登录。单元测试。
+- **合法签名但用户不存在的 token**：不改代码（`booking` 不查 `user` 的库，这是设计）。在 `docs/Design Doc.md` 4.8 的"已知的限制"里加一条：token 的 `sub` 指向不存在的用户时 `booking` 仍把它当客户；所以固定 `JWT_SECRET` 时不要只删 `user.db`，三个库一起删（`verify.py` 就是这么做的）。这一处文档可以改。
 - 不改 `contracts/**` 和 `tests/acceptance/**`。
 - **Check**：`python scripts/verify.py phase P2`。
 
