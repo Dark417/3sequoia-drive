@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatClass, formatCount, formatDays, formatLocation, formatMoney, formatRate, localToUtcIso, rentalDays } from './format';
+import { formatClass, formatCount, formatDays, formatLocation, formatInstant, formatMoney, formatRange, formatRate, localToUtcIso, rentalDays, validateDates } from './format';
 
 describe('format', () => {
   it('formats rates', () => {
@@ -32,6 +32,27 @@ describe('format', () => {
     expect(rentalDays('2035-01-01T10:00:00Z', '2035-01-04T10:00:00Z')).toBe(3);
     expect(rentalDays('2035-01-01T10:00:00Z', '2035-01-02T10:00:01Z')).toBe(2);
     expect(rentalDays('2035-01-01T10:00:00Z', '2035-01-01T10:00:01Z')).toBe(1);
+  });
+  it('formats instants in the browser time zone, same on every second value', () => {
+    const iso = new Date(2042, 5, 10, 9, 0).toISOString();
+    expect(formatInstant(iso)).toBe('Jun 10, 2042, 9:00 AM');
+    expect(formatInstant('2040-03-06T00:14:22Z')).not.toMatch(/Z|UTC/);
+    expect(formatInstant(iso)).toBe(formatInstant(new Date(2042, 5, 10, 9, 0, 30).toISOString()));
+  });
+  it('formats ranges', () => {
+    const a = new Date(2042, 5, 10, 9, 0).toISOString();
+    const b = new Date(2042, 5, 13, 9, 0).toISOString();
+    expect(formatRange(a, b)).toBe('Jun 10, 2042, 9:00 AM to Jun 13, 2042, 9:00 AM');
+  });
+  it('validates dates in the backend order', () => {
+    const now = new Date('2035-01-01T00:00:00Z');
+    const at = (s: string) => new Date(s);
+    expect(validateDates(at('2035-01-02T10:00:00Z'), at('2035-01-05T10:00:00Z'), now)).toBeNull();
+    expect(validateDates(at('2035-01-05T10:00:00Z'), at('2035-01-05T10:00:00Z'), now)).toBe('Return must be after pickup.');
+    expect(validateDates(at('2020-01-05T10:00:00Z'), at('2020-01-04T10:00:00Z'), now)).toBe('Return must be after pickup.');
+    expect(validateDates(at('2034-12-31T10:00:00Z'), at('2035-01-02T10:00:00Z'), now)).toBe('Pickup must be in the future.');
+    expect(validateDates(at('2035-01-02T10:00:00Z'), at('2035-02-01T10:00:00Z'), now)).toBeNull(); // exactly 30 days
+    expect(validateDates(at('2035-01-02T10:00:00Z'), at('2035-02-01T10:00:01Z'), now)).toBe('Rentals can be at most 30 days.');
   });
   it('converts local input to UTC ISO', () => {
     const d = new Date(2035, 0, 1, 10, 0);

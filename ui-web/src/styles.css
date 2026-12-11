@@ -69,6 +69,8 @@ body { margin: 0; background: var(--bg); line-height: 1.4; }
 .primary:hover:not(:disabled) { background: var(--green-dark); }
 .primary:disabled { opacity: 0.6; cursor: default; }
 .confirmation { margin-top: 20px; padding: 16px 20px; background: var(--green-tint); border-radius: 8px; }
+.confirmation a { color: var(--green-dark); font-weight: 600; text-decoration: none; padding-bottom: 2px; border-bottom: 2px solid transparent; }
+.confirmation a:hover { border-bottom-color: var(--green); }
 .confirmation h3 { margin: 0 0 8px; color: var(--green-dark); }
 
 .trips { list-style: none; margin: 24px 0 40px; padding: 0; display: grid; gap: 12px; }

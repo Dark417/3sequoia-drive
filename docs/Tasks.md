@@ -160,16 +160,19 @@ P0 的那一张表（1.3）继续有效。页面用 hash 路由，不引入路�
 | `nav-browse`、`nav-trips` | 每一页的页头 | 链接，文字 `Browse`、`My trips` |
 | `pickup-input`、`return-input` | 找车页 | `<input type="datetime-local">`，按浏览器时区理解，发给后端时转成 UTC |
 | `search-dates` | 找车页，两个时间都填了且合法时 | `3 days`、`1 day`（和报价同一个算法：不足一天按一天） |
+| `date-hint` | 找车页，只填了一个时间时 | `Choose both pickup and return times to see availability.`；列表照常显示 |
 | `date-error` | 找车页，还车不晚于取车时 | `Return must be after pickup.`；此时不请求后端，不显示任何 `vehicle-card`，也不显示 `error-state` |
 | `vehicle-card` | 找车页 | 整张卡片可以点，进这辆车的详情页，带上当前的两个时间（没填就不带） |
 | `detail-name` | 详情页 | `2024 Chevrolet Tahoe` |
 | `detail-location` | 详情页 | `DFW Airport (DFW)` |
+| `detail-dates` | 详情页，URL 里有时间时（下单前） | 取车和还车时间，浏览器时区，如 `Jun 10, 2042, 9:00 AM to Jun 13, 2042, 9:00 AM`；不含 `UTC` 或 `Z` |
 | `quote-days` | 详情页，有时间时 | `3 days`、`1 day` |
 | `quote-subtotal`、`quote-tax`、`quote-total` | 详情页，有时间时 | 永远两位小数：`$345.00` |
 | `quote-hint` | 详情页，URL 里没有时间时 | `Choose pickup and return times to see the price.`；此时没有 `reserve-button` |
 | `reserve-button` | 详情页，报价取到之后 | 按钮 `Reserve` |
 | `reserve-error` | 详情页，下单失败时 | `VEHICLE_UNAVAILABLE`：`This vehicle was just booked for these dates.`；其他：`Could not complete the reservation. Please try again.`。留在详情页 |
 | `confirmation-code`、`confirmation-status`、`confirmation-total` | 下单成功后（同一页换成确认内容即可） | `SQ-7K3M9P`、`Confirmed`、`$373.46` |
+| `confirmation-dates` | 下单成功后 | 同 `detail-dates` 的格式 |
 | `trip-row` | 行程页，每个订单一行，新的在前 | |
 | `trip-code`、`trip-vehicle`、`trip-dates`、`trip-status`、`trip-total` | 行内 | 确认号；`2024 Chevrolet Tahoe`；取车和还车时间（格式自定）；`Confirmed` 或 `Cancelled`；`$373.46` |
 | `cancel-button` | 行内，只在 `Confirmed` 时有 | 按钮 `Cancel`；点了之后这一行变成 `Cancelled`，按钮消失 |

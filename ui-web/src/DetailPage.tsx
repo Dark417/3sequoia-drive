@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { formatClass, formatDays, formatLocation, formatMoney, formatRate } from './format';
+import { formatClass, formatDays, formatLocation, formatMoney, formatRange, formatRate } from './format';
 import { ApiError, gql } from './graphql';
 
 interface Vehicle {
@@ -42,6 +42,7 @@ const QUOTE_ERRORS: Record<string, string> = {
 
 export default function DetailPage({ id, pickupAt, returnAt }: { id: string; pickupAt: string | null; returnAt: string | null }) {
   const hasDates = !!pickupAt && !!returnAt;
+  const range = pickupAt && returnAt ? formatRange(pickupAt, returnAt) : null;
   const [vehicle, setVehicle] = useState<Vehicle | null | undefined>(undefined); // undefined = loading
   const [quote, setQuote] = useState<Quote | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -106,6 +107,7 @@ export default function DetailPage({ id, pickupAt, returnAt }: { id: string; pic
         <p className="meta">{`${vehicle.seats} seats`}</p>
         <p className="meta" data-testid="detail-location">{formatLocation(vehicle.location)}</p>
         <p className="rate">{formatRate(vehicle.dailyRateCents)}</p>
+        {range && !done && <p className="meta" data-testid="detail-dates">{range}</p>}
 
         {done ? (
           <div className="confirmation">
@@ -113,6 +115,7 @@ export default function DetailPage({ id, pickupAt, returnAt }: { id: string; pic
             <p>
               Confirmation code: <strong data-testid="confirmation-code">{done.confirmationCode}</strong>
             </p>
+            {range && <p data-testid="confirmation-dates">{range}</p>}
             <p>
               Status: <span data-testid="confirmation-status">{done.status === 'CONFIRMED' ? 'Confirmed' : 'Cancelled'}</span>
             </p>

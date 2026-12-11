@@ -172,9 +172,9 @@
       ],
       "spec": "docs/Tasks.md#p1-8",
       "check": "python scripts/verify.py phase P1",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "Regression test tests/e2e/timezone.spec.ts (fails before the fix: no detail-dates). format.ts: formatInstant, formatRange, validateDates; date-hint; See my trips link style. F6 left open (PROGRESS known issues)."
     },
     {
       "id": "P1-9",

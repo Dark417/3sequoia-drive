@@ -6,8 +6,8 @@
 
 - **Phase**: P1 (booking). Planned 2026-12-10 (Dev Loop step 1 done); the user said "start coding", task list reviewed after the fact.
 - **Branch**: `phase/P1` (local, from `main`).
-- **Last task**: P1-7 (probe scripts for the Playtester), done 2026-12-10.
-- **Next**: Playtester and Evaluator for P0 and P1 together (probes: `python scripts/probes/invariants.py`, `double_booking.py --n 20`).
+- **Last task**: P1-8 (playtest F1, F2, F5, F7 fixes), done 2026-12-10.
+- **Next**: P1-9 (playtest F3, F4: huge ids, invalid `DateTime`, detail-page error texts), then Playtester and Evaluator again.
 - **Specs**: `docs/Tasks.md` section 3; design in `docs/Design Doc.md` section 4.
   Contracts: `contracts/graphql/{fleet,booking}.graphqls`, `contracts/proto/fleet/v1/fleet.proto`.
   Acceptance tests: `tests/acceptance/P1/` (locked; 31 API + 6 browser, all passing since P1-6).
@@ -26,6 +26,7 @@
 
 ## Decisions made by agents (newest first)
 
+- 2026-12-10 (P1-8): `format.ts` has `formatInstant`/`formatRange` (Intl, browser zone; U+202F before AM/PM is turned into a plain space so `9:00 AM` matches) and `validateDates(pickup, return, now)` (backend order; `pickup < now` fails, exactly 30 days is fine). Browse shows `date-hint` for one date only (list stays, request has no dates); `date-error` carries the first failing text. `detail-dates` shows before reserving, `confirmation-dates` after. "See my trips" is styled by `.confirmation a` (green-dark, bold, no underline). Regression test: `tests/e2e/timezone.spec.ts` (America/Chicago, random far-future day).
 - 2026-12-10 (P1-7): `invariants.py` reads `reservations` (the one demo customer sees all) and checks I1 to I5; I2 tries each location, each class present, up to 10 reservation windows and one random window; I5 looks up at most 200 cancelled reservations. I4 recomputes from each reservation's own `dailyRateCents`. Pure `check_*` functions are unit-tested in `2python/tests/unit/test_probe_invariants.py` (runs in `verify.py logic`). `double_booking.py` exits 1 unless exactly 1 booking wins and the rest are `VEHICLE_UNAVAILABLE`, or if an invariant fails; default vehicle is the first listed.
 - 2026-12-10 (P1-6): `TripsPage` loads `reservations` once on mount (server order, newest first) and updates the row in place from the `cancelReservation` result. A failed cancel shows `Could not cancel this trip.` in that row only. Dates are shown as `YYYY-MM-DD HH:MM UTC`. A failed list load shows an error notice; empty list shows `trips-empty`.
 - 2026-12-10 (P1-5): `App.tsx` owns the header (h1, `nav-browse`, `nav-trips`) and `<main>`; `BrowsePage` renders only filters and grid. Browse dates live in page state, so they reset when you leave the page (they travel to the detail page in the hash). Date inputs with only one value set request without dates. With `date-error` the request is skipped and the list is hidden. Detail with dates fetches `vehicle` and `quote` in one request; a quote error (INVALID_DATES, PICKUP_IN_PAST, RENTAL_TOO_LONG) shows in `detail-error` instead of the vehicle. After reserve, the same page swaps to the confirmation block. `gql` throws `ApiError` with `.code`.
@@ -40,9 +41,6 @@
 - 2026-12-10 (planner, P1): acceptance tests book random far-future windows, so they pass against a stack that already has data.
 - 2026-12-10 (P0-4): while filters refetch, the previous list stays visible (list is not cleared), otherwise the locked tests read 0 cards mid-load. `src/env.d.ts` declares `process` so no `@types/node` is needed. Vite proxy default target `http://localhost:9083`.
 - 2026-12-10 (P0-3): GraphQL context is `{"session_factory": ...}` taken from `app.state`; `/graphql` is a Strawberry `GraphQLRouter` with the IDE off (POST only). Non-numeric ids are treated as not found. `Schema(...)` has no `enable_federation_2` arg in the installed Strawberry; it emits `@link` v2.11.
-- 2026-12-10 (P0-2): `db.make_engine(url=None)` and `db.init_db(engine)` take the engine as a parameter (no module-level engine); the lifespan in `main.py` creates it and stores `app.state.session_factory`. `pyproject.toml` now uses `sqlalchemy[asyncio]` (adds `greenlet`, which SQLAlchemy asyncio needs).
-- 2026-12-10 (P0-1): `start_stack` logs service output to a temp file (no pipe deadlock); POSIX stops via process group (`start_new_session`), Windows via `taskkill /T`. `pytest.ini_options` also sets `asyncio_default_fixture_loop_scope = "function"` to silence a warning.
-- 2026-12-10 (P0-1): `verify.py` runs the unit tests (`logic`) first in every mode, and skips a pytest step when its directory has no `test_*.py`.
 
 - 2026-12-10 (planner): the seed lives in `contracts/seed/fleet.json`, shared by both stacks, so black-box tests see the same data.
 - 2026-12-10 (planner): acceptance and e2e tests are black box at the repo root (`tests/`), selected by `STACK=python|java`.
@@ -52,6 +50,7 @@
 
 ## Known issues
 
+- F6 (playtest, not fixed): after a confirmation, reload or Forward on the detail URL shows `Reserve` again; clicking gives "just booked", data stays correct.
 - Orphan holds (a crash between `CreateHold` and the reservation insert, or a failed `ReleaseHold` after cancel) are not swept in P1; see Design Doc 4.4.
 - Windows: a stale Vite or service on 9081/9083/9084/50063/5173 is silently reused by `dev.py`; check `netstat` before trusting a run.
 - `scripts/dev.py` Ctrl+C in an interactive Windows terminal is still unchecked (the context-manager exit path is verified).

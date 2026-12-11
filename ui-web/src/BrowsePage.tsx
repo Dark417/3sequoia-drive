@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CLASSES, formatClass, formatCount, formatDays, formatLocation, formatRate, localToUtcIso, rentalDays } from './format';
+import { CLASSES, formatClass, formatCount, formatDays, formatLocation, formatRate, localToUtcIso, rentalDays, validateDates } from './format';
 import { gql } from './graphql';
 
 interface Location {
@@ -37,9 +37,10 @@ export default function BrowsePage() {
   const pickupAt = localToUtcIso(pickup);
   const returnAt = localToUtcIso(ret);
   const bothSet = pickupAt !== null && returnAt !== null;
-  const dateError = bothSet && Date.parse(returnAt) <= Date.parse(pickupAt);
-  const days = bothSet && !dateError ? rentalDays(pickupAt, returnAt) : null;
-  const dates = bothSet && !dateError ? { pickupAt, returnAt } : { pickupAt: null, returnAt: null };
+  const dateError = bothSet ? validateDates(new Date(pickupAt), new Date(returnAt), new Date()) : null;
+  const dateHint = !bothSet && (pickupAt !== null || returnAt !== null);
+  const days = bothSet && dateError === null ? rentalDays(pickupAt, returnAt) : null;
+  const dates = bothSet && dateError === null ? { pickupAt, returnAt } : { pickupAt: null, returnAt: null };
 
   useEffect(() => {
     gql<{ locations: Location[] }>(LOCATIONS_QUERY)
@@ -48,7 +49,7 @@ export default function BrowsePage() {
   }, []);
 
   useEffect(() => {
-    if (dateError) return; // nothing to request; the list below is hidden
+    if (dateError !== null) return; // nothing to request; the list below is hidden
     let current = true; // a newer filter change makes this response stale
     setFailed(false);
     gql<{ vehicles: Vehicle[] }>(VEHICLES_QUERY, {
@@ -111,16 +112,22 @@ export default function BrowsePage() {
               {formatDays(days)}
             </p>
           )}
-          {vehicles && !failed && !dateError && (
+          {vehicles && !failed && dateError === null && (
             <p className="count" data-testid="result-count">
               {formatCount(vehicles.length)}
             </p>
           )}
         </section>
 
-        {dateError ? (
+        {dateHint && (
+          <p className="meta" data-testid="date-hint">
+            Choose both pickup and return times to see availability.
+          </p>
+        )}
+
+        {dateError !== null ? (
           <p className="notice error" data-testid="date-error" role="alert">
-            Return must be after pickup.
+            {dateError}
           </p>
         ) : failed ? (
           <p className="notice error" data-testid="error-state" role="alert">

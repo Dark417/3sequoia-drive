@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { formatMoney } from './format';
+import { formatMoney, formatRange } from './format';
 import { gql } from './graphql';
 
 interface Trip {
@@ -14,11 +14,6 @@ interface Trip {
 
 const TRIPS = `query Trips { reservations { id confirmationCode status pickupAt returnAt totalCents vehicle { make model year } } }`;
 const CANCEL = `mutation Cancel($c: String!) { cancelReservation(confirmationCode: $c) { id status } }`;
-
-/** `2035-03-01T10:00:00Z` shown as `2035-03-01 10:00 UTC`. */
-function formatInstant(iso: string): string {
-  return iso.replace('T', ' ').replace(/:00Z$/, ' UTC');
-}
 
 export default function TripsPage() {
   const [trips, setTrips] = useState<Trip[] | null>(null);
@@ -64,7 +59,7 @@ export default function TripsPage() {
           <div>
             <strong data-testid="trip-code">{t.confirmationCode}</strong>
             <h2 data-testid="trip-vehicle">{`${t.vehicle.year} ${t.vehicle.make} ${t.vehicle.model}`}</h2>
-            <p className="meta" data-testid="trip-dates">{`${formatInstant(t.pickupAt)} to ${formatInstant(t.returnAt)}`}</p>
+            <p className="meta" data-testid="trip-dates">{formatRange(t.pickupAt, t.returnAt)}</p>
           </div>
           <div className="trip-side">
             <span className="badge" data-testid="trip-status">{t.status === 'CONFIRMED' ? 'Confirmed' : 'Cancelled'}</span>
