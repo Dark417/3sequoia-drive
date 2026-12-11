@@ -87,15 +87,26 @@ def _services(stack: str) -> list[dict]:
         raise SystemExit("node, npm and npx must be on PATH (needed for graphql-gateway)")
     if not (gateway / "node_modules").exists():
         raise SystemExit("graphql-gateway has no node_modules: run `cd graphql-gateway && npm install`")
+    subgraphs = {"FLEET_URL": f"http://localhost:{fleet_port}", "BOOKING_URL": f"http://localhost:{fleet_port + 1}",
+                 "USER_URL": f"http://localhost:{user_port}"}
+    replica_b_port = PORT_BASE[stack] + 5
+    for name, port in (("graphql-gateway", gateway_port), ("graphql-gateway-b", replica_b_port)):
+        services.append({
+            "name": name,
+            "url": f"http://localhost:{port}/healthz",
+            "cmd": [npx, "hive-gateway", "supergraph", "--host", "localhost", "--port", str(port)],
+            "cwd": gateway,
+            "env": subgraphs,
+        })
+    # compose.mjs must finish before either replica reads supergraph.graphql; both read the same file
+    services[-2]["prepare"] = [node, "compose.mjs"]
+    edge_port = PORT_BASE[stack]
     services.append({
-        "name": "graphql-gateway",
-        "url": f"http://localhost:{gateway_port}/healthz",
-        # compose.mjs must finish before the gateway reads supergraph.graphql
-        "prepare": [node, "compose.mjs"],
-        "cmd": [npx, "hive-gateway", "supergraph", "--host", "localhost", "--port", str(gateway_port)],
-        "cwd": gateway,
-        "env": {"FLEET_URL": f"http://localhost:{fleet_port}", "BOOKING_URL": f"http://localhost:{fleet_port + 1}",
-                "USER_URL": f"http://localhost:{user_port}"},
+        "name": "api-gateway",
+        "url": f"http://localhost:{edge_port}/healthz",
+        "cmd": [sys.executable, "-m", "uvicorn", "api_gateway.main:app", "--host", "localhost", "--port", str(edge_port)],
+        "cwd": REPO / "2python",
+        "env": {"GATEWAY_UPSTREAMS": f"http://localhost:{gateway_port},http://localhost:{replica_b_port}", **jwt},
     })
     ui_port = os.environ.get("UI_PORT", "5173")  # set UI_PORT when another project holds 5173
     if (REPO / "ui-web" / "package.json").exists():
@@ -117,50 +128,70 @@ def _taken_message(svc: dict) -> str:
             f"  Stop it first (find it with `{find}`), or set SEQUOIA_REUSE=1 to use it as it is.")
 
 
+class Stack:
+    """The running services; `stop(name)` and `start(name)` take one down and bring it back (P3-6)."""
+
+    def __init__(self, services: list[dict]):
+        self._services = {svc["name"]: svc for svc in services}
+        self._running: dict[str, tuple[subprocess.Popen, pathlib.Path]] = {}  # only what we started
+
+    def start(self, name: str) -> None:
+        svc = self._services[name]
+        if "prepare" in svc:
+            done = subprocess.run(svc["prepare"], cwd=svc["cwd"], env={**os.environ, **svc["env"]},
+                                  capture_output=True, text=True)
+            if done.returncode != 0:
+                print(f"{svc['name']}: composing the supergraph failed:")
+                print(done.stdout + done.stderr)
+                raise SystemExit(1)
+        fd, log_name = tempfile.mkstemp(prefix=f"{svc['name']}-", suffix=".log")
+        os.close(fd)  # Windows cannot delete a file that still has an open handle
+        log = pathlib.Path(log_name)
+        kwargs = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
+        with open(log, "wb") as out:
+            proc = subprocess.Popen(
+                svc["cmd"], cwd=svc["cwd"], env={**os.environ, **svc["env"]},
+                stdout=out, stderr=subprocess.STDOUT, **kwargs,
+            )
+        self._running[name] = (proc, log)
+        deadline = time.time() + STARTUP_SECONDS
+        while not _responds(svc["url"]):
+            if proc.poll() is not None or time.time() > deadline:
+                print(f"{svc['name']} did not become ready within {STARTUP_SECONDS}s; its output:")
+                print(log.read_text(errors="replace"))
+                raise SystemExit(1)
+            time.sleep(0.3)
+        print(f"{svc['name']}: ready at {svc['url']}")
+
+    def stop(self, name: str) -> None:
+        proc, log = self._running.pop(name)
+        _stop(proc)
+        with contextlib.suppress(OSError):  # a just-killed child can hold it briefly on Windows
+            log.unlink(missing_ok=True)
+
+    def stop_all(self) -> None:
+        for name in reversed(list(self._running)):
+            self.stop(name)
+
+
 @contextlib.contextmanager
 def start_stack(stack: str = "python"):
-    """Start every service of the stack, wait until reachable, stop what we started on exit."""
+    """Start every service of the stack, wait until reachable, yield a Stack, stop what we started on exit."""
     gen_proto.generate()
-    started: list[tuple[subprocess.Popen, pathlib.Path]] = []
+    services = _services(stack)
+    running = Stack(services)
     try:
-        for svc in _services(stack):
+        for svc in services:
             if _responds(svc["url"]):
                 if os.environ.get("SEQUOIA_REUSE") != "1":
                     print(_taken_message(svc))
                     raise SystemExit(1)
                 print(f"{svc['name']}: already running at {svc['url']}, reusing it (SEQUOIA_REUSE=1)")
                 continue
-            if "prepare" in svc:
-                done = subprocess.run(svc["prepare"], cwd=svc["cwd"], env={**os.environ, **svc["env"]},
-                                      capture_output=True, text=True)
-                if done.returncode != 0:
-                    print(f"{svc['name']}: composing the supergraph failed:")
-                    print(done.stdout + done.stderr)
-                    raise SystemExit(1)
-            fd, name = tempfile.mkstemp(prefix=f"{svc['name']}-", suffix=".log")
-            os.close(fd)  # Windows cannot delete a file that still has an open handle
-            log = pathlib.Path(name)
-            kwargs = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
-            with open(log, "wb") as out:
-                proc = subprocess.Popen(
-                    svc["cmd"], cwd=svc["cwd"], env={**os.environ, **svc["env"]},
-                    stdout=out, stderr=subprocess.STDOUT, **kwargs,
-                )
-            started.append((proc, log))
-            deadline = time.time() + STARTUP_SECONDS
-            while not _responds(svc["url"]):
-                if proc.poll() is not None or time.time() > deadline:
-                    print(f"{svc['name']} did not become ready within {STARTUP_SECONDS}s; its output:")
-                    print(log.read_text(errors="replace"))
-                    raise SystemExit(1)
-                time.sleep(0.3)
-            print(f"{svc['name']}: ready at {svc['url']}")
-        yield
+            running.start(svc["name"])
+        yield running
     finally:
-        for proc, log in reversed(started):
-            _stop(proc)
-            with contextlib.suppress(OSError):  # a just-killed child can hold it briefly on Windows
-                log.unlink(missing_ok=True)
+        running.stop_all()
 
 
 if __name__ == "__main__":

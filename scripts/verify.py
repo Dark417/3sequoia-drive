@@ -61,7 +61,7 @@ def main(argv: list[str]) -> None:
     if mode != "logic":
         shutil.rmtree(REPO / "2python" / ".data", ignore_errors=True)
         playwright = HAS_UI and not api_only
-        with start_stack(os.environ.get("STACK", "python")):
+        with start_stack(os.environ.get("STACK", "python")) as stack:  # noqa: F841 (P3-6 stops and starts replicas)
             pytest("e2e api tests", "tests/e2e")
             if playwright:
                 step("e2e browser tests", npx_playwright("tests/e2e"))

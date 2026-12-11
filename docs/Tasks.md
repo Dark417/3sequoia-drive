@@ -605,6 +605,7 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
 | 请求体超过 100 KB | 413 | `PAYLOAD_TOO_LARGE` | |
 | 超过限额 | 429 | `RATE_LIMITED` | header `Retry-After: <秒>` |
 | 没有健康的上游 | 503 | `UPSTREAM_UNAVAILABLE` | |
+| 请求已发给上游后连接断了（不重试） | 502 | `UPSTREAM_ERROR` | 连不上（还没发出去）才换一个副本重试一次 |
 | 上游 10 秒没答 | 504 | `UPSTREAM_TIMEOUT` | |
 
 正文都是 `{"errors":[{"message":"...","extensions":{"code":"..."}}]}`，`content-type: application/json`。转发成功的响应带 `X-Upstream: <上游地址>`。

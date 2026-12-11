@@ -438,9 +438,9 @@
       ],
       "spec": "docs/Tasks.md#p3-3",
       "check": "python scripts/verify.py phase P2",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "verify.py phase P2 VERIFY OK (UI_PORT=5174). P3 acceptance with the stack up: 21 pass (the 7 named), 6 fail (burst 429 for P3-4, 5 login-limit for P3-5). After-send upstream drop = 502 UPSTREAM_ERROR (Tasks 5.2)."
     },
     {
       "id": "P3-4",
