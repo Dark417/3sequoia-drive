@@ -179,7 +179,7 @@
 ### 4.5 报价和时间
 
 ```text
-days          = ceil((returnAt - pickupAt) / 24h)，最少 1
+days          = ceil((returnAt - pickupAt) / 24h)，最少 1（按实际小时数，跨夏令时切换也一样；2026-12-10 你确认保持）
 subtotalCents = days * dailyRateCents
 taxCents      = (subtotalCents * 825 + 5000) // 10000      # 8.25%，四舍五入到分，全程整数
 totalCents    = subtotalCents + taxCents

@@ -16,6 +16,10 @@
 - 2026-12-10: `graphql-gateway` is Hive Gateway (npm, `graphql-gateway/`), shared by both stacks; the supergraph is composed from `contracts/graphql/`, not from running services.
 - 2026-12-10: no double booking = `vehicle_holds` in `fleet`, written only via gRPC `CreateHold` (SQLite `BEGIN IMMEDIATE`; Postgres exclusion constraint in P8). Write order: hold before reservation, cancel before release.
 - 2026-12-10: business errors are GraphQL errors with `extensions.code`; the list is in the header of `contracts/graphql/booking.graphqls`.
+- 2026-12-10: rental days are counted in real hours (`ceil(hours / 24)`), also across a daylight-saving change (73 h = 4 days; 721 h is over 30 days). Confirmed by the user; revisit only in P7 pricing.
+- 2026-12-10: `DateTime` input is RFC 3339 only, offset within -18:00 and +18:00; ids are canonical decimal strings. Both so that Java can match byte for byte in P4.
+- 2026-12-10 (P1 retro): contract edits go in their own planner commit; the planner checks every Requirements row against the testid table before locking acceptance tests; agents stop the servers they start.
+- 2026-12-10: choices that are the user's go through Jarvis Decide (skill `j-propose-options`, "1/14million"), not chat questions.
 
 ## Gotchas
 

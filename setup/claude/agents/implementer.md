@@ -20,6 +20,7 @@ You implement ONE task in the Sequoia Drive repo, then stop.
 - A service owns its own database; no service reads another service's tables.
 - Money is integer cents. Times are UTC ISO-8601. No wall-clock reads inside domain logic: pass the clock in.
 - Never read or write `.env*`. Never run `terraform apply` or `terraform destroy`.
+- Stop every server you start (`scripts/dev.py` included) before you finish, and check that the project's ports are free.
 
 ## Done means
 1. `python scripts/verify.py` exits 0 (before task P0-1 lands: the task's own `check`). Show the command and its last lines.
