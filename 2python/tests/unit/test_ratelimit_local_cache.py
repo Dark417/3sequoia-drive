@@ -83,3 +83,71 @@ async def test_only_healthz_and_record_exist(app):
         assert (await c.get("/healthz")).status_code == 200
         for path in ("/docs", "/redoc", "/openapi.json"):
             assert (await c.get(path)).status_code == 404
+
+
+class FlakyService:
+    """A fake local-cache transport: counts requests; fails while `down`, else counts per key like a 1-per-minute limit."""
+
+    def __init__(self):
+        self.down = True
+        self.requests = 0
+        self.seen = 0
+
+    def __call__(self, request):
+        self.requests += 1
+        if self.down:
+            raise httpx.ConnectError("refused")
+        self.seen += 1
+        allowed = self.seen == 1
+        return httpx.Response(200, json={"allowed": allowed, "retry_after_ms": 0 if allowed else 5000})
+
+
+def flaky_store(service, now):
+    client = httpx.AsyncClient(transport=httpx.MockTransport(service))
+    return LocalCacheCounterStore(BASE, client, clock=lambda: now["t"])
+
+
+async def test_after_a_failure_calls_in_the_cool_down_send_no_request():
+    service, now = FlakyService(), {"t": 100.0}
+    store = flaky_store(service, now)
+    for _ in range(20):
+        assert (await store.record_and_allow("k", [Rule(1, 1000)])).allowed
+        now["t"] += 0.1  # 2 s in total, inside the 5 s cool-down
+    assert service.requests == 1
+
+
+async def test_after_the_cool_down_one_try_recovers_normal_counting():
+    service, now = FlakyService(), {"t": 100.0}
+    store = flaky_store(service, now)
+    await store.record_and_allow("k", [Rule(1, 1000)])
+    service.down = False
+    now["t"] += LocalCacheCounterStore.COOL_DOWN_S
+    rules = [Rule(1, 60000)]
+    assert [(await store.record_and_allow("k", rules)).allowed for _ in range(3)] == [True, False, False]
+    assert service.requests == 4  # the failed one, then three real calls
+
+
+async def test_a_failed_retry_starts_a_new_cool_down():
+    service, now = FlakyService(), {"t": 100.0}
+    store = flaky_store(service, now)
+    await store.record_and_allow("k", [Rule(1, 1000)])
+    now["t"] += LocalCacheCounterStore.COOL_DOWN_S
+    assert (await store.record_and_allow("k", [Rule(1, 1000)])).allowed
+    assert service.requests == 2
+    now["t"] += LocalCacheCounterStore.COOL_DOWN_S - 0.1
+    await store.record_and_allow("k", [Rule(1, 1000)])
+    assert service.requests == 2
+    now["t"] += 0.1
+    await store.record_and_allow("k", [Rule(1, 1000)])
+    assert service.requests == 3
+
+
+async def test_the_error_log_stays_at_most_one_per_10_s_across_cool_downs(caplog):
+    service, now = FlakyService(), {"t": 100.0}
+    store = flaky_store(service, now)
+    with caplog.at_level(logging.ERROR):
+        for _ in range(3):  # failures at t=100, 105, 110
+            await store.record_and_allow("k", [Rule(1, 1000)])
+            now["t"] += LocalCacheCounterStore.COOL_DOWN_S
+    assert service.requests == 3
+    assert len(caplog.records) == 2  # t=100 and t=110

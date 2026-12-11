@@ -498,9 +498,9 @@
       ],
       "spec": "docs/Tasks.md#p3-7",
       "check": "python scripts/verify.py phase P3",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "LocalCacheCounterStore cools down 5 s after a failure (class constant COOL_DOWN_S, injectable clock). Manual check: local-cache (9089) stopped, 20 x { __typename } via 9080: first 1.04 s, other 19 under 15 ms (limit 100 ms); after restart the login limit worked again within 10 s. verify phase P3: VERIFY OK."
     },
     {
       "id": "P3-8",

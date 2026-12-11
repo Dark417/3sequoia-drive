@@ -97,16 +97,23 @@ class InProcessCounterStore:
 
 
 class LocalCacheCounterStore:
-    """Counts in the `local-cache` service. Any failure allows the request (fail open) and logs an ERROR at most every 10 s."""
+    """Counts in the `local-cache` service. Any failure allows the request (fail open), logs an ERROR at most every 10 s,
+    and starts a cool-down: calls during it are allowed without a request. `clock` returns seconds (monotonic)."""
 
     LOG_EVERY_S = 10.0
+    COOL_DOWN_S = 5.0
 
-    def __init__(self, base_url: str, client: httpx.AsyncClient | None = None) -> None:
+    def __init__(self, base_url: str, client: httpx.AsyncClient | None = None,
+                 clock: Callable[[], float] = time.monotonic) -> None:
         self._url = base_url.rstrip("/") + "/v1/record"
         self._client = client or httpx.AsyncClient(timeout=1.0)
-        self._last_logged = -self.LOG_EVERY_S
+        self._clock = clock
+        self._last_logged: float | None = None
+        self._retry_at: float | None = None  # no request before this time
 
     async def record_and_allow(self, key: str, rules: Sequence[Rule]) -> Decision:
+        if self._retry_at is not None and self._clock() < self._retry_at:
+            return Decision(True, 0)
         body = {"key": key, "rules": [{"limit": r.limit, "window_ms": r.window_ms} for r in rules]}
         try:
             r = await self._client.post(self._url, json=body, timeout=1.0)
@@ -115,8 +122,9 @@ class LocalCacheCounterStore:
             data = r.json()
             return Decision(bool(data["allowed"]), int(data["retry_after_ms"]))
         except Exception as e:  # connect error, timeout, bad status, bad body
-            now = time.monotonic()
-            if now - self._last_logged >= self.LOG_EVERY_S:
+            now = self._clock()
+            self._retry_at = now + self.COOL_DOWN_S
+            if self._last_logged is None or now - self._last_logged >= self.LOG_EVERY_S:
                 self._last_logged = now
                 log.error("local-cache unavailable, allowing the request: %s", e or type(e).__name__)
             return Decision(True, 0)
