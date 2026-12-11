@@ -529,8 +529,8 @@
       "spec": "docs/Tasks.md#p3-9",
       "check": "python scripts/verify.py phase P3",
       "passes": false,
-      "status": "todo",
-      "notes": ""
+      "status": "blocked",
+      "notes": "BLOCKED, design conflict: the spec counts hashes in the per-request GraphQL context of user-service, but graphql-gateway (Hive) sends each root mutation field to the subgraph as its own HTTP POST (checked: 8 register aliases = 8 POST /graphql in the user-service log, each with a fresh context), so the counter never exceeds 1 and acceptance tests test_one_request_cannot_register_more_than_five_accounts and test_register_and_login_fields_share_the_budget_of_one_request still fail. Unit tests with direct execution pass, so they would not catch it. Options for the user: (a) count in graphql-gateway with a plugin or Hive config (new code in the gateway, Node); (b) api-gateway parses the body and counts register and login fields (reverses the design decision that it does not parse GraphQL); (c) user-service counts per client address in the shared store (needs a client key; the gateway forwards no address). Working patch for the rest (take_hash_slot, unit tests, N4 CSS .notice.error a, Design Doc lines, N1 and N3 known issues) was written but not committed."
     }
   ]
 }
