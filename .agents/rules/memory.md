@@ -27,6 +27,8 @@
 - Port 5173 may be held by another project's Vite (seen 2026-12-10, `g-rainierdrive`): do not stop it; run `verify.py` and `dev.py` with `UI_PORT=5174`.
 - Start every local server with `--host localhost`: on Windows `localhost` resolves to `::1` first, and a server on `127.0.0.1` only makes each request 2 s slower.
 - On Windows `npm --prefix ui-web install` adds the repo root as a dependency of `ui-web`; use `cd ui-web && npm install`.
+- `api-gateway` keeps three `httpx` pools (forwards, health checks, counter calls): one shared pool let 300 client connections starve the counter calls, which failed open (P3 eval E1). Waiting for a pool slot is never a `local-cache` failure.
+- Load-test the edge with keep-alive connections (300 or more from one client) and a bystander; threads with a new connection per request did not show E1.
 - Never add REST business endpoints yet (GraphQL north-south only; `/healthz` is the sole plain HTTP probe).
 - Rate limiter separates policy control plane (in-memory, seeded on startup via `etcd`/ZooKeeper adapter port) from counter data plane (`Local Cache` on `local`, `Redis` on `dev`).
 

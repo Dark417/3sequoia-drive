@@ -11,6 +11,7 @@
 - [5. Architecture Guardrails](#5-architecture-guardrails)
 - [6. Housekeeping, Memory, History, Skills](#6-housekeeping-memory-history-skills)
 - [7. Autonomous Mode](#7-autonomous-mode)
+- [8. Branches and Sessions](#8-branches-and-sessions)
 
 ---
 
@@ -49,11 +50,14 @@ These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
 |---|---|---|
 | `AGENTS.md` | always | every tool |
 | `.agents/rules/*.md` | always | Claude Code imports them, Antigravity auto-loads them |
+| `.agents/state/PROGRESS.md` | every session start | the top entry only; `scripts/session-start.sh` prints it |
 | `.agents/history.md` | on demand | read the top 3 entries when resuming work |
+| `docs/decisions.md` | on demand | before changing something a decision covers |
 | `docs/index.md`, `docs/*` | on demand | read the index, then only the docs the task touches |
 | `.agents/skills/*` | on task | name and description always; body when the task matches |
 
 - Tools that do not load `.agents/rules/*.md` themselves (Codex, Gemini CLI, Cline) must read those files by name, skipping any already in context.
+- Start every session with `sh scripts/session-start.sh` (section 8).
 
 ## 4. Commands
 
@@ -84,10 +88,16 @@ These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
 - Changing stack, commands, or layout updates `README.md` and `AGENTS.md` in the same change.
 - Adding or removing `.agents/rules/*.md` updates `CLAUDE.md` (and `1java/CLAUDE.md`, `2python/CLAUDE.md`) in the same change.
 - **Memory** (`.agents/rules/memory.md`): one line per durable project fact (<50 lines).
-- **History** (`.agents/history.md`): add a dated entry at the top after each work session.
+- **Progress** (`.agents/state/PROGRESS.md`): where things stand now. Newest entry on top; agents read only the top entry.
+  - Add a new entry with every task commit, in the same commit. Never edit an older entry.
+  - The top entry must stand alone: every field filled, no "same as above". Format: the file's header.
+- **History** (`.agents/history.md`): what happened. One entry per session, on top: done, decisions, next.
+- **Decisions** (`docs/decisions.md`): one row per decision an agent or the user made, newest on top, with the reason.
+- **Chat log** (`.chat-log/`): what the user asked and what the agent did, per request. Committed. Skill `project-chat-log`.
+- **Task detail** (numbers, measurements, what was tried) goes in the task's notes in `tasks.json`, not in Progress or History.
 - **Context** (`docs/`): add every new doc to `docs/index.md` with a "read when" line.
 - **Skills** (`.agents/skills/<name>/SKILL.md`): never reuse a user-level skill name.
-  - Exception: skills that ship with the base template (`update-base-project`); the template copy is the source of truth.
+  - Exception: skills that ship with the base template (`update-base-project`, `project-chat-log`); the template copy is the source of truth.
 - Explicit task instructions beat this file; this file beats user-level rules.
 
 ## 7. Autonomous Mode
@@ -95,10 +105,31 @@ These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
 Applies when working from `.agents/state/tasks.json` (interactive or `scripts/autorun.ps1`). It replaces "plan first and wait for OK" for tasks the user already approved.
 
 - Trigger: when the user says `开工 P<n>` or `run phase P<n>`, execute `docs/Dev Loop.md` from step 0 as the orchestrator. That file is the single definition of the loop.
-- Read `.agents/state/PROGRESS.md` first; update it before stopping. One task, one commit: `<task id>: <what>`.
-- Inside an approved task: decide small things yourself and log them in `PROGRESS.md`. Do not stop to ask.
+- Read the top entry of `.agents/state/PROGRESS.md` first; add a new top entry with every task commit. One task, one commit: `<task id>: <what>`.
+- Inside an approved task: decide small things yourself and add a row to `docs/decisions.md`. Do not stop to ask.
 - The user's call (a dependency outside the pre-approved list in `docs/Design Doc.md` 7.2, a change to `contracts/`, cost, deleting data): mark the task `blocked` with the question in `notes`, continue with another task.
 - "Done" is `python scripts/verify.py` exiting 0, never your own claim. Never edit `tests/acceptance/**`, never add skip markers.
 - Generated output goes to `reports/`, never to `docs/`. `docs/` holds design and planning only.
-- Never push to `main`, never force-push, never run `terraform apply`. Never read or write `.env*`.
+- Push only your session branch (section 8); never push to `main`, never force-push, never run `terraform apply`. Never read or write `.env*`.
 - Roles: `implementer` (tier normal), `implementer-hard` (tier hard), `playtester`, `evaluator`; source in `setup/claude/agents/`, active once installed into `.claude/` (see `setup/README.md`).
+
+## 8. Branches and Sessions
+
+Plain idea: trunk-based. `main` plus one short branch per session; every change reaches `main` through a pull request. Applies once the project has a git remote.
+
+- **Two levels**: `main` (integration) and session branches. No phase, device or develop branches.
+  - Phases are tags, not branches: `p<n>-done` when the phase review passes; `played-p<n>` after the user plays or checks it.
+- **Branch name**: `<agent>/p<phase>-<topic>-<x.y>`, where `<x.y>` is the first task of the session in that phase. Examples: `claude/p2-heights-2.5`, `codex/p3-gateway-3.1`, `antigravity/p2-review-2.9`.
+  - The device is not in the name; it goes in the Progress entry. Cloud sessions whose branch name the harness picks keep that name.
+- **One open work pull request per project.** Sessions are sequential (the user guarantees it); if two overlap anyway, the later session merges the earlier one's branch before its own merge.
+- **Start of a session** (every tool, every device): run `sh scripts/session-start.sh` first; Claude Code runs it for you from a hook. It prints the work branch and that branch's top Progress entry, whatever branch your editor opened.
+  - Work pull request labelled `needs-review`: on the PC, review it (skill `review-code`), fix, merge, then start a new branch from `main`.
+  - Work pull request open (draft): `git switch <its branch>` and continue there.
+  - No work pull request: branch from the latest `origin/main` with a new name.
+- **During the session**: after every task whose check passes, commit and push. The first push opens a draft pull request into `main`; later pushes add to it.
+- **Before merging**: `git fetch`; if `origin/main` moved, merge it into your branch (never rebase) and run the check again. Merge only when it is green.
+- **Review**: entry points on the PC (Claude Code, a Claude chat linked to the PC, Codex, Gemini, Antigravity) run skill `review-code` before merging. A cloud session cannot (the reviewers live on the PC): it labels its pull request `needs-review` and does not merge.
+- **Run limits**: an unattended run stops at the end of a phase or after 2 hours, whichever comes first, and also when every remaining task is blocked. On stopping: a new top Progress entry, everything pushed, and the stop reason plus what the user must do in its "For the user" line and in the run's last message.
+- **End of a session**: clean working tree, everything pushed, a new top entry in `.agents/state/PROGRESS.md`, a new top entry in `.agents/history.md`.
+- **Push rules**: push only your session branch; never `main`, never forced, never rebase a branch that was pushed.
+- **GitHub (optional, public repos only)**: a ruleset on `main` (pull request required, no force push, no deletion) enforces this for every tool. Skill `project-init-update` adds it when it creates a public repo.
