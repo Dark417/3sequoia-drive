@@ -9,6 +9,7 @@ REPO = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import gen_proto  # noqa: E402
 from dev import start_stack  # noqa: E402
+from probes import failover, xff_spoof  # noqa: E402
 
 UI = REPO / "ui-web"
 HAS_UI = (UI / "package.json").exists()
@@ -45,6 +46,7 @@ def npx_playwright(path: str) -> list[str]:
 
 def logic() -> None:
     step("unit tests", [sys.executable, "-m", "pytest", "2python/tests/unit", "-q"])
+    step("graphql-gateway unit tests", npm_run("test"), REPO / "graphql-gateway")
     if HAS_UI:
         step("ui typecheck", npm_run("run", "typecheck"), UI)
         step("ui unit tests", npm_run("test"), UI)
@@ -61,7 +63,7 @@ def main(argv: list[str]) -> None:
     if mode != "logic":
         shutil.rmtree(REPO / "2python" / ".data", ignore_errors=True)
         playwright = HAS_UI and not api_only
-        with start_stack(os.environ.get("STACK", "python")):
+        with start_stack(os.environ.get("STACK", "python")) as stack:
             pytest("e2e api tests", "tests/e2e")
             if playwright:
                 step("e2e browser tests", npx_playwright("tests/e2e"))
@@ -71,6 +73,19 @@ def main(argv: list[str]) -> None:
                     pytest(f"acceptance P{k} api", f"tests/acceptance/P{k}")
                     if playwright:
                         step(f"acceptance P{k} browser", npx_playwright(f"tests/acceptance/P{k}"))
+                if last >= 3:
+                    print("== upstream failover", flush=True)
+                    problems = failover.run(stack)
+                    if problems:
+                        print("FAILED: upstream failover")
+                        print("\n".join(problems))
+                        sys.exit(1)
+                    print("== forged X-Forwarded-For", flush=True)
+                    problems = xff_spoof.run(stack)
+                    if problems:
+                        print("FAILED: forged X-Forwarded-For")
+                        print("\n".join(problems))
+                        sys.exit(1)
     print("VERIFY OK")
 
 

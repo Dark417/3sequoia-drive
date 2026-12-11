@@ -20,6 +20,8 @@
 - 2026-12-10: `DateTime` input is RFC 3339 only, offset within -18:00 and +18:00; ids are canonical decimal strings. Both so that Java can match byte for byte in P4.
 - 2026-12-10 (P1 retro): contract edits go in their own planner commit; the planner checks every Requirements row against the testid table before locking acceptance tests; agents stop the servers they start.
 - 2026-12-10: choices that are the user's go through Jarvis Decide (skill `j-propose-options`, "1/14million"), not chat questions.
+- 2026-12-11 (P3): Hive Gateway sends each root mutation field to the subgraph as its own HTTP call, so "per request" rules live in `graphql-gateway` (`max-mutations.mjs`: over 5 mutation fields = `TOO_MANY_MUTATIONS`; `maxTokens: 1000`), not in a subgraph.
+- 2026-12-11 (P3): `api-gateway` runs with uvicorn `--no-proxy-headers` (start command: `dev.api_gateway_cmd`); otherwise `X-Forwarded-For` from localhost rewrites the client address, which is the anonymous rate-limit key.
 
 ## Gotchas
 

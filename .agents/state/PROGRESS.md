@@ -2,6 +2,18 @@
 
 > Handoff file for agents. Read this first in every session; update it before you stop. Keep it under 60 lines.
 
+## READY: P3 edge waits for the user's 10 minutes (2026-12-11, cloud session)
+
+- **Start**: same as below (`scripts/dev.py`, `http://localhost:5173`); on Linux / macOS the Python is `.venv/bin/python`. The UI now talks only to `api-gateway` (9080).
+- **What P3 added**: `api-gateway` (route matcher, round-robin over two `graphql-gateway` replicas with health checks, token check, sliding-window + burst limit), `local-cache` (9089), login limit 10 / 60 s per email, 429 texts in the UI. Gateway rules: at most 1000 tokens per document, at most 5 fields per mutation (`TOO_MANY_MUTATIONS`).
+- **Checked**: `verify.py phase P3` `VERIFY OK` at `2e1274e` (379 unit, 7 gateway, 30 UI unit, 47 + 14 e2e, P0 16 + 6, P1 31 + 11, P2 56 + 10, P3 34 + 2, failover, forged `X-Forwarded-For`). Playtest round 3 PASS WITH FINDINGS (0 S1, 0 S2; `reports/playtest/261211-0239/`); evaluator PASS at `90382eb` (`reports/eval/P3.md`); its problems 1, 5, 6, 9 fixed by P3-10.
+- **Yes/no questions**
+  1. Log in with a wrong password 11 times: is the 11th message clear, and can you log in a minute later?
+  2. With the stack up, stop one `graphql-gateway` (the process on 9085): does the site keep working without a visible error?
+  3. Ratify the new contract rule `TOO_MANY_MUTATIONS` (`contracts/README.md` "Gateway Rules")? It was added by the planner without you. It also refuses a document holding an unselected big mutation (N6): acceptable?
+  4. `register` has no rate limit of its own (about 17 accounts per second from one address, N5): add a limit in P3, or leave it for P5 / P8?
+  5. Close introspection through the edge (F3), and tidy the edge answers (F4: `HEAD /healthz` 404, 503 without `Retry-After`, upstream 400 / 415 passed through)? Yes = one small task each before P4.
+
 ## READY: P1 booking and P2 accounts wait for the user's 10 minutes (2026-12-10)
 
 - **Start**: `.venv/Scripts/python scripts/dev.py`, then open `http://localhost:5173`. First time only: `cd ui-web && npm install`, `cd graphql-gateway && npm install`, `.venv/Scripts/python -m pip install -e "2python[dev]"`.
@@ -19,38 +31,25 @@
 
 ## Now
 
-- **Phase**: P2 (accounts) built and reviewed: P2-1 to P2-10 `done`, playtest round 2 PASS, evaluator round 1 PASS, its S3 fixed (P2-9, P2-10). P1 is merged into local `main`.
-- **Branch**: `phase/P2`, local only. Nothing pushed since `e506d29`.
-- **Next**: WAITING for the user to confirm Jarvis Decide round `261210-2246-sequoia-p2-close-p3-edge` (merge `phase/P2`; P3 choices: HTTP client, Redis store scope, local-cache protocol). Read it with `GET http://localhost:8765/api/decide/<id>`; act only when `status` is `confirmed`. Then plan P3 (`api-gateway`; the login rate limit is a P3 exit criterion).
+- **Phase / Next**: P3 done up to Dev Loop step 4 (tasks P3-1 to P3-10, playtest rounds 1 to 3, evaluator PASS). Next: the user's 10 minutes (both READY blocks), retro, merge; then plan P4 (Java) and show its task list before building. Open S3 for the user: N1 (query cost), N5, N6, F3, F4.
+- **Branch**: the cloud session pushed only to `claude/hopeful-wright-hqcenz` (draft PR #1), a fast-forward of `phase/P3` (`c5eaa39`) plus 13 commits. To continue locally: `git fetch origin`, then `git merge --ff-only origin/claude/hopeful-wright-hqcenz` on `phase/P3`.
 - **Specs**: `docs/Tasks.md` sections 3 (P1) and 4 (P2); design `docs/Design Doc.md` section 4; contracts `contracts/graphql/{fleet,booking,user}.graphqls`, `contracts/proto/fleet/v1/fleet.proto`; acceptance `tests/acceptance/P<n>/` (locked).
 - **Python env**: `.venv` at the repo root, `pip install -e "2python[dev]"`. Use `.venv/Scripts/python` on Windows. Run checks with `UI_PORT=5174` while another project holds 5173.
+- **Decided by the user (2026-12-10)**: P2 uses `argon2-cffi` and `PyJWT`. Rental days stay real hours across clock changes. Three retro rules written (Dev Loop step 1, implementer rules). Merge P1 into local `main`, no push.
 
 ## Open questions for the user
 
-1. Assumptions A1 to A7 in `docs/Requirements.md` section 5, above all A3 (Python first, Java catches up in P4).
-2. Two requirements docs: `docs/Requirements.md` (in use) and `docs/requirements-local-draft.md` (earlier local draft). Merge or drop the draft?
-
-## Decisions by the user (2026-12-10, Jarvis Decide and chat)
-
-- P2 uses `argon2-cffi` and `PyJWT`. Rental days stay real hours across clock changes. Three retro rules written (Dev Loop step 1, implementer rules). Merge P1 into local `main`, no push.
+1. Assumptions A1 to A7 in `docs/Requirements.md` section 5, above all A3 (Python first, Java catches up in P4). Also: two requirements docs, `docs/Requirements.md` (in use) and `docs/requirements-local-draft.md`: merge or drop the draft?
 
 ## Decisions made by agents (newest first; details in each task's commit message and `.agents/rules/memory.md`)
-- 2026-12-10 (P2-9): `auth.ts` session has `failed`; Reserve is disabled while a token has no email; `me` network error shows `Signed in` and retries after 5 s; AuthPage drops a response if the token changed since submit; login, register and Reserve-to-login use `location.replace`; `gql()` clears only if the token it sent is still current.
-- 2026-12-10 (P2-10): all three services use `sequoia_common.gql.Schema` (overrides `process_errors`): a `GraphQLError` with `extensions.code` logs `business error <CODE> on <field>` at INFO (logger `sequoia.graphql`), anything else keeps the traceback; `verify_token` also needs int `iat`.
-- 2026-12-10 (P2-7): `auth.ts` validates the token shape (`isTokenShape`) when reading storage (load and `storage` event), so a bad token is removed with no request; App asks `me` whenever a token has no email (covers another tab signing in); a signed-in user on `#/login` or `#/register` is replaced to `next` or `#/`.
-- 2026-12-10 (P2-8): `verify_token` itself returns None unless `sub` passes `parse_id` (so both services agree); gateway `cors: false` (Yoga option, `false` is in its type); e2e `test_cors.py` checks POST and OPTIONS with a foreign Origin.
-- 2026-12-10 (P2-6): probe `check_i5` takes an optional pooled list (another account's live booking can hold the car); `invariants.run` registers 3 accounts plus the shared `sign_in()` account; booking-service is reached directly at gateway port + 3.
-- 2026-12-10 (P2-5): `customer_id` (token `sub` or None) is computed in `get_context`; `signed_in(info)` is the first line of the 4 protected resolvers; cancel's UPDATE is `_cancel_confirmed(..., customer_id)`; `_entities` for Reservation is scoped too (null when signed out). AuthPage now follows the `next` in the URL at login completion, not at submit (fixed the P2 browser flake: My trips clicked during a slow first login was overridden). Malformed DateTime still gives INVALID_DATES before UNAUTHENTICATED (scalar coercion runs before resolvers).
-
-- 2026-12-10 (P2-4): session lives in `ui-web/src/auth.ts` (module store + `useSyncExternalStore`); `next` goes through `safeNext` (`#/` prefix only); signed-out `#/trips` is replaced by `#/login?next=%23%2Ftrips`; logout sets the hash to `#/` before clearing the token; e2e specs that book now sign in with `tests/e2e/auth-helper.ts`.
-- 2026-12-10 (P2-3): `fromClientToSubgraphs` returns `authorization: header || null`; Hive skips null values, so no empty header is sent. 5173 is held by another project: run with `UI_PORT=5174`.
-- 2026-12-10 (P2-2): `me` and `User.resolve_reference` accept only all-digit ids (else null); `register` hashes in `anyio.to_thread` and relies on the unique constraint; dev.py passes the same `JWT_SECRET` (env or `token_hex(32)`) to user and booking.
-- 2026-12-10 (P2-1): `verify_token` turns PyJWT's own exp check off and compares `exp` with the passed `now` (needs int `exp`, non-empty string `sub`); `bearer` accepts exactly `Bearer <one token>`; `load_secret` raises `RuntimeError`.
-- P1 decisions (P1-1 to P1-13): see the commit messages and `git show 3a48033:.agents/state/PROGRESS.md`.
+- 2026-12-11 (P3-10): eval wrap-up done; READY note next. `LocalCacheCounterStore(..., retry_after_seconds=5.0, clock=time.monotonic)`: after a failed call no HTTP for 5 s, then one call tries (it claims the next 5 s first, so concurrent calls keep skipping); success closes it. While open, fail open allows and `fail_open=False` raises at once, so `FallbackCounterStore` counts in process without waiting. Live, SIGSTOP local-cache: first request 1018 ms, p95 of the next 29 6 ms. `dev.py` body moved to `main()`, which turns SIGTERM into `KeyboardInterrupt`. `test_user_service` recovery test now sets `_open_until = 0.0` instead of waiting 5 s.
+- P3-1 to P3-9 decisions (2026-12-10 / 11): see the commit messages and `git show 2e1274e:.agents/state/PROGRESS.md`.
+- P2 and P1 decisions (P2-1 to P2-10, P1-1 to P1-13): see the commit messages and `git show 66c692b:.agents/state/PROGRESS.md` / `git show 3a48033:...`.
 - 2026-12-10 (planner): local checks first (INVALID_DATES, PICKUP_IN_PAST, RENTAL_TOO_LONG), then VEHICLE_NOT_FOUND, then VEHICLE_UNAVAILABLE; hash routes, no router library; seed in `contracts/seed/fleet.json`; black-box tests at the repo root, selected by `STACK`.
 
-## Known issues (all S3 or lower; none blocks P1 or P2)
+## Known issues (all S3 or lower; none blocks P1, P2 or P3)
 
+- OPEN, user decides (READY P3 questions 3 to 5; details `reports/eval/P3.md`): N1 a query within 1000 tokens can cost about 2 s (needs query-cost limiting, Design Doc 4.9); N5 no `register` limit; N6; F3 introspection open through the edge; F4 `HEAD /healthz` 404, 503 without `Retry-After`, upstream 415 / 400 passed through.
 - P2 eval S3: a signed token for a missing user id is a customer on booking (documented in Design Doc 4.8).
 - P2 accepted limits (Design Doc 4.8): no token revocation; no login rate limit until P3; subgraph ports reachable locally; token in `localStorage`.
 - P1 F6: after a confirmation, reload or Forward on the detail URL shows `Reserve` again; clicking says "just booked", data stays correct.

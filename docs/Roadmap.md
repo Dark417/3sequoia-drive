@@ -1,7 +1,7 @@
 # Sequoia Drive Roadmap
 
 > 每个阶段做什么、做完的标志是什么，high level。细到 commit 的拆分见 [Tasks](Tasks.md)（P0 到 P2）。
-> 状态：草稿（2026-12-10），等你确认。**进度：P0 的四个任务已做完，`verify.py phase P0` 在 Windows 上通过；P0 的试用和评审并到 P1 结束时一起做。P1 的 11 个任务已做完，试用和评审第 2 轮通过（2026-12-10，P0 一并通过），已合并到本地 `main`，等你试用；任务见 [Tasks](Tasks.md) 第 3 节。P2 的 8 个任务已做完，试用第 2 轮和评审第 1 轮通过（2026-12-10），等你试用；任务见第 4 节。**
+> 状态：草稿（2026-12-10），等你确认。**进度：P0 的四个任务已做完，`verify.py phase P0` 在 Windows 上通过；P0 的试用和评审并到 P1 结束时一起做。P1 的 11 个任务已做完，试用和评审第 2 轮通过（2026-12-10，P0 一并通过），已合并到本地 `main`，等你试用；任务见 [Tasks](Tasks.md) 第 3 节。P2 的 8 个任务已做完，试用第 2 轮和评审第 1 轮通过（2026-12-10），等你试用；任务见第 4 节。P3 的 10 个任务已做完，试用第 3 轮和评审第 1 轮通过（2026-12-11），等你试用；任务见第 5 节。**
 
 ## Index
 
@@ -120,7 +120,8 @@ ui ─> fleet   ui ─> graphql-gw   + user        ui ─> api-gw      1java
   4. 限流：`PolicyProvider`（内存，带 etcd / ZooKeeper 适配口）+ `RateLimitCounterStore`（`LocalCacheCounterStore`、`RedisCounterStore`）。
   5. `local-cache`：本地的计数服务。
   6. 界面改成只连 `api-gateway`。
-- **做完的标志**：超过限额收到 429，窗口滑过之后恢复；杀掉一个上游副本，请求自动走另一个；改一个配置项就切换策略，业务代码零改动。
+- **做完的标志**：超过限额收到 429，窗口滑过之后恢复；杀掉一个上游副本，请求自动走另一个；改一个配置项就切换策略，业务代码零改动；同一个邮箱 60 秒内登录超过 10 次被拒绝（P2 评审要求）。
+- **已定**（2026-12-10）：转发用 `httpx`；`RedisCounterStore` 留到 P8，P3 做接口、契约测试和本地实现；`local-cache` 用 HTTP + JSON。细节：[Design Doc](Design%20Doc.md) 4.9。
 
 ### P4 Java
 

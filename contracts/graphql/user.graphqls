@@ -10,6 +10,10 @@
 #   WEAK_PASSWORD        the password is shorter than 8 or longer than 128 characters
 #   EMAIL_TAKEN          an account with this email exists (compared after trimming and lowercasing)
 #   INVALID_CREDENTIALS  login failed; the same code for an unknown email and for a wrong password
+#   RATE_LIMITED         login only (P3): more than 10 login attempts for this email within 60 seconds.
+#                        Every attempt counts, right or wrong; once over the limit even the right password is
+#                        refused. Checked before the password. A refused attempt is not counted.
+#                        An email that is not a valid address is never limited (it cannot belong to an account).
 # Validation order for register: INVALID_EMAIL, WEAK_PASSWORD, EMAIL_TAKEN.
 #
 # Identity: the client sends `Authorization: Bearer <token>`; graphql-gateway passes the header on to every subgraph.

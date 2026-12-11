@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { cancelErrorText, canCancel, formatLocation, formatMoney, formatRange } from './format';
-import { ApiError, gql } from './graphql';
+import { ApiError, failureText, gql } from './graphql';
 
 interface Trip {
   id: string;
@@ -17,7 +17,7 @@ const CANCEL = `mutation Cancel($c: String!) { cancelReservation(confirmationCod
 
 export default function TripsPage() {
   const [trips, setTrips] = useState<Trip[] | null>(null);
-  const [loadError, setLoadError] = useState(false);
+  const [loadError, setLoadError] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [now] = useState(() => new Date());
   const [failed, setFailed] = useState<Map<string, string>>(new Map());
@@ -26,7 +26,7 @@ export default function TripsPage() {
     let current = true;
     gql<{ reservations: Trip[] }>(TRIPS)
       .then((d) => current && setTrips(d.reservations))
-      .catch(() => current && setLoadError(true));
+      .catch((e) => current && setLoadError(failureText(e, 'Could not load your trips. Please try again.')));
     return () => {
       current = false;
     };
@@ -43,14 +43,14 @@ export default function TripsPage() {
       const d = await gql<{ cancelReservation: { status: string } }>(CANCEL, { c: code });
       setTrips((ts) => ts && ts.map((t) => (t.confirmationCode === code ? { ...t, status: d.cancelReservation.status } : t)));
     } catch (e) {
-      const text = cancelErrorText((e as ApiError).code);
+      const text = failureText(e, cancelErrorText((e as ApiError).code));
       setFailed((f) => new Map(f).set(code, text));
     } finally {
       setBusy(null);
     }
   }
 
-  if (loadError) return <p className="notice error" role="alert">Could not load your trips. Please try again.</p>;
+  if (loadError) return <p className="notice error" role="alert">{loadError}</p>;
   if (!trips) return <p className="notice">Loading trips…</p>;
   if (trips.length === 0) return <p className="notice" data-testid="trips-empty">You have no trips yet.</p>;
 

@@ -14,7 +14,11 @@
 - [4. P2 账号](#4-p2-账号)
   - [4.1 端口和环境变量（P2 新增）](#41-端口和环境变量p2-新增)
   - [4.2 界面的 data-testid（P2 新增）](#42-界面的-data-testidp2-新增)
-- [5. 给实现者的风险清单](#5-给实现者的风险清单)
+- [5. P3 入口](#5-p3-入口)
+  - [5.1 端口和环境变量（P3 新增）](#51-端口和环境变量p3-新增)
+  - [5.2 api-gateway 自己的响应](#52-api-gateway-自己的响应)
+  - [5.3 界面的文字（P3 新增）](#53-界面的文字p3-新增)
+- [6. 给实现者的风险清单](#6-给实现者的风险清单)
 
 ---
 
@@ -573,7 +577,224 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
 - 不改 `contracts/**` 和 `tests/acceptance/**`。
 - **Check**：`python scripts/verify.py phase P2`。
 
-## 5. 给实现者的风险清单
+## 5. P3 入口
+
+设计在 [Design Doc](Design%20Doc.md) 4.9 和 [architecture](architecture.md) 第 3 节，先读它们。验收测试：`tests/acceptance/P3/`（27 条 API，2 条浏览器）。"杀掉一个副本"由 `verify.py phase P3` 自己检查（P3-6）。
+
+顺序：P3-1 → P3-2 → P3-3 → P3-4 → P3-5 → P3-6。界面到 P3-6 才改成连 `api-gateway`，所以之前每一步 P0 到 P2 的验收测试都保持通过。
+
+依赖（2026-12-10 你批准）：`httpx` 从测试依赖挪到运行依赖。不加别的。
+
+### 5.1 端口和环境变量（P3 新增）
+
+| 服务 | `STACK=python` | `STACK=java` | 环境变量 |
+|---|---|---|---|
+| `api-gateway` | `9080` | `8080` | `GATEWAY_ROUTER_STRATEGY`（`naive_prefix`）、`GATEWAY_LB_STRATEGY`（`naive_round_robin`）、`GATEWAY_UPSTREAMS`（逗号分隔）或 `GATEWAY_UPSTREAM_URL`、`GATEWAY_RL_STORE`（`local_cache`）、`LOCAL_CACHE_URL`、`GATEWAY_RL_POLICY_FILE`、`JWT_SECRET` |
+| `graphql-gateway` 副本 B | `9085` | `8085` | 同副本 A |
+| `local-cache` | `9089` | `8089` | |
+| `user-service` | 不变 | 不变 | 多一个 `LOCAL_CACHE_URL` |
+| `ui-web` | 不变 | 不变 | `GRAPHQL_TARGET` 默认改成 `http://localhost:9080`（P3-6） |
+
+括号里是 `local` 的默认值。策略文件的默认位置是包里的 `sequoia_common/policies.json`。
+
+### 5.2 `api-gateway` 自己的响应
+
+| 情况 | 状态码 | `extensions.code` | 其他 |
+|---|---|---|---|
+| 路由表里没有 | 404 | `NOT_FOUND` | |
+| 请求体超过 100 KB | 413 | `PAYLOAD_TOO_LARGE` | |
+| 超过限额 | 429 | `RATE_LIMITED` | header `Retry-After: <秒>` |
+| 没有健康的上游 | 503 | `UPSTREAM_UNAVAILABLE` | |
+| 请求已发给上游后连接断了（不重试） | 502 | `UPSTREAM_ERROR` | 连不上（还没发出去）才换一个副本重试一次 |
+| 上游 10 秒没答 | 504 | `UPSTREAM_TIMEOUT` | |
+
+正文都是 `{"errors":[{"message":"...","extensions":{"code":"..."}}]}`，`content-type: application/json`。转发成功的响应带 `X-Upstream: <上游地址>`。
+
+### 5.3 界面的文字（P3 新增）
+
+| testid | 情况 | 文字 |
+|---|---|---|
+| `login-error` | 登录返回 `RATE_LIMITED` | `Too many attempts. Please wait a minute and try again.` |
+| 各页已有的错误位置 | 任何请求收到 429 | `Too many requests. Please wait a moment and try again.` |
+| `reserve-error` | 预订（`createReservation`）收到 502 或 504 | `We could not confirm your reservation. Check My trips before trying again.`（`My trips` 链接到 `#/trips`；503 和其他错误不变） |
+
+### P3-1
+
+**限流的核心：滑动日志、规则、计数接口、进程内实现、契约测试。（`tier: hard`：算法错了后面全错。）**
+
+- 新模块 `2python/sequoia_common/ratelimit.py`：
+  - `Rule(limit: int, window_ms: int)`；`Decision(allowed: bool, retry_after_ms: int)`（放行时 `retry_after_ms` 是 0；拒绝时是"最早什么时候再来能过"，至少 1）。
+  - `SlidingWindowLog`：纯数据结构，不读时钟。`record_and_allow(key, rules, now_ms) -> Decision`：对每条规则丢掉 `now_ms - window_ms` 及更早的时间戳，数剩下的；所有规则都 `< limit` 才记入一条并放行；拒绝时什么都不记。内存里每个 key 最多留最长窗口内的时间戳；空了的 key 删掉。
+  - 窗口是左开右闭：恰好 `window_ms` 之前的那一次不算在内。
+  - `RateLimitCounterStore`（Protocol）：`async record_and_allow(key: str, rules: Sequence[Rule]) -> Decision`。
+  - `InProcessCounterStore(clock)`：一把锁包住 `SlidingWindowLog`；时钟从外面传。
+  - `Policy(name, sustained_limit, window_seconds, burst_limit)`，`policy.rules()` 给出两条 `Rule`（持续的、1 秒突发的）。
+- **契约测试** `2python/tests/unit/ratelimit_contract.py`（不以 `test_` 开头，给别的实现复用）：一组接受 `store` 和"把时钟拨快"的函数的测试。`test_ratelimit_inprocess.py` 用进程内实现跑它。至少覆盖：
+  - 限额内全放行，第 `limit + 1` 个拒绝，`retry_after_ms` 正好是最早那条滑出窗口的时间；
+  - 窗口滑过后恢复；窗口交界不会放过两倍（在 `t=0.9` 打满，`t=1.1` 只能再过 0 个，直到最早的滑出）；
+  - 被拒绝的不记入（打满后连打 100 次拒绝，窗口一过立刻能过）；
+  - 两条规则同时生效（突发没超但持续超了，反过来也是）；
+  - 不同的 key 互不影响；
+  - 并发：100 个协程同时来、限额 10，恰好 10 个放行。
+- `SlidingWindowLog` 另有纯单元测试（边界时间戳、内存清理）。
+- **Check**：`python scripts/verify.py logic`。
+
+### P3-2
+
+**`local-cache` 服务和 `LocalCacheCounterStore`。**
+
+- 新包 `2python/local_cache/`：FastAPI，只有 `GET /healthz` 和 `POST /v1/record`。
+  - 请求 `{"key": "...", "rules": [{"limit": 10, "window_ms": 60000}]}`，响应 `{"allowed": true, "retry_after_ms": 0}`。
+  - 内部一个 `InProcessCounterStore`，时钟是进程自己的（单调时钟换算成毫秒即可）。
+  - 输入不合法（没有 key、没有规则、`limit` 或 `window_ms` 不是正整数、规则超过 8 条、key 超过 256 个字符）返回 422。
+  - 关掉文档路由。
+- `httpx` 挪到 `pyproject.toml` 的运行依赖。
+- `sequoia_common/ratelimit.py` 加 `LocalCacheCounterStore(base_url, client)`：用 `httpx.AsyncClient`（连接池复用，超时 1 秒）。
+  - **计数服务出错（连不上、超时、非 200）：返回放行，并记一条 ERROR 日志**（每 10 秒最多一条，别刷屏）。
+- 测试：
+  - `LocalCacheCounterStore` 通过 `httpx.ASGITransport` 连进程内的 `local_cache` 应用，跑 P3-1 的契约测试（时钟拨快靠给应用注入假时钟）。
+  - 两个 `LocalCacheCounterStore` 实例连同一个应用：限额不翻倍。
+  - 服务不可用时放行并有 ERROR 日志。
+- `scripts/dev.py`：最先启动 `local-cache`（`9089`，`--host localhost`）。`tests/e2e/test_smoke.py` 加一条冒烟测试。
+- **Check**：`python scripts/verify.py phase P2`。
+
+### P3-3
+
+**`api-gateway`：选路、选副本、转发。（`tier: hard`）**
+
+- 新包 `2python/api_gateway/`（`main.py`、`routing.py`、`balancing.py`、`proxy.py`、`config.py`）。按 Design Doc 4.9"一个请求走的路"的第 1、2、3、5 步做（第 4 步限流是 P3-4）。响应格式照本文 5.2。
+- `RouteMatcher`：`NaivePrefixRouter`、`AwsPassthroughRouter`。`UpstreamBalancer`：`NaiveRoundRobinBalancer`（主动健康检查 2 秒一次、被动标记、连不上时换一个副本重试一次）、`AwsAlbPassthroughBalancer`。按环境变量在启动时绑定一次，绑定处标 `# [SWITCH]`。处理请求的函数里不许出现具体实现的名字。
+  - 轮询是严格轮流：两个健康副本、一个客户端串行发 10 次，各 5 次（验收测试这样断言）。健康检查不占轮次。
+- 身份：合法的 token 原样转发；不合法的去掉 `Authorization` 再转发。`JWT_SECRET` 用 `load_secret()`。
+- 转发：`httpx.AsyncClient` 一个实例复用；只转发 `content-type`、`accept`、`authorization`；加 `X-Request-Id`（没有就生成）；上游的状态码、`content-type`、正文原样返回，加 `X-Upstream`。请求体边读边数，超过 100 KB 立刻 413。
+- 单元测试（上游用 `httpx.MockTransport` 或进程内的假应用）：
+  - 两个路由策略各自的行为；两个均衡策略各自的行为；切换环境变量后同一个请求处理函数不变。
+  - 一个副本连不上：这次请求仍然成功，之后不再选它；健康检查恢复后重新加入。
+  - 请求已发出后上游断开：不重试，返回 502 或 504（自定，写进 5.2 的表；这一处文档可以改）。
+  - 全部不健康：503。坏 token：转发出去的请求没有 `Authorization`。
+- `scripts/dev.py`：`graphql-gateway` 起两个副本（`9081`、`9085`，同一个 supergraph，只 `prepare` 一次），再起 `api-gateway`（`9080`，`GATEWAY_UPSTREAMS` 指向两个副本，`GATEWAY_RL_STORE` 先不管）。`ui-web` 这一步还是连 `9081`。
+- `start_stack` 改成 yield 一个对象，带 `stop(name)` 和 `start(name)`（P3-6 的副本检查要用）；`verify.py` 相应改一行。
+- 做完后 `tests/acceptance/P3/test_edge_api.py` 里这些通过：`test_healthz`（`local-cache` 那半已经有了）、`test_only_the_route_table_is_served`、`test_the_whole_product_works_through_the_edge`、`test_business_errors_pass_through_unchanged`、`test_a_bad_token_is_nobody_not_an_error`、`test_oversized_bodies_are_refused`、`test_requests_alternate_between_two_upstream_replicas`。报告里列出通过和没通过的。
+- **Check**：`python scripts/verify.py phase P2`。
+
+### P3-4
+
+**`api-gateway` 的限流：策略、key、429。（`tier: hard`）**
+
+- 新文件 `api_gateway/policy.py`、`api_gateway/ratelimit.py`，默认策略文件 `sequoia_common/policies.json`（Design Doc 4.9 表里的 `anonymous` 和 `user` 两条；`login` 也写在里面，由 `user-service` 读同一种格式，见 P3-5）。
+- `PolicyProvider`（Protocol：`get(name) -> Policy`）；`InMemoryPolicyStore`（`replace(policies)` 整体替换，读不加锁也安全）；`FilePolicyAdapter`（每 2 秒看文件的修改时间，变了就解析并 `replace`；解析失败保留旧的并记 ERROR）；`EtcdPolicyAdapter`、`ZookeeperPolicyAdapter` 只有构造函数（host、port）和 `watch(callback)`，调用时抛 `NotImplementedError("P8")`。适配器和内存存储之间只通过 `watch(callback)` 这一个口子。
+- key：有合法 token 用 `user:<sub>` 和 `user` 策略；否则 `ip:<对端地址>` 和 `anonymous` 策略。不认 `X-Forwarded-For`。`GET /healthz` 不限流。
+- 计数：`GATEWAY_RL_STORE=local_cache`（默认，`LOCAL_CACHE_URL`）或 `in_process`。在转发之前问；拒绝时返回 429、`Retry-After`（`retry_after_ms` 向上取整到秒，至少 1）、5.2 的正文，并且不转发。
+- 单元测试：key 的选择；429 的格式；被限流的请求没有到上游；策略文件热更新（改文件后 3 秒内新限额生效）；坏文件保留旧策略；两个 `api-gateway` 应用实例共用一个 `local-cache` 应用时限额不翻倍。
+- `scripts/dev.py` 给 `api-gateway` 传 `LOCAL_CACHE_URL`。
+- 做完后 `test_a_burst_over_the_limit_gets_429_and_recovers_and_others_are_not_affected` 和 `test_refused_requests_are_not_counted` 通过。
+- **Check**：`python scripts/verify.py phase P2`。
+
+### P3-5
+
+**`user-service`：同一个邮箱 60 秒内最多 10 次登录。**
+
+- Contract 已由 Planner 加了 `RATE_LIMITED`（`contracts/graphql/user.graphqls` 开头的注释，读它）。
+- `login` resolver：邮箱规范化成功后、查库和验密码之前，调 `record_and_allow("login:<email>", login 策略的规则)`。不放行就返回 `RATE_LIMITED`（GraphQL 错误，文字固定，不带邮箱）。邮箱不合法的不限流（照旧 `INVALID_CREDENTIALS`）。
+- 策略从和 `api-gateway` 同一种 JSON 读（`sequoia_common` 里放一个读策略文件的函数，两边共用；默认文件可以共用一份，位置自定，别让 `user_service` 去 import `api_gateway`）。计数用 `LocalCacheCounterStore`（`LOCAL_CACHE_URL`，出错放行）。
+- `scripts/dev.py` 给 `user-service` 传 `LOCAL_CACHE_URL`。
+- 单元测试用 `InProcessCounterStore` 和假时钟：第 11 次被拒；正确密码也被拒；60 秒后恢复；被拒的不记入；别的邮箱不受影响；日志里不出现邮箱。
+- 做完后 `tests/acceptance/P3/test_edge_api.py` 里 6 条登录相关的测试通过。
+- **Check**：`python scripts/verify.py phase P2`，再加上起着 stack 时 `pytest tests/acceptance/P3 -q` 全部通过（27 条）。
+
+### P3-6
+
+**界面只连 `api-gateway`；副本检查进 `verify.py`；探索脚本。**
+
+- `ui-web`：Vite 代理的默认目标和 `dev.py` 传的 `GRAPHQL_TARGET` 改成 `api-gateway`（`9080`）。`gql()` 认 HTTP 429 和 `RATE_LIMITED`，文字照本文 5.3。单元测试。
+- `verify.py`：`phase` 的编号 ≥ 3 时，验收测试之后加一步"upstream failover"：
+  1. `stack.stop("graphql-gateway-b")`；
+  2. 通过 `9080` 连发 50 个 `{ __typename }`：全部 200，`X-Upstream` 全是副本 A；
+  3. `stack.start("graphql-gateway-b")`，10 秒内再发的请求里两个副本都出现；
+  4. 任何一步不对就失败并说明哪一步。逻辑放在 `scripts/probes/failover.py` 里（纯检查函数配单元测试），`verify.py` 调它。
+- 新探索脚本：
+  - `scripts/probes/rate_limit.py`：一个新账号打一阵突发，统计 200 和 429 的数量、`Retry-After`、恢复时间；另一个账号同时不受影响。不符合策略就退出 1。
+  - `scripts/probes/latency.py`：通过 `9080` 各发 200 次找车列表和报价，打印 p50、p95、p99；p95 超过 300 ms 退出 1（N7）。不进 `verify.py`（机器忙时会抖），给 playtester 用。
+- `docs/Design Doc.md` 6.2 / 6.3 加上这三个脚本（这一处文档可以改）；`README.md` 的启动说明里把界面背后的入口改成 `api-gateway`。
+- **Check**：`python scripts/verify.py phase P3`。连跑两遍。
+
+### P3-7
+
+**修试用 `reports/playtest/261211-0133/Report.md` 的两个 S2：F1（伪造 `X-Forwarded-For` 绕过匿名限流）、F2（一个请求拖住 gateway 20 秒）。**
+
+- **F1 伪造 `X-Forwarded-For` 绕过匿名限流**
+  - 原因：uvicorn 默认开着 `--proxy-headers` 并信任 `127.0.0.1`，所以本机来的请求带 `X-Forwarded-For` 时 `request.client.host` 被改成 header 里的值；`api_gateway/ratelimit.py` 的 `client_key` 用的就是它。设计（Design Doc 4.9）说本地不认这个 header。
+  - **先写会失败的检查**：`scripts/probes/xff_spoof.py`，`run(stack)` 的写法照 `scripts/probes/failover.py`（纯检查函数 + 单元测试，`verify.py` 在 `phase` ≥ 3 时调用，放在 failover 之后）。
+    1. 在一个空闲端口另起一个 `api-gateway`：启动命令必须和 `dev.py` 起正式那个用的是同一段代码（把拼命令的地方抽成一个函数两边共用；这样以后有人去掉这个参数，检查会失败）。它连同一个 `local-cache`、同样的上游，但 `GATEWAY_RL_POLICY_FILE` 指向一个临时策略文件：`anonymous` 是 5 次 / 60 秒，其余照默认。
+    2. 匿名连发 `{ __typename }`：前 5 个 200，第 6 个 429。
+    3. 再发 20 个，每个带不同的 `X-Forwarded-For`（再加一个带 `Forwarded: for=...` 的）：必须全部 429。
+    4. 停掉这个临时进程，删临时文件。任何一步不对就返回说明。
+    - 匿名 key 是 `ip:<地址>`，会和正式 `api-gateway` 共用计数：临时进程用完后正式那个的匿名额度只少了几次，不影响别的测试；但为保险，这个检查放在所有验收测试之后跑。
+  - **再修**：`api-gateway` 启动时关掉 proxy headers（`--no-proxy-headers`）。在共用的那个函数里加，并写一行注释说明为什么。其他服务不改。
+  - `docs/Design Doc.md` 4.9 "本地的三条策略"下面那条 `X-Forwarded-For` 的说明补一句怎么保证的（这一处文档可以改）。
+- **F2 一个 46 KB、2500 个别名的查询让一个 gateway 副本 100% CPU 约 20 秒**
+  - Planner 已经在 `tests/acceptance/P3/test_edge_api.py` 末尾加了两条测试（`test_an_oversized_query_is_refused_quickly_and_others_are_still_served`、`test_the_queries_the_product_uses_still_pass`）。先跑一遍，看第一条失败。
+  - 修：`graphql-gateway/gateway.config.ts` 打开 Hive Gateway 自带的 `maxTokens`（类型在 `node_modules/@graphql-hive/gateway/dist/index.d.ts`，先读它确认写法和默认值）。上限取 1000 个 token；界面最大的查询远小于它。不加新依赖。
+  - `maxDepth` 不开：现在的 schema 没有环，深查询在校验阶段就被拒绝了；开了只会多一个要维护的数。
+  - 整套已有测试里如果有查询超过 1000 token（比如一个请求里塞很多别名的登录测试），不要改测试：把上限调到刚好让它们通过的整数（并在 `notes` 里写明是哪个测试、多少 token），但 2500 个别名那条必须仍被拒绝。
+  - 已知限制（写进 Design Doc 4.9 的"已知的限制"）：直接打 subgraph 端口仍然没有这个上限。
+- 不改 `contracts/**` 和 `tests/acceptance/**`。
+- **Check**：`python scripts/verify.py phase P3`。连跑两遍。
+
+### P3-8
+
+**修试用 `261211-0133` 的两个 S3：F5（`local-cache` 挂了登录限流就没了）、F6（预订时遇到 502 / 504 的提示）。**
+
+- **F5**：`user-service` 的登录限流现在在 `local-cache` 不可用时直接放行。改成：`local-cache` 不可用时退回进程内计数（`InProcessCounterStore`），不是不计数。
+  - 做法：一个包装的 store：先问 `local-cache`；它报不可用（不是"拒绝"）时，问进程内的那个，并记一条 ERROR（已有的那条日志即可，不要每个请求一条）。`local-cache` 恢复后回到它。只用在 `user_service.main.build_login_store`；`api-gateway` 的行为不变（仍然放行，设计如此）。
+  - `LocalCacheCounterStore` 现在怎么表示"不可用"先读代码；需要的话加一个不改变现有行为的开关或子类，不要改 `api-gateway` 用到的默认行为。
+  - 单元测试：假的 `local-cache` 一直报错时，第 11 次登录是 `RATE_LIMITED`；恢复后走 `local-cache`。
+  - `docs/Design Doc.md` 4.9 "计数服务挂了"那一条补一句 `login` 的做法（这一处文档可以改）。
+- **F6**：预订（`createReservation`）时 `api-gateway` 回 502 或 504：请求可能已经到了后端，订单可能已经建好。现在界面显示"Could not complete the reservation. Please try again."，客户再点一次会看到"刚被订走"。
+  - 改成显示：`We could not confirm your reservation. Check My trips before trying again.`，其中 `My trips` 是到 `#/trips` 的链接。只在预订这一步、HTTP 状态是 502 或 504 时用这句；503（请求没发出去）和其他错误保持现在的文字。
+  - `gql()` 抛的 `ApiError` 已经带 `status`（P3-6）；不够用就最小限度地补。
+  - 测试：`tests/e2e/ui-errors.spec.ts` 加一条，用 `page.route` 让 `createReservation` 的请求回 504（GraphQL 形状的错误体，照 Tasks 5.2），断言这句文字和链接；再加一条 503 仍是原来的文字。`docs/Tasks.md` 5.3 的文字表加上这一行（这一处文档可以改）。
+- 不做：F3（introspection 开着）和 F4（`HEAD /healthz`、503 没有 `Retry-After`、上游的 415 / 400 原样透传）。这两条记在 `PROGRESS.md` 的已知问题里，等用户决定。
+- 不改 `contracts/**` 和 `tests/acceptance/**`。
+- **Check**：`python scripts/verify.py phase P3`。
+
+### P3-9
+
+**修第二轮试用 `reports/playtest/261211-0208/Report.md` 的 N2（S2）和 N4（S3）。**
+
+- **N2 一个请求用别名塞 70 个 `register`**：只占 1 次限流计数，却做了 70 次 argon2、建了 70 个账号，4 个并发就把 `user-service` 拖到 504。
+  - **第一版做法（在 `user-service` 里按请求计数）行不通**，已作废：`graphql-gateway` 把 mutation 的每个根字段拆成单独一次 HTTP 调用发给 subgraph，subgraph 看不到"同一个请求"。见 `tasks.json` 里 P3-9 的 `notes`。
+  - **现在的规则**（`contracts/README.md` "Gateway Rules"）：一个 mutation 操作最多 5 个根字段；超过就整个请求拒绝，一个字段都不执行，错误码 `TOO_MANY_MUTATIONS`。query 不受这条限制。
+  - Planner 已经改了 contract 和 `tests/acceptance/P3/test_edge_api.py` 末尾的四条测试（并把原来 30 个 `login` 别名的那条改成 5 个）。先跑一遍，看 `test_a_mutation_with_more_than_five_fields_is_refused_as_a_whole` 和 `test_fragments_and_other_mutations_count_too` 失败。
+  - 做法：在 `graphql-gateway/gateway.config.ts` 的 `plugins` 里加一条校验规则（graphql-js 的 `ValidationRule`，通过插件的 `onValidate` 加进去；先读 `node_modules/@graphql-hive/gateway-runtime/dist/index.d.ts` 和 envelop 的类型确认写法）。
+    - 数的是操作的根 selection set 里的字段个数；片段展开（`...A`、内联片段）里的字段也算；同一个片段被引用多次就算多次。
+    - 报错是一个 `GraphQLError`，`extensions.code` 为 `TOO_MANY_MUTATIONS`，文字 `A request may contain at most 5 mutations.`。错误必须原样到达客户端（确认没有被 masked errors 换成 "Unexpected error"）。
+    - 规则本身写成一个单独的小文件（`graphql-gateway/max-mutations.ts` 或 `.mjs`），配一个不起服务的测试：用 graphql-js 的 `validate` 直接跑，覆盖 5 个通过、6 个拒绝、片段、内联片段、query 不受限、多个操作各算各的。测试用 Node 自带的 `node --test`，并让 `verify.py logic` 跑它（`graphql-gateway/package.json` 加 `test` script）。不加新依赖。
+  - `docs/Design Doc.md` 4.9：在限流那一节补一小段"一个请求里塞很多操作"（token 上限 + mutation 上限各挡什么、为什么放在 `graphql-gateway` 而不是 `api-gateway` 或 subgraph）；"已知的限制"补两句：直接打 subgraph 端口不受这两条限制；1000 token 以内的查询仍可以让单个请求花到约 2 秒（第二轮 N1），真正的解法是按查询成本限流，留到以后（这几处文档可以改）。
+- **N4 预订错误提示里的 `My trips` 链接是浏览器默认的蓝色**：错误提示框里的链接继承文字颜色、保留下划线。只改 CSS。起服务后截一张图自己看一眼。
+- 不做：N1、N3（记进 `PROGRESS.md` 的已知问题）。
+- 不改 `contracts/**` 和 `tests/acceptance/**`。
+- **Check**：`python scripts/verify.py phase P3`。
+
+### P3-10
+
+**收尾：evaluator（`reports/eval/P3.md`）的 4 个不需要用户拍板的 S3。**
+
+- **问题 1（N3）卡住的 `local-cache` 让每个请求多等 1 秒**：`LocalCacheCounterStore` 每次调用都等满 1 秒超时，不记得刚刚失败过。
+  - 做法：在 `LocalCacheCounterStore` 里加一个最简单的断路器。一次调用失败（超时、连不上、坏响应）之后的 `retry_after_seconds`（默认 5 秒）内不再发请求，直接走"不可用"那条路（`fail_open=True` 放行，`fail_open=False` 抛 `CounterStoreUnavailable`）；过了这段时间放一个请求去试，成功就恢复。时钟可注入，单元测试不 sleep。
+  - `FallbackCounterStore` 不用改，但要有单元测试证明：primary 断开期间计数在进程内继续，不每次都等超时。
+  - 单元测试先写：失败一次后，第二次调用不发 HTTP；过了 `retry_after_seconds` 再发一次；成功后恢复正常；两种 `fail_open` 都覆盖。
+  - 活的检查（自己跑一次，结果写进 commit message）：起栈，`kill -STOP` 掉 `local-cache`，通过 `:9080` 发 30 个 `{ __typename }`，第一个之后的 p95 小于 300 ms；`kill -CONT` 后限流恢复计数。
+  - `docs/Design Doc.md` 4.9 "已知的限制" 里把 N3 那句改成现在的行为（断开期间最多每 5 秒有一个请求多等 1 秒；这段时间边缘不限流）。
+- **问题 6 `PolicyProvider` 的绑定没有 `[SWITCH]` 标记**：`2python/api_gateway/main.py` 的 `build_edge()` 里给 `FilePolicyAdapter` 那一行加注释 `# [SWITCH: POLICY_SOURCE] file now; etcd|zookeeper adapters in P8`。只加标记，不加配置项（P8 再加）。
+- **问题 9 `scripts/dev.py` 收到 SIGTERM 不停子进程**：`__main__` 里把 SIGTERM 变成和 Ctrl-C 一样的退出（例如 handler 里 `raise KeyboardInterrupt`，Windows 上没有的信号要跳过），让 `finally: stop_all()` 跑到。
+  - 测试先写（`2python/tests/unit/test_dev_script.py`，没有就看现有的 dev 脚本测试放在哪）：不起真栈，用一个假的服务表（一两个 `python -m http.server` 之类的子进程）或者直接起 `dev.py` 的子进程都行，证明 SIGTERM 之后子进程都退出、端口释放。POSIX 上跑，Windows 上 skip 不算违规（这是单元测试里的平台判断，不是 `tests/acceptance`）。
+- 问题 5（验收测试缺口）planner 已经补了：`test_six_logins_in_one_request_are_refused_and_cost_no_attempt`，现在就应该是通过的。
+- 不做：问题 2、3、4、7、8（要用户决定，见 `PROGRESS.md`）。
+- 不改 `contracts/**` 和 `tests/acceptance/**`。不加依赖。
+- **Check**：`python scripts/verify.py phase P3`。
+
+## 6. 给实现者的风险清单
 
 - **Strawberry 的字段名**：Python 里写 `daily_rate_cents`，默认会自动变成 `dailyRateCents`；`ID` 类型用 `strawberry.ID`。验收测试会用 introspection 逐字段对照 contract，包括可空性和参数。
 - **Strawberry Federation 的 `@link` 版本**：contract 写的是 v2.3，`strawberry.federation.Schema(enable_federation_2=True)` 生成的版本可能不同。验收测试只要求 SDL 里有 `@key`，不比版本号。
