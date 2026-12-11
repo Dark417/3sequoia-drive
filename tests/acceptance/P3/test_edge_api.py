@@ -161,9 +161,20 @@ def test_many_logins_in_one_request_are_counted_one_by_one():
     body = post("mutation { %s }" % fields).json()
     codes = [(e.get("extensions") or {}).get("code") for e in body["errors"]]
     checked = codes.count("INVALID_CREDENTIALS")  # how many passwords this one request got to try
-    assert 1 <= checked <= 10 and set(codes) <= {"INVALID_CREDENTIALS", "RATE_LIMITED"}, codes
+    assert 1 <= checked <= 5 and set(codes) <= {"INVALID_CREDENTIALS", "RATE_LIMITED"}, codes
     after = [attempt(email, "another guess %d" % i) for i in range(11)]
     assert after.count("INVALID_CREDENTIALS") == 10 - checked, (checked, after)  # the budget is 10 in total
+    assert attempt(email, c["password"]) == "RATE_LIMITED"
+
+
+def test_six_logins_in_one_request_are_refused_and_cost_no_attempt():
+    """Evaluator P3, problem 5: more than 5 guesses in one request never reach the login check."""
+    c = new_customer()
+    email = c["user"]["email"]
+    fields = " ".join(f'a{i}: login(email: "{email}", password: "guess number {i}") {{ token }}' for i in range(6))
+    r = post("mutation { %s }" % fields)
+    assert code_of(r) == "TOO_MANY_MUTATIONS" and not r.json().get("data"), r.text[:300]
+    assert [attempt(email, "another guess %d" % i) for i in range(10)] == ["INVALID_CREDENTIALS"] * 10  # budget untouched
     assert attempt(email, c["password"]) == "RATE_LIMITED"
 
 

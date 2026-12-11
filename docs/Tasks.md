@@ -776,6 +776,24 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
 - 不改 `contracts/**` 和 `tests/acceptance/**`。
 - **Check**：`python scripts/verify.py phase P3`。
 
+### P3-10
+
+**收尾：evaluator（`reports/eval/P3.md`）的 4 个不需要用户拍板的 S3。**
+
+- **问题 1（N3）卡住的 `local-cache` 让每个请求多等 1 秒**：`LocalCacheCounterStore` 每次调用都等满 1 秒超时，不记得刚刚失败过。
+  - 做法：在 `LocalCacheCounterStore` 里加一个最简单的断路器。一次调用失败（超时、连不上、坏响应）之后的 `retry_after_seconds`（默认 5 秒）内不再发请求，直接走"不可用"那条路（`fail_open=True` 放行，`fail_open=False` 抛 `CounterStoreUnavailable`）；过了这段时间放一个请求去试，成功就恢复。时钟可注入，单元测试不 sleep。
+  - `FallbackCounterStore` 不用改，但要有单元测试证明：primary 断开期间计数在进程内继续，不每次都等超时。
+  - 单元测试先写：失败一次后，第二次调用不发 HTTP；过了 `retry_after_seconds` 再发一次；成功后恢复正常；两种 `fail_open` 都覆盖。
+  - 活的检查（自己跑一次，结果写进 commit message）：起栈，`kill -STOP` 掉 `local-cache`，通过 `:9080` 发 30 个 `{ __typename }`，第一个之后的 p95 小于 300 ms；`kill -CONT` 后限流恢复计数。
+  - `docs/Design Doc.md` 4.9 "已知的限制" 里把 N3 那句改成现在的行为（断开期间最多每 5 秒有一个请求多等 1 秒；这段时间边缘不限流）。
+- **问题 6 `PolicyProvider` 的绑定没有 `[SWITCH]` 标记**：`2python/api_gateway/main.py` 的 `build_edge()` 里给 `FilePolicyAdapter` 那一行加注释 `# [SWITCH: POLICY_SOURCE] file now; etcd|zookeeper adapters in P8`。只加标记，不加配置项（P8 再加）。
+- **问题 9 `scripts/dev.py` 收到 SIGTERM 不停子进程**：`__main__` 里把 SIGTERM 变成和 Ctrl-C 一样的退出（例如 handler 里 `raise KeyboardInterrupt`，Windows 上没有的信号要跳过），让 `finally: stop_all()` 跑到。
+  - 测试先写（`2python/tests/unit/test_dev_script.py`，没有就看现有的 dev 脚本测试放在哪）：不起真栈，用一个假的服务表（一两个 `python -m http.server` 之类的子进程）或者直接起 `dev.py` 的子进程都行，证明 SIGTERM 之后子进程都退出、端口释放。POSIX 上跑，Windows 上 skip 不算违规（这是单元测试里的平台判断，不是 `tests/acceptance`）。
+- 问题 5（验收测试缺口）planner 已经补了：`test_six_logins_in_one_request_are_refused_and_cost_no_attempt`，现在就应该是通过的。
+- 不做：问题 2、3、4、7、8（要用户决定，见 `PROGRESS.md`）。
+- 不改 `contracts/**` 和 `tests/acceptance/**`。不加依赖。
+- **Check**：`python scripts/verify.py phase P3`。
+
 ## 6. 给实现者的风险清单
 
 - **Strawberry 的字段名**：Python 里写 `daily_rate_cents`，默认会自动变成 `dailyRateCents`；`ID` 类型用 `strawberry.ID`。验收测试会用 introspection 逐字段对照 contract，包括可空性和参数。

@@ -531,6 +531,21 @@
       "passes": true,
       "status": "done",
       "notes": "Attempt 1 (blocked, bfbf5c8): a per-request counter in user-service cannot work, graphql-gateway sends each root mutation field as its own subgraph call. Re-planned: the rule moved to graphql-gateway (contracts/README.md Gateway Rules). Attempt 2 (done): validation rule graphql-gateway/max-mutations.mjs (plain .mjs + JSDoc, imported by gateway.config.ts, added through a plugin's onValidate); node --test max-mutations.test.mjs via npm test, run by verify.py logic. TOO_MANY_MUTATIONS reaches the client through 9080 unmasked (HTTP 200). N4: .notice.error a inherits colour, underlined. N1, N3 in PROGRESS known issues."
+    },
+    {
+      "id": "P3-10",
+      "phase": "P3",
+      "group": "P3-c",
+      "title": "Wrap-up from the P3 evaluation: circuit breaker for a hung local-cache (N3), [SWITCH: POLICY_SOURCE] marker, dev.py stops its children on SIGTERM",
+      "tier": "hard",
+      "depends": [
+        "P3-9"
+      ],
+      "spec": "docs/Tasks.md#p3-10",
+      "check": "python scripts/verify.py phase P3",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
     }
   ]
 }
