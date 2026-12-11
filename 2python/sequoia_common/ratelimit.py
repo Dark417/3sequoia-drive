@@ -1,11 +1,13 @@
 """Sliding-window rate limiting: rules, the sliding log, the counter store port, the in-process store (Design Doc 4.9)."""
 
+import json
 import logging
 import threading
 import time
 from bisect import bisect_right, insort
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Protocol
 
 import httpx
@@ -129,3 +131,30 @@ class Policy:
     def rules(self) -> tuple[Rule, Rule]:
         """The sustained rule and the 1-second burst rule."""
         return Rule(self.sustained_limit, self.window_seconds * 1000), Rule(self.burst_limit, BURST_WINDOW_MS)
+
+
+_POLICY_FIELDS = ("sustained_limit", "window_seconds", "burst_limit")
+
+
+def parse_policies(text: str) -> dict[str, Policy]:
+    """`{"<name>": {"sustained_limit": n, "window_seconds": n, "burst_limit": n}, ...}`; ValueError if anything is off."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"policy file is not JSON: {e}") from e
+    if not isinstance(data, dict) or not data:
+        raise ValueError("policy file must be a non-empty JSON object")
+    policies = {}
+    for name, fields in data.items():
+        if not isinstance(fields, dict) or set(fields) != set(_POLICY_FIELDS):
+            raise ValueError(f"policy {name!r} must have exactly {', '.join(_POLICY_FIELDS)}")
+        values = [fields[f] for f in _POLICY_FIELDS]
+        if any(type(v) is not int or v < 1 for v in values):
+            raise ValueError(f"policy {name!r}: every value must be a positive integer")
+        policies[name] = Policy(name, *values)
+    return policies
+
+
+def load_policy_file(path: str | Path) -> dict[str, Policy]:
+    """Read and parse a policy file (shared by api-gateway and user-service)."""
+    return parse_policies(Path(path).read_text(encoding="utf-8"))

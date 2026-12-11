@@ -106,7 +106,8 @@ def _services(stack: str) -> list[dict]:
         "url": f"http://localhost:{edge_port}/healthz",
         "cmd": [sys.executable, "-m", "uvicorn", "api_gateway.main:app", "--host", "localhost", "--port", str(edge_port)],
         "cwd": REPO / "2python",
-        "env": {"GATEWAY_UPSTREAMS": f"http://localhost:{gateway_port},http://localhost:{replica_b_port}", **jwt},
+        "env": {"GATEWAY_UPSTREAMS": f"http://localhost:{gateway_port},http://localhost:{replica_b_port}",
+                "LOCAL_CACHE_URL": f"http://localhost:{cache_port}", **jwt},
     })
     ui_port = os.environ.get("UI_PORT", "5173")  # set UI_PORT when another project holds 5173
     if (REPO / "ui-web" / "package.json").exists():

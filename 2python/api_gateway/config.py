@@ -10,6 +10,9 @@ class Settings:
     lb_strategy: str
     upstreams: list[str]  # GATEWAY_UPSTREAMS (comma separated), else [GATEWAY_UPSTREAM_URL]
     upstream_url: str | None  # GATEWAY_UPSTREAM_URL: the one address behind an ALB
+    rl_store: str  # GATEWAY_RL_STORE
+    local_cache_url: str | None  # LOCAL_CACHE_URL
+    policy_file: str | None  # GATEWAY_RL_POLICY_FILE; None means the packaged api_gateway/policies.json
 
 
 def load_settings() -> Settings:
@@ -20,4 +23,7 @@ def load_settings() -> Settings:
         lb_strategy=os.environ.get("GATEWAY_LB_STRATEGY", "naive_round_robin"),
         upstreams=listed or ([url] if url else []),
         upstream_url=url,
+        rl_store=os.environ.get("GATEWAY_RL_STORE", "local_cache"),
+        local_cache_url=os.environ.get("LOCAL_CACHE_URL", "").strip() or None,
+        policy_file=os.environ.get("GATEWAY_RL_POLICY_FILE", "").strip() or None,
     )

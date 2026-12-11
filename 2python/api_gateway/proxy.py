@@ -30,12 +30,17 @@ async def read_body(request: Request) -> bytes | None:
     return b"".join(chunks)
 
 
-def upstream_headers(request: Request, secret: str) -> dict[str, str]:
-    """A valid token goes on as it is; an invalid one is dropped, so downstream sees nobody signed in."""
-    headers = {k: request.headers[k] for k in _PASSED_ON if k in request.headers}
+def token_subject(request: Request, secret: str) -> str | None:
+    """The `sub` of a valid bearer token, else None (no header, or a bad one)."""
     auth = request.headers.get("authorization")
-    if auth and verify_token(bearer(auth), secret, datetime.now(timezone.utc)):
-        headers["authorization"] = auth
+    return verify_token(bearer(auth), secret, datetime.now(timezone.utc)) if auth else None
+
+
+def upstream_headers(request: Request, sub: str | None) -> dict[str, str]:
+    """A valid token (`sub` set) goes on as it is; an invalid one is dropped, so downstream sees nobody signed in."""
+    headers = {k: request.headers[k] for k in _PASSED_ON if k in request.headers}
+    if sub:
+        headers["authorization"] = request.headers["authorization"]
     headers["x-request-id"] = request.headers.get("x-request-id") or uuid.uuid4().hex
     return headers
 

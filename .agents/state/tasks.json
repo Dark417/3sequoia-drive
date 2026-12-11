@@ -453,9 +453,9 @@
       ],
       "spec": "docs/Tasks.md#p3-4",
       "check": "python scripts/verify.py phase P2",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "verify.py phase P2 VERIFY OK (353 unit). With the stack: P3 test_edge_api 22 passed, 5 failed (login limit, P3-5); the 2 rate-limit tests passed 5/5 repeats. Fixed: httpcore imports the missing sniffio on every pool lock (12 failed imports per request); api_gateway/main.py caches the miss, edge went from ~70 to ~200 req/s."
     },
     {
       "id": "P3-5",

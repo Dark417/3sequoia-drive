@@ -1,21 +1,32 @@
-"""api-gateway: route, size, identity, then forward to a graphql-gateway replica (Design Doc 4.9).
+"""api-gateway: route, size, identity, rate limit, then forward to a graphql-gateway replica (Design Doc 4.9).
 
-The handler knows only the RouteMatcher and UpstreamBalancer interfaces; the implementations are bound
-once at start-up from the environment. Rate limiting (step 4) comes in P3-4.
+The handler knows only the RouteMatcher, UpstreamBalancer, RateLimitCounterStore and PolicyProvider interfaces;
+the implementations are bound once at start-up from the environment.
 """
 
+import importlib.util
+import sys
+import time
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
-import httpx
+# httpcore tries `import sniffio` on every pool lock; when it is not installed, each failed import rescans
+# sys.path on disk (about 12 times a request, half the gateway's CPU under load). Remember the miss once.
+if importlib.util.find_spec("sniffio") is None:
+    sys.modules["sniffio"] = None  # type: ignore[assignment]
+
+import httpx  # noqa: E402
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 
 from api_gateway.balancing import AwsAlbPassthroughBalancer, NaiveRoundRobinBalancer, UpstreamBalancer
 from api_gateway.config import load_settings
-from api_gateway.proxy import UPSTREAM_TIMEOUT, error, forward, read_body, upstream_headers
+from api_gateway.policy import DEFAULT_POLICY_FILE, FilePolicyAdapter, InMemoryPolicyStore, PolicyProvider
+from api_gateway.proxy import UPSTREAM_TIMEOUT, error, forward, read_body, token_subject, upstream_headers
+from api_gateway.ratelimit import refuse_if_limited
 from api_gateway.routing import AwsPassthroughRouter, NaivePrefixRouter, Route, RouteMatcher
 from sequoia_common.auth import load_secret
+from sequoia_common.ratelimit import InProcessCounterStore, LocalCacheCounterStore, RateLimitCounterStore
 
 METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]
 
@@ -26,6 +37,9 @@ class Edge:
     balancer: UpstreamBalancer
     client: httpx.AsyncClient  # one shared pool for every forward and health check
     secret: str
+    store: RateLimitCounterStore
+    policies: PolicyProvider
+    policy_source: FilePolicyAdapter | None = None  # closed at shutdown; tests pass policies directly
 
 
 def build_edge(transport: httpx.AsyncBaseTransport | None = None) -> Edge:
@@ -45,7 +59,20 @@ def build_edge(transport: httpx.AsyncBaseTransport | None = None) -> Edge:
         balancer = AwsAlbPassthroughBalancer(s.upstream_url)
     else:
         raise ValueError(f"unknown GATEWAY_LB_STRATEGY {s.lb_strategy!r}")
-    return Edge(router, balancer, client, secret)
+    # [SWITCH: RATE_LIMIT_STORE] GATEWAY_RL_STORE=local_cache|in_process
+    if s.rl_store == "local_cache":
+        if not s.local_cache_url:
+            raise ValueError("GATEWAY_RL_STORE=local_cache needs LOCAL_CACHE_URL")
+        store = LocalCacheCounterStore(s.local_cache_url, client)
+    elif s.rl_store == "in_process":
+        store = InProcessCounterStore(lambda: time.monotonic_ns() // 1_000_000)
+    else:
+        raise ValueError(f"unknown GATEWAY_RL_STORE {s.rl_store!r}")
+    # Policies: local reads a file; EtcdPolicyAdapter / ZookeeperPolicyAdapter are wired in P8
+    policies = InMemoryPolicyStore()
+    source = FilePolicyAdapter(s.policy_file or DEFAULT_POLICY_FILE, required=("anonymous", "user"))
+    source.watch(policies.replace)
+    return Edge(router, balancer, client, secret, store, policies, source)
 
 
 async def handle(request: Request) -> Response:
@@ -58,9 +85,13 @@ async def handle(request: Request) -> Response:
     body = await read_body(request)
     if body is None:
         return error(413, "PAYLOAD_TOO_LARGE", "The request body is larger than 100 KB.")
+    sub = token_subject(request, edge.secret)
+    refused = await refuse_if_limited(edge.store, edge.policies, sub, request)
+    if refused is not None:
+        return refused
     target = request.url.path + (f"?{request.url.query}" if request.url.query else "")
     return await forward(edge.client, edge.balancer, request.method, target,
-                         upstream_headers(request, edge.secret), body)
+                         upstream_headers(request, sub), body)
 
 
 def create_app(edge: Edge | None = None) -> FastAPI:
@@ -76,6 +107,8 @@ def create_app(edge: Edge | None = None) -> FastAPI:
         finally:
             await app.state.edge.balancer.stop()
             await app.state.edge.client.aclose()
+            if app.state.edge.policy_source is not None:
+                app.state.edge.policy_source.close()
 
     # No docs or OpenAPI routes: every request goes through the RouteMatcher.
     app = FastAPI(title="api-gateway", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)

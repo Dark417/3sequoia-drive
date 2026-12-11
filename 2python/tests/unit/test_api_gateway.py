@@ -7,8 +7,10 @@ import pytest
 
 from api_gateway.balancing import AwsAlbPassthroughBalancer, NaiveRoundRobinBalancer
 from api_gateway.main import Edge, build_edge, create_app, handle
+from api_gateway.policy import DEFAULT_POLICY_FILE, InMemoryPolicyStore
 from api_gateway.routing import AwsPassthroughRouter, NaivePrefixRouter, Route
 from sequoia_common.auth import issue_token
+from sequoia_common.ratelimit import InProcessCounterStore, load_policy_file
 
 SECRET = "edge-test-secret-" + "x" * 32
 A, B = "http://replica-a", "http://replica-b"
@@ -42,7 +44,8 @@ def upstreams():
 
 def make(upstreams, balancer_for=lambda client: NaiveRoundRobinBalancer([A, B], client), router=None):
     client = httpx.AsyncClient(transport=httpx.MockTransport(upstreams))
-    edge = Edge(router or NaivePrefixRouter(), balancer_for(client), client, SECRET)
+    edge = Edge(router or NaivePrefixRouter(), balancer_for(client), client, SECRET,
+                InProcessCounterStore(lambda: 0), InMemoryPolicyStore(load_policy_file(DEFAULT_POLICY_FILE)))
     app = create_app(edge)
     return edge, httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://edge")
 
@@ -118,6 +121,7 @@ async def test_switching_the_environment_keeps_the_same_handler(upstreams, monke
     monkeypatch.setenv("JWT_SECRET", SECRET)
     monkeypatch.setenv("GATEWAY_UPSTREAMS", f"{A},{B}")
     monkeypatch.setenv("GATEWAY_UPSTREAM_URL", A)
+    monkeypatch.setenv("GATEWAY_RL_STORE", "in_process")
     apps = []
     for router, lb in [("naive_prefix", "naive_round_robin"), ("aws_passthrough", "aws_alb_passthrough")]:
         monkeypatch.setenv("GATEWAY_ROUTER_STRATEGY", router)
