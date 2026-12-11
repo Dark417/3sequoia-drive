@@ -68,7 +68,6 @@ FLEET = f"http://localhost:{HTTP_BASE + 3}"
 BOOKING = f"http://localhost:{HTTP_BASE + 4}"
 
 
-@pytest.mark.skipif(os.environ.get("STACK", "python") != "python", reason="FastAPI doc routes are Python only")
 @pytest.mark.parametrize("base", [FLEET, BOOKING], ids=["fleet", "booking"])
 @pytest.mark.parametrize("path", ["/docs", "/redoc", "/openapi.json"])
 def test_no_doc_routes(base, path):
