@@ -220,6 +220,36 @@
       "passes": true,
       "status": "done",
       "notes": "fleet docs/redoc/openapi off; parse_id canonical only (0|[1-9][0-9]*, <=2^63-1); parse_datetime RFC 3339 regex only (fullmatch, ASCII), booking format_datetime output still parses; error text unchanged"
+    },
+    {
+      "id": "P1-12",
+      "phase": "P1",
+      "group": "P1-e",
+      "title": "Fix S3, UI: message for backend-refused URL dates, Cancel on a trip that started while the page was open, reserve error texts",
+      "tier": "normal",
+      "depends": [
+        "P1-11"
+      ],
+      "spec": "docs/Tasks.md#p1-12",
+      "check": "python scripts/verify.py phase P1",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P1-13",
+      "phase": "P1",
+      "group": "P1-e",
+      "title": "Fix S3, backend and tests: DateTime offset range, scalar description equals the contract, RFC 3339 error text, timezone test touches only its own vehicle",
+      "tier": "normal",
+      "depends": [
+        "P1-11"
+      ],
+      "spec": "docs/Tasks.md#p1-13",
+      "check": "python scripts/verify.py phase P1",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
     }
   ]
 }

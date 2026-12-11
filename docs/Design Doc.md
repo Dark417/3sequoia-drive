@@ -192,7 +192,7 @@ totalCents    = subtotalCents + taxCents
 - **`now` 从外面传进来**：`pricing` 和校验函数的参数里有 `now`，resolver 从 context 里的 clock 取。单元测试传固定的时间。
 - **`DateTime` scalar**（两个 subgraph 各自定义，写法一样）
   - 输出永远是 `YYYY-MM-DDTHH:MM:SSZ`：UTC、到秒、字面的 `Z`。
-  - 输入只接受 RFC 3339 这一种写法：`YYYY-MM-DDTHH:MM:SS`，可带小数秒，结尾是 `Z` 或 `+05:00` 这样的时区；进来就转成 UTC。其他写法（没有时区、小写 `z`、空格代替 `T`、周日期）一律拒绝，错误码 `INVALID_DATES`。收这么紧是为了 Java 那边能做到一模一样。
+  - 输入只接受 RFC 3339 这一种写法：`YYYY-MM-DDTHH:MM:SS`，可带小数秒，结尾是 `Z` 或 `+05:00` 这样的时区（偏移在 -18:00 到 +18:00 之间，和 Java 的 `ZoneOffset` 一致）；进来就转成 UTC。其他写法（没有时区、小写 `z`、空格代替 `T`、周日期）一律拒绝，错误码 `INVALID_DATES`。收这么紧是为了 Java 那边能做到一模一样。
   - 不用 Strawberry 自带的 `DateTime`：它输出 `+00:00`，和 Java 那边对不上。
 - **取消**：状态是 `CONFIRMED` 且 `now < pickupAt` 才能取消，否则 `CANNOT_CANCEL`。
 

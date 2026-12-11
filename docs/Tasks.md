@@ -137,7 +137,7 @@
 
 ## 3. P1 预订
 
-设计在 [Design Doc](Design%20Doc.md) 第 4 节，先读它。依赖顺序：P1-1 → P1-2 → P1-3 → P1-4 → P1-5 → P1-6；P1-7 在 P1-4 之后任何时候。P1-8、P1-9 是 2026-12-10 试用之后加的修复任务。P1-10、P1-11 是同一天阶段评审第 1 轮之后加的。
+设计在 [Design Doc](Design%20Doc.md) 第 4 节，先读它。依赖顺序：P1-1 → P1-2 → P1-3 → P1-4 → P1-5 → P1-6；P1-7 在 P1-4 之后任何时候。P1-8、P1-9 是 2026-12-10 试用之后加的修复任务。P1-10、P1-11 是同一天阶段评审第 1 轮之后加的。P1-12、P1-13 是评审第 2 轮通过之后，把留下的 S3 修掉。
 
 ### 3.1 端口和环境变量
 
@@ -353,6 +353,36 @@ P0 的那一张表（1.3）继续有效。页面用 hash 路由，不引入路�
   - 界面发出的时间已经是 `YYYY-MM-DDTHH:MM:SSZ`，不受影响；验收测试用到的 `isoformat()` 输出（`2040-05-01T10:00:00-05:00`）也在接受范围内。
 - **gateway 的 `/readiness`**：Hive Gateway 自带，不关。这是 Planner 的决定，已经写进 Design Doc 4.7，你不用处理。
 - **Check**：`python scripts/verify.py phase P1`。
+
+### P1-12
+
+**修评审第 2 轮和试用第 2 轮留下的界面 S3（N1、N2、N3）。每条先写会失败的测试，再改。**
+
+- **N1 手改 URL 里的日期，提示文不对题**：`#/vehicles/1?pickupAt=2071-02-30T10:00:00Z&returnAt=...` 这类界面自己查不出、后端拒绝的时间，现在显示 `Return must be after pickup.`。
+  - 规则：详情页先在本地比较两个时间的先后（已有的 `validateDates`）。本地判断顺序没问题、后端仍返回 `INVALID_DATES` 时，显示 `These dates are not valid. Go back and choose them again.`。
+  - `isInstant` 加严：小数秒超过 9 位、年份 `0000` 直接判不合法。配单元测试（10 位小数、`02-30`、年份 `0000`）。`02-30` 浏览器自己认不出来，走上面那条后端的路。
+  - 测试：`tests/e2e/` 里加一条浏览器测试，打开 `02-30` 的链接，断言 `detail-error` 的文字。
+- **N2 行程页开着时取车时间过了，Cancel 还在**：点了只显示 `Could not cancel this trip.`。
+  - 取消返回 `CANNOT_CANCEL` 时：这一行显示 `This trip has already started and can no longer be cancelled.`，并且 `cancel-button` 消失（不用等刷新）。其他失败照旧显示 `Could not cancel this trip.`。
+  - 测试：`tests/e2e/` 里加一条浏览器测试，用 Playwright 的 `page.clock`（或拦截 `/graphql` 的取消请求返回 `CANNOT_CANCEL`）复现，断言文字和按钮消失。
+- **N3 取车时间过了点 Reserve，提示"请重试"**：`createReservation` 返回的 `PICKUP_IN_PAST`、`RENTAL_TOO_LONG`、`INVALID_DATES` 用和报价同一张表的固定文字（`Pickup must be in the future.` 等），不要显示 `Please try again`。`VEHICLE_UNAVAILABLE` 的文字保持现状。
+  - 测试：单元测试覆盖"错误码到文字"的函数；浏览器测试拦截 `createReservation` 返回 `PICKUP_IN_PAST`，断言文字。
+- 不改 `contracts/**` 和 `tests/acceptance/**`。新测试结束前清掉自己建的订单，或用拦截不落库。
+- **Check**：`python scripts/verify.py phase P1`。
+
+### P1-13
+
+**修评审第 2 轮留下的后端和测试 S3。每条先写会失败的测试，再改。**
+
+- **`DateTime` 的时区偏移范围**：Planner 已经在两个 contract 里写明"偏移在 -18:00 到 +18:00 之间（含）"。这是 Java `ZoneOffset` 的范围，P4 时两套后端才能一致。
+  - `sequoia_common/scalars.py` 的 `parse_datetime`：偏移的绝对值超过 18:00（如 `+18:01`、`-23:59`），或分钟大于 59，一律拒绝，错误码 `INVALID_DATES`。`+18:00`、`-18:00`、`+14:00`、`-00:00` 接受。
+  - 测试：`2python/tests/unit/test_scalars.py` 和 `tests/e2e/test_bad_inputs.py` 加 `+18:01`、`+23:59`、`-18:01`（拒绝）和 `+18:00`、`-18:00`（接受）。
+- **`DateTime` 的说明文字和 contract 不一致**：服务端 schema 里 `DateTime` 的 description 改成和 contract 逐字相同（从 `contracts/graphql/fleet.graphqls` 抄，两个 subgraph 用同一份）。
+  - 测试：`tests/e2e/` 里加一条，introspection 取 `DateTime` 的 description，和 contract 文件里的那段比较（去掉首尾空白后相等）。`fleet` 和 `booking` 都查。
+- **错误文字过时**：`Invalid DateTime: expected ISO-8601 with an offset` 改成 `Invalid DateTime: expected RFC 3339 with an offset`。改掉引用旧文字的测试断言。错误码不变。
+- **`tests/e2e/timezone.spec.ts` 会取消不是它建的订单**：现在它取消所有取车在 2042-06-10 到 06-19 的 `CONFIRMED` 订单。改成只处理它要订的那一辆车：只取消这辆车上和它的时间段重叠的订单；测试结束时取消它自己建的订单。
+- 不改 `contracts/**` 和 `tests/acceptance/**`。
+- **Check**：`python scripts/verify.py phase P1`。连跑两遍。
 
 ## 4. 给实现者的风险清单
 
