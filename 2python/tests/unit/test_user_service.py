@@ -216,5 +216,6 @@ async def test_login_store_goes_back_to_local_cache_when_it_recovers(flaky_cache
     for _ in range(3):
         await store.record_and_allow("login:a", rules)  # down: the in-process counters are now full for this key
     state["down"] = False
+    store._primary._open_until = 0.0  # as if the circuit breaker's 5 s had passed (P3-10)
     assert (await store.record_and_allow("login:a", rules)).allowed  # local-cache has its own, empty count
-    assert state["calls"] > 3
+    assert state["calls"] == 2  # one failed call while down (then the breaker skips it), one after

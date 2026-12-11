@@ -19,9 +19,8 @@
 
 ## Now
 
-- **Phase**: P3 (edge: `api-gateway`, rate limit). Tasks P3-1 to P3-8 done. Playtest round 1 (`reports/playtest/261211-0133/`, cloud session, 2026-12-11): FAIL, 0 S1, 2 S2, 4 S3. Fix tasks P3-7 (S2: F1 `X-Forwarded-For` bypass, F2 oversized query) and P3-8 (S3: F5, F6) planned; F3 and F4 left for the user (Known issues).
+- **Phase / Next**: P3 (edge: `api-gateway`, rate limit). Tasks P3-1 to P3-10 done; playtest rounds 1 to 3 and evaluator PASS (`reports/eval/P3.md`). P3-10 fixed eval problems 1 (N3), 6 and 9; problems 2, 3, 4, 7, 8 and F3, F4 wait for the user (Known issues). **Next**: the READY note for P3.
 - **Branch**: cloud session works on `claude/hopeful-wright-hqcenz`, fast-forwarded from `phase/P3` (`c5eaa39`); pushed there only. P1 and P2 READY block above still waits for the user's 10 minutes.
-- **Next**: evaluator for P3, then the READY note for P3 (P3-9 done: playtest round 2 `reports/playtest/261211-0208/` N2 and N4 fixed; round 1 F1, F2, F5, F6 confirmed fixed).
 - **Specs**: `docs/Tasks.md` sections 3 (P1) and 4 (P2); design `docs/Design Doc.md` section 4; contracts `contracts/graphql/{fleet,booking,user}.graphqls`, `contracts/proto/fleet/v1/fleet.proto`; acceptance `tests/acceptance/P<n>/` (locked).
 - **Python env**: `.venv` at the repo root, `pip install -e "2python[dev]"`. Use `.venv/Scripts/python` on Windows. Run checks with `UI_PORT=5174` while another project holds 5173.
 
@@ -35,6 +34,7 @@
 - P2 uses `argon2-cffi` and `PyJWT`. Rental days stay real hours across clock changes. Three retro rules written (Dev Loop step 1, implementer rules). Merge P1 into local `main`, no push.
 
 ## Decisions made by agents (newest first; details in each task's commit message and `.agents/rules/memory.md`)
+- 2026-12-11 (P3-10): eval wrap-up done; READY note next. `LocalCacheCounterStore(..., retry_after_seconds=5.0, clock=time.monotonic)`: after a failed call no HTTP for 5 s, then one call tries (it claims the next 5 s first, so concurrent calls keep skipping); success closes it. While open, fail open allows and `fail_open=False` raises at once, so `FallbackCounterStore` counts in process without waiting. Live, SIGSTOP local-cache: first request 1018 ms, p95 of the next 29 6 ms. `dev.py` body moved to `main()`, which turns SIGTERM into `KeyboardInterrupt`. `test_user_service` recovery test now sets `_open_until = 0.0` instead of waiting 5 s.
 - 2026-12-11 (P3-9): N2 and N4 fixed; evaluator next. The 5-root-field mutation rule is `graphql-gateway/max-mutations.mjs` (plain `.mjs` with JSDoc so `node --test` needs no TypeScript step; Hive Gateway's config loader imports it from `gateway.config.ts`), added through a plugin's `onValidate`. Fragment cycles are skipped (another rule reports them); counting stops once over 5. `verify.py logic` runs `npm test` in `graphql-gateway`. The error arrives unmasked, HTTP 200. N4: `.notice.error a` inherits colour, underlined.
 - 2026-12-11 (P3-8): F5 and F6 fixed; playtest round 2 next. `LocalCacheCounterStore(..., fail_open=False)` raises `CounterStoreUnavailable` (default stays fail open, so api-gateway is unchanged); `FallbackCounterStore(primary, in_process)` is used only in `build_login_store`. It asks local-cache on every request, so while it is down the counters live in the process and restart from zero when it returns. Reserve with HTTP 502 or 504 shows the My trips text (Tasks 5.3); 503 unchanged.
 - 2026-12-11 (P3-7): F1 and F2 fixed; P3-8 next. `dev.api_gateway_cmd(port)` is the one api-gateway start command (adds `--no-proxy-headers`); `scripts/probes/xff_spoof.py` starts a second api-gateway with it (free port, same local-cache, temp policy `anonymous` 5 / 60 s) after failover in `verify.py phase P3+`. Its step 2 accepts a 429 before the 6th request, because `ip:127.0.0.1` is shared with the stack's edge and the earlier tests already used the 5. `graphql-gateway` has `maxTokens: 1000` (no existing test needed more).
@@ -48,7 +48,7 @@
 
 ## Known issues (all S3 or lower; none blocks P1 or P2)
 
-- OPEN (playtest 261211-0208 N1): a query within the 1000-token limit can still cost one request about 2 s; needs query-cost limiting (Design Doc 4.9). N3: a hung (SIGSTOP, not dead) local-cache adds 1 s to every edge request and 2 s to a login; no circuit breaker (`LocalCacheCounterStore` timeout 1 s per call).
+- OPEN (playtest 261211-0208 N1): a query within the 1000-token limit can still cost one request about 2 s; needs query-cost limiting (Design Doc 4.9).
 - OPEN, user decides (playtest 261211-0133 F3): introspection is open through the edge.
 - OPEN, user decides (F4): `HEAD /healthz` is 404; edge 503 has no `Retry-After`; upstream 415 (empty body) and 400 (Yoga `originalError` text) pass through unchanged.
 - P2 eval S3: a signed token for a missing user id is a customer on booking (documented in Design Doc 4.8).

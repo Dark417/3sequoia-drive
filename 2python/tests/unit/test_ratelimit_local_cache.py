@@ -94,3 +94,66 @@ async def test_fail_closed_mode_raises_instead_of_allowing():
     store = LocalCacheCounterStore(BASE, httpx.AsyncClient(transport=httpx.MockTransport(refuse)), fail_open=False)
     with pytest.raises(CounterStoreUnavailable):
         await store.record_and_allow("k", [Rule(1, 1000)])
+
+
+class _Refusing:
+    """A transport that refuses until `up` is set; counts every HTTP call it sees (P3-10)."""
+
+    def __init__(self):
+        self.calls = 0
+        self.up = False
+
+    def __call__(self, request):
+        self.calls += 1
+        if not self.up:
+            raise httpx.ConnectError("refused")
+        return httpx.Response(200, json={"allowed": True, "retry_after_ms": 0})
+
+
+@pytest.mark.parametrize("fail_open", [True, False])
+async def test_after_one_failure_no_http_until_retry_after_then_one_try_then_normal(fail_open):
+    from sequoia_common.ratelimit import CounterStoreUnavailable
+
+    t = {"now": 100.0}
+    net = _Refusing()
+    store = LocalCacheCounterStore(BASE, httpx.AsyncClient(transport=httpx.MockTransport(net)), fail_open=fail_open,
+                                   retry_after_seconds=5.0, clock=lambda: t["now"])
+
+    async def call():
+        if fail_open:
+            d = await store.record_and_allow("k", [Rule(1, 1000)])
+            assert (d.allowed, d.retry_after_ms) == (True, 0)
+        else:
+            with pytest.raises(CounterStoreUnavailable):
+                await store.record_and_allow("k", [Rule(1, 1000)])
+
+    await call()
+    assert net.calls == 1
+    t["now"] += 4.9
+    await call()  # inside retry_after_seconds: no HTTP
+    assert net.calls == 1
+    t["now"] += 0.2
+    await call()  # past it: one try, which fails again and opens a new 5 s
+    assert net.calls == 2
+    t["now"] += 1.0
+    await call()
+    assert net.calls == 2
+    net.up = True
+    t["now"] += 5.0
+    assert (await store.record_and_allow("k", [Rule(1, 1000)])).allowed  # the try succeeds
+    assert net.calls == 3
+    await store.record_and_allow("k", [Rule(1, 1000)])  # back to normal: every call asks
+    assert net.calls == 4
+
+
+async def test_fallback_keeps_counting_in_process_without_asking_the_hung_primary_each_time():
+    from sequoia_common.ratelimit import FallbackCounterStore, InProcessCounterStore
+
+    t = {"now": 100.0}
+    net = _Refusing()
+    primary = LocalCacheCounterStore(BASE, httpx.AsyncClient(transport=httpx.MockTransport(net)), fail_open=False,
+                                     clock=lambda: t["now"])
+    store = FallbackCounterStore(primary, InProcessCounterStore(lambda: int(t["now"] * 1000)))
+    results = [(await store.record_and_allow("k", [Rule(3, 60000)])).allowed for _ in range(5)]
+    assert results == [True, True, True, False, False]
+    assert net.calls == 1

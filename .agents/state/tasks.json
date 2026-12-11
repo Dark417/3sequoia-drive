@@ -543,9 +543,9 @@
       ],
       "spec": "docs/Tasks.md#p3-10",
       "check": "python scripts/verify.py phase P3",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "LocalCacheCounterStore circuit breaker (retry_after_seconds=5, injectable clock); hung local-cache live: first request 1018 ms, p95 of the next 29 6 ms. [SWITCH: POLICY_SOURCE] marker. dev.py main(): SIGTERM raises KeyboardInterrupt so stop_all() runs. verify.py phase P3 VERIFY OK."
     }
   ]
 }

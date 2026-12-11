@@ -67,6 +67,7 @@ def build_edge(transport: httpx.AsyncBaseTransport | None = None) -> Edge:
         raise ValueError(f"unknown GATEWAY_RL_STORE {s.rl_store!r}")
     # Policies: local reads a file; EtcdPolicyAdapter / ZookeeperPolicyAdapter are wired in P8
     policies = InMemoryPolicyStore()
+    # [SWITCH: POLICY_SOURCE] file now; etcd|zookeeper adapters in P8
     source = FilePolicyAdapter(s.policy_file or DEFAULT_POLICY_FILE, required=("anonymous", "user"))
     source.watch(policies.replace)
     return Edge(router, balancer, client, secret, store, policies, source)

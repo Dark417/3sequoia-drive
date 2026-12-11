@@ -102,33 +102,50 @@ class CounterStoreUnavailable(Exception):
 
 class LocalCacheCounterStore:
     """Counts in the `local-cache` service. Any failure logs an ERROR at most every 10 s, then allows the request
-    (fail open, the default) or raises `CounterStoreUnavailable` (`fail_open=False`)."""
+    (fail open, the default) or raises `CounterStoreUnavailable` (`fail_open=False`).
+    Circuit breaker (P3-10): after a failure no request is sent for `retry_after_seconds`; then one request tries,
+    and a success closes the breaker. `clock` returns seconds."""
 
     LOG_EVERY_S = 10.0
 
-    def __init__(self, base_url: str, client: httpx.AsyncClient | None = None, fail_open: bool = True) -> None:
+    def __init__(self, base_url: str, client: httpx.AsyncClient | None = None, fail_open: bool = True,
+                 retry_after_seconds: float = 5.0, clock: Callable[[], float] = time.monotonic) -> None:
         self._fail_open = fail_open
         self._url = base_url.rstrip("/") + "/v1/record"
         self._client = client or httpx.AsyncClient(timeout=1.0)
+        self._retry_after = retry_after_seconds
+        self._clock = clock
+        self._open_until: float | None = None  # None: closed, every call asks local-cache
         self._last_logged = -self.LOG_EVERY_S
 
     async def record_and_allow(self, key: str, rules: Sequence[Rule]) -> Decision:
+        if self._open_until is not None:
+            now = self._clock()
+            if now < self._open_until:
+                return self._unavailable(RuntimeError("circuit open after a recent failure"))
+            self._open_until = now + self._retry_after  # this call is the one try; concurrent calls keep skipping
         body = {"key": key, "rules": [{"limit": r.limit, "window_ms": r.window_ms} for r in rules]}
         try:
             r = await self._client.post(self._url, json=body, timeout=1.0)
             if r.status_code != 200:
                 raise RuntimeError(f"local-cache answered {r.status_code}")
             data = r.json()
-            return Decision(bool(data["allowed"]), int(data["retry_after_ms"]))
+            decision = Decision(bool(data["allowed"]), int(data["retry_after_ms"]))
         except Exception as e:  # connect error, timeout, bad status, bad body
-            now = time.monotonic()
-            if now - self._last_logged >= self.LOG_EVERY_S:
-                self._last_logged = now
-                log.error("local-cache unavailable, %s: %s", "allowing the request" if self._fail_open else "counting in process",
-                          e or type(e).__name__)
-            if not self._fail_open:
-                raise CounterStoreUnavailable(str(e)) from e
-            return Decision(True, 0)
+            self._open_until = self._clock() + self._retry_after
+            return self._unavailable(e)
+        self._open_until = None
+        return decision
+
+    def _unavailable(self, e: Exception) -> Decision:
+        now = self._clock()
+        if now - self._last_logged >= self.LOG_EVERY_S:
+            self._last_logged = now
+            log.error("local-cache unavailable, %s: %s", "allowing the request" if self._fail_open else "counting in process",
+                      e or type(e).__name__)
+        if not self._fail_open:
+            raise CounterStoreUnavailable(str(e)) from e
+        return Decision(True, 0)
 
 
 class FallbackCounterStore:

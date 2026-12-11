@@ -203,7 +203,14 @@ def start_stack(stack: str = "python"):
         running.stop_all()
 
 
-if __name__ == "__main__":
+def _interrupt(signum, frame) -> None:
+    raise KeyboardInterrupt
+
+
+def main() -> None:
+    import signal
+
+    signal.signal(signal.SIGTERM, _interrupt)  # `kill <pid>` stops the children like Ctrl-C does (P3-10)
     with start_stack(os.environ.get("STACK", "python")):
         print("ready")
         try:
@@ -211,3 +218,7 @@ if __name__ == "__main__":
                 time.sleep(1)
         except KeyboardInterrupt:
             pass
+
+
+if __name__ == "__main__":
+    main()
