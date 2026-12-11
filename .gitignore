@@ -3,8 +3,9 @@
 .env.*
 !.env.example
 
-# local tool links (project-init-update links .claude/skills to .agents/skills)
-.claude/
+# Claude Code: settings.json, agents/ and hooks/ are committed; the skills link and personal settings are local
+.claude/skills
+.claude/settings.local.json
 
 # dependencies and build output
 node_modules/
@@ -41,7 +42,6 @@ reports/*
 .agents/state/.verified
 .agents/state/ACCEPTANCE_UNLOCKED
 STOP
-.chat-log/
 
 # Playwright output
 tests/test-results/

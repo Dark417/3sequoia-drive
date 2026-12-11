@@ -41,6 +41,7 @@ Plain idea: every changed line traces back to the request.
 - Match the existing style, even if you would write it differently.
 - Spot unrelated dead code: mention it, do not delete it.
 - Remove only what your own change made unused (imports, helpers).
+- Interfaces are add-only: add fields, functions, or parameters with defaults. Renaming, removing, or changing an existing one needs a row in `docs/decisions.md`.
 
 ## 4. Goal-Driven Execution
 
@@ -62,6 +63,7 @@ Plain idea: give the loop a finish line it can check.
   - Do not stack patches on top of broken code.
 - Point to files by path; do not paste the whole repo into the prompt.
 - Apply the `coding-workflow` skill (change points, tests first) when it is installed.
+- A new rule in this repo needs a concrete failure it would have prevented (a commit, a report, a test). No rule from principle alone.
 
 ## 6. Round Summary
 
