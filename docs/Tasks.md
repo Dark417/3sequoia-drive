@@ -581,7 +581,7 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
 
 设计在 [Design Doc](Design%20Doc.md) 4.9 和 [architecture](architecture.md) 第 3 节，先读它们。验收测试：`tests/acceptance/P3/`（27 条 API，2 条浏览器）。"杀掉一个副本"由 `verify.py phase P3` 自己检查（P3-6）。
 
-顺序：P3-1 → P3-2 → P3-3 → P3-4 → P3-5 → P3-6。P3-7、P3-8 是 2026-12-11 试用（`reports/playtest/261211-0123/Report.md`）之后加的修复任务。界面到 P3-6 才改成连 `api-gateway`，所以之前每一步 P0 到 P2 的验收测试都保持通过。
+顺序：P3-1 → P3-2 → P3-3 → P3-4 → P3-5 → P3-6。P3-7、P3-8 是 2026-12-11 试用（`reports/playtest/261211-0123/Report.md`）之后加的修复任务。P3-9 是阶段评审第 1 轮（`reports/eval/P3.md`）之后加的。界面到 P3-6 才改成连 `api-gateway`，所以之前每一步 P0 到 P2 的验收测试都保持通过。
 
 依赖（2026-12-10 你批准）：`httpx` 从测试依赖挪到运行依赖。不加别的。
 
@@ -745,6 +745,28 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
 - **F7 规范化不了的邮箱**（非 ASCII、开尔文符号 `K`）：`login` 对 `normalize_email` 失败的输入直接返回 `INVALID_CREDENTIALS`，不做 Argon2 校验（这样的邮箱不可能有账号，所以不泄露任何信息，也不再白花 CPU）。单元测试证明没有调用哈希校验。
 - 不改 `contracts/**` 和 `tests/acceptance/**`。如果某条和验收测试或 contract 冲突：那一条不做，在 `notes` 里写明，其余照做。
 - **Check**：`python scripts/verify.py phase P3`。
+
+### P3-9
+
+**修阶段评审第 1 轮的 E1（S2）：一个登录用户开 300 个连接，能突破限额，还让别的客户端收到 503。顺带修 E3。`tier: hard`。**
+
+- 评审的测量（`reports/eval/P3.md`）：一个用户、300 个连接、3000 个 `{ __typename }`：675 到 743 个 200（限额是 60 秒 600 个），29 到 100 个 503；旁观的客户端收到过 503 和断开的连接，最慢 5.6 秒。`local-cache` 没停过，但 `api-gateway` 的日志里出现了 `local-cache unavailable`。60 和 150 个连接时是对的。
+- **推测的原因（没证实，先复现再下结论）**：`api_gateway/main.py` 里转发、计数调用、健康检查共用一个 `httpx.AsyncClient`（默认连接池 100 个连接、保活 20 个）。连接多了以后：
+  - 计数调用排队等连接，超过 1 秒当成 `local-cache` 挂了，放行，并触发 P3-7 的 5 秒冷却（对所有 key 都不限流）；
+  - 健康检查同样等不到连接，把健康的副本标成不健康，于是 503。
+- **第一步，先写会失败的测试**：`tests/e2e/` 里一条黑盒测试（只走 HTTP，新注册的账号，所以不影响别的测试）：一个用户用 300 个并发连接发 3000 个 `{ __typename }`，同时一个旁观的账号每 0.2 秒发一个请求。断言：
+  1. 这个用户得到的 200 不超过 600 个；其余都是 429；没有任何 5xx，没有连接错误；
+  2. 旁观者每个请求都是 200。
+  - 在现在的代码上跑一遍，确认它因为上面的现象失败（把输出贴进 `notes`）。
+- **第二步，定位并修**。方向（按测量结果取舍，最少的改动）：
+  - 计数调用和健康检查各用自己的连接（不和转发抢连接池）；连接池的保活数量够用，不反复重建连接；
+  - 等连接池本身不应被当成"计数服务挂了"；
+  - 不加依赖，不加配置项，`[SWITCH: ...]` 标记和三个策略接口保持不变。
+  - 如果原因不是连接池：把量到的证据写进 `notes`，按实际原因修；修不了就 `blocked` 并写明量到了什么。
+- **E3**：`sequoia_common/ratelimit.py` 放行时的日志 `e or type(e).__name__` 永远取到 `e`（空字符串），改成总是带上异常类型名。配单元测试。
+- `docs/Design Doc.md` 4.9 如果写了"共用一个连接池"之类的话，照改（这一处文档可以改）。
+- 不改 `contracts/**` 和 `tests/acceptance/**`。
+- **Check**：`python scripts/verify.py phase P3`，连跑两遍。
 
 ## 6. 给实现者的风险清单
 

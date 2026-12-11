@@ -516,6 +516,21 @@
       "passes": true,
       "status": "done",
       "notes": "F2 early 413 on declared Content-Length; F3 catch-all route accepts every method (404 NOT_FOUND body); F4 parse_id length check before int(); F7 login refuses un-normalisable emails before hashing. No conflicts with acceptance tests or contracts. Request lines that never reach the app (POST *, absolute-form) not handled."
+    },
+    {
+      "id": "P3-9",
+      "phase": "P3",
+      "group": "P3-e",
+      "title": "Fix eval round 1 E1 (S2): one client on 300 connections must not beat the limit or cause 503 for others; fail-open log names the error (E3)",
+      "tier": "hard",
+      "depends": [
+        "P3-8"
+      ],
+      "spec": "docs/Tasks.md#p3-9",
+      "check": "python scripts/verify.py phase P3",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
     }
   ]
 }
