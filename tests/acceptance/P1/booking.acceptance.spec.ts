@@ -46,6 +46,10 @@ test('quote, reserve, see it in my trips, cancel', async ({ page }) => {
 
   // 3 days at $115.00: subtotal 345.00, tax 8.25% = 28.46, total 373.46
   await expect(page.getByTestId('detail-location')).toHaveText(/DFW/);
+  await expect(page.getByTestId('detail-address')).toHaveText('Dallas, TX'); // F1.5: where the branch is
+  await expect(page.getByTestId('detail-specs')).toHaveText(/SUV/);
+  await expect(page.getByTestId('detail-specs')).toHaveText(/8 seats/);
+  await expect(page.getByTestId('detail-specs')).toHaveText(/Automatic/);
   await expect(page.getByTestId('quote-days')).toHaveText('3 days');
   await expect(page.getByTestId('quote-subtotal')).toHaveText(money(34500));
   await expect(page.getByTestId('quote-tax')).toHaveText(money(2846));
@@ -63,6 +67,7 @@ test('quote, reserve, see it in my trips, cancel', async ({ page }) => {
   await expect(row.getByTestId('trip-vehicle')).toHaveText(/Chevrolet Tahoe/);
   await expect(row.getByTestId('trip-status')).toHaveText('Confirmed');
   await expect(row.getByTestId('trip-total')).toHaveText(money(37346));
+  await expect(row.getByTestId('trip-location')).toHaveText('DFW Airport (DFW)'); // F4.1: vehicle and location
 
   await row.getByTestId('cancel-button').click();
   await expect(row.getByTestId('trip-status')).toHaveText('Cancelled');
@@ -128,6 +133,32 @@ test('a vehicle opened without dates shows its details and asks for dates instea
   await expect(page.getByTestId('reserve-button')).toHaveCount(0);
   await page.getByTestId('nav-browse').click();
   await expect(cards(page).first()).toBeVisible();
+});
+
+// A damaged or hand-edited link must never blank the page (evaluator, 2026-12-10).
+for (const query of [
+  'pickupAt=garbage&returnAt=2043-01-03T10:00:00Z',
+  'pickupAt=2043-01-01T10:00:00Z&returnAt=nope',
+  'pickupAt=2043-01-01T10:00:00&returnAt=2043-01-03T10:00:00', // no offset
+  'pickupAt=2043-01-03T10:00:00Z&returnAt=2043-01-01T10:00:00Z', // return before pickup
+]) {
+  test(`a detail link with bad dates shows a message, not a blank page: ${query}`, async ({ page }) => {
+    await page.goto(`/#/vehicles/4?${query}`);
+    await expect(page.getByTestId('detail-error')).toBeVisible();
+    await expect(page.getByTestId('detail-error')).not.toBeEmpty();
+    await expect(page.getByTestId('reserve-button')).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Sequoia Drive/);
+    await page.getByTestId('nav-browse').click();
+    await expect(cards(page).first()).toBeVisible();
+  });
+}
+
+test('a link to a vehicle that does not exist says so', async ({ page }) => {
+  for (const id of ['999999', '99999999999999999999', 'abc']) {
+    await page.goto(`/#/vehicles/${id}`);
+    await expect(page.getByTestId('detail-error')).toHaveText('Vehicle not found.');
+    await expect(page.getByTestId('nav-browse')).toBeVisible();
+  }
 });
 
 test('the browse page of P0 still works through the gateway', async ({ page }) => {

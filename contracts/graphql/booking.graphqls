@@ -16,7 +16,8 @@ extend schema @link(url: "https://specs.apollo.dev/federation/v2.3", import: ["@
 
 """
 An instant in UTC. Output is always YYYY-MM-DDTHH:MM:SSZ (seconds precision, literal Z).
-Input is any ISO-8601 date-time with an offset or Z; a value without an offset is rejected.
+Input is RFC 3339 only: YYYY-MM-DDTHH:MM:SS, optional fraction, then Z or an offset like +05:00.
+Anything else (no offset, lowercase z, a space for T) is rejected with extensions.code INVALID_DATES.
 """
 scalar DateTime
 

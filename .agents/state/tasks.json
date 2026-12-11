@@ -68,7 +68,7 @@
       "spec": "docs/Tasks.md#p1-1",
       "check": "python scripts/verify.py phase P0 --api-only",
       "passes": true,
-      "status": "todo",
+      "status": "done",
       "notes": "sequoia_common/scalars.py (DateTime, SCALAR_MAP), fleet_service/holds.py (create_hold with BEGIN IMMEDIATE via the db.IMMEDIATE execution option, release_hold), UtcDateTime column type, vehicles(pickupAt, returnAt) with NOT EXISTS. 34 unit tests; the two-engine race test gives exactly one winner. Planner moved `scalar DateTime` below `type Query` in the fleet contract so the locked P0 contract test can read it."
     },
     {
@@ -83,7 +83,7 @@
       "spec": "docs/Tasks.md#p1-2",
       "check": "python scripts/verify.py phase P0 --api-only",
       "passes": true,
-      "status": "todo",
+      "status": "done",
       "notes": "gen_proto.py writes 2python/sequoia_proto (git-ignored); grpc.aio server in fleet_service/grpc_server.py, started in main lifespan on FLEET_GRPC_PORT (default 50063), bound to 127.0.0.1 and ::1; 7 unit tests. verify phase P0 --api-only: VERIFY OK."
     },
     {
@@ -98,7 +98,7 @@
       "spec": "docs/Tasks.md#p1-3",
       "check": "python scripts/verify.py phase P0 --api-only",
       "passes": true,
-      "status": "todo",
+      "status": "done",
       "notes": "booking_service/ (pricing, models, db, fleet_client, schema, main) on 9084, started by dev.py after fleet. createReservation follows Design Doc 4.2/4.4 (hold, then row; ReleaseHold if the insert fails); cancel commits CANCELLED, then ReleaseHold. UtcDateTime moved to sequoia_common/db_types.py; gRPC fixture moved to tests/unit/conftest.py. 38 new unit tests, e2e quote smoke. Replayed tests/acceptance/P1/test_booking_api.py against 9084 (vehicles queries to 9083): 30/31 pass, the cross-subgraph join needs P1-4; 20-way race: 1 OK, 19 VEHICLE_UNAVAILABLE. verify phase P0 --api-only: VERIFY OK."
     },
     {
@@ -190,6 +190,36 @@
       "passes": true,
       "status": "done",
       "notes": "Out-of-range ids (> 2^63-1) are not found everywhere (sequoia_common/ids.py). Malformed DateTime gives one error, 'Invalid DateTime: expected ISO-8601 with an offset', and its extensions.code INVALID_DATES survives the gateway (actual response: {errors:[{message:\"Variable '$pickupAt' has invalid value: Invalid DateTime: expected ISO-8601 with an offset\",path:[quote],extensions:{code:INVALID_DATES,serviceName:booking}}],data:null}). Planner: extend the INVALID_DATES line in contracts/graphql/booking.graphqls to say it also covers a malformed DateTime. booking says not reachable only for gRPC UNAVAILABLE/DEADLINE_EXCEEDED. Regression test tests/e2e/test_bad_inputs.py."
+    },
+    {
+      "id": "P1-10",
+      "phase": "P1",
+      "group": "P1-d",
+      "title": "Fix eval round 1, UI: detail page blank on bad dates (S2), location on trips (S2), detail specs, no cancel on started trips, flaky timezone test",
+      "tier": "normal",
+      "depends": [
+        "P1-9"
+      ],
+      "spec": "docs/Tasks.md#p1-10",
+      "check": "python scripts/verify.py phase P1",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P1-11",
+      "phase": "P1",
+      "group": "P1-d",
+      "title": "Fix eval round 1, backend: no docs routes on fleet, canonical ids only, RFC 3339 DateTime input",
+      "tier": "normal",
+      "depends": [
+        "P1-9"
+      ],
+      "spec": "docs/Tasks.md#p1-11",
+      "check": "python scripts/verify.py phase P1",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
     }
   ]
 }

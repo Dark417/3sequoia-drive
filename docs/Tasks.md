@@ -137,7 +137,7 @@
 
 ## 3. P1 预订
 
-设计在 [Design Doc](Design%20Doc.md) 第 4 节，先读它。依赖顺序：P1-1 → P1-2 → P1-3 → P1-4 → P1-5 → P1-6；P1-7 在 P1-4 之后任何时候。P1-8、P1-9 是 2026-12-10 试用之后加的修复任务。
+设计在 [Design Doc](Design%20Doc.md) 第 4 节，先读它。依赖顺序：P1-1 → P1-2 → P1-3 → P1-4 → P1-5 → P1-6；P1-7 在 P1-4 之后任何时候。P1-8、P1-9 是 2026-12-10 试用之后加的修复任务。P1-10、P1-11 是同一天阶段评审第 1 轮之后加的。
 
 ### 3.1 端口和环境变量
 
@@ -311,6 +311,43 @@ P0 的那一张表（1.3）继续有效。页面用 hash 路由，不引入路�
   - 如果能让这个错误带上 `extensions.code = "INVALID_DATES"` 并且经过 gateway 之后还在，就带上，并在回归测试里断言；如果 graphql-core 在变量解析阶段把 `extensions` 丢掉了，就不强求，在 `notes` 里写明实际看到的响应。
 - **`booking` 里"`fleet` 连不上"的判断**：只有 gRPC 的 `UNAVAILABLE` 和 `DEADLINE_EXCEEDED` 才算连不上；`fleet` 返回的其他意外状态码是另一条不带业务 `code` 的错误，文字不说"not reachable"。
 - **F4**：详情页对 `VEHICLE_NOT_FOUND` 显示 `Vehicle not found.`，对时间类的错误显示后端 `code` 对应的一句话（`INVALID_DATES`：`Return must be after pickup.`；`PICKUP_IN_PAST`：`Pickup must be in the future.`；`RENTAL_TOO_LONG`：`Rentals can be at most 30 days.`），其余才是通用的那一句。
+- **Check**：`python scripts/verify.py phase P1`。
+
+### P1-10
+
+**修评审 `reports/eval/P1.md`（第 1 轮）里界面的问题：两个 S2，四个 S3。**
+
+- Planner 已经把会失败的验收测试写好了（`tests/acceptance/P1/booking.acceptance.spec.ts`：第一条测试里新增的 `detail-address`、`detail-specs`、`trip-location` 断言；新增的 "a detail link with bad dates ..." 四条和 "a link to a vehicle that does not exist says so"）。先跑一遍看它们失败，再改。
+- **S2 详情页白屏**：URL 里的时间解析不出来（`garbage`、`nope`）时，渲染里调用 `formatRange` 抛了 `RangeError`，整页消失。
+  - 详情页先自己检查 URL 里的两个时间：解析不出来，或不带时区，就直接显示 `detail-error`，文字 `These dates are not valid. Go back and choose them again.`，不请求报价。
+  - `formatInstant` 对不合法的输入返回空字符串，不抛错；配单元测试。
+  - 后端返回的时间类错误照旧按 `code` 显示（P1-9 的那张表）。
+  - 给整个应用加一个 React error boundary：任何页面渲染时抛错，页头和导航还在，正文显示 `Something went wrong. Please go back and try again.`（testid `app-error`）。
+- **S2 行程页没有门店**（F4.1）：`reservations` 的 query 多取 `vehicle { location { code name } }`；每行多一个 `trip-location`，文字和 `vehicle-location` 一样的格式：`DFW Airport (DFW)`。
+- **S3 详情页参数不全**（F1.5）：多取 `transmission` 和 `location { city state }`。
+  - `detail-specs`：`SUV · 8 seats · Automatic`（车型级别用 `formatClass`，变速箱 `Automatic` / `Manual`）。
+  - `detail-address`：`Dallas, TX`。
+- **S3 已经开始的行程还显示 Cancel**：`pickupAt <= now` 的行不显示 `cancel-button`。判断是一个带 `now` 参数的纯函数，配单元测试。状态文字不变（`ACTIVE` 等状态是 P5 的事）。
+- **S3 `tests/e2e/timezone.spec.ts` 偶尔会失败**：它取随机的一天，在 `America/Chicago` 下跨过 11 月第一个周日（冬令时切换）时 3 天会变成 73 小时，`search-dates` 就成了 `4 days`。把测试里的日期固定成 `2042-06-10`（和试用报告一致），并在测试开头用 API 取消这辆车这个时间上已有的订单（或换一辆没被订的车），保证重复跑不冲突。
+- 把新的 testid（`detail-specs`、`detail-address`、`trip-location`、`app-error`）加进本文 3.2 的表。
+- **Check**：`python scripts/verify.py phase P1`。连跑两遍。
+
+### P1-11
+
+**修评审第 1 轮里后端的 S3。**
+
+- **先写会失败的测试**，再改：
+  - `tests/e2e/test_bad_inputs.py` 加：`fleet-service` 的 `/docs`、`/redoc`、`/openapi.json` 都是 404（`booking-service` 同样检查一遍）。
+  - 同一个文件加：`createReservation(vehicleId: "007", ...)` 和 `quote(vehicleId: "007", ...)` 返回 `VEHICLE_NOT_FOUND`；`vehicle(id: "007")` 返回 `null`；`"+7"`、`" 7"`、`"7.0"` 同样。
+  - `2python/tests/unit/test_scalars.py` 加：下面"`DateTime` 输入"一条列出的接受和拒绝的例子。
+- **`fleet-service` 关掉 FastAPI 自带的文档路由**：`docs_url=None, redoc_url=None, openapi_url=None`，和 `booking-service` 一样。
+- **id 必须是规范写法**：`sequoia_common/ids.py` 的 `parse_id` 只接受 `0` 或不以 `0` 开头的纯数字串（正则 `0|[1-9][0-9]*`），并且不超过 64 位有符号整数。其余一律当作找不到。
+- **`DateTime` 输入收紧成 RFC 3339**，为了 P4 时 Java 能做到逐字节一致的行为。只接受这一种形状（正则）：`^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?(Z|[+-]\d{2}:\d{2})$`。
+  - 接受：`2040-05-01T10:00:00Z`、`2040-05-01T10:00:00.123Z`、`2040-05-01T10:00:00+05:30`、`2040-05-01T05:00:00-05:00`。
+  - 拒绝：小写 `z` 或 `t`、空格代替 `T`、没有秒（`2040-05-01T10:00Z`）、周日期（`2040-W18-2T10:00:00Z`）、没有时区、`+0530`（没有冒号）、不存在的日期（`2040-02-30T10:00:00Z`）、年份 `0000`。
+  - 小数秒截断到秒（已有的行为，保持）。
+  - 界面发出的时间已经是 `YYYY-MM-DDTHH:MM:SSZ`，不受影响；验收测试用到的 `isoformat()` 输出（`2040-05-01T10:00:00-05:00`）也在接受范围内。
+- **gateway 的 `/readiness`**：Hive Gateway 自带，不关。这是 Planner 的决定，已经写进 Design Doc 4.7，你不用处理。
 - **Check**：`python scripts/verify.py phase P1`。
 
 ## 4. 给实现者的风险清单

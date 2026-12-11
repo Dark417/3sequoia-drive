@@ -192,7 +192,7 @@ totalCents    = subtotalCents + taxCents
 - **`now` 从外面传进来**：`pricing` 和校验函数的参数里有 `now`，resolver 从 context 里的 clock 取。单元测试传固定的时间。
 - **`DateTime` scalar**（两个 subgraph 各自定义，写法一样）
   - 输出永远是 `YYYY-MM-DDTHH:MM:SSZ`：UTC、到秒、字面的 `Z`。
-  - 输入接受任何带时区的 ISO-8601（`Z` 或 `+05:00`），进来就转成 UTC；不带时区的拒绝。
+  - 输入只接受 RFC 3339 这一种写法：`YYYY-MM-DDTHH:MM:SS`，可带小数秒，结尾是 `Z` 或 `+05:00` 这样的时区；进来就转成 UTC。其他写法（没有时区、小写 `z`、空格代替 `T`、周日期）一律拒绝，错误码 `INVALID_DATES`。收这么紧是为了 Java 那边能做到一模一样。
   - 不用 Strawberry 自带的 `DateTime`：它输出 `+00:00`，和 Java 那边对不上。
 - **取消**：状态是 `CONFIRMED` 且 `now < pickupAt` 才能取消，否则 `CANNOT_CANCEL`。
 
@@ -218,7 +218,8 @@ totalCents    = subtotalCents + taxCents
 - **用 Hive Gateway**（2026-12-10 定，MIT，npm 包）。Python 和 Java 两套后端共用同一个程序，只是 subgraph 的地址不同。
 - **supergraph 从 contract 合成，不从运行中的服务取**：`graphql-gateway/compose.mjs` 读 `contracts/graphql/*.graphqls`，用 `@apollo/composition` 合成 `supergraph.graphql`（不进 git）。
   - 好处：contract 之间合不起来（比如两个 subgraph 对同一个类型说法不一）在启动前就报错。
-- **配置**：`/healthz` 做健康检查（`healthCheckEndpoint`）；关掉 landing page 和 GraphiQL，所以除了 `/graphql` 和 `/healthz` 其余都是 404。
+- **配置**：`/healthz` 做健康检查（`healthCheckEndpoint`）；关掉 landing page 和 GraphiQL，所以除了 `/graphql`、`/healthz` 和 `/readiness` 其余都是 404。
+  - `/readiness` 是 Hive Gateway 自带的就绪检查，保留（2026-12-10 定）：它不是业务接口，P8 上云时负载均衡正好用它。
 - 2026-12-10 在本机试过：跨 `fleet` 和 `booking` 的一个 query 能合并；subgraph 的 `extensions.code` 原样传到客户端（多一个 `serviceName` 字段）。
 - **界面**：Vite 的代理从 `fleet-service` 改成 `graphql-gateway`（`9081`）。浏览器里的代码还是只请求相对路径 `/graphql`。
 

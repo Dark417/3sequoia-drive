@@ -21,6 +21,7 @@
 
 ## Open questions for the user
 
+0. Daylight saving: a 9:00-to-9:00 rental across the autumn clock change is 73 hours, so it is charged 4 days (Design Doc 4.5, A6). Keep, or count calendar days in the branch's time zone?
 1. Assumptions A1 to A7 in `docs/Requirements.md` section 5, above all A3 (Python first, Java catches up in P4).
 2. Two requirements docs exist: `docs/Requirements.md` (cloud, in use) and `docs/requirements-local-draft.md` (earlier local draft). Merge or drop the draft?
 
