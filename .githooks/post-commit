@@ -1,0 +1,16 @@
+#!/bin/sh
+# Git post-commit hook, for every tool (installed by scripts/session-start.sh via core.hooksPath).
+# Pushes the work branch right after each commit, so the next session on any device sees it.
+# Never pushes main, except in the base template itself (it has BASE-ONLY.md). Never forces.
+[ -n "$PUSH_BASE_SKIP" ] && exit 0
+branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null) || exit 0
+[ "$branch" = "HEAD" ] && exit 0
+root=$(git rev-parse --show-toplevel)
+if [ "$branch" = "main" ] && [ ! -f "$root/BASE-ONLY.md" ]; then exit 0; fi
+log="$(git rev-parse --git-dir)/auto-push.log"
+if git push -q -u origin "$branch" >/dev/null 2>>"$log"; then
+  echo "post-commit: pushed $branch"
+else
+  echo "post-commit: push of $branch FAILED (see $log); push it before you stop." >&2
+fi
+exit 0

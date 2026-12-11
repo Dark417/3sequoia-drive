@@ -6,6 +6,10 @@ cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" || exit 0
 P=.agents/state/PROGRESS.md
 top() { awk '/^## /{n++} n==1'; }
 echo "== session start: git state =="
+# Install the repo's git hooks for every tool (pre-commit: Progress entry; post-commit: push).
+if [ -d .githooks ] && [ "$(git config core.hooksPath)" != ".githooks" ]; then
+  git config core.hooksPath .githooks && echo "installed git hooks from .githooks (core.hooksPath)"
+fi
 git fetch --quiet --prune origin 2>/dev/null || echo "fetch FAILED: the state below is local only"
 here=$(git rev-parse --abbrev-ref HEAD)
 echo "you are on: $here  (uncommitted files: $(git status --porcelain | wc -l | tr -d ' '))"

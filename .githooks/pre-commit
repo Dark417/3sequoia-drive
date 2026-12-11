@@ -1,0 +1,14 @@
+#!/bin/sh
+# Git pre-commit hook, for every tool (installed by scripts/session-start.sh via core.hooksPath).
+# A commit that changes code must also add a Progress entry (AGENTS.md: Progress).
+[ -f "$(git rev-parse --git-dir)/MERGE_HEAD" ] && exit 0          # merges pass
+[ -f "$(git rev-parse --show-toplevel)/BASE-ONLY.md" ] && exit 0  # the base template has no product code
+code=$(git diff --cached --name-only --diff-filter=ACMRD | grep -v -E \
+  '(\.md$|^\.agents/|^\.chat-log/|^docs/|^\.claude/|^setup/|^\.github/|^\.githooks/|^\.gitignore$|^reports/|^scripts/session-start\.sh$|^scripts/hooks/)' )
+[ -z "$code" ] && exit 0
+if git diff --cached --name-only | grep -qx '.agents/state/PROGRESS.md'; then exit 0; fi
+echo "pre-commit: this commit changes code but not .agents/state/PROGRESS.md." >&2
+echo "Add a new top entry to .agents/state/PROGRESS.md (format in its header), stage it, and commit again." >&2
+echo "Code files in this commit:" >&2
+echo "$code" | head -10 | sed 's/^/  /' >&2
+exit 1
