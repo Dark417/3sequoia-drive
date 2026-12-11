@@ -152,6 +152,20 @@ async def test_switching_the_environment_keeps_the_same_handler(upstreams, monke
     assert upstreams.seen[-1].url.path == "/other/path" and upstreams.seen[-1].url.query == b"x=1"
 
 
+def test_forwards_health_checks_and_counter_calls_use_separate_pools(monkeypatch):
+    """P3 eval E1: a crowd of forwards must not make counter calls or health checks wait for a connection."""
+    monkeypatch.setenv("JWT_SECRET", SECRET)
+    monkeypatch.setenv("GATEWAY_UPSTREAMS", f"{A},{B}")
+    monkeypatch.setenv("GATEWAY_LB_STRATEGY", "naive_round_robin")
+    monkeypatch.setenv("GATEWAY_RL_STORE", "local_cache")
+    monkeypatch.setenv("LOCAL_CACHE_URL", "http://localhost:9089")
+    edge = build_edge()
+    edge.policy_source.close()
+    pools = {id(edge.client), id(edge.balancer._client), id(edge.store._client)}
+    assert len(pools) == 3
+    assert {id(c) for c in edge.other_clients} == pools - {id(edge.client)}  # closed at shutdown too
+
+
 def test_unknown_strategies_refuse_to_start(monkeypatch):
     monkeypatch.setenv("JWT_SECRET", SECRET)
     monkeypatch.setenv("GATEWAY_UPSTREAMS", A)

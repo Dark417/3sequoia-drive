@@ -528,9 +528,9 @@
       ],
       "spec": "docs/Tasks.md#p3-9",
       "check": "python scripts/verify.py phase P3",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "Cause measured: the edge shared one httpx pool (100 conns, 20 keep-alive) for forwards, counter calls and health checks; with 300 keep-alive client connections, counter calls waited >1 s for a pool slot -> PoolTimeout (log now says 'local-cache unavailable, allowing the request: PoolTimeout: ') -> fail open + 5 s cool-down, and health probes timed out -> replicas marked down -> 503. Before fix, tests/e2e/test_many_connections.py: {200: 957, 503: 52, 429: 1991} and {200: 896, 503: 49, 429: 2055}. Fix: three pools (forwards 100/100 keep-alive, health own client, counter 10/10: 10 conns serve ~700 calls/s vs ~130/s with 100, measured); LocalCacheCounterStore.CALL_TIMEOUT = Timeout(1.0, pool=None) (also user-service). E3: log is '<Type>: <msg>'. After fix (own probe, separate-process bystander every 0.2 s): 150 conns 600x200/2400x429, bystander all 200 max 1.6 s; 300: 600/2400, max 0.9 s; 800: 600x200, 2366x429, 34 client ReadError (client keep-alive race), no 5xx, bystander all 200 max 1.1 s. New test passed 4 of 4 runs plus inside both verify runs (~35 s)."
     }
   ]
 }

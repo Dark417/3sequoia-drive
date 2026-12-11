@@ -64,6 +64,29 @@ async def test_a_non_200_answer_also_allows(caplog):
     assert len(caplog.records) == 1
 
 
+async def test_the_error_log_names_the_exception_type(caplog):
+    def silent_timeout(request):
+        raise httpx.ReadTimeout("")  # httpx timeouts often carry an empty message
+
+    store = LocalCacheCounterStore(BASE, httpx.AsyncClient(transport=httpx.MockTransport(silent_timeout)))
+    with caplog.at_level(logging.ERROR):
+        assert (await store.record_and_allow("k", [Rule(1, 1000)])).allowed
+    assert "ReadTimeout" in caplog.records[0].getMessage()
+
+
+async def test_waiting_for_a_free_connection_is_not_a_timeout():
+    """P3 eval E1: connect, write and read are bounded by 1 s; the wait for our own pool is not."""
+    seen = []
+
+    def service(request):
+        seen.append(request.extensions["timeout"])
+        return httpx.Response(200, json={"allowed": True, "retry_after_ms": 0})
+
+    store = LocalCacheCounterStore(BASE, httpx.AsyncClient(transport=httpx.MockTransport(service), timeout=1.0))
+    await store.record_and_allow("k", [Rule(1, 1000)])
+    assert seen == [{"connect": 1.0, "read": 1.0, "write": 1.0, "pool": None}]
+
+
 @pytest.mark.parametrize("body", [
     {}, {"key": "k"}, {"key": "k", "rules": []}, {"key": "", "rules": [{"limit": 1, "window_ms": 1}]},
     {"key": "k" * 257, "rules": [{"limit": 1, "window_ms": 1}]},

@@ -102,6 +102,8 @@ class LocalCacheCounterStore:
 
     LOG_EVERY_S = 10.0
     COOL_DOWN_S = 5.0
+    # 1 s to connect, send and answer; waiting for a free connection in our own pool is not a local-cache failure.
+    CALL_TIMEOUT = httpx.Timeout(1.0, pool=None)
 
     def __init__(self, base_url: str, client: httpx.AsyncClient | None = None,
                  clock: Callable[[], float] = time.monotonic) -> None:
@@ -116,7 +118,7 @@ class LocalCacheCounterStore:
             return Decision(True, 0)
         body = {"key": key, "rules": [{"limit": r.limit, "window_ms": r.window_ms} for r in rules]}
         try:
-            r = await self._client.post(self._url, json=body, timeout=1.0)
+            r = await self._client.post(self._url, json=body, timeout=self.CALL_TIMEOUT)
             if r.status_code != 200:
                 raise RuntimeError(f"local-cache answered {r.status_code}")
             data = r.json()
@@ -126,7 +128,7 @@ class LocalCacheCounterStore:
             self._retry_at = now + self.COOL_DOWN_S
             if self._last_logged is None or now - self._last_logged >= self.LOG_EVERY_S:
                 self._last_logged = now
-                log.error("local-cache unavailable, allowing the request: %s", e or type(e).__name__)
+                log.error("local-cache unavailable, allowing the request: %s: %s", type(e).__name__, e)
             return Decision(True, 0)
 
 

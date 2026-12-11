@@ -6,7 +6,7 @@ the implementations are bound once at start-up from the environment.
 
 import time
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from sequoia_common.compat import remember_missing_sniffio
 
@@ -30,18 +30,25 @@ from sequoia_common.ratelimit import InProcessCounterStore, LocalCacheCounterSto
 class Edge:
     router: RouteMatcher
     balancer: UpstreamBalancer
-    client: httpx.AsyncClient  # one shared pool for every forward and health check
+    client: httpx.AsyncClient  # the pool for forwards only
     secret: str
     store: RateLimitCounterStore
     policies: PolicyProvider
     policy_source: FilePolicyAdapter | None = None  # closed at shutdown; tests pass policies directly
+    other_clients: list[httpx.AsyncClient] = field(default_factory=list)  # health checks, counter calls; closed at shutdown
 
 
 def build_edge(transport: httpx.AsyncBaseTransport | None = None) -> Edge:
     """Bind the strategies named by the environment, once."""
     s = load_settings()
     secret = load_secret()  # refuses to start without a usable JWT_SECRET
-    client = httpx.AsyncClient(timeout=UPSTREAM_TIMEOUT, transport=transport)
+    # Forwards, health checks and counter calls each get their own pool, so a crowd of forwards cannot starve the
+    # other two (P3 eval E1). Keep-alive covers the whole pool: no connection is closed just to be opened again.
+    # Counter calls take about 1 ms: 10 connections serve more of them per second than 100 (measured, P3-9).
+    client = httpx.AsyncClient(timeout=UPSTREAM_TIMEOUT, limits=httpx.Limits(max_connections=100, max_keepalive_connections=100),
+                               transport=transport)
+    health_client = httpx.AsyncClient(transport=transport)
+    cache_client = httpx.AsyncClient(limits=httpx.Limits(max_connections=10, max_keepalive_connections=10), transport=transport)
     # [SWITCH: ROUTER] GATEWAY_ROUTER_STRATEGY=naive_prefix|aws_passthrough
     routers = {"naive_prefix": NaivePrefixRouter, "aws_passthrough": AwsPassthroughRouter}
     if s.router_strategy not in routers:
@@ -49,7 +56,7 @@ def build_edge(transport: httpx.AsyncBaseTransport | None = None) -> Edge:
     router = routers[s.router_strategy]()
     # [SWITCH: LOAD_BALANCER] GATEWAY_LB_STRATEGY=naive_round_robin|aws_alb_passthrough
     if s.lb_strategy == "naive_round_robin":
-        balancer = NaiveRoundRobinBalancer(s.upstreams, client)
+        balancer = NaiveRoundRobinBalancer(s.upstreams, health_client)
     elif s.lb_strategy == "aws_alb_passthrough":
         balancer = AwsAlbPassthroughBalancer(s.upstream_url)
     else:
@@ -58,7 +65,7 @@ def build_edge(transport: httpx.AsyncBaseTransport | None = None) -> Edge:
     if s.rl_store == "local_cache":
         if not s.local_cache_url:
             raise ValueError("GATEWAY_RL_STORE=local_cache needs LOCAL_CACHE_URL")
-        store = LocalCacheCounterStore(s.local_cache_url, client)
+        store = LocalCacheCounterStore(s.local_cache_url, cache_client)
     elif s.rl_store == "in_process":
         store = InProcessCounterStore(lambda: time.monotonic_ns() // 1_000_000)
     else:
@@ -67,7 +74,7 @@ def build_edge(transport: httpx.AsyncBaseTransport | None = None) -> Edge:
     policies = InMemoryPolicyStore()
     source = FilePolicyAdapter(s.policy_file or DEFAULT_POLICY_FILE, required=("anonymous", "user"))
     source.watch(policies.replace)
-    return Edge(router, balancer, client, secret, store, policies, source)
+    return Edge(router, balancer, client, secret, store, policies, source, [health_client, cache_client])
 
 
 async def handle(request: Request) -> Response:
@@ -104,7 +111,8 @@ def create_app(edge: Edge | None = None) -> FastAPI:
             yield
         finally:
             await app.state.edge.balancer.stop()
-            await app.state.edge.client.aclose()
+            for c in (app.state.edge.client, *app.state.edge.other_clients):
+                await c.aclose()
             if app.state.edge.policy_source is not None:
                 app.state.edge.policy_source.close()
 

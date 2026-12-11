@@ -312,6 +312,7 @@ P3 在最前面加一层 `api-gateway`（`9080`），界面从此只连它。它
   - `RedisCounterStore`：P8。届时跑同一套契约测试。
   - 开关：`GATEWAY_RL_STORE=local_cache|in_process`。
   - **计数服务挂了：放行，并记一条 ERROR 日志**。限流是保护，不是功能；不能因为它挂了全站不可用。失败后冷却 5 秒：冷却期内直接放行、不发请求（否则每个请求都白等 1 秒超时）；冷却期过后试一次，成功就恢复计数，失败再冷却。
+  - **连接池分开**（P3-9）：转发、健康检查、计数调用各用自己的 `httpx` 连接池；计数调用 10 个保活连接（比 100 个快，实测）。1 秒超时只算连接、发送和等回答，等本地连接池空出来不算，所以客户端自己开很多连接不会被当成计数服务挂了。
 - **策略从哪来**（`PolicyProvider`）：启动时从一个 JSON 文件读进内存（`InMemoryPolicyStore`），每个请求只读内存，不走网络。
   - `FilePolicyAdapter`（`local`）：每 2 秒看一次文件有没有变，变了就整体替换内存里的策略（热更新）。文件坏了保留旧策略并记 ERROR。
   - `EtcdPolicyAdapter`、`ZookeeperPolicyAdapter`：只留接口（host、port、`watch(callback)`），P8 再接。
