@@ -1,0 +1,60 @@
+import httpx
+import pytest
+
+from user_service.main import app
+
+SECRET = "x" * 32
+REGISTER = "mutation($e: String!, $p: String!) { register(email: $e, password: $p) { token user { id email } } }"
+LOGIN = REGISTER.replace("register", "login")
+
+
+@pytest.fixture
+async def client(tmp_path, monkeypatch):
+    monkeypatch.setenv("JWT_SECRET", SECRET)
+    monkeypatch.setenv("USER_DB_URL", f"sqlite+aiosqlite:///{(tmp_path / 'user.db').as_posix()}")
+    async with app.router.lifespan_context(app):
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as c:
+            yield c
+
+
+async def gql(c, query, variables=None, token=None):
+    headers = {"Authorization": f"Bearer {token}"} if token else {}
+    return (await c.post("/graphql", json={"query": query, "variables": variables or {}}, headers=headers)).json()
+
+
+async def test_register_login_me(client):
+    made = (await gql(client, REGISTER, {"e": " A@Example.com ", "p": "longenough"}))["data"]["register"]
+    assert made["user"]["email"] == "a@example.com"
+    me = await gql(client, "{ me { id email } }", token=made["token"])
+    assert me["data"]["me"] == made["user"]
+    again = (await gql(client, LOGIN, {"e": "a@EXAMPLE.com", "p": "longenough"}))["data"]["login"]
+    assert again["user"] == made["user"]
+
+
+async def test_error_codes(client):
+    async def code(q, e, p):
+        return (await gql(client, q, {"e": e, "p": p}))["errors"][0]["extensions"]["code"]
+
+    assert await code(REGISTER, "nope", "short") == "INVALID_EMAIL"
+    assert await code(REGISTER, "a@b.co", "short") == "WEAK_PASSWORD"
+    await gql(client, REGISTER, {"e": "a@b.co", "p": "longenough"})
+    assert await code(REGISTER, "A@B.co", "longenough") == "EMAIL_TAKEN"
+    assert await code(LOGIN, "a@b.co", "wrong-password") == "INVALID_CREDENTIALS"
+    assert await code(LOGIN, "nobody@b.co", "longenough") == "INVALID_CREDENTIALS"
+
+
+async def test_me_is_null_without_a_valid_token(client):
+    assert (await gql(client, "{ me { id } }"))["data"]["me"] is None
+    assert (await gql(client, "{ me { id } }", token="garbage"))["data"]["me"] is None
+
+
+async def test_no_secret_no_start(tmp_path, monkeypatch):
+    monkeypatch.delenv("JWT_SECRET", raising=False)
+    with pytest.raises(RuntimeError, match="JWT_SECRET"):
+        async with app.router.lifespan_context(app):
+            pass
+
+
+@pytest.mark.parametrize("path", ["/", "/users", "/docs", "/openapi.json", "/redoc"])
+async def test_only_graphql_and_healthz(client, path):
+    assert (await client.get(path)).status_code == 404

@@ -26,6 +26,19 @@ def test_booking_quote():
     assert quote["days"] == 2 and quote["totalCents"] > quote["subtotalCents"] > 0
 
 
+USER = f"http://localhost:{HTTP_BASE + 2}"
+
+
+def test_user_register_and_me():
+    """user-service answers on its own port: register returns a token that `me` accepts."""
+    import uuid
+    e = f"smoke-{uuid.uuid4().hex[:12]}@example.com"
+    m = "mutation($e: String!) { register(email: $e, password: \"smoke password\") { token user { id email } } }"
+    made = httpx.post(f"{USER}/graphql", json={"query": m, "variables": {"e": e}}, timeout=10).json()["data"]["register"]
+    me = httpx.post(f"{USER}/graphql", json={"query": "{ me { id email } }"}, headers={"Authorization": f"Bearer {made['token']}"}, timeout=10)
+    assert me.json()["data"]["me"] == made["user"] and made["user"]["email"] == e
+
+
 GATEWAY = f"http://localhost:{HTTP_BASE + 1}"
 
 

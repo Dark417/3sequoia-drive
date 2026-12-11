@@ -275,9 +275,9 @@
       ],
       "spec": "docs/Tasks.md#p2-2",
       "check": "python scripts/verify.py phase P1 --api-only",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "user_service on 9082 (register, login, me, User @key); dev.py makes JWT_SECRET per run and passes it to user and booking. 7 unit + e2e smoke added. P2 API tests using only the users fixture pass (24 of 34); the 10 others need the gateway (P2-3) or booking auth (P2-5). 5173 was held by another project vite, so verify ran with SEQUOIA_REUSE=1."
     },
     {
       "id": "P2-3",
