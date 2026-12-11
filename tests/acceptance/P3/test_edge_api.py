@@ -242,10 +242,10 @@ def test_five_register_fields_in_one_request_are_fine():
 def test_register_and_login_fields_share_the_budget_of_one_request():
     c = new_customer()
     fresh = [f"mix-{uuid.uuid4().hex[:12]}-{i}@example.com" for i in range(3)]
-    fields = [f'l{i}: login(email: "{c["user"]["email"]}", password: "{PASSWORD}") {{ token }}' for i in range(3)]
-    fields += [f'r{i}: register(email: "{e}", password: "{PASSWORD}") {{ token }}' for i, e in enumerate(fresh)]
-    body = post("mutation { %s }" % " ".join(fields)).json()  # 3 logins + 3 registers = 6 password hashes asked for
+    fields = [f'r{i}: register(email: "{e}", password: "{PASSWORD}") {{ token }}' for i, e in enumerate(fresh)]
+    fields += [f'l{i}: login(email: "{c["user"]["email"]}", password: "{PASSWORD}") {{ token }}' for i in range(3)]
+    body = post("mutation { %s }" % " ".join(fields)).json()  # 3 registers + 3 logins = 6 password hashes asked for
     assert [(e.get("extensions") or {}).get("code") for e in body["errors"]] == ["RATE_LIMITED"], body
-    assert [_exists(e) for e in fresh] == [True, True, False]
-    # the refused field cost the customer's email nothing: 3 logins above + 2 checks here + 5 more = 10, the 11th is limited
-    assert [attempt(c["user"]["email"], PASSWORD) for _ in range(6)] == [None] * 5 + ["RATE_LIMITED"]
+    assert [_exists(e) for e in fresh] == [True] * 3
+    # the refused third login cost the email nothing: 2 counted above + 8 here = 10, so the 9th here is limited
+    assert [attempt(c["user"]["email"], PASSWORD) for _ in range(9)] == [None] * 8 + ["RATE_LIMITED"]
