@@ -1,0 +1,149 @@
+import { useEffect, useState } from 'react';
+import { formatClass, formatDays, formatLocation, formatMoney, formatRate } from './format';
+import { ApiError, gql } from './graphql';
+
+interface Vehicle {
+  id: string;
+  make: string;
+  model: string;
+  year: number;
+  vehicleClass: string;
+  seats: number;
+  dailyRateCents: number;
+  location: { id: string; code: string; name: string };
+}
+interface Quote {
+  days: number;
+  subtotalCents: number;
+  taxCents: number;
+  totalCents: number;
+}
+interface Reservation {
+  confirmationCode: string;
+  status: string;
+  totalCents: number;
+}
+
+const VEHICLE = `id make model year vehicleClass seats dailyRateCents location { id code name }`;
+const DETAIL_QUERY = `query Detail($id: ID!) { vehicle(id: $id) { ${VEHICLE} } }`;
+const DETAIL_QUOTE_QUERY = `query DetailQuote($id: ID!, $p: DateTime!, $r: DateTime!) {
+  vehicle(id: $id) { ${VEHICLE} }
+  quote(vehicleId: $id, pickupAt: $p, returnAt: $r) { days subtotalCents taxCents totalCents }
+}`;
+const RESERVE = `mutation Reserve($id: ID!, $p: DateTime!, $r: DateTime!) {
+  createReservation(vehicleId: $id, pickupAt: $p, returnAt: $r) { confirmationCode status totalCents }
+}`;
+
+const QUOTE_ERRORS: Record<string, string> = {
+  INVALID_DATES: 'Return must be after pickup.',
+  PICKUP_IN_PAST: 'Pickup must be in the future.',
+  RENTAL_TOO_LONG: 'The rental can be at most 30 days.',
+};
+
+export default function DetailPage({ id, pickupAt, returnAt }: { id: string; pickupAt: string | null; returnAt: string | null }) {
+  const hasDates = !!pickupAt && !!returnAt;
+  const [vehicle, setVehicle] = useState<Vehicle | null | undefined>(undefined); // undefined = loading
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [reserving, setReserving] = useState(false);
+  const [reserveError, setReserveError] = useState<string | null>(null);
+  const [done, setDone] = useState<Reservation | null>(null);
+
+  useEffect(() => {
+    let current = true;
+    const request = hasDates
+      ? gql<{ vehicle: Vehicle | null; quote: Quote }>(DETAIL_QUOTE_QUERY, { id, p: pickupAt, r: returnAt })
+      : gql<{ vehicle: Vehicle | null; quote?: Quote }>(DETAIL_QUERY, { id });
+    request
+      .then((d) => {
+        if (!current) return;
+        setVehicle(d.vehicle);
+        setQuote(d.quote ?? null);
+      })
+      .catch((e: ApiError) => {
+        if (!current) return;
+        setVehicle(null);
+        setProblem(e.code && QUOTE_ERRORS[e.code] ? QUOTE_ERRORS[e.code] : 'Could not load this vehicle. Please try again.');
+      });
+    return () => {
+      current = false;
+    };
+  }, [id, hasDates, pickupAt, returnAt]);
+
+  async function reserve() {
+    setReserving(true);
+    setReserveError(null);
+    try {
+      const d = await gql<{ createReservation: Reservation }>(RESERVE, { id, p: pickupAt, r: returnAt });
+      setDone(d.createReservation);
+    } catch (e) {
+      setReserveError(
+        (e as ApiError).code === 'VEHICLE_UNAVAILABLE'
+          ? 'This vehicle was just booked for these dates.'
+          : 'Could not complete the reservation. Please try again.',
+      );
+    } finally {
+      setReserving(false);
+    }
+  }
+
+  const back = <a href="#/" className="back">Back to all vehicles</a>;
+  if (vehicle === undefined) return <p className="notice">Loading vehicle…</p>;
+  if (vehicle === null)
+    return (
+      <>
+        {back}
+        <p className="notice error" data-testid="detail-error" role="alert">{problem ?? 'Vehicle not found.'}</p>
+      </>
+    );
+
+  return (
+    <>
+      {back}
+      <section className="detail">
+        <span className="badge">{formatClass(vehicle.vehicleClass)}</span>
+        <h2 data-testid="detail-name">{`${vehicle.year} ${vehicle.make} ${vehicle.model}`}</h2>
+        <p className="meta">{`${vehicle.seats} seats`}</p>
+        <p className="meta" data-testid="detail-location">{formatLocation(vehicle.location)}</p>
+        <p className="rate">{formatRate(vehicle.dailyRateCents)}</p>
+
+        {done ? (
+          <div className="confirmation">
+            <h3>Reservation confirmed</h3>
+            <p>
+              Confirmation code: <strong data-testid="confirmation-code">{done.confirmationCode}</strong>
+            </p>
+            <p>
+              Status: <span data-testid="confirmation-status">{done.status === 'CONFIRMED' ? 'Confirmed' : 'Cancelled'}</span>
+            </p>
+            <p>
+              Total: <strong data-testid="confirmation-total">{formatMoney(done.totalCents)}</strong>
+            </p>
+            <a href="#/trips">See my trips</a>
+          </div>
+        ) : !hasDates ? (
+          <p className="notice" data-testid="quote-hint">Choose pickup and return times to see the price.</p>
+        ) : quote ? (
+          <div className="quote">
+            <dl>
+              <dt>Rental length</dt>
+              <dd data-testid="quote-days">{formatDays(quote.days)}</dd>
+              <dt>Subtotal</dt>
+              <dd data-testid="quote-subtotal">{formatMoney(quote.subtotalCents)}</dd>
+              <dt>Tax</dt>
+              <dd data-testid="quote-tax">{formatMoney(quote.taxCents)}</dd>
+              <dt>Total</dt>
+              <dd data-testid="quote-total">{formatMoney(quote.totalCents)}</dd>
+            </dl>
+            {reserveError && (
+              <p className="notice error" data-testid="reserve-error" role="alert">{reserveError}</p>
+            )}
+            <button type="button" className="primary" data-testid="reserve-button" disabled={reserving} onClick={reserve}>
+              Reserve
+            </button>
+          </div>
+        ) : null}
+      </section>
+    </>
+  );
+}

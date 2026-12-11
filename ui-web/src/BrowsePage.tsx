@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CLASSES, formatClass, formatCount, formatLocation, formatRate } from './format';
+import { CLASSES, formatClass, formatCount, formatDays, formatLocation, formatRate, localToUtcIso, rentalDays } from './format';
 import { gql } from './graphql';
 
 interface Location {
@@ -19,8 +19,8 @@ interface Vehicle {
 }
 
 const LOCATIONS_QUERY = `{ locations { id code name } }`;
-const VEHICLES_QUERY = `query Vehicles($locationId: ID, $vehicleClass: VehicleClass) {
-  vehicles(locationId: $locationId, vehicleClass: $vehicleClass) {
+const VEHICLES_QUERY = `query Vehicles($locationId: ID, $vehicleClass: VehicleClass, $pickupAt: DateTime, $returnAt: DateTime) {
+  vehicles(locationId: $locationId, vehicleClass: $vehicleClass, pickupAt: $pickupAt, returnAt: $returnAt) {
     id make model year vehicleClass seats dailyRateCents location { id code name }
   }
 }`;
@@ -31,6 +31,15 @@ export default function BrowsePage() {
   const [vehicleClass, setVehicleClass] = useState('');
   const [vehicles, setVehicles] = useState<Vehicle[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [pickup, setPickup] = useState('');
+  const [ret, setRet] = useState('');
+
+  const pickupAt = localToUtcIso(pickup);
+  const returnAt = localToUtcIso(ret);
+  const bothSet = pickupAt !== null && returnAt !== null;
+  const dateError = bothSet && Date.parse(returnAt) <= Date.parse(pickupAt);
+  const days = bothSet && !dateError ? rentalDays(pickupAt, returnAt) : null;
+  const dates = bothSet && !dateError ? { pickupAt, returnAt } : { pickupAt: null, returnAt: null };
 
   useEffect(() => {
     gql<{ locations: Location[] }>(LOCATIONS_QUERY)
@@ -39,28 +48,33 @@ export default function BrowsePage() {
   }, []);
 
   useEffect(() => {
+    if (dateError) return; // nothing to request; the list below is hidden
     let current = true; // a newer filter change makes this response stale
     setFailed(false);
     gql<{ vehicles: Vehicle[] }>(VEHICLES_QUERY, {
       locationId: locationId || null,
       vehicleClass: vehicleClass || null,
+      pickupAt: dates.pickupAt,
+      returnAt: dates.returnAt,
     })
       .then((d) => current && setVehicles(d.vehicles)) // previous list stays on screen while refetching
       .catch(() => current && setFailed(true));
     return () => {
       current = false;
     };
-  }, [locationId, vehicleClass]);
+  }, [locationId, vehicleClass, dates.pickupAt, dates.returnAt, dateError]);
+
+  const detailHash = (id: string) => {
+    const q = new URLSearchParams();
+    if (dates.pickupAt && dates.returnAt) {
+      q.set('pickupAt', dates.pickupAt);
+      q.set('returnAt', dates.returnAt);
+    }
+    return `#/vehicles/${id}${q.size ? `?${q}` : ''}`;
+  };
 
   return (
     <>
-      <header className="site-header">
-        <div className="container">
-          <h1>Sequoia Drive</h1>
-          <p>Rent the right car, right where you land.</p>
-        </div>
-      </header>
-      <main className="container">
         <section className="filters" aria-label="Filters">
           <label>
             <span>Location</span>
@@ -84,14 +98,31 @@ export default function BrowsePage() {
               ))}
             </select>
           </label>
-          {vehicles && !failed && (
+          <label>
+            <span>Pickup</span>
+            <input type="datetime-local" data-testid="pickup-input" value={pickup} onChange={(e) => setPickup(e.target.value)} />
+          </label>
+          <label>
+            <span>Return</span>
+            <input type="datetime-local" data-testid="return-input" value={ret} onChange={(e) => setRet(e.target.value)} />
+          </label>
+          {days !== null && (
+            <p className="count" data-testid="search-dates">
+              {formatDays(days)}
+            </p>
+          )}
+          {vehicles && !failed && !dateError && (
             <p className="count" data-testid="result-count">
               {formatCount(vehicles.length)}
             </p>
           )}
         </section>
 
-        {failed ? (
+        {dateError ? (
+          <p className="notice error" data-testid="date-error" role="alert">
+            Return must be after pickup.
+          </p>
+        ) : failed ? (
           <p className="notice error" data-testid="error-state" role="alert">
             Could not load vehicles. Please try again.
           </p>
@@ -104,7 +135,7 @@ export default function BrowsePage() {
         ) : (
           <ul className="grid">
             {vehicles.map((v) => (
-              <li key={v.id} className="card" data-testid="vehicle-card">
+              <li key={v.id} className="card" data-testid="vehicle-card" onClick={() => (window.location.hash = detailHash(v.id))}>
                 <div className="photo" aria-hidden="true">
                   {formatClass(v.vehicleClass).charAt(0)}
                 </div>
@@ -125,7 +156,6 @@ export default function BrowsePage() {
             ))}
           </ul>
         )}
-      </main>
     </>
   );
 }

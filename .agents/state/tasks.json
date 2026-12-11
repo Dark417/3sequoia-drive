@@ -127,9 +127,9 @@
       ],
       "spec": "docs/Tasks.md#p1-5",
       "check": "python scripts/verify.py phase P0",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "ui-web: App.tsx (header, hash routes), DetailPage.tsx, date inputs on browse. #/trips is a placeholder until P1-6. P1 browser tests 2-6 pass; test 1 stops at the trips step."
     },
     {
       "id": "P1-6",
