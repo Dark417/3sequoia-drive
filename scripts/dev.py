@@ -116,7 +116,7 @@ def _services(stack: str) -> list[dict]:
             "url": f"http://localhost:{ui_port}/",
             "cmd": [npm, "run", "dev", "--", "--port", ui_port, "--strictPort"],
             "cwd": REPO / "ui-web",
-            "env": {"GRAPHQL_TARGET": f"http://localhost:{gateway_port}"},
+            "env": {"GRAPHQL_TARGET": f"http://localhost:{edge_port}"},
         })
     return services
 

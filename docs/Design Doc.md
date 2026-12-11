@@ -376,12 +376,15 @@ P3 在最前面加一层 `api-gateway`（`9080`），界面从此只连它。它
 | I6 | 任何两个账号的 `reservations` 没有相同的确认号 | P2 |
 | I7 | 账号 B 用账号 A 的确认号查 `reservation` 得到 `null` | P2 |
 
+另有三个脚本在 `scripts/probes/`（P3 起）：`failover.py` 由 `verify.py phase P3` 调用（停掉副本 B，50 个请求全部 200 且都由副本 A 回答，再启动，10 秒内两个副本都回答）；`rate_limit.py`（新账号突发，数 200 和 429、查 `Retry-After`、量恢复时间、另一个账号不受影响）；`latency.py`（找车列表和报价各 200 次，打印 p50、p95、p99，p95 超过 300 ms 退出 1，N7；不进 `verify.py`）。后两个由 Playtester 手动运行。
+
 ### 6.3 探索清单（Playtester 至少试这些）
 
 - 不存在的 id、错的枚举值、超长字符串、负数和极大的数。
 - 同一个 mutation 连发两次；两个重叠的预订同时发。
 - 还车早于取车、取车在过去、租期为 0。
 - 界面：筛选条件乱序切换、刷新、后退、把窗口缩到手机宽度。
+- 边缘（P3 起）：跑 `scripts/probes/rate_limit.py` 和 `scripts/probes/latency.py`。
 
 ### 6.4 严重程度和报告格式
 

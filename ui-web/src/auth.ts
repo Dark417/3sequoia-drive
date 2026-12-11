@@ -20,6 +20,7 @@ export function loginHash(next: string | null, page: 'login' | 'register' = 'log
 }
 
 export function loginErrorText(code?: string): string {
+  if (code === 'RATE_LIMITED') return 'Too many attempts. Please wait a minute and try again.';
   return code === 'INVALID_CREDENTIALS' ? 'Email or password is incorrect.' : 'Could not log in. Please try again.';
 }
 

@@ -483,9 +483,9 @@
       ],
       "spec": "docs/Tasks.md#p3-6",
       "check": "python scripts/verify.py phase P3",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "verify.py phase P3 VERIFY OK twice (367 unit, 30 UI unit). UI proxy and GRAPHQL_TARGET now api-gateway 9080; gql() has ApiError.status and failureText(); failover step in verify.py via scripts/probes/failover.py; probes rate_limit.py and latency.py run OK against the stack. No existing test tripped a limit."
     }
   ]
 }
