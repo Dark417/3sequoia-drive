@@ -137,6 +137,23 @@ def test_invalid_email(users, bad):
     assert users.error_code(REGISTER, {"e": bad, "p": PASSWORD}) == "INVALID_EMAIL"
 
 
+@pytest.mark.parametrize("bad", [
+    "a@example..com", "a@example.com.", "a@.example.com", ".a@example.com", "a.@example.com", "a..b@example.com",
+    "a@-example.com", "a@example-.com", "a@example.c", "a@example.c0m", "a@127.0.0.1", "x" * 65 + "@example.com",
+    "a\u200b@example.com", "a\x00@example.com", "a\u202e@example.com", "\u00fc@example.com", "a@ex\u00e4mple.com",
+    "<script>alert(1)</script>@example.com", "a<b>@example.com", '"quoted"@example.com', "a@b@example.com",
+])
+def test_invalid_email_strict_rules(users, bad):
+    """Playtest 261210-2159 F3: look-alike and control characters must not make accounts."""
+    assert users.error_code(REGISTER, {"e": bad, "p": PASSWORD}) == "INVALID_EMAIL"
+
+
+def test_ordinary_email_shapes_are_accepted(users):
+    tag = uuid.uuid4().hex[:10]
+    for e in (f"first.last+{tag}@sub.example.co", f"a_b%c-{tag}@x1.example-site.org", f"{tag}@example.museum"):
+        assert users(REGISTER, {"e": e.upper(), "p": PASSWORD})["register"]["user"]["email"] == e
+
+
 @pytest.mark.parametrize("bad", ["", "short", "1234567", "x" * 129])
 def test_weak_password(users, bad):
     assert users.error_code(REGISTER, {"e": email(), "p": bad}) == "WEAK_PASSWORD"

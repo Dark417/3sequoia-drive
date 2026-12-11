@@ -338,6 +338,36 @@
       "passes": true,
       "status": "done",
       "notes": "invariants.py registers 3 accounts, I1-I5 per account (I3 and I5 pooled), I6, I7; double_booking uses N accounts; new cross_account.py (gateway and booking direct); unit tests for I6, I7, pooled I3/I5; Design Doc 6.2 has I6, I7. verify phase P2 OK, three probes exit 0."
+    },
+    {
+      "id": "P2-7",
+      "phase": "P2",
+      "group": "P2-d",
+      "title": "Fix playtest round 1, UI: Log out off-screen at 375 px (S2), logout across tabs, unsendable token, next pointing at login",
+      "tier": "normal",
+      "depends": [
+        "P2-6"
+      ],
+      "spec": "docs/Tasks.md#p2-7",
+      "check": "python scripts/verify.py phase P2",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P2-8",
+      "phase": "P2",
+      "group": "P2-d",
+      "title": "Fix playtest round 1, backend: strict email rule, canonical token sub, gateway CORS off",
+      "tier": "normal",
+      "depends": [
+        "P2-6"
+      ],
+      "spec": "docs/Tasks.md#p2-8",
+      "check": "python scripts/verify.py phase P2",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
     }
   ]
 }

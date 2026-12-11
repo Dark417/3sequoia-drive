@@ -391,7 +391,7 @@ P0 的那一张表（1.3）继续有效。页面用 hash 路由，不引入路�
 
 设计在 [Design Doc](Design%20Doc.md) 4.8，先读它。Contract：`contracts/graphql/user.graphqls`（新）、`contracts/graphql/booking.graphqls`（P2-5 开工前 Planner 会加 `Reservation.customer` 和 `UNAUTHENTICATED`）。验收测试：`tests/acceptance/P2/`（34 条 API，8 条浏览器）。
 
-顺序：P2-1 → P2-2 → P2-3 → P2-4 → P2-5 → P2-6。这个顺序是故意的：先让所有调用方都带上 token（界面、测试），最后才让 `booking-service` 强制要求登录，中间每一步 P0 和 P1 的验收测试都保持通过。
+顺序：P2-1 → P2-2 → P2-3 → P2-4 → P2-5 → P2-6。P2-7、P2-8 是 2026-12-10 试用第 1 轮之后加的修复任务。这个顺序是故意的：先让所有调用方都带上 token（界面、测试），最后才让 `booking-service` 强制要求登录，中间每一步 P0 和 P1 的验收测试都保持通过。
 
 依赖（2026-12-10 你批准）：`argon2-cffi`、`PyJWT`。
 
@@ -510,6 +510,39 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
 - 纯检查函数配单元测试（照 `test_probe_invariants.py` 的做法：喂手工造的坏数据，证明它会失败）。
 - `docs/Design Doc.md` 6.2 的不变量表加 I6、I7（这一处文档可以改）。
 - **Check**：`python scripts/verify.py phase P2`，并且起着 stack 时三个脚本都退出 0。
+
+### P2-7
+
+**修试用 `reports/playtest/261210-2159/Report.md` 里界面的问题：F1（S2）、F2、F4、F5。**
+
+- Planner 已经加了会失败的验收测试（`tests/acceptance/P2/accounts.acceptance.spec.ts` 最后两条：`375 px ...` 和 `logging out in one tab ...`）。先跑一遍看它们失败。
+- **F1（S2）窄屏上 Log out 被挤出屏幕**：375 px 宽、登录着的时候，`nav-logout` 必须完整在屏幕内，页面不能横向滚动；邮箱再长也一样。
+  - 做法自定，建议：页头允许换行；`nav-user` 设 `min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap`，完整邮箱放进 `title`。`nav-user` 的文字内容仍然是完整邮箱（其他测试按文字断言）。
+- **F2 一个标签页退出，另一个还登录着**：`auth.ts` 监听 `storage` 事件，`sequoia.token` 在别的标签页被删掉或改了，本页的登录状态跟着变；被删掉时如果正在 My trips，屏幕上不留 `trip-row`（去找车页或登录页都行）。
+- **F4 浏览器发不出去的 token**（含非 Latin-1 字符，或几百 KB）：现在 `me` 请求抛错被吞掉，界面半登录。规则：token 不是三段 `A-Za-z0-9_-` 用 `.` 连起来、或长度超过 4096，直接当作没有 token 并清掉，不发请求。配单元测试。
+  - `me` 因为网络错误失败时保留 token（已有的行为，不改）。
+- **F5 `next` 指向登录页或注册页**：`safeNext` 对 `#/login`、`#/register` 开头的值返回空（去找车页）。已登录的人直接打开 `#/login` 或 `#/register`：去 `next`（合法时）或找车页。配单元测试。
+- 不改 `contracts/**` 和 `tests/acceptance/**`。
+- **Check**：`python scripts/verify.py phase P2`。
+
+### P2-8
+
+**修试用里后端的 S3：F3、F6、F7。**
+
+- Planner 已经改了 `contracts/graphql/user.graphqls`（邮箱规则）并在 `tests/acceptance/P2/test_accounts_api.py` 加了例子。先跑一遍看失败。
+- **F3 邮箱规则太松**：`normalize_email` 改成（去首尾空白、转小写之后）只接受：
+  - 全部是可见 ASCII 字符，总长不超过 254；
+  - 恰好一个 `@`；
+  - `@` 前面：1 到 64 个字符，取自 `a-z 0-9 . _ % + -`，不以 `.` 开头或结尾，没有连续的 `..`；
+  - `@` 后面：至少两段，用 `.` 分开；每段 1 到 63 个字符，取自 `a-z 0-9 -`，不以 `-` 开头或结尾；最后一段至少 2 个字母且全是字母。
+  - 所以 NUL、零宽空格、从右到左控制符、`example..com`、结尾的点、`<script>` 都是 `INVALID_EMAIL`。单元测试把试用报告 `reg.log` 里被错收的例子都加上。
+- **F6 token 的 `sub` 必须是规范的 id**：`verify_token` 之后再过一遍 `sequoia_common.ids.parse_id`（`0|[1-9][0-9]*`，不超过 2^63-1）；不合规范的 `sub`（`"01"`、50 位数字、`"abc"`）一律当作没人登录。放在 `sequoia_common/auth.py` 里做一次（比如 `verify_token` 自己检查），`user-service` 和 `booking-service` 都受益。
+  - `me` 遇到不存在的用户 id 返回 `null`，不能把数据库错误抛给客户端。
+  - 单元测试：用测试密钥签这些 `sub`，证明两个服务的身份解析都得到"没人"。
+- **F7 gateway 的 CORS**：现在对任何 `Origin` 都回显并带 `allow-credentials: true`。界面和 gateway 同源（Vite 代理），不需要 CORS：在 `gateway.config.ts` 里关掉（先查 `@graphql-hive/gateway` 的类型确认写法）。
+  - 测试（`tests/e2e/`）：带 `Origin: https://evil.example` 请求 gateway，响应里没有 `access-control-allow-origin`；预检请求 `OPTIONS` 同样没有。
+- 不改 `contracts/**` 和 `tests/acceptance/**`。
+- **Check**：`python scripts/verify.py phase P2`。
 
 ## 5. 给实现者的风险清单
 

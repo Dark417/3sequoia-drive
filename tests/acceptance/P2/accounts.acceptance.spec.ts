@@ -171,3 +171,41 @@ test('isolation: logging out on My trips leaves no trips on the screen', async (
   await expect(page.getByTestId('trip-row')).toHaveCount(0);
   await expect(page.getByTestId('nav-login')).toBeVisible();
 });
+
+// Playtest 261210-2159 F1 (S2): on a phone the signed-in header must keep Log out reachable.
+test('375 px wide, signed in with a long email: Log out is on screen and the page does not scroll sideways', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 700 });
+  const email = `a-rather-long-mailbox-name-${Date.now()}@example.com`; // about 50 characters
+  await api(page, 'mutation($e: String!, $p: String!) { register(email: $e, password: $p) { token } }', { e: email, p: PASSWORD });
+  await page.goto('/#/login');
+  await signIn(page, email);
+  await expect(page.getByTestId('nav-user')).toHaveText(email);
+  for (const id of ['nav-browse', 'nav-trips', 'nav-logout']) {
+    const box = (await page.getByTestId(id).boundingBox())!;
+    expect(box.x, id).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width, id).toBeLessThanOrEqual(375);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  await page.getByTestId('nav-logout').click();
+  await expect(page.getByTestId('nav-login')).toBeVisible();
+});
+
+// Playtest 261210-2159 F2: a shared computer; signing out anywhere signs out everywhere.
+test('logging out in one tab signs the other tab out', async ({ page, context }) => {
+  const me = await registerByApi(page);
+  await page.goto('/#/login');
+  await signIn(page, me.email);
+  await expect(page.getByTestId('nav-user')).toHaveText(me.email);
+  await page.getByTestId('nav-trips').click();
+  await expect(page.getByTestId('trips-empty')).toBeVisible();
+
+  const other = await context.newPage();
+  await other.goto('/');
+  await expect(other.getByTestId('nav-user')).toHaveText(me.email);
+  await other.getByTestId('nav-logout').click();
+  await expect(other.getByTestId('nav-login')).toBeVisible();
+
+  await expect(page.getByTestId('nav-login')).toBeVisible();
+  await expect(page.getByTestId('nav-user')).toHaveCount(0);
+  await expect(page.getByTestId('trips-empty')).toHaveCount(0);
+});
