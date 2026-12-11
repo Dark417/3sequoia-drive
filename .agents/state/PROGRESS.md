@@ -9,7 +9,7 @@
   - Each start of `dev.py` makes a new signing key, so you log in again after a restart. For an empty start remove the folder `2python/.data`.
 - **What P1 added**: dates and availability, detail page with quote, reserve (`SQ-XXXXXX`), My trips, cancel before pickup.
 - **What P2 added**: Create account, Log in, Log out; Reserve and My trips ask you to sign in and bring you back; each person sees and cancels only their own trips. Behind it: `user-service`, Argon2id password hashes, 24-hour JWT, gateway forwards the header.
-- **Checked**: `verify.py phase P2` `VERIFY OK` at `41ebf87` (263 unit, 27 UI unit, 44 + 6 e2e, P0 16 + 6, P1 31 + 11, P2 56 + 10, none skipped). P2 playtest round 2 PASS, evaluator PASS (`reports/playtest/261210-2223/`, `reports/eval/P2.md`); P1 the same (`reports/eval/P1.md`).
+- **Checked**: `verify.py phase P2` `VERIFY OK` at `b46a9d8` (271 unit, 27 UI unit, 46 + 11 e2e, P0 16 + 6, P1 31 + 11, P2 56 + 10, none skipped). P2 playtest round 2 PASS, evaluator PASS (`reports/playtest/261210-2223/`, `reports/eval/P2.md`); P1 the same (`reports/eval/P1.md`).
 - **Yes/no questions**
   1. P1: with dates chosen, is the list what you expect, and is the quote the number you would work out yourself?
   2. P1: after you cancel, is the car back in the list for the same dates? Are the date error messages clear?
@@ -19,9 +19,9 @@
 
 ## Now
 
-- **Phase**: P2 (accounts) built and reviewed: P2-1 to P2-8 `done`, playtest round 2 PASS, evaluator round 1 PASS. P1 is merged into local `main`.
+- **Phase**: P2 (accounts) built and reviewed: P2-1 to P2-10 `done`, playtest round 2 PASS, evaluator round 1 PASS, its S3 fixed (P2-9, P2-10). P1 is merged into local `main`.
 - **Branch**: `phase/P2`, local only. Nothing pushed since `e506d29`.
-- **Next**: fix the evaluator's S3 (below); then the user's go-ahead to merge `phase/P2` into `main` and the P3 decisions (Jarvis Decide); plan P3 (`api-gateway`: router, balancer, rate limit; the login rate limit is a P3 exit criterion).
+- **Next**: WAITING for the user to confirm Jarvis Decide round `261210-2246-sequoia-p2-close-p3-edge` (merge `phase/P2`; P3 choices: HTTP client, Redis store scope, local-cache protocol). Read it with `GET http://localhost:8765/api/decide/<id>`; act only when `status` is `confirmed`. Then plan P3 (`api-gateway`; the login rate limit is a P3 exit criterion).
 - **Specs**: `docs/Tasks.md` sections 3 (P1) and 4 (P2); design `docs/Design Doc.md` section 4; contracts `contracts/graphql/{fleet,booking,user}.graphqls`, `contracts/proto/fleet/v1/fleet.proto`; acceptance `tests/acceptance/P<n>/` (locked).
 - **Python env**: `.venv` at the repo root, `pip install -e "2python[dev]"`. Use `.venv/Scripts/python` on Windows. Run checks with `UI_PORT=5174` while another project holds 5173.
 
