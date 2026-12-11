@@ -120,7 +120,8 @@ ui ─> fleet   ui ─> graphql-gw   + user        ui ─> api-gw      1java
   4. 限流：`PolicyProvider`（内存，带 etcd / ZooKeeper 适配口）+ `RateLimitCounterStore`（`LocalCacheCounterStore`、`RedisCounterStore`）。
   5. `local-cache`：本地的计数服务。
   6. 界面改成只连 `api-gateway`。
-- **做完的标志**：超过限额收到 429，窗口滑过之后恢复；杀掉一个上游副本，请求自动走另一个；改一个配置项就切换策略，业务代码零改动。
+- **做完的标志**：超过限额收到 429，窗口滑过之后恢复；杀掉一个上游副本，请求自动走另一个；改一个配置项就切换策略，业务代码零改动；同一个邮箱 60 秒内登录超过 10 次被拒绝（P2 评审要求）。
+- **已定**（2026-12-10）：转发用 `httpx`；`RedisCounterStore` 留到 P8，P3 做接口、契约测试和本地实现；`local-cache` 用 HTTP + JSON。细节：[Design Doc](Design%20Doc.md) 4.9。
 
 ### P4 Java
 

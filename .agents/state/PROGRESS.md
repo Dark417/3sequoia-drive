@@ -19,9 +19,9 @@
 
 ## Now
 
-- **Phase**: P2 (accounts) built and reviewed: P2-1 to P2-10 `done`, playtest round 2 PASS, evaluator round 1 PASS, its S3 fixed (P2-9, P2-10). P1 is merged into local `main`.
-- **Branch**: `phase/P2`, local only. Nothing pushed since `e506d29`.
-- **Next**: WAITING for the user to confirm Jarvis Decide round `261210-2246-sequoia-p2-close-p3-edge` (merge `phase/P2`; P3 choices: HTTP client, Redis store scope, local-cache protocol). Read it with `GET http://localhost:8765/api/decide/<id>`; act only when `status` is `confirmed`. Then plan P3 (`api-gateway`; the login rate limit is a P3 exit criterion).
+- **Phase**: P3 (edge: `api-gateway`, rate limit) planned 2026-12-10. P1 and P2 are merged into local `main`; their READY block above still waits for the user's 10 minutes.
+- **Branch**: `phase/P3` from `main`, local only. Nothing pushed since `e506d29` (user's choice: merge locally, no push).
+- **Next**: task loop P3-1 to P3-6 (`docs/Tasks.md` section 5, design `docs/Design Doc.md` 4.9), then playtester and evaluator. User decisions for P3 (Jarvis Decide, confirmed): `httpx` at runtime; `RedisCounterStore` in P8; `local-cache` speaks HTTP + JSON.
 - **Specs**: `docs/Tasks.md` sections 3 (P1) and 4 (P2); design `docs/Design Doc.md` section 4; contracts `contracts/graphql/{fleet,booking,user}.graphqls`, `contracts/proto/fleet/v1/fleet.proto`; acceptance `tests/acceptance/P<n>/` (locked).
 - **Python env**: `.venv` at the repo root, `pip install -e "2python[dev]"`. Use `.venv/Scripts/python` on Windows. Run checks with `UI_PORT=5174` while another project holds 5173.
 

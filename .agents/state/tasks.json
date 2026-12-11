@@ -398,6 +398,94 @@
       "passes": true,
       "status": "done",
       "notes": "N4 ASCII check before lower(); business errors one INFO line via sequoia_common/gql.py Schema (3 services); verify_token needs int iat, exp-iat<=24h, iat<=now+60s; Design Doc 4.8 limit line added. verify P2 OK."
+    },
+    {
+      "id": "P3-1",
+      "phase": "P3",
+      "group": "P3-a",
+      "title": "Rate limit core: sliding log, rules, counter store interface, in-process store, contract tests",
+      "tier": "hard",
+      "depends": [],
+      "spec": "docs/Tasks.md#p3-1",
+      "check": "python scripts/verify.py logic",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P3-2",
+      "phase": "P3",
+      "group": "P3-a",
+      "title": "local-cache service on 9089 and LocalCacheCounterStore (httpx, fail open)",
+      "tier": "normal",
+      "depends": [
+        "P3-1"
+      ],
+      "spec": "docs/Tasks.md#p3-2",
+      "check": "python scripts/verify.py phase P2",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P3-3",
+      "phase": "P3",
+      "group": "P3-b",
+      "title": "api-gateway on 9080: route matcher, upstream balancer with health checks, proxy, edge token check; two graphql-gateway replicas",
+      "tier": "hard",
+      "depends": [
+        "P3-2"
+      ],
+      "spec": "docs/Tasks.md#p3-3",
+      "check": "python scripts/verify.py phase P2",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P3-4",
+      "phase": "P3",
+      "group": "P3-b",
+      "title": "api-gateway rate limiting: policy provider, in-memory store, file adapter, keys, 429",
+      "tier": "hard",
+      "depends": [
+        "P3-3"
+      ],
+      "spec": "docs/Tasks.md#p3-4",
+      "check": "python scripts/verify.py phase P2",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P3-5",
+      "phase": "P3",
+      "group": "P3-b",
+      "title": "user-service: at most 10 login attempts per email per 60 s (RATE_LIMITED)",
+      "tier": "normal",
+      "depends": [
+        "P3-4"
+      ],
+      "spec": "docs/Tasks.md#p3-5",
+      "check": "python scripts/verify.py phase P2",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P3-6",
+      "phase": "P3",
+      "group": "P3-c",
+      "title": "ui-web talks to api-gateway only; failover check in verify.py; probes rate_limit, latency, failover",
+      "tier": "normal",
+      "depends": [
+        "P3-5"
+      ],
+      "spec": "docs/Tasks.md#p3-6",
+      "check": "python scripts/verify.py phase P3",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
     }
   ]
 }

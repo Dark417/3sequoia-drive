@@ -93,3 +93,14 @@ def anon_gw() -> Gql:
 def anon_booking() -> Gql:
     """The booking subgraph with nobody signed in."""
     return Gql(BOOKING)
+
+
+# --- P3: the edge. ui-web talks only to api-gateway; the fixtures above keep calling graphql-gateway directly. ---
+EDGE = f"http://localhost:{HTTP_BASE}"
+LOCAL_CACHE = f"http://localhost:{HTTP_BASE + 9}"
+
+
+@pytest.fixture(scope="session")
+def edge() -> Gql:
+    """api-gateway with nobody signed in; use `.as_user(token)` to act as somebody."""
+    return Gql(EDGE)
