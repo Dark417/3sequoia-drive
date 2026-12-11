@@ -157,7 +157,7 @@ def test_many_logins_in_one_request_are_counted_one_by_one():
     """Aliases must not turn one request into a hundred guesses."""
     c = new_customer()
     email = c["user"]["email"]
-    fields = " ".join(f'a{i}: login(email: "{email}", password: "guess number {i}") {{ token }}' for i in range(30))
+    fields = " ".join(f'a{i}: login(email: "{email}", password: "guess number {i}") {{ token }}' for i in range(5))  # 5 is the most one request may carry
     body = post("mutation { %s }" % fields).json()
     codes = [(e.get("extensions") or {}).get("code") for e in body["errors"]]
     checked = codes.count("INVALID_CREDENTIALS")  # how many passwords this one request got to try
@@ -216,36 +216,46 @@ def test_the_queries_the_product_uses_still_pass(edge):
     assert len(listed["vehicles"]) >= 20 and listed["me"] == c["user"]
 
 
-# --- playtest round 2 (reports/playtest/261211-0208): N2, one request may hash at most 5 passwords -----------
+# --- playtest round 2 (reports/playtest/261211-0208): N2, a mutation request carries at most 5 root fields ---
 def _exists(email: str) -> bool:
     return attempt(email, PASSWORD) is None
 
 
-def test_one_request_cannot_register_more_than_five_accounts():
-    emails = [f"bulk-{uuid.uuid4().hex[:12]}-{i}@example.com" for i in range(20)]
-    fields = " ".join(f'a{i}: register(email: "{e}", password: "{PASSWORD}") {{ token }}' for i, e in enumerate(emails))
-    started = time.monotonic()
-    r = post("mutation { %s }" % fields)
-    assert time.monotonic() - started < 3, "20 register fields must not cost 20 password hashes"
-    assert r.status_code == 200 and "RATE_LIMITED" in [
-        (e.get("extensions") or {}).get("code") for e in r.json()["errors"]], r.text[:300]
-    assert [_exists(e) for e in emails] == [True] * 5 + [False] * 15
+def _registers(emails: list[str]) -> str:
+    return " ".join(f'a{i}: register(email: "{e}", password: "{PASSWORD}") {{ token }}' for i, e in enumerate(emails))
 
 
-def test_five_register_fields_in_one_request_are_fine():
+def test_a_mutation_with_more_than_five_fields_is_refused_as_a_whole():
+    emails = [f"bulk-{uuid.uuid4().hex[:12]}-{i}@example.com" for i in range(6)]
+    r = _answers_quickly("mutation { %s }" % _registers(emails), 2)
+    body = r.json()
+    assert r.status_code in (200, 400) and code_of(r) == "TOO_MANY_MUTATIONS" and not body.get("data"), r.text[:300]
+    assert [_exists(e) for e in emails] == [False] * 6  # nothing ran, not even the first five
+
+    many = [f"bulk-{uuid.uuid4().hex[:12]}-{i}@example.com" for i in range(60)]
+    assert code_of(_answers_quickly("mutation { %s }" % _registers(many), 2)) == "TOO_MANY_MUTATIONS"
+    assert not any(_exists(e) for e in many[:3] + many[-3:])
+
+
+def test_five_mutation_fields_in_one_request_are_fine():
     emails = [f"five-{uuid.uuid4().hex[:12]}-{i}@example.com" for i in range(5)]
-    fields = " ".join(f'a{i}: register(email: "{e}", password: "{PASSWORD}") {{ token }}' for i, e in enumerate(emails))
-    body = post("mutation { %s }" % fields).json()
+    body = post("mutation { %s }" % _registers(emails)).json()
     assert "errors" not in body and all(body["data"][f"a{i}"]["token"] for i in range(5)), body
 
 
-def test_register_and_login_fields_share_the_budget_of_one_request():
+def test_fragments_and_other_mutations_count_too():
     c = new_customer()
-    fresh = [f"mix-{uuid.uuid4().hex[:12]}-{i}@example.com" for i in range(3)]
-    fields = [f'r{i}: register(email: "{e}", password: "{PASSWORD}") {{ token }}' for i, e in enumerate(fresh)]
-    fields += [f'l{i}: login(email: "{c["user"]["email"]}", password: "{PASSWORD}") {{ token }}' for i in range(3)]
-    body = post("mutation { %s }" % " ".join(fields)).json()  # 3 registers + 3 logins = 6 password hashes asked for
-    assert [(e.get("extensions") or {}).get("code") for e in body["errors"]] == ["RATE_LIMITED"], body
-    assert [_exists(e) for e in fresh] == [True] * 3
-    # the refused third login cost the email nothing: 2 counted above + 8 here = 10, so the 9th here is limited
-    assert [attempt(c["user"]["email"], PASSWORD) for _ in range(9)] == [None] * 8 + ["RATE_LIMITED"]
+    emails = [f"frag-{uuid.uuid4().hex[:12]}-{i}@example.com" for i in range(4)]
+    spread = "mutation { ...A ...B } fragment A on Mutation { %s } fragment B on Mutation { %s }" % (
+        _registers(emails[:3]), _registers(emails[3:]).replace("a0:", "b0:") + " b1: " + _registers(emails[:1])[4:]
+        + " b2: " + _registers(emails[1:2])[4:])  # 3 + 3 = 6 root fields through two fragments
+    assert code_of(post(spread)) == "TOO_MANY_MUTATIONS"
+    assert not any(_exists(e) for e in emails)
+    cancels = " ".join(f'c{i}: cancelReservation(confirmationCode: "SQ-NOPE{i:02d}") {{ id }}' for i in range(6))
+    assert code_of(post("mutation { %s }" % cancels, token=c["token"])) == "TOO_MANY_MUTATIONS"
+
+
+def test_queries_are_not_limited_by_the_mutation_rule():
+    fields = " ".join(f"q{i}: vehicles {{ id }}" for i in range(12))
+    body = post("{ %s }" % fields).json()
+    assert "errors" not in body and len(body["data"]) == 12

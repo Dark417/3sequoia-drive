@@ -763,15 +763,15 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
 **修第二轮试用 `reports/playtest/261211-0208/Report.md` 的 N2（S2）和 N4（S3）。**
 
 - **N2 一个请求用别名塞 70 个 `register`**：只占 1 次限流计数，却做了 70 次 argon2、建了 70 个账号，4 个并发就把 `user-service` 拖到 504。
-  - Planner 已经改了 `contracts/graphql/user.graphqls`（`RATE_LIMITED` 的说明）并在 `tests/acceptance/P3/test_edge_api.py` 末尾加了三条测试。先跑一遍，看 `test_one_request_cannot_register_more_than_five_accounts` 和 `test_register_and_login_fields_share_the_budget_of_one_request` 失败。
-  - 规则：**一个请求最多做 5 次密码哈希**。同一个请求里第 6 个及之后的 `register` / `login` 字段直接报 `RATE_LIMITED`（文字用登录限流的那句），在做任何检查、任何存储、任何计数之前。两种字段合起来算。
-  - 做法：计数放在这一个请求的 GraphQL context 里（`get_context` 里放一个计数器），`register` 和 `login` 两个 resolver 的第一步去领一个名额。不要用全局变量。
-    - 被这条规则拒绝的 `login` 不计入那个邮箱的 10 次额度（锁定的测试会查）。
-    - `login` 里已有的顺序不变：领到名额之后，才是邮箱的 10 次限流，再是密码。
-    - mutation 的根字段是串行执行的，而且 `register` / `login` 返回非空类型，所以第一个报错之后的字段本来就不会执行；不要依赖这一点来实现规则，但测试的断言是按它写的。
-  - 单元测试：直接执行 schema，覆盖 5 个通过、第 6 个被拒、被拒的不建账号、混合 `login` 和 `register`。
-  - `docs/Design Doc.md` 4.9 "本地的三条策略"下面 `login` 那条后面补一句这个规则和它为什么放在 `user-service`（`api-gateway` 不解析 GraphQL）；"已知的限制"补一句：1000 token 以内的查询仍可以让单个请求花到约 2 秒（第二轮 N1），按请求计数的限流看不到这个成本，真正的解法是按查询成本限流，留到以后（这两处文档可以改）。
-- **N4 预订错误提示里的 `My trips` 链接是浏览器默认的蓝色**：在错误提示框里的链接用和提示文字协调的颜色（继承文字颜色、保留下划线即可）。只改 CSS。
+  - **第一版做法（在 `user-service` 里按请求计数）行不通**，已作废：`graphql-gateway` 把 mutation 的每个根字段拆成单独一次 HTTP 调用发给 subgraph，subgraph 看不到"同一个请求"。见 `tasks.json` 里 P3-9 的 `notes`。
+  - **现在的规则**（`contracts/README.md` "Gateway Rules"）：一个 mutation 操作最多 5 个根字段；超过就整个请求拒绝，一个字段都不执行，错误码 `TOO_MANY_MUTATIONS`。query 不受这条限制。
+  - Planner 已经改了 contract 和 `tests/acceptance/P3/test_edge_api.py` 末尾的四条测试（并把原来 30 个 `login` 别名的那条改成 5 个）。先跑一遍，看 `test_a_mutation_with_more_than_five_fields_is_refused_as_a_whole` 和 `test_fragments_and_other_mutations_count_too` 失败。
+  - 做法：在 `graphql-gateway/gateway.config.ts` 的 `plugins` 里加一条校验规则（graphql-js 的 `ValidationRule`，通过插件的 `onValidate` 加进去；先读 `node_modules/@graphql-hive/gateway-runtime/dist/index.d.ts` 和 envelop 的类型确认写法）。
+    - 数的是操作的根 selection set 里的字段个数；片段展开（`...A`、内联片段）里的字段也算；同一个片段被引用多次就算多次。
+    - 报错是一个 `GraphQLError`，`extensions.code` 为 `TOO_MANY_MUTATIONS`，文字 `A request may contain at most 5 mutations.`。错误必须原样到达客户端（确认没有被 masked errors 换成 "Unexpected error"）。
+    - 规则本身写成一个单独的小文件（`graphql-gateway/max-mutations.ts` 或 `.mjs`），配一个不起服务的测试：用 graphql-js 的 `validate` 直接跑，覆盖 5 个通过、6 个拒绝、片段、内联片段、query 不受限、多个操作各算各的。测试用 Node 自带的 `node --test`，并让 `verify.py logic` 跑它（`graphql-gateway/package.json` 加 `test` script）。不加新依赖。
+  - `docs/Design Doc.md` 4.9：在限流那一节补一小段"一个请求里塞很多操作"（token 上限 + mutation 上限各挡什么、为什么放在 `graphql-gateway` 而不是 `api-gateway` 或 subgraph）；"已知的限制"补两句：直接打 subgraph 端口不受这两条限制；1000 token 以内的查询仍可以让单个请求花到约 2 秒（第二轮 N1），真正的解法是按查询成本限流，留到以后（这几处文档可以改）。
+- **N4 预订错误提示里的 `My trips` 链接是浏览器默认的蓝色**：错误提示框里的链接继承文字颜色、保留下划线。只改 CSS。起服务后截一张图自己看一眼。
 - 不做：N1、N3（记进 `PROGRESS.md` 的已知问题）。
 - 不改 `contracts/**` 和 `tests/acceptance/**`。
 - **Check**：`python scripts/verify.py phase P3`。
