@@ -78,7 +78,7 @@ def _services(stack: str) -> list[dict]:
         "url": f"http://localhost:{user_port}/healthz",
         "cmd": [sys.executable, "-m", "uvicorn", "user_service.main:app", "--host", "localhost", "--port", str(user_port)],
         "cwd": REPO / "2python",
-        "env": jwt,
+        "env": {"LOCAL_CACHE_URL": f"http://localhost:{cache_port}", **jwt},
     }]
     gateway_port = PORT_BASE[stack] + 1
     gateway = REPO / "graphql-gateway"

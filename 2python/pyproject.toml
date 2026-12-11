@@ -30,7 +30,7 @@ dev = [
 include = ["api_gateway*", "booking_service*", "user_service*", "fleet_service*", "local_cache*", "sequoia_common*", "sequoia_proto*"]
 
 [tool.setuptools.package-data]
-api_gateway = ["policies.json"]
+sequoia_common = ["policies.json"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

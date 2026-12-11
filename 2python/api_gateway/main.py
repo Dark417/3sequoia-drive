@@ -4,16 +4,13 @@ The handler knows only the RouteMatcher, UpstreamBalancer, RateLimitCounterStore
 the implementations are bound once at start-up from the environment.
 """
 
-import importlib.util
-import sys
 import time
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
-# httpcore tries `import sniffio` on every pool lock; when it is not installed, each failed import rescans
-# sys.path on disk (about 12 times a request, half the gateway's CPU under load). Remember the miss once.
-if importlib.util.find_spec("sniffio") is None:
-    sys.modules["sniffio"] = None  # type: ignore[assignment]
+from sequoia_common.compat import remember_missing_sniffio
+
+remember_missing_sniffio()  # before httpx is imported
 
 import httpx  # noqa: E402
 from fastapi import FastAPI, Request, Response

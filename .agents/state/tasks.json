@@ -468,9 +468,9 @@
       ],
       "spec": "docs/Tasks.md#p3-5",
       "check": "python scripts/verify.py phase P2",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "login limited per normalized email in user_service/schema.py via a counter store (LocalCacheCounterStore when LOCAL_CACHE_URL is set, else in-process); default policies.json moved to sequoia_common/ (DEFAULT_POLICY_FILE); sniffio guard moved to sequoia_common/compat.py. verify phase P2 OK, P3 acceptance 27 passed."
     },
     {
       "id": "P3-6",

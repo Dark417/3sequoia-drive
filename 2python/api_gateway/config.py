@@ -12,7 +12,7 @@ class Settings:
     upstream_url: str | None  # GATEWAY_UPSTREAM_URL: the one address behind an ALB
     rl_store: str  # GATEWAY_RL_STORE
     local_cache_url: str | None  # LOCAL_CACHE_URL
-    policy_file: str | None  # GATEWAY_RL_POLICY_FILE; None means the packaged api_gateway/policies.json
+    policy_file: str | None  # GATEWAY_RL_POLICY_FILE; None means the packaged sequoia_common/policies.json
 
 
 def load_settings() -> Settings:

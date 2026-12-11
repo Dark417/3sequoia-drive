@@ -11,11 +11,10 @@ from collections.abc import Callable, Collection, Mapping
 from pathlib import Path
 from typing import Protocol
 
-from sequoia_common.ratelimit import Policy, load_policy_file
+from sequoia_common.ratelimit import DEFAULT_POLICY_FILE, Policy, load_policy_file
 
 log = logging.getLogger(__name__)
 
-DEFAULT_POLICY_FILE = Path(__file__).with_name("policies.json")
 POLL_INTERVAL_S = 2.0
 
 PolicyCallback = Callable[[Mapping[str, Policy]], None]

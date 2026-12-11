@@ -29,6 +29,10 @@ def _fake_hash() -> str:
     return auth.hash_password("not-a-real-password")
 
 
+def rate_limited() -> GraphQLError:
+    return business_error("RATE_LIMITED", "Too many login attempts. Try again later.")
+
+
 def invalid_credentials() -> GraphQLError:
     return business_error("INVALID_CREDENTIALS", "Email or password is incorrect.")
 
@@ -101,6 +105,9 @@ class Mutation:
         normal = auth.normalize_email(email)
         row = None
         if normal is not None:
+            ctx = info.context  # every attempt counts, right or wrong; a refused one is not recorded
+            if not (await ctx["login_store"].record_and_allow(f"login:{normal}", ctx["login_rules"])).allowed:
+                raise rate_limited()
             async with info.context["session_factory"]() as session:
                 row = await session.scalar(select(models.User).where(models.User.email == normal))
         hashed = row.password_hash if row else _fake_hash()

@@ -88,3 +88,88 @@ async def test_unexpected_error_keeps_its_traceback(client, monkeypatch, caplog)
     body = await gql(client, REGISTER, {"e": "a@example.com", "p": "longenough"})
     assert body["errors"]
     assert "Traceback" in caplog.text
+
+
+# --- login rate limit: 10 attempts per email per 60 s, fake clock, in-process counters ---------------
+
+@pytest.fixture
+async def limited(client):
+    """The client with a fake clock (ms) behind the login counters; returns (client, clock)."""
+    from sequoia_common.ratelimit import InProcessCounterStore
+    clock = [1_000_000]
+    store = InProcessCounterStore(lambda: clock[0])
+    app.state.login_store = store  # the lifespan already ran in `client`; swap the store it built
+    return client, clock
+
+
+async def code(c, email, password):
+    body = await gql(c, LOGIN, {"e": email, "p": password})
+    return body["errors"][0]["extensions"]["code"] if "errors" in body else None
+
+
+async def test_eleventh_login_is_refused_even_with_the_right_password(limited):
+    c, _ = limited
+    await gql(c, REGISTER, {"e": "a@example.com", "p": "longenough"})
+    for _ in range(10):
+        assert await code(c, "a@example.com", "wrong password") == "INVALID_CREDENTIALS"
+    assert await code(c, "a@example.com", "longenough") == "RATE_LIMITED"
+    assert await code(c, "a@example.com", "wrong password") == "RATE_LIMITED"
+
+
+async def test_login_recovers_after_60_seconds(limited):
+    c, clock = limited
+    await gql(c, REGISTER, {"e": "a@example.com", "p": "longenough"})
+    for _ in range(10):
+        await code(c, "a@example.com", "wrong password")
+    assert await code(c, "a@example.com", "longenough") == "RATE_LIMITED"
+    clock[0] += 60_000
+    assert await code(c, "a@example.com", "longenough") is None
+
+
+async def test_refused_attempts_are_not_counted(limited):
+    c, clock = limited
+    for _ in range(10):
+        await code(c, "a@example.com", "wrong password")
+    clock[0] += 30_000
+    for _ in range(5):  # refused: must not extend the block
+        assert await code(c, "a@example.com", "wrong password") == "RATE_LIMITED"
+    clock[0] += 30_000  # the first 10 are now 60 s old
+    assert await code(c, "a@example.com", "wrong password") == "INVALID_CREDENTIALS"
+
+
+async def test_other_emails_and_other_spellings(limited):
+    c, _ = limited
+    for _ in range(10):
+        await code(c, "a@example.com", "wrong password")
+    assert await code(c, "b@example.com", "wrong password") == "INVALID_CREDENTIALS"
+    assert await code(c, "  A@EXAMPLE.com ", "wrong password") == "RATE_LIMITED"
+
+
+async def test_an_invalid_email_is_never_limited(limited):
+    c, _ = limited
+    for _ in range(15):
+        assert await code(c, "not an email", "wrong password") == "INVALID_CREDENTIALS"
+
+
+async def test_aliased_logins_in_one_request_count_one_by_one(limited):
+    c, _ = limited
+    await gql(c, REGISTER, {"e": "a@example.com", "p": "longenough"})
+    q = "mutation { " + " ".join(f'a{i}: login(email: "a@example.com", password: "longenough") {{ token }}' for i in range(12)) + " }"
+    body = await gql(c, q)  # the mutation fields run in order and stop at the first error
+    assert [e["extensions"]["code"] for e in body["errors"]] == ["RATE_LIMITED"]
+    assert body["errors"][0]["path"] == ["a10"]
+    assert await code(c, "a@example.com", "longenough") == "RATE_LIMITED"
+
+
+async def test_the_email_never_reaches_the_logs(limited, caplog):
+    c, _ = limited
+    caplog.set_level("INFO")  # DEBUG would show aiosqlite's bound SQL parameters, which is not our code
+    for _ in range(12):
+        await code(c, "secret.person@example.com", "wrong password")
+    assert "RATE_LIMITED" in caplog.text
+    assert "secret.person" not in caplog.text
+
+
+async def test_the_default_policy_file_is_shared_and_has_login():
+    from sequoia_common.ratelimit import DEFAULT_POLICY_FILE, load_policy_file
+    assert load_policy_file(DEFAULT_POLICY_FILE)["login"].sustained_limit == 10

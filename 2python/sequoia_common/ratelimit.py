@@ -15,6 +15,7 @@ import httpx
 log = logging.getLogger(__name__)
 
 BURST_WINDOW_MS = 1000
+DEFAULT_POLICY_FILE = Path(__file__).with_name("policies.json")  # package data; shared by api-gateway and user-service
 
 
 @dataclass(frozen=True)
