@@ -261,6 +261,7 @@ P2 让订单属于人。新增一个进程 `user-service`（HTTP `9082`），其
   - subgraph 的端口在本机是直接能访问的，`user` subgraph 的 `_entities` 可以按 id 查到邮箱。P3 起只有 `api-gateway` 对外。
   - 登录没有限流，可以被暴力猜密码。限流是 P3。
   - `localStorage` 里的 token 能被页面上的脚本读到（XSS）。界面不渲染任何用户输入的 HTML。
+  - token 的签名有效但 `sub` 指向不存在的用户时，`booking` 仍把它当客户（`booking` 不查 `user` 的库，这是设计）。所以固定 `JWT_SECRET` 时不要只删 `user.db`，三个库一起删（`verify.py` 就是这么做的）。
 
 ## 5. 服务规则
 

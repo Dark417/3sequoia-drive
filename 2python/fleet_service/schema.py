@@ -5,12 +5,12 @@ import strawberry
 from graphql import GraphQLError
 from sqlalchemy import exists, select
 from sqlalchemy.orm import joinedload
-from strawberry.federation import Schema
 from strawberry.schema.config import StrawberryConfig
 from strawberry.types import Info
 
 from fleet_service import models
 from fleet_service.holds import overlaps
+from sequoia_common.gql import Schema
 from sequoia_common.ids import parse_id
 from sequoia_common.scalars import SCALAR_MAP, DateTime
 

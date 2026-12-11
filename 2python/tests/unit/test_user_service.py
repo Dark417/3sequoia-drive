@@ -67,3 +67,24 @@ async def test_only_graphql_and_healthz(client, path):
 async def test_me_with_a_token_that_names_nobody_is_null(client, sub):
     token = issue_token(sub, SECRET, datetime.now(timezone.utc))
     assert await gql(client, "{ me { id } }", token=token) == {"data": {"me": None}}
+
+
+async def test_business_error_is_one_info_line_without_arguments(client, caplog):
+    caplog.set_level("INFO")
+    body = await gql(client, LOGIN, {"e": "nobody@example.com", "p": "secret-password-1"})
+    assert body["errors"][0]["extensions"]["code"] == "INVALID_CREDENTIALS"
+    assert "business error INVALID_CREDENTIALS on login" in caplog.text
+    assert "Traceback" not in caplog.text
+    assert "nobody@example.com" not in caplog.text and "secret-password-1" not in caplog.text
+
+
+async def test_unexpected_error_keeps_its_traceback(client, monkeypatch, caplog):
+    from user_service import schema as user_schema
+
+    def boom(*_):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(user_schema.auth, "hash_password", boom)
+    body = await gql(client, REGISTER, {"e": "a@example.com", "p": "longenough"})
+    assert body["errors"]
+    assert "Traceback" in caplog.text

@@ -150,6 +150,8 @@ def test_load_secret_missing_or_short(monkeypatch, value):
         ("a@example.c0m", None),
         ("a@example.c", None),
         ("a@x.com\u00a0", "a@x.com"),
+        ("\u212a@example.com", None),  # Kelvin sign lowercases to "k"
+        ("a@example.\u212aom", None),
     ],
 )
 def test_normalize_email(raw, expected):
@@ -188,3 +190,27 @@ def test_verify_token_rejects_non_canonical_sub(sub):
 @pytest.mark.parametrize("sub", ["0", "42", "9223372036854775807"])
 def test_verify_token_accepts_canonical_sub(sub):
     assert auth.verify_token(auth.issue_token(sub, SECRET, NOW), SECRET, NOW) == sub
+
+
+def _claims(iat, exp):
+    claims = {"sub": "42", "exp": exp}
+    if iat is not ...:
+        claims["iat"] = iat
+    return _encode(claims)
+
+
+def test_verify_token_needs_an_integer_iat_and_a_bounded_lifetime():
+    n = int(NOW.timestamp())
+    assert auth.verify_token(_claims(n, n + 86400), SECRET, NOW) == "42"
+    assert auth.verify_token(_claims(n, n + 86401), SECRET, NOW) is None  # lives longer than 24 hours
+    assert auth.verify_token(_claims(n - 3600, n + 86400 * 5), SECRET, NOW) is None
+    assert auth.verify_token(_claims(..., n + 60), SECRET, NOW) is None  # no iat
+    assert auth.verify_token(_claims(float(n), n + 60), SECRET, NOW) is None  # iat not an integer
+    assert auth.verify_token(_claims("x", n + 60), SECRET, NOW) is None
+    assert auth.verify_token(_claims(True, n + 60), SECRET, NOW) is None
+
+
+def test_verify_token_iat_at_most_60_seconds_ahead():
+    n = int(NOW.timestamp())
+    assert auth.verify_token(_claims(n + 60, n + 3600), SECRET, NOW) == "42"
+    assert auth.verify_token(_claims(n + 61, n + 3600), SECRET, NOW) is None

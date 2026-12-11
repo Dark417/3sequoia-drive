@@ -10,13 +10,13 @@ import strawberry
 from graphql import GraphQLError
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
-from strawberry.federation import Schema
 from strawberry.federation.schema_directives import Key
 from strawberry.schema.config import StrawberryConfig
 from strawberry.types import Info
 
 from booking_service import models, pricing
 from booking_service.fleet_client import FleetError, FleetUnreachableError, VehicleNotFoundError, VehicleUnavailableError
+from sequoia_common.gql import Schema
 from sequoia_common.scalars import SCALAR_MAP, DateTime
 
 log = logging.getLogger(__name__)

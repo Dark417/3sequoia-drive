@@ -236,3 +236,21 @@ async def test_entity_lookup_is_scoped_to_the_customer(ctx):
     assert (await run(ctx, q, r=reps()))["_entities"] == [{"id": rid}]
     assert (await run(as_customer(ctx, BOB), q, r=reps()))["_entities"] == [None]
     assert (await run(as_customer(ctx, None), q, r=reps()))["_entities"] == [None]
+
+
+async def test_business_error_is_one_info_line_without_arguments(ctx, caplog):
+    caplog.set_level("INFO")
+    assert await error_of(ctx, CANCEL, c="SQ-NOPE00") == "RESERVATION_NOT_FOUND"
+    text = caplog.text
+    assert "business error RESERVATION_NOT_FOUND on cancelReservation" in text
+    assert "Traceback" not in text and "SQ-NOPE00" not in text
+    assert [r.levelname for r in caplog.records if "business error" in r.getMessage()] == ["INFO"]
+
+
+async def test_unexpected_error_keeps_its_traceback(ctx, monkeypatch, caplog):
+    first = (await run(ctx, CREATE, v="1", p=P, r=R))["createReservation"]
+    monkeypatch.setattr(booking_schema, "new_confirmation_code", lambda: first["confirmationCode"])
+    caplog.clear()
+    result = await schema.execute(CREATE, variable_values={"v": "2", "p": P, "r": R}, context_value=ctx)
+    assert result.errors
+    assert "Traceback" in caplog.text

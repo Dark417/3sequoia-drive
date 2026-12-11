@@ -7,10 +7,10 @@ import strawberry
 from graphql import GraphQLError
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
-from strawberry.federation import Schema
 from strawberry.types import Info
 
 from sequoia_common import auth
+from sequoia_common.gql import Schema
 from sequoia_common.ids import parse_id
 from user_service import models
 

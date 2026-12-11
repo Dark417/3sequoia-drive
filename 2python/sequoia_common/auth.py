@@ -12,6 +12,7 @@ from sequoia_common.ids import parse_id
 
 TOKEN_LIFETIME = timedelta(hours=24)
 MIN_SECRET_LENGTH = 32
+IAT_LEEWAY = 60  # seconds a token may be dated ahead of the verifier clock
 _LABEL = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
 _EMAIL = re.compile(
     r"(?!\.)(?!.*\.\.)(?!.*\.@)[a-z0-9._%+-]{1,64}@"  # local part: no leading/trailing dot, no ".."
@@ -45,12 +46,14 @@ def verify_token(token: str | None, secret: str, now: datetime) -> str | None:
             token,
             secret,
             algorithms=["HS256"],
-            options={"require": ["exp", "sub"], "verify_exp": False, "verify_iat": False},
+            options={"require": ["exp", "sub", "iat"], "verify_exp": False, "verify_iat": False},
         )
     except jwt.PyJWTError:
         return None
-    sub, exp = claims.get("sub"), claims.get("exp")
+    sub, exp, iat = claims.get("sub"), claims.get("exp"), claims.get("iat")
     if not isinstance(sub, str) or not sub or not isinstance(exp, (int, float)):
+        return None
+    if type(iat) is not int or exp - iat > TOKEN_LIFETIME.total_seconds() or iat > now.timestamp() + IAT_LEEWAY:
         return None
     if now.timestamp() >= exp or parse_id(sub) is None:  # sub must be a canonical id
         return None
@@ -74,7 +77,10 @@ def load_secret() -> str:
 def normalize_email(raw: str | None) -> str | None:
     if raw is None:
         return None
-    email = raw.strip().lower()
+    email = raw.strip()
+    if not email.isascii():  # before lower(): "\u212a" (Kelvin sign) would fold to "k"
+        return None
+    email = email.lower()
     if len(email) > 254 or not _EMAIL.fullmatch(email):
         return None
     return email

@@ -395,9 +395,9 @@
       ],
       "spec": "docs/Tasks.md#p2-10",
       "check": "python scripts/verify.py phase P2",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "N4 ASCII check before lower(); business errors one INFO line via sequoia_common/gql.py Schema (3 services); verify_token needs int iat, exp-iat<=24h, iat<=now+60s; Design Doc 4.8 limit line added. verify P2 OK."
     }
   ]
 }
