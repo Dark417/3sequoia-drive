@@ -127,6 +127,7 @@ Plain idea: trunk-based. `main` plus one short branch per session; every change 
   - Work pull request open (draft): `git switch <its branch>` and continue there.
   - No work pull request: branch from the latest `origin/main` with a new name.
 - **During the session**: after every task whose check passes, commit and push. The first push opens a draft pull request into `main`; later pushes add to it.
+- **Git hooks** (`.githooks/`, installed by `scripts/session-start.sh`, active in every tool): `pre-commit` refuses a commit that changes code without a new Progress entry; `post-commit` pushes the work branch. Never bypass them with `--no-verify`.
 - **Before merging**: `git fetch`; if `origin/main` moved, merge it into your branch (never rebase) and run the check again. Merge only when it is green.
 - **Review**: entry points on the PC (Claude Code, a Claude chat linked to the PC, Codex, Gemini, Antigravity) run skill `review-code` before merging. A cloud session cannot (the reviewers live on the PC): it labels its pull request `needs-review` and does not merge.
 - **Run limits**: an unattended run stops at the end of a phase or after 2 hours, whichever comes first, and also when every remaining task is blocked. On stopping: a new top Progress entry, everything pushed, and the stop reason plus what the user must do in its "For the user" line and in the run's last message.
