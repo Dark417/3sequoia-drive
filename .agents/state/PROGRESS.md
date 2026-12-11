@@ -19,9 +19,9 @@
 
 ## Now
 
-- **Phase**: P3 (edge: `api-gateway`, rate limit) planned 2026-12-10. P1 and P2 are merged into local `main`; their READY block above still waits for the user's 10 minutes.
-- **Branch**: `phase/P3` from `main`, local only. Nothing pushed since `e506d29` (user's choice: merge locally, no push).
-- **Next**: task loop P3-1 to P3-6 (`docs/Tasks.md` section 5, design `docs/Design Doc.md` 4.9), then playtester and evaluator. User decisions for P3 (Jarvis Decide, confirmed): `httpx` at runtime; `RedisCounterStore` in P8; `local-cache` speaks HTTP + JSON.
+- **Phase**: P3 (edge: `api-gateway`, rate limit). Tasks P3-1 to P3-6 done. Playtest round 1 (`reports/playtest/261211-0133/`, cloud session, 2026-12-11): FAIL, 0 S1, 2 S2, 4 S3. Fix tasks P3-7 (S2: F1 `X-Forwarded-For` bypass, F2 oversized query) and P3-8 (S3: F5, F6) planned; F3 and F4 left for the user (Known issues).
+- **Branch**: cloud session works on `claude/hopeful-wright-hqcenz`, fast-forwarded from `phase/P3` (`c5eaa39`); pushed there only. P1 and P2 READY block above still waits for the user's 10 minutes.
+- **Next**: P3-7, P3-8, playtest round 2, evaluator, READY note for P3.
 - **Specs**: `docs/Tasks.md` sections 3 (P1) and 4 (P2); design `docs/Design Doc.md` section 4; contracts `contracts/graphql/{fleet,booking,user}.graphqls`, `contracts/proto/fleet/v1/fleet.proto`; acceptance `tests/acceptance/P<n>/` (locked).
 - **Python env**: `.venv` at the repo root, `pip install -e "2python[dev]"`. Use `.venv/Scripts/python` on Windows. Run checks with `UI_PORT=5174` while another project holds 5173.
 

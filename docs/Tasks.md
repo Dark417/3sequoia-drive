@@ -717,6 +717,46 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
 - `docs/Design Doc.md` 6.2 / 6.3 加上这三个脚本（这一处文档可以改）；`README.md` 的启动说明里把界面背后的入口改成 `api-gateway`。
 - **Check**：`python scripts/verify.py phase P3`。连跑两遍。
 
+### P3-7
+
+**修试用 `reports/playtest/261211-0133/Report.md` 的两个 S2：F1（伪造 `X-Forwarded-For` 绕过匿名限流）、F2（一个请求拖住 gateway 20 秒）。**
+
+- **F1 伪造 `X-Forwarded-For` 绕过匿名限流**
+  - 原因：uvicorn 默认开着 `--proxy-headers` 并信任 `127.0.0.1`，所以本机来的请求带 `X-Forwarded-For` 时 `request.client.host` 被改成 header 里的值；`api_gateway/ratelimit.py` 的 `client_key` 用的就是它。设计（Design Doc 4.9）说本地不认这个 header。
+  - **先写会失败的检查**：`scripts/probes/xff_spoof.py`，`run(stack)` 的写法照 `scripts/probes/failover.py`（纯检查函数 + 单元测试，`verify.py` 在 `phase` ≥ 3 时调用，放在 failover 之后）。
+    1. 在一个空闲端口另起一个 `api-gateway`：启动命令必须和 `dev.py` 起正式那个用的是同一段代码（把拼命令的地方抽成一个函数两边共用；这样以后有人去掉这个参数，检查会失败）。它连同一个 `local-cache`、同样的上游，但 `GATEWAY_RL_POLICY_FILE` 指向一个临时策略文件：`anonymous` 是 5 次 / 60 秒，其余照默认。
+    2. 匿名连发 `{ __typename }`：前 5 个 200，第 6 个 429。
+    3. 再发 20 个，每个带不同的 `X-Forwarded-For`（再加一个带 `Forwarded: for=...` 的）：必须全部 429。
+    4. 停掉这个临时进程，删临时文件。任何一步不对就返回说明。
+    - 匿名 key 是 `ip:<地址>`，会和正式 `api-gateway` 共用计数：临时进程用完后正式那个的匿名额度只少了几次，不影响别的测试；但为保险，这个检查放在所有验收测试之后跑。
+  - **再修**：`api-gateway` 启动时关掉 proxy headers（`--no-proxy-headers`）。在共用的那个函数里加，并写一行注释说明为什么。其他服务不改。
+  - `docs/Design Doc.md` 4.9 "本地的三条策略"下面那条 `X-Forwarded-For` 的说明补一句怎么保证的（这一处文档可以改）。
+- **F2 一个 46 KB、2500 个别名的查询让一个 gateway 副本 100% CPU 约 20 秒**
+  - Planner 已经在 `tests/acceptance/P3/test_edge_api.py` 末尾加了两条测试（`test_an_oversized_query_is_refused_quickly_and_others_are_still_served`、`test_the_queries_the_product_uses_still_pass`）。先跑一遍，看第一条失败。
+  - 修：`graphql-gateway/gateway.config.ts` 打开 Hive Gateway 自带的 `maxTokens`（类型在 `node_modules/@graphql-hive/gateway/dist/index.d.ts`，先读它确认写法和默认值）。上限取 1000 个 token；界面最大的查询远小于它。不加新依赖。
+  - `maxDepth` 不开：现在的 schema 没有环，深查询在校验阶段就被拒绝了；开了只会多一个要维护的数。
+  - 整套已有测试里如果有查询超过 1000 token（比如一个请求里塞很多别名的登录测试），不要改测试：把上限调到刚好让它们通过的整数（并在 `notes` 里写明是哪个测试、多少 token），但 2500 个别名那条必须仍被拒绝。
+  - 已知限制（写进 Design Doc 4.9 的"已知的限制"）：直接打 subgraph 端口仍然没有这个上限。
+- 不改 `contracts/**` 和 `tests/acceptance/**`。
+- **Check**：`python scripts/verify.py phase P3`。连跑两遍。
+
+### P3-8
+
+**修试用 `261211-0133` 的两个 S3：F5（`local-cache` 挂了登录限流就没了）、F6（预订时遇到 502 / 504 的提示）。**
+
+- **F5**：`user-service` 的登录限流现在在 `local-cache` 不可用时直接放行。改成：`local-cache` 不可用时退回进程内计数（`InProcessCounterStore`），不是不计数。
+  - 做法：一个包装的 store：先问 `local-cache`；它报不可用（不是"拒绝"）时，问进程内的那个，并记一条 ERROR（已有的那条日志即可，不要每个请求一条）。`local-cache` 恢复后回到它。只用在 `user_service.main.build_login_store`；`api-gateway` 的行为不变（仍然放行，设计如此）。
+  - `LocalCacheCounterStore` 现在怎么表示"不可用"先读代码；需要的话加一个不改变现有行为的开关或子类，不要改 `api-gateway` 用到的默认行为。
+  - 单元测试：假的 `local-cache` 一直报错时，第 11 次登录是 `RATE_LIMITED`；恢复后走 `local-cache`。
+  - `docs/Design Doc.md` 4.9 "计数服务挂了"那一条补一句 `login` 的做法（这一处文档可以改）。
+- **F6**：预订（`createReservation`）时 `api-gateway` 回 502 或 504：请求可能已经到了后端，订单可能已经建好。现在界面显示"Could not complete the reservation. Please try again."，客户再点一次会看到"刚被订走"。
+  - 改成显示：`We could not confirm your reservation. Check My trips before trying again.`，其中 `My trips` 是到 `#/trips` 的链接。只在预订这一步、HTTP 状态是 502 或 504 时用这句；503（请求没发出去）和其他错误保持现在的文字。
+  - `gql()` 抛的 `ApiError` 已经带 `status`（P3-6）；不够用就最小限度地补。
+  - 测试：`tests/e2e/ui-errors.spec.ts` 加一条，用 `page.route` 让 `createReservation` 的请求回 504（GraphQL 形状的错误体，照 Tasks 5.2），断言这句文字和链接；再加一条 503 仍是原来的文字。`docs/Tasks.md` 5.3 的文字表加上这一行（这一处文档可以改）。
+- 不做：F3（introspection 开着）和 F4（`HEAD /healthz`、503 没有 `Retry-After`、上游的 415 / 400 原样透传）。这两条记在 `PROGRESS.md` 的已知问题里，等用户决定。
+- 不改 `contracts/**` 和 `tests/acceptance/**`。
+- **Check**：`python scripts/verify.py phase P3`。
+
 ## 6. 给实现者的风险清单
 
 - **Strawberry 的字段名**：Python 里写 `daily_rate_cents`，默认会自动变成 `dailyRateCents`；`ID` 类型用 `strawberry.ID`。验收测试会用 introspection 逐字段对照 contract，包括可空性和参数。

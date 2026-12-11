@@ -186,3 +186,31 @@ def test_registering_is_not_login_limited():
     from conftest import REGISTER
     for _ in range(12):
         assert post(REGISTER, {"e": f"t-{uuid.uuid4().hex[:16]}@example.com", "p": PASSWORD}).json()["data"]["register"]["token"]
+
+
+# --- playtest round 1 (reports/playtest/261211-0133): F2, one request must not stall the gateway -------------
+def _answers_quickly(query: str, seconds: float) -> httpx.Response:
+    started = time.monotonic()
+    r = post(query)
+    assert time.monotonic() - started < seconds, f"took {time.monotonic() - started:.1f} s"
+    return r
+
+
+def test_an_oversized_query_is_refused_quickly_and_others_are_still_served():
+    flood = "{ %s }" % " ".join(f"a{i}: vehicles {{ id }}" for i in range(2500))  # about 46 KB, under the 100 KB cap
+    r = _answers_quickly(flood, 3)
+    body = r.json()
+    assert r.status_code in (200, 400) and body.get("errors") and not body.get("data"), (r.status_code, r.text[:200])
+    for _ in range(4):  # both replicas answer a normal query right away
+        ok = _answers_quickly("{ vehicles { id } }", 2)
+        assert ok.status_code == 200 and len(ok.json()["data"]["vehicles"]) >= 20
+
+
+def test_the_queries_the_product_uses_still_pass(edge):
+    c = new_customer()
+    me = edge.as_user(c["token"])
+    listed = me("""{ vehicles { id make model year vehicleClass seats transmission dailyRateCents
+      location { id code name city state } } locations { id code name city state } me { id email }
+      reservations { confirmationCode status pickupAt returnAt totalCents
+        vehicle { make model location { code name } } customer { email } } }""")
+    assert len(listed["vehicles"]) >= 20 and listed["me"] == c["user"]
