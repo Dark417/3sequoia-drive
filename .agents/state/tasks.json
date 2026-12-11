@@ -408,9 +408,9 @@
       "depends": [],
       "spec": "docs/Tasks.md#p3-1",
       "check": "python scripts/verify.py logic",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "sequoia_common/ratelimit.py; contract class RateLimitStoreContract in tests/unit/ratelimit_contract.py (subclass as Test..., supply fixtures store and advance(ms)); Rule rejects non-positive values; idle keys swept every len(keys) calls; verify.py logic OK (287 unit)"
     },
     {
       "id": "P3-2",
