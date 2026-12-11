@@ -1,10 +1,12 @@
 """Regression for playtest F3: out-of-range ids and malformed DateTime values, through the gateway."""
 import json
 import os
+from pathlib import Path
 
 import httpx
 import pytest
 
+ROOT = Path(__file__).resolve().parents[2]
 HTTP_BASE = {"python": 9080, "java": 8080}[os.environ.get("STACK", "python")]
 GATEWAY = f"http://localhost:{HTTP_BASE + 1}"
 HUGE = "99999999999999999999"
@@ -60,7 +62,7 @@ def test_malformed_datetime_is_a_clean_error(bad):
     assert body.get("errors"), body
     assert (body.get("data") or {}).get("quote") is None
     assert_clean(body)
-    assert "Invalid DateTime" in body["errors"][0]["message"], body
+    assert "Invalid DateTime: expected RFC 3339 with an offset" in body["errors"][0]["message"], body
     assert code_of(body) == "INVALID_DATES", body
 
 
@@ -105,3 +107,30 @@ def test_non_rfc3339_datetime_is_invalid_dates(bad):
     body = post("query($v:ID!,$p:DateTime!,$r:DateTime!){ quote(vehicleId:$v,pickupAt:$p,returnAt:$r){ days } }",
                 {"v": "1", "p": bad, "r": GOOD["r"]})
     assert code_of(body) == "INVALID_DATES", body
+
+
+QUOTE = "query($v:ID!,$p:DateTime!,$r:DateTime!){ quote(vehicleId:$v,pickupAt:$p,returnAt:$r){ days } }"
+
+
+@pytest.mark.parametrize("bad", ["2040-05-01T10:00:00+18:01", "2040-05-01T10:00:00+23:59", "2040-05-01T10:00:00-18:01"])
+def test_offset_beyond_18_hours_is_invalid_dates(bad):
+    body = post(QUOTE, {"v": "1", "p": bad, "r": GOOD["r"]})
+    assert code_of(body) == "INVALID_DATES", body
+
+
+@pytest.mark.parametrize("good", ["2040-05-01T10:00:00+18:00", "2040-05-01T10:00:00-18:00"])
+def test_offset_of_exactly_18_hours_is_accepted(good):
+    body = post(QUOTE, {"v": "1", "p": good, "r": "2040-05-04T10:00:00Z"})
+    assert not body.get("errors"), body
+
+
+def contract_description() -> str:
+    text = (ROOT / "contracts/graphql/fleet.graphqls").read_text(encoding="utf8")
+    before = text[: text.index("scalar DateTime")].rstrip()
+    return before[:-3].rsplit('"""', 1)[1].strip()
+
+
+@pytest.mark.parametrize("base", [FLEET, BOOKING], ids=["fleet", "booking"])
+def test_served_datetime_description_equals_contract(base):
+    r = httpx.post(base + "/graphql", json={"query": '{ __type(name:"DateTime"){ description } }'}, timeout=15)
+    assert r.json()["data"]["__type"]["description"].strip() == contract_description()

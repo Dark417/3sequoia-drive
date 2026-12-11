@@ -6,7 +6,7 @@ from typing import NewType
 import strawberry
 from graphql import GraphQLError
 
-INVALID_MESSAGE = "Invalid DateTime: expected ISO-8601 with an offset"
+INVALID_MESSAGE = "Invalid DateTime: expected RFC 3339 with an offset"
 
 
 _RFC3339 = re.compile(
@@ -23,6 +23,10 @@ def parse_datetime(value: str) -> datetime:
     if match is None:
         raise ValueError(INVALID_MESSAGE)
     day, clock, fraction, zone = match.groups()
+    if zone != "Z":  # Java ZoneOffset range: -18:00..+18:00, minutes 00..59
+        hours, minutes = int(zone[1:3]), int(zone[4:6])
+        if minutes > 59 or hours * 60 + minutes > 18 * 60:
+            raise ValueError(INVALID_MESSAGE)
     micro = f".{fraction[:6]}" if fraction else ""
     try:
         parsed = datetime.fromisoformat(f"{day}T{clock}{micro}{'+00:00' if zone == 'Z' else zone}")
@@ -55,8 +59,9 @@ SCALAR_MAP = {
         name="DateTime",
         description=(
             "An instant in UTC. Output is always YYYY-MM-DDTHH:MM:SSZ (seconds precision, literal Z).\n"
-            "Input is RFC 3339 only: YYYY-MM-DDTHH:MM:SS, optional .fraction, then Z or +HH:MM / -HH:MM.\n"
-            "Other forms (no offset, lowercase t or z, space instead of T, no seconds, week dates) are rejected."
+            "Input is RFC 3339 only: YYYY-MM-DDTHH:MM:SS, optional fraction, then Z or an offset like +05:00.\n"
+            "The offset must be between -18:00 and +18:00, inclusive.\n"
+            "Anything else (no offset, lowercase z, a space for T) is rejected with extensions.code INVALID_DATES."
         ),
         serialize=format_datetime,
         parse_value=parse_datetime_input,

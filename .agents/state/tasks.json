@@ -247,9 +247,9 @@
       ],
       "spec": "docs/Tasks.md#p1-13",
       "check": "python scripts/verify.py phase P1",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "parse_datetime rejects offsets beyond +-18:00 or minutes > 59; scalar description copied from the contract; message says RFC 3339; timezone.spec.ts frees only vehicle 1 in its window and cancels its own booking. verify OK twice."
     }
   ]
 }
