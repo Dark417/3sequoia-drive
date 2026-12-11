@@ -117,16 +117,19 @@ Applies when working from `.agents/state/tasks.json` (interactive or `scripts/au
 
 Plain idea: trunk-based. `main` plus one short branch per session; every change reaches `main` through a pull request. Applies once the project has a git remote.
 
-- **Two levels**: `main` (integration) and session branches `<tool>/<topic>` (for example `claude/<topic>`, `codex/<topic>`). No phase, device or develop branches.
+- **Two levels**: `main` (integration) and session branches. No phase, device or develop branches.
   - Phases are tags, not branches: `p<n>-done` when the phase review passes; `played-p<n>` after the user plays or checks it.
-- **Sessions are sequential** (the user guarantees it). If two overlap anyway, the later session merges the earlier one's branch before its own merge.
-- **Start of a session** (every tool, every device): run `sh scripts/session-start.sh` and read its output; Claude Code runs it for you from a hook. Then pick the start point:
-  - an open pull request labelled `needs-review`: on the PC, review it (skill `review-code`), fix, merge, then go on from `main`;
-  - an open draft pull request (work in progress): continue on its branch;
-  - otherwise: branch from the latest `origin/main`.
+- **Branch name**: `<agent>/p<phase>-<topic>-<x.y>`, where `<x.y>` is the first task of the session in that phase. Examples: `claude/p2-heights-2.5`, `codex/p3-gateway-3.1`, `antigravity/p2-review-2.9`.
+  - The device is not in the name; it goes in the Progress entry. Cloud sessions whose branch name the harness picks keep that name.
+- **One open work pull request per project.** Sessions are sequential (the user guarantees it); if two overlap anyway, the later session merges the earlier one's branch before its own merge.
+- **Start of a session** (every tool, every device): run `sh scripts/session-start.sh` first; Claude Code runs it for you from a hook. It prints the work branch and that branch's top Progress entry, whatever branch your editor opened.
+  - Work pull request labelled `needs-review`: on the PC, review it (skill `review-code`), fix, merge, then start a new branch from `main`.
+  - Work pull request open (draft): `git switch <its branch>` and continue there.
+  - No work pull request: branch from the latest `origin/main` with a new name.
 - **During the session**: after every task whose check passes, commit and push. The first push opens a draft pull request into `main`; later pushes add to it.
 - **Before merging**: `git fetch`; if `origin/main` moved, merge it into your branch (never rebase) and run the check again. Merge only when it is green.
-- **Review**: entry points on the PC (Claude Code, a Claude chat linked to the PC, Codex, Gemini) run skill `review-code` before merging. A cloud session cannot (the reviewers live on the PC): it labels its pull request `needs-review` and does not merge.
+- **Review**: entry points on the PC (Claude Code, a Claude chat linked to the PC, Codex, Gemini, Antigravity) run skill `review-code` before merging. A cloud session cannot (the reviewers live on the PC): it labels its pull request `needs-review` and does not merge.
+- **Run limits**: an unattended run stops at the end of a phase or after 2 hours, whichever comes first, and also when every remaining task is blocked. On stopping: a new top Progress entry, everything pushed, and the stop reason plus what the user must do in its "For the user" line and in the run's last message.
 - **End of a session**: clean working tree, everything pushed, a new top entry in `.agents/state/PROGRESS.md`, a new top entry in `.agents/history.md`.
 - **Push rules**: push only your session branch; never `main`, never forced, never rebase a branch that was pushed.
 - **GitHub (optional, public repos only)**: a ruleset on `main` (pull request required, no force push, no deletion) enforces this for every tool. Skill `project-init-update` adds it when it creates a public repo.
