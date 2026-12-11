@@ -47,3 +47,6 @@ STOP
 tests/test-results/
 test-results/
 playwright-report/
+
+# playtester's own exploration scripts
+tools/explore/

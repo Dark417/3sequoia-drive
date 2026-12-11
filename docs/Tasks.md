@@ -137,7 +137,7 @@
 
 ## 3. P1 预订
 
-设计在 [Design Doc](Design%20Doc.md) 第 4 节，先读它。依赖顺序：P1-1 → P1-2 → P1-3 → P1-4 → P1-5 → P1-6；P1-7 在 P1-4 之后任何时候。
+设计在 [Design Doc](Design%20Doc.md) 第 4 节，先读它。依赖顺序：P1-1 → P1-2 → P1-3 → P1-4 → P1-5 → P1-6；P1-7 在 P1-4 之后任何时候。P1-8、P1-9 是 2026-12-10 试用之后加的修复任务。
 
 ### 3.1 端口和环境变量
 
@@ -272,6 +272,43 @@ P0 的那一张表（1.3）继续有效。页面用 hash 路由，不引入路�
 - 两个脚本都只走 HTTP，认 `STACK`。不放进 `verify.py`（它们是试用工具，不是测试）。
 - `setup/claude/agents/playtester.md` 里加一行告诉它有这两个脚本。
 - **Check**：`python scripts/verify.py phase P1`；并且手动跑一次 `double_booking.py --n 20`，把输出贴进 `notes`。
+
+### P1-8
+
+**修试用报告 `reports/playtest/261210-1812/Report.md` 的 F1（S2）、F2、F5、F7：界面的时间显示和找车页的日期校验。**
+
+- **第一步先写会失败的回归测试**，再改代码：`tests/e2e/timezone.spec.ts`，浏览器时区 `America/Chicago`。在找车页填取车 09:00、还车三天后 09:00，进一辆车的详情页，下单，打开我的行程。断言 `detail-dates`、`confirmation-dates`、这个订单的 `trip-dates` 都含有 `9:00 AM`，并且都不含 `UTC` 或 `Z`。
+- **F1：时间按浏览器时区显示**（Requirements A6）。
+  - `src/format.ts` 加 `formatInstant(iso)`：`Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })`，结果形如 `Jun 10, 2042, 9:00 AM`。`formatRange(pickupIso, returnIso)`：`<取车> to <还车>`。配单元测试（测试里固定时区，或只断言和 `Intl` 同参数的输出一致）。
+  - 新 testid：详情页有时间时显示 `detail-dates`；确认内容里显示 `confirmation-dates`；`trip-dates` 改用同一个函数。三处都是 `formatRange` 的输出。
+  - 把这两个新 testid 加进本文 3.2 的表（这是允许你改 `docs/Tasks.md` 的唯一一处）。
+- **F2**：`trip-dates` 用了 `formatInstant` 之后，带秒的时间也是同一种格式，不再出现 `Z`。
+- **F5：找车页的日期校验补全**，和后端的规则一致（Design Doc 4.5）。`date-error` 的文字按这个顺序取第一个命中的；命中时不请求后端、不显示 `vehicle-card`、不显示 `error-state`、不显示 `search-dates`：
+  1. 还车不晚于取车：`Return must be after pickup.`（已有，不变）
+  2. 取车时间已过：`Pickup must be in the future.`
+  3. 超过 30 天：`Rentals can be at most 30 days.`
+  - 只填了一个时间：显示新的 `date-hint`，文字 `Choose both pickup and return times to see availability.`，列表照常显示全部车。
+  - 校验是一个纯函数（参数里带 `now`），配单元测试。
+- **F7**：确认内容里的 "See my trips" 链接用和页头导航一致的样式，不是浏览器默认的蓝色下划线。
+- **不修 F6**（确认后刷新详情页又能看到 Reserve）：再点会得到"刚被订走"，数据不会错；记入 `PROGRESS.md` 的已知问题。
+- **Check**：`python scripts/verify.py phase P1`。
+
+### P1-9
+
+**修试用报告的 F3、F4：超大的 id 和不合法的 `DateTime` 不许漏出内部报错，也不许报成"连不上"。**
+
+- **第一步先写会失败的回归测试**（`tests/e2e/test_bad_inputs.py`，走 gateway），再改代码：
+  - `vehicle(id: "99999999999999999999")` 返回 `null`，没有 `errors`。
+  - `vehicles(locationId: "99999999999999999999")` 返回空列表，没有 `errors`。
+  - 用这个 id 调 `quote` 和 `createReservation`：`extensions.code` 是 `VEHICLE_NOT_FOUND`。
+  - 任何响应的 `message` 里都不出现 `SQLite`、`Traceback`、`not reachable`。
+  - 不合法的时间（`"garbage"`、不带时区的 `"2040-05-01T10:00:00"`、`"0000-01-01T00:00:00Z"`）调 `quote`：有 `errors`，`data.quote` 没有值，`message` 里不出现上面三个词，也不是"连不上"那一类。
+- **id**：数字串超出 64 位有符号整数范围，一律当作"找不到"。`fleet_service/schema.py` 的 `_to_int` 和 gRPC 的 `GetVehicle` / `CreateHold` 都走同一个解析函数。
+- **`DateTime`**：`sequoia_common/scalars.py` 的解析对任何不合法的输入只抛一种干净的错误（文字形如 `Invalid DateTime: expected ISO-8601 with an offset`），不让 `ValueError`、`OverflowError` 原样漏出去。
+  - 如果能让这个错误带上 `extensions.code = "INVALID_DATES"` 并且经过 gateway 之后还在，就带上，并在回归测试里断言；如果 graphql-core 在变量解析阶段把 `extensions` 丢掉了，就不强求，在 `notes` 里写明实际看到的响应。
+- **`booking` 里"`fleet` 连不上"的判断**：只有 gRPC 的 `UNAVAILABLE` 和 `DEADLINE_EXCEEDED` 才算连不上；`fleet` 返回的其他意外状态码是另一条不带业务 `code` 的错误，文字不说"not reachable"。
+- **F4**：详情页对 `VEHICLE_NOT_FOUND` 显示 `Vehicle not found.`，对时间类的错误显示后端 `code` 对应的一句话（`INVALID_DATES`：`Return must be after pickup.`；`PICKUP_IN_PAST`：`Pickup must be in the future.`；`RENTAL_TOO_LONG`：`Rentals can be at most 30 days.`），其余才是通用的那一句。
+- **Check**：`python scripts/verify.py phase P1`。
 
 ## 4. 给实现者的风险清单
 
