@@ -31,8 +31,21 @@ async function openVehicle(page: Page, name: RegExp) {
   await expect(page.getByTestId('detail-name')).toHaveText(name);
 }
 
+// P2 on: booking needs a signed-in customer. Every test runs as a fresh account; ui-web reads the token
+// from localStorage key `sequoia.token` (docs/Tasks.md section 4.2).
+let token = '';
+
+test.beforeEach(async ({ page }) => {
+  const email = `t-${Date.now()}-${Math.floor(Math.random() * 1e9)}@example.com`;
+  const res = await page.request.post('/graphql', {
+    data: { query: 'mutation($e: String!, $p: String!) { register(email: $e, password: $p) { token } }', variables: { e: email, p: 'correct horse battery' } },
+  });
+  token = (await res.json()).data.register.token;
+  await page.addInitScript((t) => window.localStorage.setItem('sequoia.token', t), token);
+});
+
 async function gql(page: Page, query: string, variables: Record<string, unknown>) {
-  const res = await page.request.post('/graphql', { data: { query, variables } });
+  const res = await page.request.post('/graphql', { data: { query, variables }, headers: { Authorization: `Bearer ${token}` } });
   return (await res.json()) as { data?: any; errors?: any[] };
 }
 

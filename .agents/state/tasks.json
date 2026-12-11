@@ -250,6 +250,94 @@
       "passes": true,
       "status": "done",
       "notes": "parse_datetime rejects offsets beyond +-18:00 or minutes > 59; scalar description copied from the contract; message says RFC 3339; timezone.spec.ts frees only vehicle 1 in its window and cancels its own booking. verify OK twice."
+    },
+    {
+      "id": "P2-1",
+      "phase": "P2",
+      "group": "P2-a",
+      "title": "sequoia_common/auth.py: password hashing (argon2-cffi), JWT issue and verify (PyJWT), email normalisation",
+      "tier": "normal",
+      "depends": [],
+      "spec": "docs/Tasks.md#p2-1",
+      "check": "python scripts/verify.py logic",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P2-2",
+      "phase": "P2",
+      "group": "P2-a",
+      "title": "user-service: register, login, me as a Federation subgraph on 9082; dev.py starts it with JWT_SECRET",
+      "tier": "normal",
+      "depends": [
+        "P2-1"
+      ],
+      "spec": "docs/Tasks.md#p2-2",
+      "check": "python scripts/verify.py phase P1 --api-only",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P2-3",
+      "phase": "P2",
+      "group": "P2-a",
+      "title": "graphql-gateway: compose the user subgraph, pass Authorization on to subgraphs",
+      "tier": "normal",
+      "depends": [
+        "P2-2"
+      ],
+      "spec": "docs/Tasks.md#p2-3",
+      "check": "python scripts/verify.py phase P1",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P2-4",
+      "phase": "P2",
+      "group": "P2-b",
+      "title": "ui-web: register, log in, log out, send the token, Reserve and My trips ask to sign in",
+      "tier": "normal",
+      "depends": [
+        "P2-3"
+      ],
+      "spec": "docs/Tasks.md#p2-4",
+      "check": "python scripts/verify.py phase P1",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P2-5",
+      "phase": "P2",
+      "group": "P2-b",
+      "title": "booking-service: reservations belong to the signed-in customer; UNAUTHENTICATED; Reservation.customer",
+      "tier": "hard",
+      "depends": [
+        "P2-4"
+      ],
+      "spec": "docs/Tasks.md#p2-5",
+      "check": "python scripts/verify.py phase P2",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P2-6",
+      "phase": "P2",
+      "group": "P2-c",
+      "title": "Probes know accounts: invariants I6 and I7, double booking across accounts, cross-account probe",
+      "tier": "normal",
+      "depends": [
+        "P2-5"
+      ],
+      "spec": "docs/Tasks.md#p2-6",
+      "check": "python scripts/verify.py phase P2",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
     }
   ]
 }

@@ -16,6 +16,7 @@
   - [4.5 报价和时间](#45-报价和时间)
   - [4.6 错误码](#46-错误码)
   - [4.7 graphql-gateway](#47-graphql-gateway)
+  - [4.8 账号和身份（P2）](#48-账号和身份p2)
 - [5. 服务规则](#5-服务规则)
 - [6. 测试和反馈闭环](#6-测试和反馈闭环)
 - [7. 命令和依赖](#7-命令和依赖)
@@ -223,6 +224,44 @@ totalCents    = subtotalCents + taxCents
 - 2026-12-10 在本机试过：跨 `fleet` 和 `booking` 的一个 query 能合并；subgraph 的 `extensions.code` 原样传到客户端（多一个 `serviceName` 字段）。
 - **界面**：Vite 的代理从 `fleet-service` 改成 `graphql-gateway`（`9081`）。浏览器里的代码还是只请求相对路径 `/graphql`。
 
+### 4.8 账号和身份（P2）
+
+P2 让订单属于人。新增一个进程 `user-service`（HTTP `9082`），其余三处各改一点。
+
+```
+浏览器 --Authorization: Bearer <token>--> graphql-gateway --原样转发这个 header--> user / fleet / booking
+                                                                                  （各自验证 token，不互相调用）
+```
+
+- **注册和登录**：`user-service` 管 `users` 表（`id`、`email` 唯一、`password_hash`、`created_at`），自己的库 `user.db`。
+  - 邮箱先去掉首尾空白、转小写，再校验和保存，所以 `A@x.com` 和 `a@x.com` 是同一个账号。
+  - 密码只存 Argon2id 的哈希（`argon2-cffi`，默认参数）。密码长度 8 到 128 个字符，不限制字符种类。
+  - 登录失败只有一种说法（`INVALID_CREDENTIALS`，文字也相同），不透露邮箱是否注册过。邮箱不存在时也跑一次哈希验证，耗时接近。
+  - 同一个邮箱并发注册：靠数据库的唯一约束，输的那个得到 `EMAIL_TAKEN`。
+- **token**：JWT，HS256（`PyJWT`）。claims 只有 `sub`（用户 id）、`iat`、`exp`（24 小时后）。不放邮箱。
+  - 密钥从环境变量 `JWT_SECRET` 读，至少 32 个字符；没有就拒绝启动。仓库里不写任何密钥：`scripts/dev.py` 每次启动随机生成一个传给各服务（你自己设了 `JWT_SECRET` 就用你的）。所以重启 `dev.py` 之后要重新登录。
+  - 验证时把算法写死成 `HS256`（挡掉 `alg: none`），要求有 `exp` 和 `sub`。
+  - **退出**就是浏览器丢掉 token，服务端没有会话。代价：token 在过期前无法作废。改密码、踢人下线是以后的事。
+- **谁验证**：每个需要身份的 subgraph 自己验证（共用 `sequoia_common/auth.py`），不问 `user-service`。
+  - `graphql-gateway` 只做一件事：把客户端的 `Authorization` header 原样转给 subgraph。
+  - token 缺失、格式不对、过期、签名不对，一律当作"没人登录"：`me` 返回 `null`；需要客户的操作返回 `UNAUTHENTICATED`。不区分原因。
+  - P3 的 `api-gateway` 会在入口再验一次，但 subgraph 里的验证不撤（纵深防御）。
+- **`booking-service` 的变化**
+  - `reservations`、`reservation`、`createReservation`、`cancelReservation` 需要登录；`quote` 不需要。`UNAUTHENTICATED` 排在所有输入校验之前。
+  - `customer_id` 从 `"demo"` 换成 token 的 `sub`。所有查询都带 `WHERE customer_id = <我>`。
+  - 别人的订单按"不存在"处理：`reservation(code)` 返回 `null`，`cancelReservation` 返回 `RESERVATION_NOT_FOUND`。不告诉对方这个确认号存在。
+  - `Reservation.customer: User!` 只返回 `{ id }`；邮箱由 gateway 去 `user` subgraph 取（`User @key(fields: "id")`）。
+  - hold 还是全局的：A 订了的车，B 同样订不了（`VEHICLE_UNAVAILABLE`）。
+- **界面**
+  - token 存在 `localStorage` 的 `sequoia.token`；每个请求带上。页面加载时用 `me` 确认它还有效，无效就清掉。
+  - 新路由 `#/login`、`#/register`，可带 `?next=<原来的 hash>`，登录后回去。
+  - 没登录点 Reserve 或进 My trips：去登录页，登录后回到原处。登录本身不会替你下单。
+  - 任何请求返回 `UNAUTHENTICATED`：清掉 token，去登录页。
+- **已知的限制**（P2 接受）
+  - subgraph 的端口在本机是直接能访问的，`user` subgraph 的 `_entities` 可以按 id 查到邮箱。P3 起只有 `api-gateway` 对外。
+  - 登录没有限流，可以被暴力猜密码。限流是 P3。
+  - `localStorage` 里的 token 能被页面上的脚本读到（XSS）。界面不渲染任何用户输入的 HTML。
+
 ## 5. 服务规则
 
 每条都有测试或评审守着。
@@ -305,14 +344,14 @@ totalCents    = subtotalCents + taxCents
 
 | 用在哪 | 包 |
 |---|---|
-| `2python` 运行 | `fastapi`、`uvicorn`、`strawberry-graphql`、`sqlalchemy`、`aiosqlite`、`grpcio`、`grpcio-tools`、`protobuf` |
+| `2python` 运行 | `fastapi`、`uvicorn`、`strawberry-graphql`、`sqlalchemy`、`aiosqlite`、`grpcio`、`grpcio-tools`、`protobuf`；P2 起 `argon2-cffi`、`PyJWT`（2026-12-10 批准） |
 | `2python` 测试 | `pytest`、`pytest-asyncio`、`httpx` |
 | `ui-web` | `react`、`react-dom`、`vite`、`@vitejs/plugin-react`、`typescript`、`vitest`、`@types/react`、`@types/react-dom` |
 | 根目录测试 | `@playwright/test` |
 | `graphql-gateway`（P1） | `@graphql-hive/gateway`、`@apollo/composition`、`graphql` |
 | `1java`（P4） | Spring Boot 3、Netflix DGS、Spring Data JPA、`grpc-java`、SQLite JDBC、JUnit 5 |
 
-- **还没批准、到时候问**：密码哈希和 JWT 的库（P2）；Postgres 和 Redis 的驱动（P3 / P8）；界面的 GraphQL client 和 UI 组件库（现在用 `fetch` 和手写 CSS，够用就不加）。
+- **还没批准、到时候问**：Java 这边密码哈希和 JWT 的库（P4，对应 Argon2 和 jjwt）；Postgres 和 Redis 的驱动（P3 / P8）；界面的 GraphQL client 和 UI 组件库（现在用 `fetch` 和手写 CSS，够用就不加）。
 
 ## 8. Where This Fits
 
