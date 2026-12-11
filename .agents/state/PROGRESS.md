@@ -19,9 +19,9 @@
 
 ## Now
 
-- **Phase**: P3 (edge: `api-gateway`, rate limit). Tasks P3-1 to P3-7 done. Playtest round 1 (`reports/playtest/261211-0133/`, cloud session, 2026-12-11): FAIL, 0 S1, 2 S2, 4 S3. Fix tasks P3-7 (S2: F1 `X-Forwarded-For` bypass, F2 oversized query) and P3-8 (S3: F5, F6) planned; F3 and F4 left for the user (Known issues).
+- **Phase**: P3 (edge: `api-gateway`, rate limit). Tasks P3-1 to P3-8 done. Playtest round 1 (`reports/playtest/261211-0133/`, cloud session, 2026-12-11): FAIL, 0 S1, 2 S2, 4 S3. Fix tasks P3-7 (S2: F1 `X-Forwarded-For` bypass, F2 oversized query) and P3-8 (S3: F5, F6) planned; F3 and F4 left for the user (Known issues).
 - **Branch**: cloud session works on `claude/hopeful-wright-hqcenz`, fast-forwarded from `phase/P3` (`c5eaa39`); pushed there only. P1 and P2 READY block above still waits for the user's 10 minutes.
-- **Next**: P3-8, playtest round 2, evaluator, READY note for P3.
+- **Next**: playtest round 2, evaluator, READY note for P3.
 - **Specs**: `docs/Tasks.md` sections 3 (P1) and 4 (P2); design `docs/Design Doc.md` section 4; contracts `contracts/graphql/{fleet,booking,user}.graphqls`, `contracts/proto/fleet/v1/fleet.proto`; acceptance `tests/acceptance/P<n>/` (locked).
 - **Python env**: `.venv` at the repo root, `pip install -e "2python[dev]"`. Use `.venv/Scripts/python` on Windows. Run checks with `UI_PORT=5174` while another project holds 5173.
 
@@ -35,6 +35,7 @@
 - P2 uses `argon2-cffi` and `PyJWT`. Rental days stay real hours across clock changes. Three retro rules written (Dev Loop step 1, implementer rules). Merge P1 into local `main`, no push.
 
 ## Decisions made by agents (newest first; details in each task's commit message and `.agents/rules/memory.md`)
+- 2026-12-11 (P3-8): F5 and F6 fixed; playtest round 2 next. `LocalCacheCounterStore(..., fail_open=False)` raises `CounterStoreUnavailable` (default stays fail open, so api-gateway is unchanged); `FallbackCounterStore(primary, in_process)` is used only in `build_login_store`. It asks local-cache on every request, so while it is down the counters live in the process and restart from zero when it returns. Reserve with HTTP 502 or 504 shows the My trips text (Tasks 5.3); 503 unchanged.
 - 2026-12-11 (P3-7): F1 and F2 fixed; P3-8 next. `dev.api_gateway_cmd(port)` is the one api-gateway start command (adds `--no-proxy-headers`); `scripts/probes/xff_spoof.py` starts a second api-gateway with it (free port, same local-cache, temp policy `anonymous` 5 / 60 s) after failover in `verify.py phase P3+`. Its step 2 accepts a 429 before the 6th request, because `ip:127.0.0.1` is shared with the stack's edge and the earlier tests already used the 5. `graphql-gateway` has `maxTokens: 1000` (no existing test needed more).
 - 2026-12-11 (P3-6): P3 task loop done; playtester and evaluator next. Vite proxy default and dev.py `GRAPHQL_TARGET` are `api-gateway` 9080. `gql()` throws `ApiError(status=429, code RATE_LIMITED)` on HTTP 429; `failureText(e, fallback)` in `ui-web/src/graphql.ts` swaps in the too-many-requests text on every page; `loginErrorText('RATE_LIMITED')` gives the attempts text. `verify.py phase P<n>=3+` runs `probes/failover.run(stack)` after the acceptance tests. Probes `rate_limit.py` (burst 400: 200 x 200, 200 x 429, recovery 0.5 s) and `latency.py` (p95 about 14 ms) are for the playtester. No existing test tripped a limit.
 - 2026-12-11 (P3-5): login limit done; P3-6 next. Default `policies.json` now lives in `sequoia_common/` (`DEFAULT_POLICY_FILE` in `sequoia_common/ratelimit.py`; `api_gateway.policy` re-exports it); `GATEWAY_RL_POLICY_FILE` overrides it for both services (user-service reads it once at start-up, no watching). `user_service.main.build_login_store(client)` picks `LocalCacheCounterStore` if `LOCAL_CACHE_URL` is set, else an in-process store; unit tests swap `app.state.login_store`. The sniffio guard is `sequoia_common.compat.remember_missing_sniffio()`, called before `import httpx` in both mains. Note: login mutation aliases stop at the first error, so one request with wrong passwords spends only 1 attempt.
@@ -47,6 +48,8 @@
 
 ## Known issues (all S3 or lower; none blocks P1 or P2)
 
+- OPEN, user decides (playtest 261211-0133 F3): introspection is open through the edge.
+- OPEN, user decides (F4): `HEAD /healthz` is 404; edge 503 has no `Retry-After`; upstream 415 (empty body) and 400 (Yoga `originalError` text) pass through unchanged.
 - P2 eval S3: a signed token for a missing user id is a customer on booking (documented in Design Doc 4.8).
 - P2 accepted limits (Design Doc 4.8): no token revocation; no login rate limit until P3; subgraph ports reachable locally; token in `localStorage`.
 - P1 F6: after a confirmation, reload or Forward on the detail URL shows `Reserve` again; clicking says "just booked", data stays correct.

@@ -312,6 +312,7 @@ P3 在最前面加一层 `api-gateway`（`9080`），界面从此只连它。它
   - `RedisCounterStore`：P8。届时跑同一套契约测试。
   - 开关：`GATEWAY_RL_STORE=local_cache|in_process`。
   - **计数服务挂了：放行，并记一条 ERROR 日志**。限流是保护，不是功能；不能因为它挂了全站不可用。
+    - `login` 例外：`user-service` 在 `local-cache` 不可用时退回进程内计数（`FallbackCounterStore`，同样记一条 ERROR），暴力猜密码的保护不会跟着消失；`local-cache` 恢复后回到它。`api-gateway` 仍然放行。
 - **策略从哪来**（`PolicyProvider`）：启动时从一个 JSON 文件读进内存（`InMemoryPolicyStore`），每个请求只读内存，不走网络。
   - `FilePolicyAdapter`（`local`）：每 2 秒看一次文件有没有变，变了就整体替换内存里的策略（热更新）。文件坏了保留旧策略并记 ERROR。
   - `EtcdPolicyAdapter`、`ZookeeperPolicyAdapter`：只留接口（host、port、`watch(callback)`），P8 再接。

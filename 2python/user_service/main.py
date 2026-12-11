@@ -12,7 +12,7 @@ from fastapi import FastAPI, Request
 from strawberry.fastapi import GraphQLRouter
 
 from sequoia_common.auth import load_secret
-from sequoia_common.ratelimit import (DEFAULT_POLICY_FILE, InProcessCounterStore, LocalCacheCounterStore,
+from sequoia_common.ratelimit import (DEFAULT_POLICY_FILE, FallbackCounterStore, InProcessCounterStore, LocalCacheCounterStore,
                                       RateLimitCounterStore, load_policy_file)
 from user_service.db import init_db, make_engine, make_session_factory
 from user_service.schema import schema
@@ -23,11 +23,12 @@ def utc_now() -> datetime:
 
 
 def build_login_store(client: httpx.AsyncClient) -> RateLimitCounterStore:
-    """The local-cache service when LOCAL_CACHE_URL is set (fails open), else counters in this process."""
+    """The local-cache service when LOCAL_CACHE_URL is set (counting in this process while it is down), else counters in this process."""
+    in_process = InProcessCounterStore(lambda: time.monotonic_ns() // 1_000_000)
     url = os.environ.get("LOCAL_CACHE_URL", "").strip()
     if url:
-        return LocalCacheCounterStore(url, client)
-    return InProcessCounterStore(lambda: time.monotonic_ns() // 1_000_000)
+        return FallbackCounterStore(LocalCacheCounterStore(url, client, fail_open=False), in_process)
+    return in_process
 
 
 @asynccontextmanager

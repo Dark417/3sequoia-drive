@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { formatAddress, dateErrorText, formatClass, formatDays, formatLocation, formatMoney, formatRange, formatRate, formatSpecs, isInstant } from './format';
 import { getToken, loginHash, useSession } from './auth';
 import { ApiError, failureText, gql } from './graphql';
@@ -50,7 +50,7 @@ export default function DetailPage({ id, pickupAt, returnAt }: { id: string; pic
   const [quote, setQuote] = useState<Quote | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [reserving, setReserving] = useState(false);
-  const [reserveError, setReserveError] = useState<string | null>(null);
+  const [reserveError, setReserveError] = useState<ReactNode>(null);
   const [done, setDone] = useState<Reservation | null>(null);
 
   useEffect(() => {
@@ -92,8 +92,12 @@ export default function DetailPage({ id, pickupAt, returnAt }: { id: string; pic
       setDone(d.createReservation);
     } catch (e) {
       const code = (e as ApiError).code;
+      const status = (e as ApiError).status;
+      // 502 / 504: the request may have reached the backend, so the booking may exist.
       setReserveError(
-        failureText(e, '') ||
+        status === 502 || status === 504 ? (
+          <>We could not confirm your reservation. Check <a href="#/trips">My trips</a> before trying again.</>
+        ) : failureText(e, '') ||
           (code === 'VEHICLE_UNAVAILABLE'
             ? 'This vehicle was just booked for these dates.'
             : dateErrorText(code, pickupAt!, returnAt!) ?? 'Could not complete the reservation. Please try again.'),

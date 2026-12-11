@@ -83,3 +83,14 @@ async def test_only_healthz_and_record_exist(app):
         assert (await c.get("/healthz")).status_code == 200
         for path in ("/docs", "/redoc", "/openapi.json"):
             assert (await c.get(path)).status_code == 404
+
+
+async def test_fail_closed_mode_raises_instead_of_allowing():
+    from sequoia_common.ratelimit import CounterStoreUnavailable
+
+    def refuse(request):
+        raise httpx.ConnectError("refused")
+
+    store = LocalCacheCounterStore(BASE, httpx.AsyncClient(transport=httpx.MockTransport(refuse)), fail_open=False)
+    with pytest.raises(CounterStoreUnavailable):
+        await store.record_and_allow("k", [Rule(1, 1000)])

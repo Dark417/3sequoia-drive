@@ -616,6 +616,7 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
 |---|---|---|
 | `login-error` | 登录返回 `RATE_LIMITED` | `Too many attempts. Please wait a minute and try again.` |
 | 各页已有的错误位置 | 任何请求收到 429 | `Too many requests. Please wait a moment and try again.` |
+| `reserve-error` | 预订（`createReservation`）收到 502 或 504 | `We could not confirm your reservation. Check My trips before trying again.`（`My trips` 链接到 `#/trips`；503 和其他错误不变） |
 
 ### P3-1
 

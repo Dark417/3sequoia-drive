@@ -513,9 +513,9 @@
       ],
       "spec": "docs/Tasks.md#p3-8",
       "check": "python scripts/verify.py phase P3",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "F5: LocalCacheCounterStore(fail_open=False) raises CounterStoreUnavailable; FallbackCounterStore (primary, in-process) used only by user_service.build_login_store; api-gateway unchanged. F6: DetailPage shows the My trips text on 502/504 only. verify.py phase P3 VERIFY OK."
     }
   ]
 }

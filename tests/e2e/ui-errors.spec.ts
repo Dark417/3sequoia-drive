@@ -50,3 +50,33 @@ test('N3: Reserve after pickup passed shows the fixed pickup text, not "try agai
   await page.getByTestId('reserve-button').click();
   await expect(page.getByTestId('reserve-error')).toHaveText('Pickup must be in the future.');
 });
+
+// P3-8 (playtest 261211-0133 F6): a 502 or 504 on Reserve may mean the booking was made.
+async function reserveAnswering(page: import('@playwright/test').Page, status: number, code: string) {
+  await signedIn(page);
+  await page.route('**/graphql', async (route) => {
+    const q: string = route.request().postDataJSON().query;
+    if (q.includes('createReservation')) {
+      await route.fulfill({ status, json: { errors: [{ message: 'x', extensions: { code } }] } });
+    } else await route.continue();
+  });
+  await page.goto(`/#/vehicles/1?pickupAt=${P}&returnAt=${R}`);
+  await page.getByTestId('reserve-button').click();
+}
+
+test('F6: Reserve answered 504 says to check My trips, with a link', async ({ page }) => {
+  await reserveAnswering(page, 504, 'UPSTREAM_TIMEOUT');
+  const error = page.getByTestId('reserve-error');
+  await expect(error).toHaveText('We could not confirm your reservation. Check My trips before trying again.');
+  await expect(error.getByRole('link', { name: 'My trips' })).toHaveAttribute('href', '#/trips');
+});
+
+test('F6: Reserve answered 502 says the same', async ({ page }) => {
+  await reserveAnswering(page, 502, 'UPSTREAM_ERROR');
+  await expect(page.getByTestId('reserve-error')).toHaveText('We could not confirm your reservation. Check My trips before trying again.');
+});
+
+test('F6: Reserve answered 503 keeps the try-again text', async ({ page }) => {
+  await reserveAnswering(page, 503, 'UPSTREAM_UNAVAILABLE');
+  await expect(page.getByTestId('reserve-error')).toHaveText('Could not complete the reservation. Please try again.');
+});

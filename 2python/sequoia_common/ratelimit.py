@@ -96,12 +96,18 @@ class InProcessCounterStore:
             return self._log.record_and_allow(key, rules, self._clock())
 
 
+class CounterStoreUnavailable(Exception):
+    """The counting service did not answer; a caller that asked for `fail_open=False` decides what to do."""
+
+
 class LocalCacheCounterStore:
-    """Counts in the `local-cache` service. Any failure allows the request (fail open) and logs an ERROR at most every 10 s."""
+    """Counts in the `local-cache` service. Any failure logs an ERROR at most every 10 s, then allows the request
+    (fail open, the default) or raises `CounterStoreUnavailable` (`fail_open=False`)."""
 
     LOG_EVERY_S = 10.0
 
-    def __init__(self, base_url: str, client: httpx.AsyncClient | None = None) -> None:
+    def __init__(self, base_url: str, client: httpx.AsyncClient | None = None, fail_open: bool = True) -> None:
+        self._fail_open = fail_open
         self._url = base_url.rstrip("/") + "/v1/record"
         self._client = client or httpx.AsyncClient(timeout=1.0)
         self._last_logged = -self.LOG_EVERY_S
@@ -118,8 +124,25 @@ class LocalCacheCounterStore:
             now = time.monotonic()
             if now - self._last_logged >= self.LOG_EVERY_S:
                 self._last_logged = now
-                log.error("local-cache unavailable, allowing the request: %s", e or type(e).__name__)
+                log.error("local-cache unavailable, %s: %s", "allowing the request" if self._fail_open else "counting in process",
+                          e or type(e).__name__)
+            if not self._fail_open:
+                raise CounterStoreUnavailable(str(e)) from e
             return Decision(True, 0)
+
+
+class FallbackCounterStore:
+    """Asks `primary` first; when it raises `CounterStoreUnavailable`, counts in `fallback` instead. Back on `primary` once it answers."""
+
+    def __init__(self, primary: RateLimitCounterStore, fallback: RateLimitCounterStore) -> None:
+        self._primary = primary
+        self._fallback = fallback
+
+    async def record_and_allow(self, key: str, rules: Sequence[Rule]) -> Decision:
+        try:
+            return await self._primary.record_and_allow(key, rules)
+        except CounterStoreUnavailable:
+            return await self._fallback.record_and_allow(key, rules)
 
 
 @dataclass(frozen=True)

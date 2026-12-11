@@ -173,3 +173,48 @@ async def test_the_email_never_reaches_the_logs(limited, caplog):
 async def test_the_default_policy_file_is_shared_and_has_login():
     from sequoia_common.ratelimit import DEFAULT_POLICY_FILE, load_policy_file
     assert load_policy_file(DEFAULT_POLICY_FILE)["login"].sustained_limit == 10
+
+
+# --- login limit when local-cache is down: count in this process instead of letting everything in ------
+
+@pytest.fixture
+def flaky_cache(monkeypatch):
+    """`build_login_store` on a fake local-cache that can be switched off; returns (store, state)."""
+    from sequoia_common.ratelimit import InProcessCounterStore
+    from user_service.main import build_login_store
+    monkeypatch.setenv("LOCAL_CACHE_URL", "http://cache")
+    state = {"down": True, "calls": 0}
+    remote = InProcessCounterStore(lambda: 1_000_000)  # stands in for local-cache's own counters
+
+    async def handler(request):
+        state["calls"] += 1
+        if state["down"]:
+            raise httpx.ConnectError("refused")
+        import json
+        body = json.loads(request.content)
+        from sequoia_common.ratelimit import Rule
+        d = await remote.record_and_allow(body["key"], [Rule(r["limit"], r["window_ms"]) for r in body["rules"]])
+        return httpx.Response(200, json={"allowed": d.allowed, "retry_after_ms": d.retry_after_ms})
+
+    return build_login_store(httpx.AsyncClient(transport=httpx.MockTransport(handler))), state
+
+
+async def test_login_store_counts_in_process_while_local_cache_is_down(flaky_cache, caplog):
+    from sequoia_common.ratelimit import Rule
+    store, _ = flaky_cache
+    rules = [Rule(10, 60_000)]
+    with caplog.at_level("ERROR"):
+        results = [(await store.record_and_allow("login:a", rules)).allowed for _ in range(11)]
+    assert results == [True] * 10 + [False]
+    assert len(caplog.records) == 1
+
+
+async def test_login_store_goes_back_to_local_cache_when_it_recovers(flaky_cache):
+    from sequoia_common.ratelimit import Rule
+    store, state = flaky_cache
+    rules = [Rule(2, 60_000)]
+    for _ in range(3):
+        await store.record_and_allow("login:a", rules)  # down: the in-process counters are now full for this key
+    state["down"] = False
+    assert (await store.record_and_allow("login:a", rules)).allowed  # local-cache has its own, empty count
+    assert state["calls"] > 3
