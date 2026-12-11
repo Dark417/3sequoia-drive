@@ -595,7 +595,7 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
 | `user-service` | 不变 | 不变 | 多一个 `LOCAL_CACHE_URL` |
 | `ui-web` | 不变 | 不变 | `GRAPHQL_TARGET` 默认改成 `http://localhost:9080`（P3-6） |
 
-括号里是 `local` 的默认值。策略文件的默认位置是包里的 `api_gateway/policies.json`。
+括号里是 `local` 的默认值。策略文件的默认位置是包里的 `sequoia_common/policies.json`。
 
 ### 5.2 `api-gateway` 自己的响应
 
@@ -680,7 +680,7 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
 
 **`api-gateway` 的限流：策略、key、429。（`tier: hard`）**
 
-- 新文件 `api_gateway/policy.py`、`api_gateway/ratelimit.py`，默认策略文件 `api_gateway/policies.json`（Design Doc 4.9 表里的 `anonymous` 和 `user` 两条；`login` 也写在里面，由 `user-service` 读同一种格式，见 P3-5）。
+- 新文件 `api_gateway/policy.py`、`api_gateway/ratelimit.py`，默认策略文件 `sequoia_common/policies.json`（Design Doc 4.9 表里的 `anonymous` 和 `user` 两条；`login` 也写在里面，由 `user-service` 读同一种格式，见 P3-5）。
 - `PolicyProvider`（Protocol：`get(name) -> Policy`）；`InMemoryPolicyStore`（`replace(policies)` 整体替换，读不加锁也安全）；`FilePolicyAdapter`（每 2 秒看文件的修改时间，变了就解析并 `replace`；解析失败保留旧的并记 ERROR）；`EtcdPolicyAdapter`、`ZookeeperPolicyAdapter` 只有构造函数（host、port）和 `watch(callback)`，调用时抛 `NotImplementedError("P8")`。适配器和内存存储之间只通过 `watch(callback)` 这一个口子。
 - key：有合法 token 用 `user:<sub>` 和 `user` 策略；否则 `ip:<对端地址>` 和 `anonymous` 策略。不认 `X-Forwarded-For`。`GET /healthz` 不限流。
 - 计数：`GATEWAY_RL_STORE=local_cache`（默认，`LOCAL_CACHE_URL`）或 `in_process`。在转发之前问；拒绝时返回 429、`Retry-After`（`retry_after_ms` 向上取整到秒，至少 1）、5.2 的正文，并且不转发。
