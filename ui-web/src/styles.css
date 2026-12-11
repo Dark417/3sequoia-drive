@@ -70,3 +70,12 @@ body { margin: 0; background: var(--bg); line-height: 1.4; }
 .primary:disabled { opacity: 0.6; cursor: default; }
 .confirmation { margin-top: 20px; padding: 16px 20px; background: var(--green-tint); border-radius: 8px; }
 .confirmation h3 { margin: 0 0 8px; color: var(--green-dark); }
+
+.trips { list-style: none; margin: 24px 0 40px; padding: 0; display: grid; gap: 12px; }
+.trip { display: flex; justify-content: space-between; gap: 16px; padding: 16px 20px; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+.trip h2 { margin: 4px 0; font-size: 1.1rem; }
+.trip-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.trip-error { margin: 0; color: #8a2020; font-size: 0.9rem; }
+.secondary { padding: 6px 18px; font: inherit; font-weight: 600; color: var(--green-dark); background: #fff; border: 1px solid var(--green); border-radius: 6px; cursor: pointer; }
+.secondary:hover:not(:disabled) { background: var(--green-tint); }
+.secondary:disabled { opacity: 0.6; cursor: default; }

@@ -1,5 +1,6 @@
 import BrowsePage from './BrowsePage';
 import DetailPage from './DetailPage';
+import TripsPage from './TripsPage';
 import { useHashRoute } from './useHashRoute';
 
 export default function App() {
@@ -21,7 +22,7 @@ export default function App() {
         {detail ? (
           <DetailPage key={detail[1] + params.toString()} id={detail[1]} pickupAt={params.get('pickupAt')} returnAt={params.get('returnAt')} />
         ) : path === '/trips' ? (
-          <p className="notice">Your trips will show here.</p>
+          <TripsPage />
         ) : (
           <BrowsePage />
         )}

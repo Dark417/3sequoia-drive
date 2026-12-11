@@ -142,9 +142,9 @@
       ],
       "spec": "docs/Tasks.md#p1-6",
       "check": "python scripts/verify.py phase P1",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "TripsPage.tsx replaces the #/trips placeholder; verify.py phase P1 VERIFY OK twice (6 browser + 31 API P1, P0 still green)."
     },
     {
       "id": "P1-7",

@@ -6,11 +6,11 @@
 
 - **Phase**: P1 (booking). Planned 2026-12-10 (Dev Loop step 1 done); the user said "start coding", task list reviewed after the fact.
 - **Branch**: `phase/P1` (local, from `main`).
-- **Last task**: P1-5 (ui-web: dates, detail, quote, reserve, confirmation), done 2026-12-10.
-- **Next task**: P1-6 (ui-web: My trips page and cancel; `#/trips` is a placeholder now).
+- **Last task**: P1-6 (ui-web: My trips page and cancel), done 2026-12-10.
+- **Next task**: P1-7 (probe scripts `invariants.py`, `double_booking.py` for the Playtester).
 - **Specs**: `docs/Tasks.md` section 3; design in `docs/Design Doc.md` section 4.
   Contracts: `contracts/graphql/{fleet,booking}.graphqls`, `contracts/proto/fleet/v1/fleet.proto`.
-  Acceptance tests: `tests/acceptance/P1/` (locked; 31 API + 6 browser, all failing until P1-4 / P1-6).
+  Acceptance tests: `tests/acceptance/P1/` (locked; 31 API + 6 browser, all passing since P1-6).
 - **Python env**: `.venv` at the repo root, `pip install -e "2python[dev]"`. Use `.venv/Scripts/python` on Windows.
 
 ## P0: built, verified on Windows, review folded into P1
@@ -26,6 +26,7 @@
 
 ## Decisions made by agents (newest first)
 
+- 2026-12-10 (P1-6): `TripsPage` loads `reservations` once on mount (server order, newest first) and updates the row in place from the `cancelReservation` result. A failed cancel shows `Could not cancel this trip.` in that row only. Dates are shown as `YYYY-MM-DD HH:MM UTC`. A failed list load shows an error notice; empty list shows `trips-empty`.
 - 2026-12-10 (P1-5): `App.tsx` owns the header (h1, `nav-browse`, `nav-trips`) and `<main>`; `BrowsePage` renders only filters and grid. Browse dates live in page state, so they reset when you leave the page (they travel to the detail page in the hash). Date inputs with only one value set request without dates. With `date-error` the request is skipped and the list is hidden. Detail with dates fetches `vehicle` and `quote` in one request; a quote error (INVALID_DATES, PICKUP_IN_PAST, RENTAL_TOO_LONG) shows in `detail-error` instead of the vehicle. After reserve, the same page swaps to the confirmation block. `gql` throws `ApiError` with `.code`.
 
 - 2026-12-10 (P1-4): `dev.py` services may carry a `prepare` command; for the gateway it is `node compose.mjs`, run before each start with `FLEET_URL`/`BOOKING_URL` taken from the ports. `compose.mjs` defaults those to 9083/9084 when unset. `dev.py` exits early if `graphql-gateway/node_modules` is missing. `graphql-gateway/.gitignore` holds `supergraph.graphql`. Gateway smoke test lives in `tests/e2e/test_smoke.py`.

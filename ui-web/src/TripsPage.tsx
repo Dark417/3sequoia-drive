@@ -1,0 +1,83 @@
+import { useEffect, useState } from 'react';
+import { formatMoney } from './format';
+import { gql } from './graphql';
+
+interface Trip {
+  id: string;
+  confirmationCode: string;
+  status: string;
+  pickupAt: string;
+  returnAt: string;
+  totalCents: number;
+  vehicle: { make: string; model: string; year: number };
+}
+
+const TRIPS = `query Trips { reservations { id confirmationCode status pickupAt returnAt totalCents vehicle { make model year } } }`;
+const CANCEL = `mutation Cancel($c: String!) { cancelReservation(confirmationCode: $c) { id status } }`;
+
+/** `2035-03-01T10:00:00Z` shown as `2035-03-01 10:00 UTC`. */
+function formatInstant(iso: string): string {
+  return iso.replace('T', ' ').replace(/:00Z$/, ' UTC');
+}
+
+export default function TripsPage() {
+  const [trips, setTrips] = useState<Trip[] | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [failed, setFailed] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    let current = true;
+    gql<{ reservations: Trip[] }>(TRIPS)
+      .then((d) => current && setTrips(d.reservations))
+      .catch(() => current && setLoadError(true));
+    return () => {
+      current = false;
+    };
+  }, []);
+
+  async function cancel(code: string) {
+    setBusy(code);
+    setFailed((f) => {
+      const n = new Set(f);
+      n.delete(code);
+      return n;
+    });
+    try {
+      const d = await gql<{ cancelReservation: { status: string } }>(CANCEL, { c: code });
+      setTrips((ts) => ts && ts.map((t) => (t.confirmationCode === code ? { ...t, status: d.cancelReservation.status } : t)));
+    } catch {
+      setFailed((f) => new Set(f).add(code));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  if (loadError) return <p className="notice error" role="alert">Could not load your trips. Please try again.</p>;
+  if (!trips) return <p className="notice">Loading trips…</p>;
+  if (trips.length === 0) return <p className="notice" data-testid="trips-empty">You have no trips yet.</p>;
+
+  return (
+    <ul className="trips">
+      {trips.map((t) => (
+        <li key={t.id} className="trip" data-testid="trip-row">
+          <div>
+            <strong data-testid="trip-code">{t.confirmationCode}</strong>
+            <h2 data-testid="trip-vehicle">{`${t.vehicle.year} ${t.vehicle.make} ${t.vehicle.model}`}</h2>
+            <p className="meta" data-testid="trip-dates">{`${formatInstant(t.pickupAt)} to ${formatInstant(t.returnAt)}`}</p>
+          </div>
+          <div className="trip-side">
+            <span className="badge" data-testid="trip-status">{t.status === 'CONFIRMED' ? 'Confirmed' : 'Cancelled'}</span>
+            <strong data-testid="trip-total">{formatMoney(t.totalCents)}</strong>
+            {t.status === 'CONFIRMED' && (
+              <button type="button" className="secondary" data-testid="cancel-button" disabled={busy === t.confirmationCode} onClick={() => cancel(t.confirmationCode)}>
+                Cancel
+              </button>
+            )}
+            {failed.has(t.confirmationCode) && <p className="trip-error" role="alert">Could not cancel this trip.</p>}
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
