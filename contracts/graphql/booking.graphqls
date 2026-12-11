@@ -2,7 +2,8 @@
 # Source of truth for 1java/booking-service and 2python/booking_service. Change this file first.
 #
 # Errors are GraphQL errors with extensions.code (clients switch on the code, never on the message):
-#   UNAUTHENTICATED        nobody is signed in (see user.graphqls); checked before everything else.
+#   UNAUTHENTICATED        nobody is signed in (see user.graphqls); checked before every other rule of the operation.
+#                          (A DateTime argument that cannot be parsed is still INVALID_DATES: it is refused before any operation runs.)
 #                          Needed by reservations, reservation, createReservation, cancelReservation; not by quote.
 #   VEHICLE_NOT_FOUND      the vehicleId does not exist
 #   INVALID_DATES          returnAt <= pickupAt, or a DateTime that is malformed or has no offset
