@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canCancel, formatAddress, formatSpecs, isInstant, formatClass, formatCount, formatDays, formatLocation, formatInstant, formatMoney, formatRange, formatRate, localToUtcIso, rentalDays, validateDates } from './format';
+import { cancelErrorText, canCancel, dateErrorText, formatAddress, formatSpecs, isInstant, formatClass, formatCount, formatDays, formatLocation, formatInstant, formatMoney, formatRange, formatRate, localToUtcIso, rentalDays, validateDates } from './format';
 
 describe('format', () => {
   it('formats rates', () => {
@@ -75,6 +75,27 @@ describe('format', () => {
     expect(isInstant('2042-06-10T09:00:00')).toBe(false);
     expect(isInstant('garbage')).toBe(false);
     expect(isInstant(null)).toBe(false);
+  });
+  it('refuses instants the backend refuses by shape', () => {
+    expect(isInstant('2042-06-10T14:00:00.123456789Z')).toBe(true);
+    expect(isInstant('2042-06-10T14:00:00.1234567890Z')).toBe(false);
+    expect(isInstant('0000-06-10T14:00:00Z')).toBe(false);
+    expect(isInstant('2071-02-30T10:00:00Z')).toBe(Number.isFinite(Date.parse('2071-02-30T10:00:00Z')));
+  });
+  it('turns date error codes into fixed texts', () => {
+    const a = '2042-06-10T10:00:00Z';
+    const b = '2042-06-11T10:00:00Z';
+    expect(dateErrorText('PICKUP_IN_PAST', a, b)).toBe('Pickup must be in the future.');
+    expect(dateErrorText('RENTAL_TOO_LONG', a, b)).toBe('Rentals can be at most 30 days.');
+    expect(dateErrorText('INVALID_DATES', b, a)).toBe('Return must be after pickup.');
+    expect(dateErrorText('INVALID_DATES', a, b)).toBe('These dates are not valid. Go back and choose them again.');
+    expect(dateErrorText('VEHICLE_UNAVAILABLE', a, b)).toBeNull();
+    expect(dateErrorText(undefined, a, b)).toBeNull();
+  });
+  it('explains a cancel that came too late', () => {
+    expect(cancelErrorText('CANNOT_CANCEL')).toBe('This trip has already started and can no longer be cancelled.');
+    expect(cancelErrorText(undefined)).toBe('Could not cancel this trip.');
+    expect(cancelErrorText('OTHER')).toBe('Could not cancel this trip.');
   });
   it('allows cancel only before pickup', () => {
     const now = new Date('2035-01-01T10:00:00Z');

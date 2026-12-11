@@ -33,6 +33,7 @@
 
 ## Decisions made by agents (newest first; details in each task's commit message and `.agents/rules/memory.md`)
 
+- 2026-12-10 (P1-12): `INVALID_DATES` text depends on a local order check (`dateErrorText`), same table for quote and reserve; CANNOT_CANCEL hides Cancel for that row only.
 - 2026-12-10 (P1-11): `parse_datetime` = one ASCII `fullmatch` regex, then `fromisoformat`; `parse_id` = `0|[1-9][0-9]*`, at most 2^63-1; fleet docs routes off.
 - 2026-12-10 (P1-10): detail page checks URL times with `isInstant`; `ErrorBoundary` keyed by route; `TripsPage` takes `now` once on mount; `timezone.spec.ts` cancels confirmed bookings with pickup `2042-06-1*` before it runs.
 - 2026-12-10 (P1-9): fleet unreachable (UNAVAILABLE, DEADLINE_EXCEEDED) is an error without a code, never a business code.
@@ -45,9 +46,6 @@
 ## Known issues (all S3 or lower; none blocks P1)
 
 - F6: after a confirmation, reload or Forward on the detail URL shows `Reserve` again; clicking says "just booked", data stays correct.
-- N1: a hand-edited URL date the backend refuses (Feb 30, 10 fraction digits) shows "Return must be after pickup."
-- N2: Cancel stays visible if pickup passes while My trips is open; the click says "Could not cancel this trip."
-- N3: Reserve after pickup has passed says "Please try again", though a retry can never work.
 - Eval round 2: DateTime offset range not pinned (`+23:59` accepted; Java stops at 18:00); served `DateTime` description differs in wording from the contract; `timezone.spec.ts` cancels bookings it did not create; `INVALID_MESSAGE` still says ISO-8601.
 - Orphan holds (crash between `CreateHold` and the insert, or a failed `ReleaseHold`) are not swept in P1; Design Doc 4.4.
 - Not exercised: the `ErrorBoundary` fallback; `dev.py` Ctrl+C in an interactive Windows terminal; fleet down with the UI open; browsers other than Chromium.

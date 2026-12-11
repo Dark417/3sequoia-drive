@@ -232,9 +232,9 @@
       ],
       "spec": "docs/Tasks.md#p1-12",
       "check": "python scripts/verify.py phase P1",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "N1-N3 fixed in ui-web (format.ts dateErrorText/cancelErrorText, isInstant max 9 fraction digits and no year 0000); unit tests in format.test.ts, browser tests in tests/e2e/ui-errors.spec.ts (intercept, no bookings left)."
     },
     {
       "id": "P1-13",

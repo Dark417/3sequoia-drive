@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { canCancel, formatLocation, formatMoney, formatRange } from './format';
-import { gql } from './graphql';
+import { cancelErrorText, canCancel, formatLocation, formatMoney, formatRange } from './format';
+import { ApiError, gql } from './graphql';
 
 interface Trip {
   id: string;
@@ -20,7 +20,7 @@ export default function TripsPage() {
   const [loadError, setLoadError] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [now] = useState(() => new Date());
-  const [failed, setFailed] = useState<Set<string>>(new Set());
+  const [failed, setFailed] = useState<Map<string, string>>(new Map());
 
   useEffect(() => {
     let current = true;
@@ -35,15 +35,16 @@ export default function TripsPage() {
   async function cancel(code: string) {
     setBusy(code);
     setFailed((f) => {
-      const n = new Set(f);
+      const n = new Map(f);
       n.delete(code);
       return n;
     });
     try {
       const d = await gql<{ cancelReservation: { status: string } }>(CANCEL, { c: code });
       setTrips((ts) => ts && ts.map((t) => (t.confirmationCode === code ? { ...t, status: d.cancelReservation.status } : t)));
-    } catch {
-      setFailed((f) => new Set(f).add(code));
+    } catch (e) {
+      const text = cancelErrorText((e as ApiError).code);
+      setFailed((f) => new Map(f).set(code, text));
     } finally {
       setBusy(null);
     }
@@ -66,12 +67,12 @@ export default function TripsPage() {
           <div className="trip-side">
             <span className="badge" data-testid="trip-status">{t.status === 'CONFIRMED' ? 'Confirmed' : 'Cancelled'}</span>
             <strong data-testid="trip-total">{formatMoney(t.totalCents)}</strong>
-            {t.status === 'CONFIRMED' && canCancel(t.pickupAt, now) && (
+            {t.status === 'CONFIRMED' && canCancel(t.pickupAt, now) && failed.get(t.confirmationCode) !== cancelErrorText('CANNOT_CANCEL') && (
               <button type="button" className="secondary" data-testid="cancel-button" disabled={busy === t.confirmationCode} onClick={() => cancel(t.confirmationCode)}>
                 Cancel
               </button>
             )}
-            {failed.has(t.confirmationCode) && <p className="trip-error" role="alert">Could not cancel this trip.</p>}
+            {failed.has(t.confirmationCode) && <p className="trip-error" role="alert">{failed.get(t.confirmationCode)}</p>}
           </div>
         </li>
       ))}

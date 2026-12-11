@@ -75,7 +75,7 @@ export function localToUtcIso(local: string): string | null {
   return new Date(t).toISOString().replace(/\.\d{3}Z$/, 'Z');
 }
 
-const RFC3339 = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
+const RFC3339 = /^(?!0000)\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?(Z|[+-]\d{2}:\d{2})$/;
 
 /** True when the text is an ISO-8601 instant with a time zone that the browser can read. */
 export function isInstant(text: string | null): boolean {
@@ -85,4 +85,20 @@ export function isInstant(text: string | null): boolean {
 /** A trip can be cancelled until its pickup time. */
 export function canCancel(pickupIso: string, now: Date): boolean {
   return Date.parse(pickupIso) > now.getTime();
+}
+
+/** Fixed text for a date error code from the backend; null for any other code. Same table for quote and reserve. */
+export function dateErrorText(code: string | undefined, pickupIso: string, returnIso: string): string | null {
+  if (code === 'PICKUP_IN_PAST') return 'Pickup must be in the future.';
+  if (code === 'RENTAL_TOO_LONG') return 'Rentals can be at most 30 days.';
+  if (code !== 'INVALID_DATES') return null;
+  return Date.parse(returnIso) <= Date.parse(pickupIso)
+    ? 'Return must be after pickup.'
+    : 'These dates are not valid. Go back and choose them again.';
+}
+
+export function cancelErrorText(code: string | undefined): string {
+  return code === 'CANNOT_CANCEL'
+    ? 'This trip has already started and can no longer be cancelled.'
+    : 'Could not cancel this trip.';
 }

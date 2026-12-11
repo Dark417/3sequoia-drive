@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { formatAddress, formatClass, formatDays, formatLocation, formatMoney, formatRange, formatRate, formatSpecs, isInstant } from './format';
+import { formatAddress, dateErrorText, formatClass, formatDays, formatLocation, formatMoney, formatRange, formatRate, formatSpecs, isInstant } from './format';
 import { ApiError, gql } from './graphql';
 
 interface Vehicle {
@@ -37,9 +37,6 @@ const RESERVE = `mutation Reserve($id: ID!, $p: DateTime!, $r: DateTime!) {
 
 const CODE_TEXT: Record<string, string> = {
   VEHICLE_NOT_FOUND: 'Vehicle not found.',
-  INVALID_DATES: 'Return must be after pickup.',
-  PICKUP_IN_PAST: 'Pickup must be in the future.',
-  RENTAL_TOO_LONG: 'Rentals can be at most 30 days.',
 };
 
 export default function DetailPage({ id, pickupAt, returnAt }: { id: string; pickupAt: string | null; returnAt: string | null }) {
@@ -68,7 +65,11 @@ export default function DetailPage({ id, pickupAt, returnAt }: { id: string; pic
       .catch((e: ApiError) => {
         if (!current) return;
         setVehicle(null);
-        setProblem(e.code && CODE_TEXT[e.code] ? CODE_TEXT[e.code] : 'Could not load this vehicle. Please try again.');
+        setProblem(
+          (e.code && CODE_TEXT[e.code]) ||
+            (hasDates && dateErrorText(e.code, pickupAt!, returnAt!)) ||
+            'Could not load this vehicle. Please try again.',
+        );
       });
     return () => {
       current = false;
@@ -82,10 +83,11 @@ export default function DetailPage({ id, pickupAt, returnAt }: { id: string; pic
       const d = await gql<{ createReservation: Reservation }>(RESERVE, { id, p: pickupAt, r: returnAt });
       setDone(d.createReservation);
     } catch (e) {
+      const code = (e as ApiError).code;
       setReserveError(
-        (e as ApiError).code === 'VEHICLE_UNAVAILABLE'
+        code === 'VEHICLE_UNAVAILABLE'
           ? 'This vehicle was just booked for these dates.'
-          : 'Could not complete the reservation. Please try again.',
+          : dateErrorText(code, pickupAt!, returnAt!) ?? 'Could not complete the reservation. Please try again.',
       );
     } finally {
       setReserving(false);
