@@ -581,7 +581,7 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
 
 设计在 [Design Doc](Design%20Doc.md) 4.9 和 [architecture](architecture.md) 第 3 节，先读它们。验收测试：`tests/acceptance/P3/`（27 条 API，2 条浏览器）。"杀掉一个副本"由 `verify.py phase P3` 自己检查（P3-6）。
 
-顺序：P3-1 → P3-2 → P3-3 → P3-4 → P3-5 → P3-6。界面到 P3-6 才改成连 `api-gateway`，所以之前每一步 P0 到 P2 的验收测试都保持通过。
+顺序：P3-1 → P3-2 → P3-3 → P3-4 → P3-5 → P3-6。P3-7、P3-8 是 2026-12-11 试用（`reports/playtest/261211-0123/Report.md`）之后加的修复任务。界面到 P3-6 才改成连 `api-gateway`，所以之前每一步 P0 到 P2 的验收测试都保持通过。
 
 依赖（2026-12-10 你批准）：`httpx` 从测试依赖挪到运行依赖。不加别的。
 
@@ -716,6 +716,35 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
   - `scripts/probes/latency.py`：通过 `9080` 各发 200 次找车列表和报价，打印 p50、p95、p99；p95 超过 300 ms 退出 1（N7）。不进 `verify.py`（机器忙时会抖），给 playtester 用。
 - `docs/Design Doc.md` 6.2 / 6.3 加上这三个脚本（这一处文档可以改）；`README.md` 的启动说明里把界面背后的入口改成 `api-gateway`。
 - **Check**：`python scripts/verify.py phase P3`。连跑两遍。
+
+### P3-7
+
+**修试用 `reports/playtest/261211-0123/Report.md` 的 F1（S2）：`local-cache` 挂了或卡住时，每个请求慢 1 秒，每次登录慢 2 秒。**
+
+- 证据：`reports/playtest/261211-0123/requests/cache_down.txt`。原因：`sequoia_common/ratelimit.py` 的 `LocalCacheCounterStore` 每次调用都重新等满 1 秒超时。
+- **第一步，先写会失败的单元测试**（`2python/tests/unit/`，假的 `httpx` transport 和可注入的时钟，不真的睡）：
+  1. 一次调用失败之后，冷却期内的调用直接放行，**不发请求**（数 transport 收到的请求数）。
+  2. 冷却期过后再试一次：成功就恢复正常计数（限额重新生效）；失败就再冷却。
+  3. 失败时仍然放行、仍然最多每 10 秒一条 ERROR 日志（现有行为不变）。
+- **第二步，修**：`LocalCacheCounterStore` 失败后进入冷却（5 秒，类常量），冷却期内 `record_and_allow` 直接返回放行。时钟从构造函数传入（默认 `time.monotonic`）。不加依赖，不加配置项。
+  - 每次调用的超时保持 1 秒不变（突发时计数服务会排队，调低了会误判成故障、5 秒不限流）。所以每个冷却期结束后的第一个请求仍可能等 1 秒，这是接受的。
+- `docs/Design Doc.md` 4.9 "计数服务挂了" 那一行补一句冷却的行为（这一处文档可以改）。
+- 起着 stack 手动确认并把结果写进 `notes`：停掉 `local-cache`（`9089`）后，通过 `9080` 连发 20 个 `{ __typename }`，除第一个外每个都在 100 ms 以内；重新启动后 10 秒内限流恢复。
+- 不改 `contracts/**` 和 `tests/acceptance/**`。
+- **Check**：`python scripts/verify.py phase P3`。
+
+### P3-8
+
+**修同一份试用报告里的 S3：F2、F3、F4、F7。每一条先写会失败的单元测试，再修。**
+
+- **F2 声明的长度超限**：`api-gateway` 收到 `Content-Length` 大于 102400 的请求，不读请求体，直接回 413（和现在读超时的 413 同一个响应体）。`Content-Length` 不是合法非负整数：400 或沿用现有处理，不能 500。
+  - 不在范围内：空闲连接的超时（见 `PROGRESS.md` 已知问题）。
+- **F3 入口的错误都是 GraphQL 形状**：路由表以外的任何请求（包括 `TRACE`、未知方法、`HEAD`）和现在未命中路由的请求得到同样的状态码和同样的 `{"errors":[{"extensions":{"code":...}}]}`；不再出现 FastAPI 默认的 `{"detail":...}`。不新增错误码。
+  - 解析不了的请求行（`POST *`、absolute-form）如果到不了应用层就不管，在 `notes` 里说明。
+- **F4 超长的 `sub`**：`sequoia_common.ids.parse_id`（或 `verify_token`）对超过 19 位的数字串先按长度拒绝，再转整数。签名正确、`sub` 是 4301 位或 5000 位数字的 token：`verify_token` 返回 None，`api-gateway` 当作匿名（200，`me` 为 null），`booking-service` 不 500。
+- **F7 规范化不了的邮箱**（非 ASCII、开尔文符号 `K`）：`login` 对 `normalize_email` 失败的输入直接返回 `INVALID_CREDENTIALS`，不做 Argon2 校验（这样的邮箱不可能有账号，所以不泄露任何信息，也不再白花 CPU）。单元测试证明没有调用哈希校验。
+- 不改 `contracts/**` 和 `tests/acceptance/**`。如果某条和验收测试或 contract 冲突：那一条不做，在 `notes` 里写明，其余照做。
+- **Check**：`python scripts/verify.py phase P3`。
 
 ## 6. 给实现者的风险清单
 

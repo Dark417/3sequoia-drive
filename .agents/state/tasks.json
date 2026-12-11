@@ -486,6 +486,36 @@
       "passes": true,
       "status": "done",
       "notes": "verify.py phase P3 VERIFY OK twice (367 unit, 30 UI unit). UI proxy and GRAPHQL_TARGET now api-gateway 9080; gql() has ApiError.status and failureText(); failover step in verify.py via scripts/probes/failover.py; probes rate_limit.py and latency.py run OK against the stack. No existing test tripped a limit."
+    },
+    {
+      "id": "P3-7",
+      "phase": "P3",
+      "group": "P3-d",
+      "title": "Fix playtest F1 (S2): a dead or hanging local-cache must not slow every request (cool-down after a failure)",
+      "tier": "normal",
+      "depends": [
+        "P3-6"
+      ],
+      "spec": "docs/Tasks.md#p3-7",
+      "check": "python scripts/verify.py phase P3",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P3-8",
+      "phase": "P3",
+      "group": "P3-d",
+      "title": "Fix playtest S3: early 413 on declared size, GraphQL-shaped 404 for unknown methods, over-long token sub, login limit for emails that cannot be normalised",
+      "tier": "normal",
+      "depends": [
+        "P3-7"
+      ],
+      "spec": "docs/Tasks.md#p3-8",
+      "check": "python scripts/verify.py phase P3",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
     }
   ]
 }
