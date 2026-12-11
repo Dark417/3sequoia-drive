@@ -323,7 +323,7 @@ P3 在最前面加一层 `api-gateway`（`9080`），界面从此只连它。它
 | `user` | `user:<token 的 sub>` | 600 次 / 60 秒 | 100 次 / 秒 | `api-gateway` |
 | `login` | `login:<规范化后的邮箱>` | 10 次 / 60 秒 | 10 次 / 秒 | `user-service` |
 
-  - `anonymous` 在本地放得很宽，因为整套测试和你的浏览器都从同一个地址来。`X-Forwarded-For` 在本地不认（可以伪造）；P8 在 ALB 后面再认。
+  - `anonymous` 在本地放得很宽，因为整套测试和你的浏览器都从同一个地址来。`X-Forwarded-For` 在本地不认（可以伪造）；P8 在 ALB 后面再认。保证：`scripts/dev.py` 的 `api_gateway_cmd()` 给 uvicorn 加 `--no-proxy-headers`（uvicorn 默认信任本机来的 `X-Forwarded-For`）；`verify.py phase P3` 用同一个函数另起一个 `api-gateway` 检查伪造的 header 仍是 429（`scripts/probes/xff_spoof.py`）。
   - `login`：成功和失败都算一次；超过后连正确的密码也拒绝，返回 GraphQL 错误 `RATE_LIMITED`（HTTP 200，和其他业务错误一样）。一个请求里用别名塞多个 `login` 也是一个一个算。
     - 代价：别人可以故意把你的邮箱打满，让你 60 秒登不上。P2 评审要求的是挡住暴力猜密码，这个代价接受。
   - `api-gateway` 的 429 带 `Retry-After`（秒，向上取整）。
@@ -336,6 +336,7 @@ P3 在最前面加一层 `api-gateway`（`9080`），界面从此只连它。它
   - subgraph 和 `graphql-gateway` 的端口本机仍然能直接访问，绕过 `api-gateway` 的限流。登录限流在 `user-service` 里，绕不过。
   - `api-gateway` 本地只起一个副本；"多个副本共用计数"用测试证明（两个应用实例连同一个 `local-cache`，限额不翻倍）。
   - `local-cache` 的计数只在内存里，重启清零。
+  - `graphql-gateway` 打开了 `maxTokens: 1000`（一个查询最多 1000 个 token，挡住几千个别名的查询）；直接打 subgraph 端口仍然没有这个上限。
 
 ## 5. 服务规则
 

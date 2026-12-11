@@ -498,9 +498,9 @@
       ],
       "spec": "docs/Tasks.md#p3-7",
       "check": "python scripts/verify.py phase P3",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "verify.py phase P3 VERIFY OK twice (372 unit, 30 UI unit, P3 29 + 2). F1: dev.api_gateway_cmd() adds --no-proxy-headers; probe scripts/probes/xff_spoof.py (run after failover) failed first with 20 of 21 forged-header requests 200. Step 2 deviates from the spec: the anonymous key ip:127.0.0.1 is shared through local-cache, and the tests just before already used the 5 per 60 s budget, so it accepts the first 429 at or before the 6th request instead of exactly 5 x 200. F2: maxTokens 1000 in gateway.config.ts; the oversized-query test failed first (took 10.0 s); no existing test needed a higher limit."
     },
     {
       "id": "P3-8",

@@ -43,6 +43,14 @@ def _stop(proc: subprocess.Popen) -> None:
         proc.kill()
 
 
+def api_gateway_cmd(port: int) -> list[str]:
+    """How api-gateway is started; dev.py and the probe `probes/xff_spoof.py` both use it (P3-7)."""
+    # --no-proxy-headers: uvicorn otherwise trusts X-Forwarded-For from 127.0.0.1 and ::1 and puts it in
+    # request.client.host, the anonymous rate-limit key; any local client could forge it (Design Doc 4.9).
+    return [sys.executable, "-m", "uvicorn", "api_gateway.main:app", "--host", "localhost", "--port", str(port),
+            "--no-proxy-headers"]
+
+
 def _services(stack: str) -> list[dict]:
     if stack == "java":
         raise SystemExit("1java is not implemented yet (P4)")
@@ -104,7 +112,7 @@ def _services(stack: str) -> list[dict]:
     services.append({
         "name": "api-gateway",
         "url": f"http://localhost:{edge_port}/healthz",
-        "cmd": [sys.executable, "-m", "uvicorn", "api_gateway.main:app", "--host", "localhost", "--port", str(edge_port)],
+        "cmd": api_gateway_cmd(edge_port),
         "cwd": REPO / "2python",
         "env": {"GATEWAY_UPSTREAMS": f"http://localhost:{gateway_port},http://localhost:{replica_b_port}",
                 "LOCAL_CACHE_URL": f"http://localhost:{cache_port}", **jwt},
