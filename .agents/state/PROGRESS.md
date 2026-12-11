@@ -20,7 +20,7 @@
 
 - **Phase**: P1 done (P1-1 to P1-13, playtest and evaluator round 2 PASS, S3 from round 2 fixed), merged into local `main` on 2026-12-10. P2 (accounts) is next.
 - **Branch**: work on `phase/P2` from `main`. Nothing pushed since `e506d29` (the user chose: merge locally, no push).
-- **Next**: design and plan P2 (Dev Loop step 1), then the task loop. The user's 10 minutes with P1 can happen any time; feedback becomes fix tasks at the front.
+- **Last task**: P2-1 done (`sequoia_common/auth.py`). **Next task**: P2-2 (user-service). Earlier: design and plan P2 (Dev Loop step 1), then the task loop. The user's 10 minutes with P1 can happen any time; feedback becomes fix tasks at the front.
 - **Specs**: `docs/Tasks.md` section 3; design `docs/Design Doc.md` section 4; contracts `contracts/graphql/{fleet,booking}.graphqls`, `contracts/proto/fleet/v1/fleet.proto`; acceptance `tests/acceptance/P1/` (locked).
 - **Python env**: `.venv` at the repo root, `pip install -e "2python[dev]"`. Use `.venv/Scripts/python` on Windows.
 
@@ -35,6 +35,7 @@
 
 ## Decisions made by agents (newest first; details in each task's commit message and `.agents/rules/memory.md`)
 
+- 2026-12-10 (P2-1): `verify_token` turns PyJWT's own exp check off and compares `exp` with the passed `now` (needs int `exp`, non-empty string `sub`); `bearer` accepts exactly `Bearer <one token>`; `load_secret` raises `RuntimeError`.
 - 2026-12-10 (P1-13): offset limit is checked in `parse_datetime` (hours*60+minutes <= 1080, minutes <= 59); the served `DateTime` description is the contract text copied verbatim.
 - 2026-12-10 (P1-12): `INVALID_DATES` text depends on a local order check (`dateErrorText`), same table for quote and reserve; CANNOT_CANCEL hides Cancel for that row only.
 - 2026-12-10 (P1-11): `parse_datetime` = one ASCII `fullmatch` regex, then `fromisoformat`; `parse_id` = `0|[1-9][0-9]*`, at most 2^63-1; fleet docs routes off.

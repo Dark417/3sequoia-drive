@@ -260,9 +260,9 @@
       "depends": [],
       "spec": "docs/Tasks.md#p2-1",
       "check": "python scripts/verify.py logic",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "auth.py with 46 unit tests; verify.py logic VERIFY OK. verify_token checks exp against the passed now (PyJWT verify_exp off, exp required and checked by hand)."
     },
     {
       "id": "P2-2",
