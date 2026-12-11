@@ -21,6 +21,17 @@ class FleetError(Exception):
     """fleet is unreachable or answered unexpectedly. Never a business answer such as 'unavailable'."""
 
 
+class FleetUnreachableError(FleetError):
+    """Only gRPC UNAVAILABLE and DEADLINE_EXCEEDED: the call did not get an answer."""
+
+
+def _failure(call: str, e: grpc.aio.AioRpcError) -> FleetError:
+    text = f"{call} failed: {e.code().name}"
+    if e.code() in (grpc.StatusCode.UNAVAILABLE, grpc.StatusCode.DEADLINE_EXCEEDED):
+        return FleetUnreachableError(text)
+    return FleetError(text)
+
+
 class FleetClient:
     def __init__(self, channel: grpc.aio.Channel):
         self._stub = fleet_pb2_grpc.FleetServiceStub(channel)
@@ -32,7 +43,7 @@ class FleetClient:
             # INVALID_ARGUMENT here means a malformed id ("abc", ""): no such vehicle either.
             if e.code() in (grpc.StatusCode.NOT_FOUND, grpc.StatusCode.INVALID_ARGUMENT):
                 raise VehicleNotFoundError(vehicle_id) from e
-            raise FleetError(f"GetVehicle failed: {e.code().name}") from e
+            raise _failure("GetVehicle", e) from e
         return reply.daily_rate_cents
 
     async def create_hold(self, vehicle_id: str, start_at: datetime, end_at: datetime, reservation_id: str) -> None:
@@ -47,10 +58,10 @@ class FleetClient:
                 raise VehicleUnavailableError(vehicle_id) from e
             if e.code() == grpc.StatusCode.NOT_FOUND:
                 raise VehicleNotFoundError(vehicle_id) from e
-            raise FleetError(f"CreateHold failed: {e.code().name}") from e
+            raise _failure("CreateHold", e) from e
 
     async def release_hold(self, reservation_id: str) -> None:
         try:
             await self._stub.ReleaseHold(fleet_pb2.ReleaseHoldRequest(reservation_id=reservation_id), timeout=TIMEOUT_SECONDS)
         except grpc.aio.AioRpcError as e:
-            raise FleetError(f"ReleaseHold failed: {e.code().name}") from e
+            raise _failure("ReleaseHold", e) from e

@@ -16,7 +16,7 @@ from strawberry.schema.config import StrawberryConfig
 from strawberry.types import Info
 
 from booking_service import models, pricing
-from booking_service.fleet_client import FleetError, VehicleNotFoundError, VehicleUnavailableError
+from booking_service.fleet_client import FleetError, FleetUnreachableError, VehicleNotFoundError, VehicleUnavailableError
 from sequoia_common.scalars import SCALAR_MAP, DateTime
 
 log = logging.getLogger(__name__)
@@ -95,7 +95,9 @@ class Reservation:
 
 def _fleet_down(e: FleetError) -> GraphQLError:
     # Not a business error: no extensions.code, and never VEHICLE_UNAVAILABLE (Design Doc 4.6).
-    return GraphQLError(f"fleet-service is not reachable: {e}")
+    if isinstance(e, FleetUnreachableError):
+        return GraphQLError(f"fleet-service is not reachable: {e}")
+    return GraphQLError(f"fleet-service gave an unexpected answer: {e}")
 
 
 async def _price(info: Info, vehicle_id: str, pickup_at: datetime, return_at: datetime) -> pricing.Price:

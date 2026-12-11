@@ -187,9 +187,9 @@
       ],
       "spec": "docs/Tasks.md#p1-9",
       "check": "python scripts/verify.py phase P1",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "Out-of-range ids (> 2^63-1) are not found everywhere (sequoia_common/ids.py). Malformed DateTime gives one error, 'Invalid DateTime: expected ISO-8601 with an offset', and its extensions.code INVALID_DATES survives the gateway (actual response: {errors:[{message:\"Variable '$pickupAt' has invalid value: Invalid DateTime: expected ISO-8601 with an offset\",path:[quote],extensions:{code:INVALID_DATES,serviceName:booking}}],data:null}). Planner: extend the INVALID_DATES line in contracts/graphql/booking.graphqls to say it also covers a malformed DateTime. booking says not reachable only for gRPC UNAVAILABLE/DEADLINE_EXCEEDED. Regression test tests/e2e/test_bad_inputs.py."
     }
   ]
 }

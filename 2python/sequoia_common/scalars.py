@@ -3,16 +3,30 @@ from datetime import datetime, timezone
 from typing import NewType
 
 import strawberry
+from graphql import GraphQLError
+
+INVALID_MESSAGE = "Invalid DateTime: expected ISO-8601 with an offset"
 
 
 def parse_datetime(value: str) -> datetime:
     """ISO-8601 with `Z` or an offset -> aware UTC datetime. No offset: ValueError."""
     if not isinstance(value, str):
-        raise ValueError("DateTime must be a string")
-    parsed = datetime.fromisoformat(value)
-    if parsed.tzinfo is None or parsed.utcoffset() is None:
-        raise ValueError(f"DateTime needs an offset or Z: {value!r}")
-    return parsed.astimezone(timezone.utc)
+        raise ValueError(INVALID_MESSAGE)
+    try:
+        parsed = datetime.fromisoformat(value)
+        if parsed.tzinfo is None or parsed.utcoffset() is None:
+            raise ValueError(INVALID_MESSAGE)
+        return parsed.astimezone(timezone.utc)
+    except (ValueError, OverflowError) as e:  # year 0, offset pushing past year 9999, garbage
+        raise ValueError(INVALID_MESSAGE) from e
+
+
+def parse_datetime_input(value: str) -> datetime:
+    """GraphQL input side of `parse_datetime`: one clean error with extensions.code INVALID_DATES."""
+    try:
+        return parse_datetime(value)
+    except ValueError as e:
+        raise GraphQLError(INVALID_MESSAGE, extensions={"code": "INVALID_DATES"}) from e
 
 
 def format_datetime(value: datetime) -> str:
@@ -34,6 +48,6 @@ SCALAR_MAP = {
             "Input is any ISO-8601 date-time with an offset or Z; a value without an offset is rejected."
         ),
         serialize=format_datetime,
-        parse_value=parse_datetime,
+        parse_value=parse_datetime_input,
     )
 }

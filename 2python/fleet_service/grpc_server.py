@@ -4,14 +4,16 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from fleet_service import holds
 from fleet_service.models import Vehicle
+from sequoia_common.ids import parse_id
 from sequoia_common.scalars import parse_datetime
 from sequoia_proto.fleet.v1 import fleet_pb2, fleet_pb2_grpc
 
 
 def _vehicle_id(value: str) -> int:
-    if not (value.isascii() and value.isdigit()):
+    number = parse_id(value)
+    if number is None:
         raise ValueError(f"malformed vehicle_id {value!r}")
-    return int(value)
+    return number
 
 
 class FleetServicer(fleet_pb2_grpc.FleetServiceServicer):

@@ -34,10 +34,11 @@ const RESERVE = `mutation Reserve($id: ID!, $p: DateTime!, $r: DateTime!) {
   createReservation(vehicleId: $id, pickupAt: $p, returnAt: $r) { confirmationCode status totalCents }
 }`;
 
-const QUOTE_ERRORS: Record<string, string> = {
+const CODE_TEXT: Record<string, string> = {
+  VEHICLE_NOT_FOUND: 'Vehicle not found.',
   INVALID_DATES: 'Return must be after pickup.',
   PICKUP_IN_PAST: 'Pickup must be in the future.',
-  RENTAL_TOO_LONG: 'The rental can be at most 30 days.',
+  RENTAL_TOO_LONG: 'Rentals can be at most 30 days.',
 };
 
 export default function DetailPage({ id, pickupAt, returnAt }: { id: string; pickupAt: string | null; returnAt: string | null }) {
@@ -64,7 +65,7 @@ export default function DetailPage({ id, pickupAt, returnAt }: { id: string; pic
       .catch((e: ApiError) => {
         if (!current) return;
         setVehicle(null);
-        setProblem(e.code && QUOTE_ERRORS[e.code] ? QUOTE_ERRORS[e.code] : 'Could not load this vehicle. Please try again.');
+        setProblem(e.code && CODE_TEXT[e.code] ? CODE_TEXT[e.code] : 'Could not load this vehicle. Please try again.');
       });
     return () => {
       current = false;

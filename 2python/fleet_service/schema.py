@@ -11,6 +11,7 @@ from strawberry.types import Info
 
 from fleet_service import models
 from fleet_service.holds import overlaps
+from sequoia_common.ids import parse_id
 from sequoia_common.scalars import SCALAR_MAP, DateTime
 
 
@@ -30,11 +31,6 @@ class VehicleClass(enum.Enum):
 class Transmission(enum.Enum):
     AUTOMATIC = "AUTOMATIC"
     MANUAL = "MANUAL"
-
-
-def _to_int(value: str) -> int | None:
-    """Ids are numeric strings; anything else is simply 'not found'."""
-    return int(value) if value.isascii() and value.isdigit() else None
 
 
 async def _fetch_vehicles(info: Info, *conditions) -> list["Vehicle"]:
@@ -57,7 +53,7 @@ class Location:
 
     @classmethod
     async def resolve_reference(cls, info: Info, id: strawberry.ID) -> Self | None:
-        key = _to_int(id)
+        key = parse_id(id)
         async with info.context["session_factory"]() as session:
             row = await session.get(models.Location, key) if key is not None else None
         return cls.from_model(row) if row else None
@@ -86,7 +82,7 @@ class Vehicle:
 
     @classmethod
     async def resolve_reference(cls, info: Info, id: strawberry.ID) -> Self | None:
-        key = _to_int(id)
+        key = parse_id(id)
         found = await _fetch_vehicles(info, models.Vehicle.id == key) if key is not None else []
         return found[0] if found else None
 
@@ -124,7 +120,7 @@ class Query:
                 models.VehicleHold.vehicle_id == models.Vehicle.id, overlaps(pickup_at, return_at)
             ))
         if location_id is not None:
-            key = _to_int(location_id)
+            key = parse_id(location_id)
             if key is None:
                 return []
             conditions.append(models.Vehicle.location_id == key)
