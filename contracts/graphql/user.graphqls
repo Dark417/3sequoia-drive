@@ -1,0 +1,42 @@
+# user subgraph: accounts and sign-in.
+# Source of truth for 1java/user-service and 2python/user_service. Change this file first.
+#
+# Errors are GraphQL errors with extensions.code (clients switch on the code, never on the message):
+#   INVALID_EMAIL        the email is not of the form name@host.tld, or is longer than 254 characters
+#   WEAK_PASSWORD        the password is shorter than 8 or longer than 128 characters
+#   EMAIL_TAKEN          an account with this email exists (compared after trimming and lowercasing)
+#   INVALID_CREDENTIALS  login failed; the same code for an unknown email and for a wrong password
+# Validation order for register: INVALID_EMAIL, WEAK_PASSWORD, EMAIL_TAKEN.
+#
+# Identity: the client sends `Authorization: Bearer <token>`; graphql-gateway passes the header on to every subgraph.
+# A missing, malformed, expired or wrongly signed token means "nobody is signed in": `me` is null,
+# and operations that need a customer (see booking.graphqls) fail with UNAUTHENTICATED.
+# The token is a JWT signed with HS256; claims: sub (the user's id), iat, exp (iat + 24 hours).
+# Signing out is the client forgetting the token; there is no server-side session.
+
+extend schema @link(url: "https://specs.apollo.dev/federation/v2.3", import: ["@key"])
+
+type Query {
+  "The signed-in user, or null when nobody is signed in."
+  me: User
+}
+
+type Mutation {
+  "Creates an account and signs it in. The email is stored trimmed and lowercased."
+  register(email: String!, password: String!): AuthPayload!
+
+  "Signs in with the email (any letter case) and the password."
+  login(email: String!, password: String!): AuthPayload!
+}
+
+type User @key(fields: "id") {
+  id: ID!
+  "Trimmed and lowercased."
+  email: String!
+}
+
+type AuthPayload {
+  "Send it as `Authorization: Bearer <token>`."
+  token: String!
+  user: User!
+}
