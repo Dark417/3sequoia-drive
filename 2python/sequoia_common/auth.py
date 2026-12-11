@@ -8,9 +8,15 @@ import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
 
+from sequoia_common.ids import parse_id
+
 TOKEN_LIFETIME = timedelta(hours=24)
 MIN_SECRET_LENGTH = 32
-_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+_LABEL = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
+_EMAIL = re.compile(
+    r"(?!\.)(?!.*\.\.)(?!.*\.@)[a-z0-9._%+-]{1,64}@"  # local part: no leading/trailing dot, no ".."
+    rf"(?:{_LABEL}\.)+[a-z]{{2,}}"  # at least two host labels; the last is 2+ letters
+)
 _hasher = PasswordHasher()
 
 
@@ -46,7 +52,7 @@ def verify_token(token: str | None, secret: str, now: datetime) -> str | None:
     sub, exp = claims.get("sub"), claims.get("exp")
     if not isinstance(sub, str) or not sub or not isinstance(exp, (int, float)):
         return None
-    if now.timestamp() >= exp:
+    if now.timestamp() >= exp or parse_id(sub) is None:  # sub must be a canonical id
         return None
     return sub
 
@@ -69,6 +75,6 @@ def normalize_email(raw: str | None) -> str | None:
     if raw is None:
         return None
     email = raw.strip().lower()
-    if len(email) > 254 or not _EMAIL.match(email):
+    if len(email) > 254 or not _EMAIL.fullmatch(email):
         return None
     return email

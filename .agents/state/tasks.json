@@ -365,9 +365,9 @@
       ],
       "spec": "docs/Tasks.md#p2-8",
       "check": "python scripts/verify.py phase P2",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "Strict normalize_email regex; verify_token requires canonical sub via parse_id (user me and resolve_reference use parse_id too); gateway cors: false; tests/e2e/test_cors.py. verify --api-only VERIFY OK."
     }
   ]
 }

@@ -117,7 +117,8 @@ def test_load_secret_missing_or_short(monkeypatch, value):
 @pytest.mark.parametrize(
     "raw,expected",
     [
-        ("a@x.com", "a@x.com"),
+        ("a@xy.com", "a@xy.com"),
+        ("a.b+c_d%e-f@sub.example.co", "a.b+c_d%e-f@sub.example.co"),
         ("  A@X.Com \n", "a@x.com"),
         ("a@x", None),
         ("a@@x.com", None),
@@ -129,6 +130,26 @@ def test_load_secret_missing_or_short(monkeypatch, value):
         ("   ", None),
         ("plain", None),
         (None, None),
+        # accepted by mistake in playtest round 1 (reg.log)
+        ("edge@example.com.", None),
+        ("edge@example..com", None),
+        ("édgé@example.com", None),
+        ("edge@exämple.com", None),
+        ("тест@пример.рф", None),
+        ("<script>alert(1)</script>x@example.com", None),
+        ("nul\x00x@example.com", None),
+        ("\U0001F600x@example.com", None),
+        ("\u202eedge@example.com", None),
+        ("edge\u200b@example.com", None),
+        ("edge@exa\u200bmple.com", None),
+        (".a@example.com", None),
+        ("a.@example.com", None),
+        ("a..b@example.com", None),
+        ("a@-x.com", None),
+        ("a@x-.com", None),
+        ("a@example.c0m", None),
+        ("a@example.c", None),
+        ("a@x.com\u00a0", "a@x.com"),
     ],
 )
 def test_normalize_email(raw, expected):
@@ -136,9 +157,12 @@ def test_normalize_email(raw, expected):
 
 
 def test_normalize_email_length_limit():
-    ok = "a" * (254 - len("@x.com")) + "@x.com"
-    assert len(ok) == 254 and auth.normalize_email(ok) == ok
-    assert auth.normalize_email("a" + ok) is None
+    host = "b" * 63 + "." + "c" * 63 + ".com"  # labels of at most 63 characters
+    ok = "a" * 64 + "@" + host
+    assert auth.normalize_email(ok) == ok
+    assert auth.normalize_email("a" + ok) is None  # local part 65
+    assert auth.normalize_email("a@" + "b" * 64 + ".com") is None  # label 64
+    assert auth.normalize_email("a" * 64 + "@" + ".".join(["b" * 63] * 3) + ".com") is None  # total over 254
 
 
 def test_password_hash_is_argon2id_salted_and_verifies():
@@ -153,3 +177,14 @@ def test_verify_password_wrong_or_invalid_hash_is_false():
     assert auth.verify_password(h, "wrong horse") is False
     assert auth.verify_password("not a hash", "correct horse") is False
     assert auth.verify_password("", "") is False
+
+
+@pytest.mark.parametrize("sub", ["01", "9" * 50, "9223372036854775808", "abc", "-1", "+7", " 7", "7.0", "٣"])
+def test_verify_token_rejects_non_canonical_sub(sub):
+    claims = {"sub": sub, "iat": int(NOW.timestamp()), "exp": int((NOW + DAY).timestamp())}
+    assert auth.verify_token(_encode(claims), SECRET, NOW) is None
+
+
+@pytest.mark.parametrize("sub", ["0", "42", "9223372036854775807"])
+def test_verify_token_accepts_canonical_sub(sub):
+    assert auth.verify_token(auth.issue_token(sub, SECRET, NOW), SECRET, NOW) == sub

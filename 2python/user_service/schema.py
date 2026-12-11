@@ -11,6 +11,7 @@ from strawberry.federation import Schema
 from strawberry.types import Info
 
 from sequoia_common import auth
+from sequoia_common.ids import parse_id
 from user_service import models
 
 log = logging.getLogger(__name__)
@@ -43,10 +44,11 @@ class User:
 
     @classmethod
     async def resolve_reference(cls, info: Info, id: strawberry.ID) -> Self | None:
-        if not str(id).isascii() or not str(id).isdigit():
+        user_id = parse_id(str(id))
+        if user_id is None:
             return None
         async with info.context["session_factory"]() as session:
-            row = await session.get(models.User, int(id))
+            row = await session.get(models.User, user_id)
         return cls.from_model(row) if row else None
 
 
@@ -67,10 +69,11 @@ class Query:
     async def me(self, info: Info) -> User | None:
         ctx = info.context
         sub = auth.verify_token(auth.bearer(ctx["authorization"]), ctx["secret"], ctx["clock"]())
-        if sub is None or not sub.isascii() or not sub.isdigit():
+        user_id = parse_id(sub) if sub is not None else None
+        if user_id is None:
             return None
         async with ctx["session_factory"]() as session:
-            row = await session.get(models.User, int(sub))
+            row = await session.get(models.User, user_id)
         return User.from_model(row) if row else None
 
 

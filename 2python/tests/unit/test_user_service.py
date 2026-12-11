@@ -1,6 +1,9 @@
+from datetime import datetime, timezone
+
 import httpx
 import pytest
 
+from sequoia_common.auth import issue_token
 from user_service.main import app
 
 SECRET = "x" * 32
@@ -58,3 +61,9 @@ async def test_no_secret_no_start(tmp_path, monkeypatch):
 @pytest.mark.parametrize("path", ["/", "/users", "/docs", "/openapi.json", "/redoc"])
 async def test_only_graphql_and_healthz(client, path):
     assert (await client.get(path)).status_code == 404
+
+
+@pytest.mark.parametrize("sub", ["01", "9" * 50, "9223372036854775808", "abc", "99999"])
+async def test_me_with_a_token_that_names_nobody_is_null(client, sub):
+    token = issue_token(sub, SECRET, datetime.now(timezone.utc))
+    assert await gql(client, "{ me { id } }", token=token) == {"data": {"me": None}}

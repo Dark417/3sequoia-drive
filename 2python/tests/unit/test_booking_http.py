@@ -47,3 +47,10 @@ async def test_identity_comes_from_the_authorization_header(client):
     assert ok == {"data": {"reservations": []}}
     for headers in ({}, {"Authorization": good}, {"Authorization": f"Bearer {issue_token('7', 'c' * 32, now)}"}):
         assert _code((await client.post("/graphql", json=LIST, headers=headers)).json()) == "UNAUTHENTICATED", headers
+
+
+async def test_token_with_a_non_canonical_sub_means_nobody_is_signed_in(client):
+    now = datetime.now(timezone.utc)
+    for sub in ("01", "9" * 50, "abc"):
+        headers = {"Authorization": f"Bearer {issue_token(sub, SECRET, now)}"}
+        assert _code((await client.post("/graphql", json=LIST, headers=headers)).json()) == "UNAUTHENTICATED", sub
