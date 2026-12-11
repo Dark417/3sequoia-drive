@@ -423,9 +423,9 @@
       ],
       "spec": "docs/Tasks.md#p3-2",
       "check": "python scripts/verify.py phase P2",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "local_cache package, LocalCacheCounterStore (fail open, ERROR log max once per 10 s), dev.py starts local-cache first on 9089, smoke test added. httpx moved to runtime deps."
     },
     {
       "id": "P3-3",

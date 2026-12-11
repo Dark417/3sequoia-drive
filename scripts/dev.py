@@ -52,7 +52,14 @@ def _services(stack: str) -> list[dict]:
     user_port = PORT_BASE[stack] + 2
     # The secret lives only in this process and its children's environment: never printed, never written.
     jwt = {"JWT_SECRET": os.environ.get("JWT_SECRET") or secrets.token_hex(32)}
+    cache_port = PORT_BASE[stack] + 9
     services = [{
+        "name": "local-cache",
+        "url": f"http://localhost:{cache_port}/healthz",
+        "cmd": [sys.executable, "-m", "uvicorn", "local_cache.main:app", "--host", "localhost", "--port", str(cache_port)],
+        "cwd": REPO / "2python",
+        "env": {},
+    }, {
         "name": "fleet-service",
         "url": f"http://localhost:{fleet_port}/healthz",
         # --host localhost binds 127.0.0.1 and ::1; on Windows "localhost" resolves to ::1 first,
