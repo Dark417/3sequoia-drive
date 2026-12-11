@@ -14,9 +14,6 @@
 #                        Every attempt counts, right or wrong; once over the limit even the right password is
 #                        refused. Checked before the password. A refused attempt is not counted.
 #                        An email that is not a valid address is never limited (it cannot belong to an account).
-#                        Also (P3, playtest round 2): one request may hash at most 5 passwords. The 6th and later
-#                        `register` or `login` fields of one request fail with RATE_LIMITED before anything is
-#                        checked or stored, and they are not counted against any email.
 # Validation order for register: INVALID_EMAIL, WEAK_PASSWORD, EMAIL_TAKEN.
 #
 # Identity: the client sends `Authorization: Bearer <token>`; graphql-gateway passes the header on to every subgraph.
