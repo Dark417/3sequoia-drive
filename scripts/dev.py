@@ -10,6 +10,8 @@ import time
 import urllib.request
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+import gen_proto  # noqa: E402
 PORT_BASE = {"python": 9080, "java": 8080}
 STARTUP_SECONDS = 30
 
@@ -49,34 +51,76 @@ def _services(stack: str) -> list[dict]:
     services = [{
         "name": "fleet-service",
         "url": f"http://localhost:{fleet_port}/healthz",
-        "cmd": [sys.executable, "-m", "uvicorn", "fleet_service.main:app", "--port", str(fleet_port)],
+        # --host localhost binds 127.0.0.1 and ::1; on Windows "localhost" resolves to ::1 first,
+        # and a server on 127.0.0.1 only costs every client a 2 s fallback.
+        "cmd": [sys.executable, "-m", "uvicorn", "fleet_service.main:app", "--host", "localhost", "--port", str(fleet_port)],
         "cwd": REPO / "2python",
-        "env": {},
+        "env": {"FLEET_GRPC_PORT": "50063"},
+    }, {
+        "name": "booking-service",
+        "url": f"http://localhost:{fleet_port + 1}/healthz",
+        "cmd": [sys.executable, "-m", "uvicorn", "booking_service.main:app", "--host", "localhost", "--port", str(fleet_port + 1)],
+        "cwd": REPO / "2python",
+        "env": {"FLEET_GRPC_TARGET": "localhost:50063"},
     }]
+    gateway_port = PORT_BASE[stack] + 1
+    gateway = REPO / "graphql-gateway"
+    npm, npx, node = (shutil.which(x) for x in ("npm", "npx", "node"))
+    if not (npm and npx and node):
+        raise SystemExit("node, npm and npx must be on PATH (needed for graphql-gateway)")
+    if not (gateway / "node_modules").exists():
+        raise SystemExit("graphql-gateway has no node_modules: run `cd graphql-gateway && npm install`")
+    services.append({
+        "name": "graphql-gateway",
+        "url": f"http://localhost:{gateway_port}/healthz",
+        # compose.mjs must finish before the gateway reads supergraph.graphql
+        "prepare": [node, "compose.mjs"],
+        "cmd": [npx, "hive-gateway", "supergraph", "--host", "localhost", "--port", str(gateway_port)],
+        "cwd": gateway,
+        "env": {"FLEET_URL": f"http://localhost:{fleet_port}", "BOOKING_URL": f"http://localhost:{fleet_port + 1}"},
+    })
     if (REPO / "ui-web" / "package.json").exists():
-        npm = shutil.which("npm")
-        if not npm:
-            raise SystemExit("npm not found on PATH (needed for ui-web)")
         services.append({
             "name": "ui-web",
             "url": "http://localhost:5173/",
             "cmd": [npm, "run", "dev", "--", "--port", "5173", "--strictPort"],
             "cwd": REPO / "ui-web",
-            "env": {"GRAPHQL_TARGET": f"http://localhost:{fleet_port}"},
+            "env": {"GRAPHQL_TARGET": f"http://localhost:{gateway_port}"},
         })
     return services
+
+
+def _taken_message(svc: dict) -> str:
+    """A server we did not start already answers on this service's port: say how to find it."""
+    port = svc["url"].split(":")[2].split("/")[0]
+    find = f"netstat -ano | findstr :{port}" if os.name == "nt" else f"lsof -i :{port}"
+    return (f"{svc['name']}: something already answers at {svc['url']}. It may be a stale server with old code.\n"
+            f"  Stop it first (find it with `{find}`), or set SEQUOIA_REUSE=1 to use it as it is.")
 
 
 @contextlib.contextmanager
 def start_stack(stack: str = "python"):
     """Start every service of the stack, wait until reachable, stop what we started on exit."""
+    gen_proto.generate()
     started: list[tuple[subprocess.Popen, pathlib.Path]] = []
     try:
         for svc in _services(stack):
             if _responds(svc["url"]):
-                print(f"{svc['name']}: already running at {svc['url']}, reusing it")
+                if os.environ.get("SEQUOIA_REUSE") != "1":
+                    print(_taken_message(svc))
+                    raise SystemExit(1)
+                print(f"{svc['name']}: already running at {svc['url']}, reusing it (SEQUOIA_REUSE=1)")
                 continue
-            log = pathlib.Path(tempfile.mkstemp(prefix=f"{svc['name']}-", suffix=".log")[1])
+            if "prepare" in svc:
+                done = subprocess.run(svc["prepare"], cwd=svc["cwd"], env={**os.environ, **svc["env"]},
+                                      capture_output=True, text=True)
+                if done.returncode != 0:
+                    print(f"{svc['name']}: composing the supergraph failed:")
+                    print(done.stdout + done.stderr)
+                    raise SystemExit(1)
+            fd, name = tempfile.mkstemp(prefix=f"{svc['name']}-", suffix=".log")
+            os.close(fd)  # Windows cannot delete a file that still has an open handle
+            log = pathlib.Path(name)
             kwargs = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
             with open(log, "wb") as out:
                 proc = subprocess.Popen(
@@ -96,7 +140,8 @@ def start_stack(stack: str = "python"):
     finally:
         for proc, log in reversed(started):
             _stop(proc)
-            log.unlink(missing_ok=True)
+            with contextlib.suppress(OSError):  # a just-killed child can hold it briefly on Windows
+                log.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

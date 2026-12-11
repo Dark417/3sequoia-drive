@@ -13,9 +13,19 @@
 - 2026-12-10: product order: rental company (Hertz / Enterprise style) through P7, cloud deploy P8 (P8-a AWS ECS, P8-b GCP Cloud Run), Turo-style host listings P9 to P10.
 - 2026-12-10: `2python` is built first (P0 to P3); `1java` catches up in P4 against the same black-box tests (`STACK=java`).
 - 2026-12-10: a reservation is for a specific vehicle (not a class), so host-owned vehicles later reuse the booking path.
+- 2026-12-10: `graphql-gateway` is Hive Gateway (npm, `graphql-gateway/`), shared by both stacks; the supergraph is composed from `contracts/graphql/`, not from running services.
+- 2026-12-10: no double booking = `vehicle_holds` in `fleet`, written only via gRPC `CreateHold` (SQLite `BEGIN IMMEDIATE`; Postgres exclusion constraint in P8). Write order: hold before reservation, cancel before release.
+- 2026-12-10: business errors are GraphQL errors with `extensions.code`; the list is in the header of `contracts/graphql/booking.graphqls`.
+- 2026-12-10: rental days are counted in real hours (`ceil(hours / 24)`), also across a daylight-saving change (73 h = 4 days; 721 h is over 30 days). Confirmed by the user; revisit only in P7 pricing.
+- 2026-12-10: `DateTime` input is RFC 3339 only, offset within -18:00 and +18:00; ids are canonical decimal strings. Both so that Java can match byte for byte in P4.
+- 2026-12-10 (P1 retro): contract edits go in their own planner commit; the planner checks every Requirements row against the testid table before locking acceptance tests; agents stop the servers they start.
+- 2026-12-10: choices that are the user's go through Jarvis Decide (skill `j-propose-options`, "1/14million"), not chat questions.
 
 ## Gotchas
 
+- `scripts/dev.py` refuses to start when something already answers on a service port (stale servers once served old code); `SEQUOIA_REUSE=1` opts in to reuse.
+- Start every local server with `--host localhost`: on Windows `localhost` resolves to `::1` first, and a server on `127.0.0.1` only makes each request 2 s slower.
+- On Windows `npm --prefix ui-web install` adds the repo root as a dependency of `ui-web`; use `cd ui-web && npm install`.
 - Never add REST business endpoints yet (GraphQL north-south only; `/healthz` is the sole plain HTTP probe).
 - Rate limiter separates policy control plane (in-memory, seeded on startup via `etcd`/ZooKeeper adapter port) from counter data plane (`Local Cache` on `local`, `Redis` on `dev`).
 

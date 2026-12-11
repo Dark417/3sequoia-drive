@@ -1,7 +1,7 @@
 # Sequoia Drive Roadmap
 
-> 每个阶段做什么、做完的标志是什么，high level。细到 commit 的拆分见 [Tasks](Tasks.md)（目前只有 P0）。
-> 状态：草稿（2026-12-10），等你确认。**进度：P0 的四个任务已做完，`verify.py phase P0` 通过；还差试用、评审和你自己用一遍（Dev Loop 步骤 3 到 5）。**
+> 每个阶段做什么、做完的标志是什么，high level。细到 commit 的拆分见 [Tasks](Tasks.md)（P0 和 P1）。
+> 状态：草稿（2026-12-10），等你确认。**进度：P0 的四个任务已做完，`verify.py phase P0` 在 Windows 上通过；P0 的试用和评审并到 P1 结束时一起做。P1 的 11 个任务已做完，试用和评审第 2 轮通过（2026-12-10，P0 一并通过），等你试用；任务见 [Tasks](Tasks.md) 第 3 节。**
 
 ## Index
 
@@ -30,7 +30,7 @@ ui ─> fleet   ui ─> graphql-gw   + user        ui ─> api-gw      1java
 | 阶段 | 做完后你能做什么 | 新增的服务 | 需要你 |
 |---|---|---|---|
 | P0 找车 | 打开网页，看所有车，按门店和车型筛选 | `fleet-service`、`ui-web` | 无 |
-| P1 预订 | 选日期，只看有空的车，订一辆，看我的行程，取消 | `booking-service`、`graphql-gateway`、gRPC | **定 gateway 用什么**（见 P1） |
+| P1 预订 | 选日期，只看有空的车，订一辆，看我的行程，取消 | `booking-service`、`graphql-gateway`、gRPC | 已定：Hive Gateway（2026-12-10） |
 | P2 账号 | 注册登录；订单属于登录的人 | `user-service` | 无 |
 | P3 入口 | 所有请求走 `api-gateway`：限流、负载均衡、路由可切换 | `api-gateway`、`local-cache` | 无 |
 | P4 Java | `1java` 通过 P0 到 P3 的全部验收测试；界面改一个 URL 就换后端 | `1java/*` | 无 |
@@ -83,7 +83,7 @@ ui ─> fleet   ui ─> graphql-gw   + user        ui ─> api-gw      1java
   4. `graphql-gateway`：把 `fleet` 和 `booking` 两个 subgraph 合成一个 supergraph；界面只连它。
   5. `ui-web`：日期选择、详情页和报价、确认页、我的行程、取消。
   6. Playtester 的探索脚本：并发抢同一辆车。
-- **需要你定：`graphql-gateway` 用什么**
+- **`graphql-gateway` 用什么：已定 Hive Gateway（2026-12-10）。** 下面是当时比较的三个选项。
 
 | 选项 | 是什么 | 代价 |
 |---|---|---|
@@ -91,8 +91,9 @@ ui ─> fleet   ui ─> graphql-gw   + user        ui ─> api-gw      1java
 | Hive Gateway | Node 写的现成 gateway，MIT | 新依赖；多一个 Node 进程 |
 | 自己写 | Python 和 Java 各写一个最小的 query planner | 没有新依赖；工作量最大，而且这不是你要学的重点（重点是 LB、路由、限流） |
 
-  - 我的建议：**Apollo Router**。Python 和 Java 都没有主流的 Federation gateway 库（DGS 和 Strawberry 都只做 subgraph），自己写 query planner 是个大坑。
-  - `architecture.md` 里 `graphql-gateway` 在两个 stack 各占一个端口；用现成二进制的话就是同一个程序跑两份配置。
+  - 选 Hive Gateway 的原因：本机已经有 Node，`npm install` 就装好，Windows 上不用另外下载 `router.exe` 和 `rover.exe`；MIT。自己写 query planner 是个大坑，而且不是这个项目要练的重点。
+  - `architecture.md` 里 `graphql-gateway` 在两个 stack 各占一个端口：同一个程序跑两份配置（subgraph 地址不同）。
+  - 细节：[Design Doc](Design%20Doc.md) 4.7。
 - **做完的标志**：并发 20 个请求订同一辆车同一段时间，恰好 1 个成功；取消后能重新订；报价重复算结果相同。
 - **演示客户**：P1 还没有登录，所有订单记在一个固定的演示客户名下；P2 换成真的。
 

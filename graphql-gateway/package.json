@@ -1,0 +1,15 @@
+{
+  "name": "graphql-gateway",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "compose": "node compose.mjs",
+    "start": "hive-gateway supergraph --host localhost --port 9081"
+  },
+  "dependencies": {
+    "@apollo/composition": ">=2.14.5",
+    "@graphql-hive/gateway": ">=3.0.2",
+    "graphql": ">=16.15.0"
+  }
+}

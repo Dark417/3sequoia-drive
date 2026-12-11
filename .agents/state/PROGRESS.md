@@ -2,51 +2,53 @@
 
 > Handoff file for agents. Read this first in every session; update it before you stop. Keep it under 60 lines.
 
-## READY (pending review): P0 (browse the fleet), 2026-12-10
+## READY: P1 booking waits for the user's 10 minutes (2026-12-10)
 
-- **Start**: `python scripts/dev.py`, then open `http://localhost:5173`. First time: see "Install" in `README.md` section 5.
-- **This phase added**: fleet-service (Python, SQLite, 4 locations, 20 vehicles, GraphQL Federation v2 subgraph on `:9083`); a browse page with location and class filters, an empty state and an error state.
-- **Evidence**: `python scripts/verify.py phase P0` prints `VERIFY OK` (6 unit, 4 UI unit, 3 e2e, 16 + 6 acceptance), re-run by the orchestrator after each task.
-- **Not done yet**: playtester run and evaluator review (Dev Loop steps 3 and 4); nothing was run on Windows.
-- **Questions for the user (yes / no)**:
-  1. Does `python scripts/dev.py` start both servers on your Windows machine, and does Ctrl+C stop both?
-  2. Does the page look like a rental site you would use (layout, card content, price format)?
-  3. Are the seeded locations and cars the right kind of data (DFW, Love Field, Plano, Austin)?
-  4. Python first, Java in P4: OK?
-  5. Apollo Router as the `graphql-gateway` in P1: OK?
+- **Start**: `.venv/Scripts/python scripts/dev.py`, then open `http://localhost:5173`. First time only: `cd ui-web && npm install`, `cd graphql-gateway && npm install`.
+  - `dev.py` stops with a message if something already answers on its ports; stop that process first (or `SEQUOIA_REUSE=1`).
+  - Trips shows about 48 test bookings left by the checks; remove the folder `2python/.data` for an empty start.
+- **What P1 added**: pick dates and see only free cars; detail page with specs, address and quote; reserve and get a code `SQ-XXXXXX`; My trips with location; cancel before pickup. Behind it: `booking-service`, gRPC hold in `fleet-service`, Hive Gateway.
+- **Checked**: `verify.py phase P1` `VERIFY OK` after P1-13 and the `dev.py` change (148 unit, 18 UI unit, 40 + 5 e2e, P0 16 + 6, P1 31 + 11, none skipped). Playtest round 2 PASS, evaluator round 2 PASS (`reports/playtest/261210-1852/`, `reports/eval/P1.md`). 60 identical requests: 1 booking.
+- **Five yes/no questions**
+  1. With dates chosen, does the list show what you expect, and is the quote on the detail page the number you would work out yourself?
+  2. Is reserve, confirmation, My trips clear without anyone explaining it?
+  3. After you cancel, is the car back in the list for the same dates?
+  4. Are the messages for reversed dates, a past pickup and more than 30 days clear enough?
+  5. Times are shown in your browser's time zone. Is that what you want (not the branch's local time)?
 
 ## Now
 
-- **Phase**: P0 (browse the fleet). Planned 2026-12-10 (Dev Loop step 1 done). The user's "开始写" on 2026-12-10 is taken as the OK for the P0 task list.
-- **Last task**: P0-4 (ui-web browse page), done 2026-12-10.
-- **Next task**: none in P0; phase P0 check passes (`verify.py phase P0`). Planner decides next phase.
-- **Branch**: `claude/hopeful-wright-hqcenz` (cloud session; no `phase/P0` branch).
-- **Specs**: `docs/Tasks.md` section 2. Contract: `contracts/graphql/fleet.graphqls`. Seed: `contracts/seed/fleet.json`.
-  Acceptance tests: `tests/acceptance/P0/` (locked).
-- **Python env**: `.venv` at the repo root, `pip install -e "2python[dev]"` (from P0-1 on).
+- **Phase**: P1 done (P1-1 to P1-13, playtest and evaluator round 2 PASS, S3 from round 2 fixed), merged into local `main` on 2026-12-10. P2 (accounts) is next.
+- **Branch**: work on `phase/P2` from `main`. Nothing pushed since `e506d29` (the user chose: merge locally, no push).
+- **Next**: design and plan P2 (Dev Loop step 1), then the task loop. The user's 10 minutes with P1 can happen any time; feedback becomes fix tasks at the front.
+- **Specs**: `docs/Tasks.md` section 3; design `docs/Design Doc.md` section 4; contracts `contracts/graphql/{fleet,booking}.graphqls`, `contracts/proto/fleet/v1/fleet.proto`; acceptance `tests/acceptance/P1/` (locked).
+- **Python env**: `.venv` at the repo root, `pip install -e "2python[dev]"`. Use `.venv/Scripts/python` on Windows.
 
 ## Open questions for the user
 
-1. P1 needs a `graphql-gateway`. Recommended: Apollo Router (a new dependency). See `docs/Roadmap.md` P1.
-2. Assumptions A1 to A7 in `docs/Requirements.md` section 5, above all A3 (Python first, Java catches up in P4).
+1. Assumptions A1 to A7 in `docs/Requirements.md` section 5, above all A3 (Python first, Java catches up in P4).
+2. Two requirements docs: `docs/Requirements.md` (in use) and `docs/requirements-local-draft.md` (earlier local draft). Merge or drop the draft?
 
-## Decisions made by agents (newest first)
+## Decisions by the user (2026-12-10, Jarvis Decide and chat)
 
-- 2026-12-10 (P0-4): while filters refetch, the previous list stays visible (list is not cleared), otherwise the locked tests read 0 cards mid-load. `src/env.d.ts` declares `process` so no `@types/node` is needed. Vite proxy default target `http://localhost:9083`.
-- 2026-12-10 (P0-3): GraphQL context is `{"session_factory": ...}` taken from `app.state`; `/graphql` is a Strawberry `GraphQLRouter` with the IDE off (POST only). Non-numeric ids are treated as not found. `Schema(...)` has no `enable_federation_2` arg in the installed Strawberry; it emits `@link` v2.11.
-- 2026-12-10 (P0-2): `db.make_engine(url=None)` and `db.init_db(engine)` take the engine as a parameter (no module-level engine); the lifespan in `main.py` creates it and stores `app.state.session_factory`. `pyproject.toml` now uses `sqlalchemy[asyncio]` (adds `greenlet`, which SQLAlchemy asyncio needs).
-- 2026-12-10 (P0-1): `start_stack` logs service output to a temp file (no pipe deadlock); POSIX stops via process group (`start_new_session`), Windows via `taskkill /T`. `pytest.ini_options` also sets `asyncio_default_fixture_loop_scope = "function"` to silence a warning.
-- 2026-12-10 (P0-1): `verify.py` runs the unit tests (`logic`) first in every mode, and skips a pytest step when its directory has no `test_*.py`.
+- P2 uses `argon2-cffi` and `PyJWT`. Rental days stay real hours across clock changes. Three retro rules written (Dev Loop step 1, implementer rules). Merge P1 into local `main`, no push.
 
-- 2026-12-10 (planner): the seed lives in `contracts/seed/fleet.json`, shared by both stacks, so black-box tests see the same data.
-- 2026-12-10 (planner): acceptance and e2e tests are black box at the repo root (`tests/`), selected by `STACK=python|java`.
-- 2026-12-10 (planner): check commands are Python scripts (`scripts/verify.py`, `scripts/dev.py`), not shell, so they run on Windows.
-- 2026-12-10 (planner): in P0 the browser calls relative `/graphql`; the Vite dev server proxies it to fleet-service (`GRAPHQL_TARGET`).
-- 2026-12-10 (planner): a reservation is for a specific vehicle; booking by class ("or similar") is P6; host-owned vehicles are P9.
+## Decisions made by agents (newest first; details in each task's commit message and `.agents/rules/memory.md`)
 
-## Known issues
+- 2026-12-10 (P1-13): offset limit is checked in `parse_datetime` (hours*60+minutes <= 1080, minutes <= 59); the served `DateTime` description is the contract text copied verbatim.
+- 2026-12-10 (P1-12): `INVALID_DATES` text depends on a local order check (`dateErrorText`), same table for quote and reserve; CANNOT_CANCEL hides Cancel for that row only.
+- 2026-12-10 (P1-11): `parse_datetime` = one ASCII `fullmatch` regex, then `fromisoformat`; `parse_id` = `0|[1-9][0-9]*`, at most 2^63-1; fleet docs routes off.
+- 2026-12-10 (P1-10): detail page checks URL times with `isInstant`; `ErrorBoundary` keyed by route; `TripsPage` takes `now` once on mount; `timezone.spec.ts` cancels confirmed bookings with pickup `2042-06-1*` before it runs.
+- 2026-12-10 (P1-9): fleet unreachable (UNAVAILABLE, DEADLINE_EXCEEDED) is an error without a code, never a business code.
+- 2026-12-10 (P1-8): UI shows times through `Intl` in the browser zone; `validateDates` mirrors the backend order.
+- 2026-12-10 (P1-3): times are cut to whole seconds before validation; cancel is a conditional `UPDATE ... WHERE status='CONFIRMED'`, then best-effort `ReleaseHold`.
+- 2026-12-10 (P1-2): gRPC binds `127.0.0.1` and `[::1]`; `gen_proto.generate()` rebuilds the git-ignored `2python/sequoia_proto/`.
+- 2026-12-10 (P1-1): `BEGIN IMMEDIATE` only for `create_hold` (`db.IMMEDIATE`); same `reservation_id` with other arguments raises `HoldOverlapError`.
+- 2026-12-10 (planner): local checks first (INVALID_DATES, PICKUP_IN_PAST, RENTAL_TOO_LONG), then VEHICLE_NOT_FOUND, then VEHICLE_UNAVAILABLE; hash routes, no router library; seed in `contracts/seed/fleet.json`; black-box tests at the repo root, selected by `STACK`.
 
-- `scripts/dev.py` did not exit on SIGINT when run in the background of a non-interactive shell (P0-4 implementer); not checked in an interactive terminal or on Windows.
+## Known issues (all S3 or lower; none blocks P1)
 
-- `verify.py` has no type check for Python (spec only asks pytest); `scripts/dev.py` and `verify.py` are untested on Windows.
-- `setup/claude/` is not installed into `.claude/`; `scripts/autorun.ps1` and the Stop hook are untested here.
+- F6: after a confirmation, reload or Forward on the detail URL shows `Reserve` again; clicking says "just booked", data stays correct.
+- Orphan holds (crash between `CreateHold` and the insert, or a failed `ReleaseHold`) are not swept in P1; Design Doc 4.4.
+- Not exercised: the `ErrorBoundary` fallback; `dev.py` Ctrl+C in an interactive Windows terminal; fleet down with the UI open; browsers other than Chromium.
+- `setup/claude/` is not installed into `.claude/`; `scripts/autorun.ps1` and the Stop hook are untested here. `verify.py` has no Python type check.

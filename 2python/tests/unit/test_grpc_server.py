@@ -1,0 +1,62 @@
+import grpc
+import pytest
+
+from sequoia_proto.fleet.v1 import fleet_pb2
+
+START, END = "2030-06-01T10:00:00Z", "2030-06-04T10:00:00Z"
+
+
+def hold(vehicle_id="1", start=START, end=END, reservation_id="r1"):
+    return fleet_pb2.CreateHoldRequest(vehicle_id=vehicle_id, start_at=start, end_at=end, reservation_id=reservation_id)
+
+
+async def code_of(call) -> grpc.StatusCode:
+    with pytest.raises(grpc.aio.AioRpcError) as exc:
+        await call
+    return exc.value.code()
+
+
+async def test_get_vehicle(stub):
+    reply = await stub.GetVehicle(fleet_pb2.GetVehicleRequest(vehicle_id="1"))
+    assert reply.vehicle_id == "1"
+    assert reply.daily_rate_cents > 0
+
+
+async def test_get_vehicle_missing_or_malformed(stub):
+    assert await code_of(stub.GetVehicle(fleet_pb2.GetVehicleRequest(vehicle_id="999999"))) == grpc.StatusCode.NOT_FOUND
+    assert await code_of(stub.GetVehicle(fleet_pb2.GetVehicleRequest(vehicle_id="abc"))) == grpc.StatusCode.INVALID_ARGUMENT
+
+
+async def test_create_hold_ok_then_overlap_and_retry(stub):
+    await stub.CreateHold(hold())
+    await stub.CreateHold(hold())  # same reservation_id, same arguments: idempotent
+    assert await code_of(stub.CreateHold(hold(reservation_id="r2"))) == grpc.StatusCode.ALREADY_EXISTS
+    await stub.CreateHold(hold(start=END, end="2030-06-05T10:00:00Z", reservation_id="r3"))  # back-to-back is fine
+
+
+async def test_create_hold_unknown_vehicle(stub):
+    assert await code_of(stub.CreateHold(hold(vehicle_id="999999"))) == grpc.StatusCode.NOT_FOUND
+
+
+@pytest.mark.parametrize(
+    "request_",
+    [
+        hold(start="not a time"),
+        hold(end="2030-06-04T10:00:00"),  # no offset
+        hold(start=END, end=START),
+        hold(start=START, end=START),
+        hold(vehicle_id="x"),
+        hold(reservation_id=""),
+    ],
+    ids=["bad-time", "no-offset", "end-before-start", "empty-window", "bad-id", "no-reservation-id"],
+)
+async def test_create_hold_invalid_argument(stub, request_):
+    assert await code_of(stub.CreateHold(request_)) == grpc.StatusCode.INVALID_ARGUMENT
+
+
+async def test_release_hold_twice_and_frees_the_window(stub):
+    await stub.CreateHold(hold())
+    await stub.ReleaseHold(fleet_pb2.ReleaseHoldRequest(reservation_id="r1"))
+    await stub.ReleaseHold(fleet_pb2.ReleaseHoldRequest(reservation_id="r1"))
+    await stub.ReleaseHold(fleet_pb2.ReleaseHoldRequest(reservation_id="never-existed"))
+    await stub.CreateHold(hold(reservation_id="r2"))

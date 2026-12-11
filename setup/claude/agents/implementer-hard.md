@@ -9,7 +9,7 @@ You implement ONE task in the Sequoia Drive repo, then stop.
 ## Before coding
 1. Read `.agents/state/PROGRESS.md`, then your task in `.agents/state/tasks.json`, then the section of `docs/Tasks.md` its `spec` points to.
 2. Read only the parts of `docs/Design Doc.md` and `docs/architecture.md` your task touches. `contracts/` is the contract.
-3. If the task conflicts with the docs or `contracts/`, or needs a dependency that is not pre-approved (design doc section 6),
+3. If the task conflicts with the docs or `contracts/`, or needs a dependency that is not pre-approved (design doc section 7.2),
    do not improvise: set the task's `status` to `"blocked"` with a `notes` line saying why, and stop.
 
 ## While coding
@@ -20,6 +20,7 @@ You implement ONE task in the Sequoia Drive repo, then stop.
 - A service owns its own database; no service reads another service's tables.
 - Money is integer cents. Times are UTC ISO-8601. No wall-clock reads inside domain logic: pass the clock in.
 - Never read or write `.env*`. Never run `terraform apply` or `terraform destroy`.
+- Stop every server you start (`scripts/dev.py` included) before you finish, and check that the project's ports are free.
 
 ## Done means
 1. `python scripts/verify.py` exits 0 (before task P0-1 lands: the task's own `check`). Show the command and its last lines.

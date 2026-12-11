@@ -1,0 +1,13 @@
+"""Canonical numeric string ids: `0` or digits without a leading zero, up to the signed 64-bit maximum.
+Anything else (`007`, `+7`, ` 7`, `7.0`, too big) is 'not found'."""
+import re
+
+MAX_ID = 2**63 - 1
+_CANONICAL = re.compile(r"0|[1-9][0-9]*")
+
+
+def parse_id(value: str) -> int | None:
+    if not _CANONICAL.fullmatch(value):
+        return None
+    number = int(value)
+    return number if number <= MAX_ID else None

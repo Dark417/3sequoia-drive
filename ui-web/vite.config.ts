@@ -5,6 +5,6 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   plugins: [react()],
   server: {
-    proxy: { '/graphql': process.env.GRAPHQL_TARGET ?? 'http://localhost:9083' },
+    proxy: { '/graphql': process.env.GRAPHQL_TARGET ?? 'http://localhost:9081' },
   },
 });

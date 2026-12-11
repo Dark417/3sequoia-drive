@@ -1,0 +1,30 @@
+from datetime import datetime
+
+from sqlalchemy import String
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+from sequoia_common.db_types import UtcDateTime
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class Reservation(Base):
+    """A customer's booking of one vehicle for [pickup_at, return_at), with the price fixed at booking time."""
+
+    __tablename__ = "reservations"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)  # UUID, chosen before CreateHold
+    confirmation_code: Mapped[str] = mapped_column(String, unique=True)
+    vehicle_id: Mapped[str]  # fleet's id; booking never reads fleet's tables
+    customer_id: Mapped[str] = mapped_column(String, index=True)  # always "demo" in P1
+    pickup_at: Mapped[datetime] = mapped_column(UtcDateTime)
+    return_at: Mapped[datetime] = mapped_column(UtcDateTime)
+    status: Mapped[str]  # ReservationStatus enum name
+    days: Mapped[int]
+    daily_rate_cents: Mapped[int]
+    subtotal_cents: Mapped[int]
+    tax_cents: Mapped[int]
+    total_cents: Mapped[int]
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime)

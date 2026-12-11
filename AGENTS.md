@@ -59,7 +59,7 @@ These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
 
 | Task | Command |
 |---|---|
-| Install | `python -m venv .venv`, activate it, `pip install -e "2python[dev]"`, `npm install`, `npm --prefix ui-web install` |
+| Install | `python -m venv .venv`, activate it, `pip install -e "2python[dev]"`, `npm install`, `cd ui-web && npm install`, `cd graphql-gateway && npm install` |
 | Run the local stack | `python scripts/dev.py` (UI on `:5173`) |
 | Fast check | `python scripts/verify.py logic` (typecheck + unit tests) |
 | Task done check | `python scripts/verify.py` (adds a live local stack and `tests/e2e`) |
@@ -97,7 +97,7 @@ Applies when working from `.agents/state/tasks.json` (interactive or `scripts/au
 - Trigger: when the user says `开工 P<n>` or `run phase P<n>`, execute `docs/Dev Loop.md` from step 0 as the orchestrator. That file is the single definition of the loop.
 - Read `.agents/state/PROGRESS.md` first; update it before stopping. One task, one commit: `<task id>: <what>`.
 - Inside an approved task: decide small things yourself and log them in `PROGRESS.md`. Do not stop to ask.
-- The user's call (a dependency outside the pre-approved list in `docs/Design Doc.md` 6.2, a change to `contracts/`, cost, deleting data): mark the task `blocked` with the question in `notes`, continue with another task.
+- The user's call (a dependency outside the pre-approved list in `docs/Design Doc.md` 7.2, a change to `contracts/`, cost, deleting data): mark the task `blocked` with the question in `notes`, continue with another task.
 - "Done" is `python scripts/verify.py` exiting 0, never your own claim. Never edit `tests/acceptance/**`, never add skip markers.
 - Generated output goes to `reports/`, never to `docs/`. `docs/` holds design and planning only.
 - Never push to `main`, never force-push, never run `terraform apply`. Never read or write `.env*`.

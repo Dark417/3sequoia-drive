@@ -11,7 +11,9 @@ import pytest
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 HTTP_BASE = {"python": 9080, "java": 8080}[os.environ.get("STACK", "python")]
+GATEWAY = f"http://localhost:{HTTP_BASE + 1}"
 FLEET = f"http://localhost:{HTTP_BASE + 3}"
+BOOKING = f"http://localhost:{HTTP_BASE + 4}"
 
 
 class Gql:
@@ -23,6 +25,12 @@ class Gql:
         assert r.headers["content-type"].startswith("application/"), r.text
         return r.json()
 
+    def error_code(self, query: str, variables: dict | None = None) -> str | None:
+        """The extensions.code of the first error; fails when the request succeeded."""
+        body = self.raw(query, variables)
+        assert body.get("errors"), f"expected an error, got {body}"
+        return (body["errors"][0].get("extensions") or {}).get("code")
+
     def __call__(self, query: str, variables: dict | None = None) -> dict:
         body = self.raw(query, variables)
         assert "errors" not in body, body["errors"]
@@ -32,3 +40,14 @@ class Gql:
 @pytest.fixture(scope="session")
 def fleet() -> Gql:
     return Gql(FLEET)
+
+
+@pytest.fixture(scope="session")
+def booking() -> Gql:
+    return Gql(BOOKING)
+
+
+@pytest.fixture(scope="session")
+def gw() -> Gql:
+    """The supergraph: what ui-web talks to from P1 on."""
+    return Gql(GATEWAY)

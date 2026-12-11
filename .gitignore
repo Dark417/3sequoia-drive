@@ -17,6 +17,9 @@ __pycache__/
 dist/
 build/
 
+# generated gRPC code (scripts/gen_proto.py)
+2python/sequoia_proto/
+
 # local databases
 *.db
 *.sqlite3
@@ -44,3 +47,6 @@ STOP
 tests/test-results/
 test-results/
 playwright-report/
+
+# playtester's own exploration scripts
+tools/explore/

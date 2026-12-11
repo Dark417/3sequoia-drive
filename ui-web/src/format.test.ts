@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatClass, formatCount, formatLocation, formatRate } from './format';
+import { cancelErrorText, canCancel, dateErrorText, formatAddress, formatSpecs, isInstant, formatClass, formatCount, formatDays, formatLocation, formatInstant, formatMoney, formatRange, formatRate, localToUtcIso, rentalDays, validateDates } from './format';
 
 describe('format', () => {
   it('formats rates', () => {
@@ -18,5 +18,89 @@ describe('format', () => {
     expect(formatCount(20)).toBe('20 vehicles');
     expect(formatCount(1)).toBe('1 vehicle');
     expect(formatCount(0)).toBe('0 vehicles');
+  });
+  it('formats money with two decimals', () => {
+    expect(formatMoney(34500)).toBe('$345.00');
+    expect(formatMoney(2846)).toBe('$28.46');
+    expect(formatMoney(5)).toBe('$0.05');
+  });
+  it('formats days', () => {
+    expect(formatDays(1)).toBe('1 day');
+    expect(formatDays(3)).toBe('3 days');
+  });
+  it('counts rental days like the backend', () => {
+    expect(rentalDays('2035-01-01T10:00:00Z', '2035-01-04T10:00:00Z')).toBe(3);
+    expect(rentalDays('2035-01-01T10:00:00Z', '2035-01-02T10:00:01Z')).toBe(2);
+    expect(rentalDays('2035-01-01T10:00:00Z', '2035-01-01T10:00:01Z')).toBe(1);
+  });
+  it('formats instants in the browser time zone, same on every second value', () => {
+    const iso = new Date(2042, 5, 10, 9, 0).toISOString();
+    expect(formatInstant(iso)).toBe('Jun 10, 2042, 9:00 AM');
+    expect(formatInstant('2040-03-06T00:14:22Z')).not.toMatch(/Z|UTC/);
+    expect(formatInstant(iso)).toBe(formatInstant(new Date(2042, 5, 10, 9, 0, 30).toISOString()));
+  });
+  it('formats ranges', () => {
+    const a = new Date(2042, 5, 10, 9, 0).toISOString();
+    const b = new Date(2042, 5, 13, 9, 0).toISOString();
+    expect(formatRange(a, b)).toBe('Jun 10, 2042, 9:00 AM to Jun 13, 2042, 9:00 AM');
+  });
+  it('validates dates in the backend order', () => {
+    const now = new Date('2035-01-01T00:00:00Z');
+    const at = (s: string) => new Date(s);
+    expect(validateDates(at('2035-01-02T10:00:00Z'), at('2035-01-05T10:00:00Z'), now)).toBeNull();
+    expect(validateDates(at('2035-01-05T10:00:00Z'), at('2035-01-05T10:00:00Z'), now)).toBe('Return must be after pickup.');
+    expect(validateDates(at('2020-01-05T10:00:00Z'), at('2020-01-04T10:00:00Z'), now)).toBe('Return must be after pickup.');
+    expect(validateDates(at('2034-12-31T10:00:00Z'), at('2035-01-02T10:00:00Z'), now)).toBe('Pickup must be in the future.');
+    expect(validateDates(at('2035-01-02T10:00:00Z'), at('2035-02-01T10:00:00Z'), now)).toBeNull(); // exactly 30 days
+    expect(validateDates(at('2035-01-02T10:00:00Z'), at('2035-02-01T10:00:01Z'), now)).toBe('Rentals can be at most 30 days.');
+  });
+  it('converts local input to UTC ISO', () => {
+    const d = new Date(2035, 0, 1, 10, 0);
+    expect(localToUtcIso('2035-01-01T10:00')).toBe(d.toISOString().replace('.000Z', 'Z'));
+    expect(localToUtcIso('')).toBeNull();
+    expect(localToUtcIso('nonsense')).toBeNull();
+  });
+  it('returns an empty string for an instant it cannot read', () => {
+    expect(formatInstant('garbage')).toBe('');
+    expect(formatRange('garbage', 'nope')).toBe(' to ');
+  });
+  it('formats specs and address', () => {
+    expect(formatSpecs({ vehicleClass: 'SUV', seats: 8, transmission: 'AUTOMATIC' })).toBe('SUV · 8 seats · Automatic');
+    expect(formatSpecs({ vehicleClass: 'ECONOMY', seats: 4, transmission: 'MANUAL' })).toBe('Economy · 4 seats · Manual');
+    expect(formatAddress({ city: 'Dallas', state: 'TX' })).toBe('Dallas, TX');
+  });
+  it('accepts only instants with a time zone', () => {
+    expect(isInstant('2042-06-10T14:00:00Z')).toBe(true);
+    expect(isInstant('2042-06-10T09:00:00-05:00')).toBe(true);
+    expect(isInstant('2042-06-10T09:00:00')).toBe(false);
+    expect(isInstant('garbage')).toBe(false);
+    expect(isInstant(null)).toBe(false);
+  });
+  it('refuses instants the backend refuses by shape', () => {
+    expect(isInstant('2042-06-10T14:00:00.123456789Z')).toBe(true);
+    expect(isInstant('2042-06-10T14:00:00.1234567890Z')).toBe(false);
+    expect(isInstant('0000-06-10T14:00:00Z')).toBe(false);
+    expect(isInstant('2071-02-30T10:00:00Z')).toBe(Number.isFinite(Date.parse('2071-02-30T10:00:00Z')));
+  });
+  it('turns date error codes into fixed texts', () => {
+    const a = '2042-06-10T10:00:00Z';
+    const b = '2042-06-11T10:00:00Z';
+    expect(dateErrorText('PICKUP_IN_PAST', a, b)).toBe('Pickup must be in the future.');
+    expect(dateErrorText('RENTAL_TOO_LONG', a, b)).toBe('Rentals can be at most 30 days.');
+    expect(dateErrorText('INVALID_DATES', b, a)).toBe('Return must be after pickup.');
+    expect(dateErrorText('INVALID_DATES', a, b)).toBe('These dates are not valid. Go back and choose them again.');
+    expect(dateErrorText('VEHICLE_UNAVAILABLE', a, b)).toBeNull();
+    expect(dateErrorText(undefined, a, b)).toBeNull();
+  });
+  it('explains a cancel that came too late', () => {
+    expect(cancelErrorText('CANNOT_CANCEL')).toBe('This trip has already started and can no longer be cancelled.');
+    expect(cancelErrorText(undefined)).toBe('Could not cancel this trip.');
+    expect(cancelErrorText('OTHER')).toBe('Could not cancel this trip.');
+  });
+  it('allows cancel only before pickup', () => {
+    const now = new Date('2035-01-01T10:00:00Z');
+    expect(canCancel('2035-01-01T10:00:01Z', now)).toBe(true);
+    expect(canCancel('2035-01-01T10:00:00Z', now)).toBe(false);
+    expect(canCancel('2034-12-31T10:00:00Z', now)).toBe(false);
   });
 });

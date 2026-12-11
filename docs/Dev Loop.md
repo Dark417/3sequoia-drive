@@ -96,7 +96,9 @@ flowchart TD
      - 每个任务：一次提交能做完；有一条能通过或失败的检查命令；写明依赖哪些任务。
      - 给 playtester 加能力的任务也在里面（新的探索脚本、不变量）。
      - 改 `contracts/` 也是 Planner 的事：验收测试按 contract 写，contract 先定。
+       - contract 的改动永远单独一个 Planner 提交，不和实现混在一起（P1 复盘：有一处混进了 implementer 的提交）。
   3. 把这个阶段"做完的标志"写成验收测试，放进 `tests/acceptance/P<n>/`，此时它们应该是失败的。
+     - 锁定之前，把这个阶段的 Requirements 逐行对一遍 testid 表和验收测试：每一行都要有一个看得见的元素和一条断言（P1 复盘：漏了"行程要显示门店"）。
   4. 提交。之后 `tests/acceptance/` 对 implementer 锁定。
 - **出口**：把任务清单给你看一眼（标题和顺序，一屏以内）。你说"行"才进步骤 2。
   - 这是整个阶段里唯一一次事前确认。
@@ -116,7 +118,7 @@ flowchart TD
 
 - **谁**：playtester。
 - **什么时候**：每做完一组任务（`tasks.json` 里同一个 `group`），以及阶段的任务全部做完时。
-- **做**：`python scripts/dev.py` 起本地整套服务；按 `docs/Design Doc.md` 第 5 节的不变量和探索清单去试；写报告。
+- **做**：`python scripts/dev.py` 起本地整套服务；按 `docs/Design Doc.md` 第 6 节的不变量和探索清单去试；写报告。
 - **处理报告**（调度员）
   - S1、S2：每个问题生成一个任务，排到队列最前面。这个任务的第一步是从回放文件写出一条会失败的回归测试，第二步才是修。
   - S3：生成任务，排到阶段末尾。

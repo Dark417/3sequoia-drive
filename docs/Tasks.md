@@ -1,14 +1,17 @@
-# Sequoia Drive Tasks：P0
+# Sequoia Drive Tasks：P0、P1
 
-> 把 Roadmap 的 P0（找车）拆成一个 task 一个 commit 的清单，给 implementer 照着做。
-> 和 `.agents/state/tasks.json` 一致。P1 起开工时另拆。
+> 把 Roadmap 的 P0（找车）和 P1（预订）拆成一个 task 一个 commit 的清单，给 implementer 照着做。
+> 和 `.agents/state/tasks.json` 一致。P2 起开工时另拆。
 
 ## Index
 
 - [0. 通用约定](#0-通用约定)
 - [1. 共享的形状](#1-共享的形状)
 - [2. P0 找车](#2-p0-找车)
-- [3. 给实现者的风险清单](#3-给实现者的风险清单)
+- [3. P1 预订](#3-p1-预订)
+  - [3.1 端口和环境变量](#31-端口和环境变量)
+  - [3.2 界面的 data-testid（P1 新增）](#32-界面的-data-testidp1-新增)
+- [4. 给实现者的风险清单](#4-给实现者的风险清单)
 
 ---
 
@@ -17,7 +20,7 @@
 - **每个 task**：一个 commit，commit message 以任务号开头；commit 前 `python scripts/verify.py` 通过。
 - **代码规则**：最少的代码解决问题；不加没要求的功能；只用一次的东西不抽象。
 - **不许改**：`contracts/**`、`tests/acceptance/**`。觉得它们错了，写进 `notes` 然后停。
-- **依赖**：只用 [Design Doc](Design%20Doc.md) 6.2 清单里的。版本写下限（`>=`），不锁死。
+- **依赖**：只用 [Design Doc](Design%20Doc.md) 7.2 清单里的。版本写下限（`>=`），不锁死。
 - **Python 环境**：仓库根目录的 `.venv`，`pip install -e "2python[dev]"`。脚本里一律用 `sys.executable`，不写死 `python3`。
 - **跨平台**：脚本要在 Windows 和 Linux 上都能跑。找 `npm` 用 `shutil.which("npm")`；路径用 `pathlib`。
 
@@ -66,7 +69,7 @@
 
 **检查命令和本地启动脚本，加上只有 `/healthz` 的 `fleet-service`。**
 
-- `2python/pyproject.toml`：项目名 `sequoia-drive-python`，`requires-python >= 3.11`，运行依赖和 `[project.optional-dependencies] dev` 按 Design Doc 6.2；包用 setuptools 自动发现（`fleet_service*`）；pytest 配置 `asyncio_mode = "auto"`。
+- `2python/pyproject.toml`：项目名 `sequoia-drive-python`，`requires-python >= 3.11`，运行依赖和 `[project.optional-dependencies] dev` 按 Design Doc 7.2；包用 setuptools 自动发现（`fleet_service*`）；pytest 配置 `asyncio_mode = "auto"`。
 - `2python/fleet_service/main.py`：FastAPI `app`，`GET /healthz` 返回 `{"status": "ok"}`。
 - `2python/tests/unit/test_healthz.py`：用 `httpx.ASGITransport` 测 `/healthz`，不起端口。
 - `scripts/dev.py`
@@ -132,10 +135,264 @@
 - `tests/e2e/smoke.spec.ts`：打开首页，至少看到一张 `vehicle-card`。
 - **Check**：`python scripts/verify.py phase P0`（`browse.acceptance.spec.ts` 也全过）。
 
-## 3. 给实现者的风险清单
+## 3. P1 预订
+
+设计在 [Design Doc](Design%20Doc.md) 第 4 节，先读它。依赖顺序：P1-1 → P1-2 → P1-3 → P1-4 → P1-5 → P1-6；P1-7 在 P1-4 之后任何时候。P1-8、P1-9 是 2026-12-10 试用之后加的修复任务。P1-10、P1-11 是同一天阶段评审第 1 轮之后加的。P1-12、P1-13 是评审第 2 轮通过之后，把留下的 S3 修掉。
+
+### 3.1 端口和环境变量
+
+| 服务 | `STACK=python` | `STACK=java` | 环境变量 |
+|---|---|---|---|
+| `graphql-gateway` | `9081` | `8081` | |
+| `fleet-service` | HTTP `9083`、gRPC `50063` | `8083`、`50053` | `FLEET_DB_URL`、`FLEET_GRPC_PORT` |
+| `booking-service` | HTTP `9084` | `8084` | `BOOKING_DB_URL`、`FLEET_GRPC_TARGET`（默认 `localhost:50063`） |
+| `ui-web` | `5173` | `5173` | `GRAPHQL_TARGET`（P1-4 起默认 `http://localhost:9081`） |
+
+- 每个服务都用 `--host localhost` 起（同时听 `127.0.0.1` 和 `::1`）。原因见 `scripts/dev.py` 里的注释。
+- `scripts/verify.py` 起服务前删掉 `2python/.data/`，所以 `fleet.db` 和 `booking.db` 每次都从空的开始。
+
+### 3.2 界面的 `data-testid`（P1 新增）
+
+P0 的那一张表（1.3）继续有效。页面用 hash 路由，不引入路由库：`#/` 找车，`#/vehicles/<id>?pickupAt=<ISO>&returnAt=<ISO>` 详情，`#/trips` 我的行程。
+
+| testid | 在哪 | 元素和文字 |
+|---|---|---|
+| `nav-browse`、`nav-trips` | 每一页的页头 | 链接，文字 `Browse`、`My trips` |
+| `pickup-input`、`return-input` | 找车页 | `<input type="datetime-local">`，按浏览器时区理解，发给后端时转成 UTC |
+| `search-dates` | 找车页，两个时间都填了且合法时 | `3 days`、`1 day`（和报价同一个算法：不足一天按一天） |
+| `date-hint` | 找车页，只填了一个时间时 | `Choose both pickup and return times to see availability.`；列表照常显示 |
+| `date-error` | 找车页，还车不晚于取车时 | `Return must be after pickup.`；此时不请求后端，不显示任何 `vehicle-card`，也不显示 `error-state` |
+| `vehicle-card` | 找车页 | 整张卡片可以点，进这辆车的详情页，带上当前的两个时间（没填就不带） |
+| `detail-name` | 详情页 | `2024 Chevrolet Tahoe` |
+| `detail-location` | 详情页 | `DFW Airport (DFW)` |
+| `detail-specs` | 详情页 | 车型、座位、变速箱：`SUV · 8 seats · Automatic` |
+| `detail-address` | 详情页 | 门店所在城市和州：`Dallas, TX` |
+| `detail-dates` | 详情页，URL 里有时间时（下单前） | 取车和还车时间，浏览器时区，如 `Jun 10, 2042, 9:00 AM to Jun 13, 2042, 9:00 AM`；不含 `UTC` 或 `Z` |
+| `quote-days` | 详情页，有时间时 | `3 days`、`1 day` |
+| `quote-subtotal`、`quote-tax`、`quote-total` | 详情页，有时间时 | 永远两位小数：`$345.00` |
+| `quote-hint` | 详情页，URL 里没有时间时 | `Choose pickup and return times to see the price.`；此时没有 `reserve-button` |
+| `reserve-button` | 详情页，报价取到之后 | 按钮 `Reserve` |
+| `reserve-error` | 详情页，下单失败时 | `VEHICLE_UNAVAILABLE`：`This vehicle was just booked for these dates.`；其他：`Could not complete the reservation. Please try again.`。留在详情页 |
+| `confirmation-code`、`confirmation-status`、`confirmation-total` | 下单成功后（同一页换成确认内容即可） | `SQ-7K3M9P`、`Confirmed`、`$373.46` |
+| `confirmation-dates` | 下单成功后 | 同 `detail-dates` 的格式 |
+| `trip-row` | 行程页，每个订单一行，新的在前 | |
+| `trip-code`、`trip-vehicle`、`trip-dates`、`trip-status`、`trip-total` | 行内 | 确认号；`2024 Chevrolet Tahoe`；取车和还车时间（格式自定）；`Confirmed` 或 `Cancelled`；`$373.46` |
+| `trip-location` | 行程页，行内 | 门店，和 `vehicle-location` 同格式：`DFW Airport (DFW)` |
+| `app-error` | 任何页面渲染时抛错 | 页头和导航还在，正文显示 `Something went wrong. Please go back and try again.` |
+| `cancel-button` | 行内，只在 `Confirmed` 时有 | 按钮 `Cancel`；点了之后这一行变成 `Cancelled`，按钮消失 |
+| `trips-empty` | 行程页，没有订单时 | `You have no trips yet.` |
+
+### P1-1
+
+**`fleet-service`：`DateTime` scalar、hold 表和原子占车、按时间查可用。**（`tier: hard`）
+
+- `contracts/graphql/fleet.graphqls` 已经改好：多了 `scalar DateTime`，`vehicles` 多了 `pickupAt`、`returnAt` 两个参数。
+- `DateTime` scalar：规则见 Design Doc 4.5。放在 `2python/sequoia_common/scalars.py`（新包，`booking_service` 在 P1-3 也用它；记得加进 `pyproject.toml` 的包发现）。
+  - 解析和格式化各是一个纯函数，配单元测试：`Z`、`+05:00`、带小数秒的输入；不带时区的被拒绝；输出到秒、带 `Z`。
+- `models.py`：`VehicleHold(id, vehicle_id FK, start_at, end_at, reservation_id unique)`。时间按 UTC 存。
+- `holds.py`
+  - `create_hold(session_factory, vehicle_id, start_at, end_at, reservation_id)`：按 Design Doc 4.3。SQLite 上这个事务必须以 `BEGIN IMMEDIATE` 开始。车不存在、有重叠，各抛一个自己的异常类型。同一个 `reservation_id` 且参数相同：直接返回。
+  - `release_hold(session_factory, reservation_id)`：删掉；没有也算成功。
+  - SQLite 的 busy timeout 至少 5 秒（默认值就是，别改小）。
+- `schema.py`：`vehicles` 接受两个时间参数。两个都给：用 `NOT EXISTS` 在 SQL 里排除有重叠 hold 的车。只给一个，或 `returnAt <= pickupAt`：GraphQL error，`extensions.code` 是 `INVALID_DATES`。
+- 单元测试
+  - 重叠判定的边界：完全相同、部分重叠、包含、首尾相接（不算重叠）、不同的车互不影响。
+  - **并发**：两个独立的 engine 指向同一个临时文件库（模拟两个副本），各自同时发起 10 个重叠的 `create_hold`，恰好 1 个成功。
+  - 幂等：同一个 `reservation_id` 调两次，表里只有一条。
+  - `release_hold` 之后同一段时间能再占。
+- **Check**：`python scripts/verify.py phase P0 --api-only`（P0 的 contract 对照测试现在会检查新参数）。
+
+### P1-2
+
+**gRPC：代码生成，`fleet-service` 的 gRPC server。**
+
+- `contracts/proto/fleet/v1/fleet.proto` 已经写好。
+- `scripts/gen_proto.py`：用 `grpc_tools.protoc` 把 `contracts/proto/**/*.proto` 生成到 `2python/sequoia_proto/`，导入路径是 `sequoia_proto.fleet.v1.fleet_pb2` 和 `fleet_pb2_grpc`。
+  - 生成的代码不进 git（加进 `.gitignore`）。`scripts/verify.py` 和 `scripts/dev.py` 在最前面调用它；`pyproject.toml` 的包发现包含 `sequoia_proto*`。
+  - 生成的 `_pb2_grpc.py` 里的 import 路径不对的话，在脚本里改写那一行，不要手改生成物。
+- `fleet_service/grpc_server.py`：`grpc.aio` 实现三个 RPC，调 `holds.py`。状态码按 proto 文件头的注释。时间字符串用 P1-1 的解析函数。
+- `main.py`：lifespan 里起 gRPC server（端口 `FLEET_GRPC_PORT`，默认 `50063`，听 `localhost`），退出时停。
+- `scripts/dev.py`：`fleet-service` 多一个环境变量即可，不多起进程。
+- 单元测试：进程内起 gRPC server（端口 0），用真的 client 调：`GetVehicle` 存在和不存在；`CreateHold` 成功、重叠得 `ALREADY_EXISTS`、车不存在得 `NOT_FOUND`、时间不合法得 `INVALID_ARGUMENT`；`ReleaseHold` 两次都 OK。
+- **Check**：`python scripts/verify.py phase P0 --api-only`。
+
+### P1-3
+
+**`booking-service`：报价、订单、Federation subgraph、调 `fleet` 的 gRPC client。**（`tier: hard`）
+
+- 包 `2python/booking_service/`，结构照 `fleet_service`。库 `BOOKING_DB_URL`，默认 `2python/.data/booking.db`。
+- `pricing.py`：`quote(daily_rate_cents, pickup_at, return_at)` 和 `validate_times(pickup_at, return_at, now)`，纯函数，公式和顺序见 Design Doc 4.5。单元测试覆盖：1 秒、正好 24 小时、24 小时加 1 秒、正好 30 天、30 天加 1 秒、半分钱进位、三种时间错误的先后。
+- `models.py`：`Reservation`，字段见 Design Doc 第 3 节。`confirmation_code` 唯一；`customer_id` 一律 `"demo"`。
+- `fleet_client.py`：包一层 gRPC stub，把状态码翻译成自己的异常。channel 在 lifespan 里建一次，放进 `app.state`。
+- `schema.py`：和 `contracts/graphql/booking.graphqls` 逐字段一致。
+  - `Vehicle` 是只有 `id` 的 stub（`@key(fields: "id", resolvable: false)`）。
+  - `createReservation`：严格按 Design Doc 4.2 的六步和 4.4 的顺序。`cancelReservation`：先改状态并提交，再 `ReleaseHold`。
+  - 业务错误：GraphQL error 带 `extensions.code`（Design Doc 4.6）。`fleet` 连不上时不许返回 `VEHICLE_UNAVAILABLE`。
+  - clock 从 context 取（`app.state.clock`，默认 `datetime.now(timezone.utc)`）；单元测试换成固定时间。
+  - `reservations` 只返回 `customer_id == "demo"` 的，`createdAt` 倒序，再按 `id`。
+- `main.py`：`/graphql`（POST）、`/healthz`，没有别的路由。
+- `scripts/dev.py`：在 `fleet-service` 之后起 `booking-service`（`9084`，`--host localhost`）。
+- 单元测试：schema 直接执行，`fleet` 用进程内的真 gRPC server（复用 P1-2 的测试夹具）或一个假的 client。至少覆盖：下单成功；第 6 步失败时 `ReleaseHold` 被调用；取消后状态和 hold；取车时间已过不能取消（固定 clock）；每个错误码。
+- `tests/e2e/`：加一条直接打 `9084` 的冒烟测试（`quote` 能算）。
+- **Check**：`python scripts/verify.py phase P0 --api-only`。P1 的验收测试要到 P1-4 有了 gateway 才能跑。
+
+### P1-4
+
+**`graphql-gateway`：Hive Gateway，从 contract 合成 supergraph；界面改连它。**
+
+- 新目录 `graphql-gateway/`：`package.json`（依赖只有 `@graphql-hive/gateway`、`@apollo/composition`、`graphql`）、`compose.mjs`、`gateway.config.ts`、`README.md`。
+  - `compose.mjs`：读 `contracts/graphql/fleet.graphqls` 和 `booking.graphqls`，用 `composeServices` 合成，写到 `graphql-gateway/supergraph.graphql`（不进 git）。subgraph 的地址从环境变量 `FLEET_URL`、`BOOKING_URL` 取。合成有错就打印并以非 0 退出。
+  - `gateway.config.ts`：`supergraph: './supergraph.graphql'`、`healthCheckEndpoint: '/healthz'`、`landingPage: false`、`graphiql: false`。
+  - 启动：`npx hive-gateway supergraph --host localhost --port 9081`。
+  - 这一套 2026-12-10 在本机验证过能用（Design Doc 4.7）。
+- `scripts/dev.py`：`booking-service` 之后先跑 `compose.mjs`，再起 gateway，等 `/healthz`。界面的 `GRAPHQL_TARGET` 改成 gateway 的地址。`ui-web/vite.config.ts` 的默认值也改成 `http://localhost:9081`。
+- `README.md` 和 `AGENTS.md` 的 Install 一行加上 `cd graphql-gateway && npm install`；`README.md` 第 2 节的目录加上 `graphql-gateway/`。
+- `tests/e2e/`：一条经过 gateway 的冒烟测试：一个 query 同时取 `locations` 和 `reservations`。
+- **Check**：`python scripts/verify.py phase P1 --api-only`（`tests/acceptance/P1/test_booking_api.py` 全过，31 条）。
+
+### P1-5
+
+**`ui-web`：找车页选时间，详情页和报价，下单，确认。**
+
+- testid 和文字见 3.2。验收测试 `tests/acceptance/P1/booking.acceptance.spec.ts` 里前 5 条里和行程页无关的部分在这个任务后应该能过；整份文件在 P1-6 后全过。
+- `src/graphql.ts`：出错时抛出的 Error 带上 `code`（`errors[0].extensions.code`），界面按 `code` 选文字。
+- `src/format.ts`：`formatMoney(cents)`（永远两位小数）、`formatDays(n)`；配测试。把本地时间转成 UTC ISO（到秒、带 `Z`）的函数也放这里并配测试。
+- hash 路由：一个小的 `useHashRoute()`，不引入库。`App.tsx` 放页头和三个页面的切换。
+- 找车页：两个时间都填且合法才带着它们请求 `vehicles`；`date-error` 时不请求。
+- 详情页：`vehicle(id)` 和 `quote(...)` 一次请求取回（gateway 会分给两个 subgraph）。
+- **Check**：`python scripts/verify.py phase P0`（P0 的界面测试不能坏；P1 的界面测试到 P1-6 才要求全过）。
+
+### P1-6
+
+**`ui-web`：我的行程，取消。**
+
+- `#/trips`：`reservations { ... vehicle { make model year } }`，一行一个订单；`cancel-button` 调 `cancelReservation`，成功后这一行就地更新。
+- 取消失败（`CANNOT_CANCEL` 等）：在这一行显示 `Could not cancel this trip.`，不整页报错。
+- **Check**：`python scripts/verify.py phase P1`（界面验收 6 条全过）。
+
+### P1-7
+
+**给 Playtester 的探测脚本。**
+
+- `scripts/probes/invariants.py`：对着 gateway 检查 Design Doc 6.2 的 I1 到 I5（I3：把 `reservations` 里所有 `CONFIRMED` 的按车分组，两两不重叠；I4：每个订单按公式重算；I5：已取消订单的车在它那段时间查得到，除非另有有效订单占着）。违反就打印并以非 0 退出。
+- `scripts/probes/double_booking.py --vehicle <id> --n <并发数>`：对同一辆车同一段随机的未来时间并发下单，打印成功和失败各几个，然后跑一遍 `invariants.py`。
+- 两个脚本都只走 HTTP，认 `STACK`。不放进 `verify.py`（它们是试用工具，不是测试）。
+- `setup/claude/agents/playtester.md` 里加一行告诉它有这两个脚本。
+- **Check**：`python scripts/verify.py phase P1`；并且手动跑一次 `double_booking.py --n 20`，把输出贴进 `notes`。
+
+### P1-8
+
+**修试用报告 `reports/playtest/261210-1812/Report.md` 的 F1（S2）、F2、F5、F7：界面的时间显示和找车页的日期校验。**
+
+- **第一步先写会失败的回归测试**，再改代码：`tests/e2e/timezone.spec.ts`，浏览器时区 `America/Chicago`。在找车页填取车 09:00、还车三天后 09:00，进一辆车的详情页，下单，打开我的行程。断言 `detail-dates`、`confirmation-dates`、这个订单的 `trip-dates` 都含有 `9:00 AM`，并且都不含 `UTC` 或 `Z`。
+- **F1：时间按浏览器时区显示**（Requirements A6）。
+  - `src/format.ts` 加 `formatInstant(iso)`：`Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })`，结果形如 `Jun 10, 2042, 9:00 AM`。`formatRange(pickupIso, returnIso)`：`<取车> to <还车>`。配单元测试（测试里固定时区，或只断言和 `Intl` 同参数的输出一致）。
+  - 新 testid：详情页有时间时显示 `detail-dates`；确认内容里显示 `confirmation-dates`；`trip-dates` 改用同一个函数。三处都是 `formatRange` 的输出。
+  - 把这两个新 testid 加进本文 3.2 的表（这是允许你改 `docs/Tasks.md` 的唯一一处）。
+- **F2**：`trip-dates` 用了 `formatInstant` 之后，带秒的时间也是同一种格式，不再出现 `Z`。
+- **F5：找车页的日期校验补全**，和后端的规则一致（Design Doc 4.5）。`date-error` 的文字按这个顺序取第一个命中的；命中时不请求后端、不显示 `vehicle-card`、不显示 `error-state`、不显示 `search-dates`：
+  1. 还车不晚于取车：`Return must be after pickup.`（已有，不变）
+  2. 取车时间已过：`Pickup must be in the future.`
+  3. 超过 30 天：`Rentals can be at most 30 days.`
+  - 只填了一个时间：显示新的 `date-hint`，文字 `Choose both pickup and return times to see availability.`，列表照常显示全部车。
+  - 校验是一个纯函数（参数里带 `now`），配单元测试。
+- **F7**：确认内容里的 "See my trips" 链接用和页头导航一致的样式，不是浏览器默认的蓝色下划线。
+- **不修 F6**（确认后刷新详情页又能看到 Reserve）：再点会得到"刚被订走"，数据不会错；记入 `PROGRESS.md` 的已知问题。
+- **Check**：`python scripts/verify.py phase P1`。
+
+### P1-9
+
+**修试用报告的 F3、F4：超大的 id 和不合法的 `DateTime` 不许漏出内部报错，也不许报成"连不上"。**
+
+- **第一步先写会失败的回归测试**（`tests/e2e/test_bad_inputs.py`，走 gateway），再改代码：
+  - `vehicle(id: "99999999999999999999")` 返回 `null`，没有 `errors`。
+  - `vehicles(locationId: "99999999999999999999")` 返回空列表，没有 `errors`。
+  - 用这个 id 调 `quote` 和 `createReservation`：`extensions.code` 是 `VEHICLE_NOT_FOUND`。
+  - 任何响应的 `message` 里都不出现 `SQLite`、`Traceback`、`not reachable`。
+  - 不合法的时间（`"garbage"`、不带时区的 `"2040-05-01T10:00:00"`、`"0000-01-01T00:00:00Z"`）调 `quote`：有 `errors`，`data.quote` 没有值，`message` 里不出现上面三个词，也不是"连不上"那一类。
+- **id**：数字串超出 64 位有符号整数范围，一律当作"找不到"。`fleet_service/schema.py` 的 `_to_int` 和 gRPC 的 `GetVehicle` / `CreateHold` 都走同一个解析函数。
+- **`DateTime`**：`sequoia_common/scalars.py` 的解析对任何不合法的输入只抛一种干净的错误（文字形如 `Invalid DateTime: expected ISO-8601 with an offset`），不让 `ValueError`、`OverflowError` 原样漏出去。
+  - 如果能让这个错误带上 `extensions.code = "INVALID_DATES"` 并且经过 gateway 之后还在，就带上，并在回归测试里断言；如果 graphql-core 在变量解析阶段把 `extensions` 丢掉了，就不强求，在 `notes` 里写明实际看到的响应。
+- **`booking` 里"`fleet` 连不上"的判断**：只有 gRPC 的 `UNAVAILABLE` 和 `DEADLINE_EXCEEDED` 才算连不上；`fleet` 返回的其他意外状态码是另一条不带业务 `code` 的错误，文字不说"not reachable"。
+- **F4**：详情页对 `VEHICLE_NOT_FOUND` 显示 `Vehicle not found.`，对时间类的错误显示后端 `code` 对应的一句话（`INVALID_DATES`：`Return must be after pickup.`；`PICKUP_IN_PAST`：`Pickup must be in the future.`；`RENTAL_TOO_LONG`：`Rentals can be at most 30 days.`），其余才是通用的那一句。
+- **Check**：`python scripts/verify.py phase P1`。
+
+### P1-10
+
+**修评审 `reports/eval/P1.md`（第 1 轮）里界面的问题：两个 S2，四个 S3。**
+
+- Planner 已经把会失败的验收测试写好了（`tests/acceptance/P1/booking.acceptance.spec.ts`：第一条测试里新增的 `detail-address`、`detail-specs`、`trip-location` 断言；新增的 "a detail link with bad dates ..." 四条和 "a link to a vehicle that does not exist says so"）。先跑一遍看它们失败，再改。
+- **S2 详情页白屏**：URL 里的时间解析不出来（`garbage`、`nope`）时，渲染里调用 `formatRange` 抛了 `RangeError`，整页消失。
+  - 详情页先自己检查 URL 里的两个时间：解析不出来，或不带时区，就直接显示 `detail-error`，文字 `These dates are not valid. Go back and choose them again.`，不请求报价。
+  - `formatInstant` 对不合法的输入返回空字符串，不抛错；配单元测试。
+  - 后端返回的时间类错误照旧按 `code` 显示（P1-9 的那张表）。
+  - 给整个应用加一个 React error boundary：任何页面渲染时抛错，页头和导航还在，正文显示 `Something went wrong. Please go back and try again.`（testid `app-error`）。
+- **S2 行程页没有门店**（F4.1）：`reservations` 的 query 多取 `vehicle { location { code name } }`；每行多一个 `trip-location`，文字和 `vehicle-location` 一样的格式：`DFW Airport (DFW)`。
+- **S3 详情页参数不全**（F1.5）：多取 `transmission` 和 `location { city state }`。
+  - `detail-specs`：`SUV · 8 seats · Automatic`（车型级别用 `formatClass`，变速箱 `Automatic` / `Manual`）。
+  - `detail-address`：`Dallas, TX`。
+- **S3 已经开始的行程还显示 Cancel**：`pickupAt <= now` 的行不显示 `cancel-button`。判断是一个带 `now` 参数的纯函数，配单元测试。状态文字不变（`ACTIVE` 等状态是 P5 的事）。
+- **S3 `tests/e2e/timezone.spec.ts` 偶尔会失败**：它取随机的一天，在 `America/Chicago` 下跨过 11 月第一个周日（冬令时切换）时 3 天会变成 73 小时，`search-dates` 就成了 `4 days`。把测试里的日期固定成 `2042-06-10`（和试用报告一致），并在测试开头用 API 取消这辆车这个时间上已有的订单（或换一辆没被订的车），保证重复跑不冲突。
+- 把新的 testid（`detail-specs`、`detail-address`、`trip-location`、`app-error`）加进本文 3.2 的表。
+- **Check**：`python scripts/verify.py phase P1`。连跑两遍。
+
+### P1-11
+
+**修评审第 1 轮里后端的 S3。**
+
+- **先写会失败的测试**，再改：
+  - `tests/e2e/test_bad_inputs.py` 加：`fleet-service` 的 `/docs`、`/redoc`、`/openapi.json` 都是 404（`booking-service` 同样检查一遍）。
+  - 同一个文件加：`createReservation(vehicleId: "007", ...)` 和 `quote(vehicleId: "007", ...)` 返回 `VEHICLE_NOT_FOUND`；`vehicle(id: "007")` 返回 `null`；`"+7"`、`" 7"`、`"7.0"` 同样。
+  - `2python/tests/unit/test_scalars.py` 加：下面"`DateTime` 输入"一条列出的接受和拒绝的例子。
+- **`fleet-service` 关掉 FastAPI 自带的文档路由**：`docs_url=None, redoc_url=None, openapi_url=None`，和 `booking-service` 一样。
+- **id 必须是规范写法**：`sequoia_common/ids.py` 的 `parse_id` 只接受 `0` 或不以 `0` 开头的纯数字串（正则 `0|[1-9][0-9]*`），并且不超过 64 位有符号整数。其余一律当作找不到。
+- **`DateTime` 输入收紧成 RFC 3339**，为了 P4 时 Java 能做到逐字节一致的行为。只接受这一种形状（正则）：`^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?(Z|[+-]\d{2}:\d{2})$`。
+  - 接受：`2040-05-01T10:00:00Z`、`2040-05-01T10:00:00.123Z`、`2040-05-01T10:00:00+05:30`、`2040-05-01T05:00:00-05:00`。
+  - 拒绝：小写 `z` 或 `t`、空格代替 `T`、没有秒（`2040-05-01T10:00Z`）、周日期（`2040-W18-2T10:00:00Z`）、没有时区、`+0530`（没有冒号）、不存在的日期（`2040-02-30T10:00:00Z`）、年份 `0000`。
+  - 小数秒截断到秒（已有的行为，保持）。
+  - 界面发出的时间已经是 `YYYY-MM-DDTHH:MM:SSZ`，不受影响；验收测试用到的 `isoformat()` 输出（`2040-05-01T10:00:00-05:00`）也在接受范围内。
+- **gateway 的 `/readiness`**：Hive Gateway 自带，不关。这是 Planner 的决定，已经写进 Design Doc 4.7，你不用处理。
+- **Check**：`python scripts/verify.py phase P1`。
+
+### P1-12
+
+**修评审第 2 轮和试用第 2 轮留下的界面 S3（N1、N2、N3）。每条先写会失败的测试，再改。**
+
+- **N1 手改 URL 里的日期，提示文不对题**：`#/vehicles/1?pickupAt=2071-02-30T10:00:00Z&returnAt=...` 这类界面自己查不出、后端拒绝的时间，现在显示 `Return must be after pickup.`。
+  - 规则：详情页先在本地比较两个时间的先后（已有的 `validateDates`）。本地判断顺序没问题、后端仍返回 `INVALID_DATES` 时，显示 `These dates are not valid. Go back and choose them again.`。
+  - `isInstant` 加严：小数秒超过 9 位、年份 `0000` 直接判不合法。配单元测试（10 位小数、`02-30`、年份 `0000`）。`02-30` 浏览器自己认不出来，走上面那条后端的路。
+  - 测试：`tests/e2e/` 里加一条浏览器测试，打开 `02-30` 的链接，断言 `detail-error` 的文字。
+- **N2 行程页开着时取车时间过了，Cancel 还在**：点了只显示 `Could not cancel this trip.`。
+  - 取消返回 `CANNOT_CANCEL` 时：这一行显示 `This trip has already started and can no longer be cancelled.`，并且 `cancel-button` 消失（不用等刷新）。其他失败照旧显示 `Could not cancel this trip.`。
+  - 测试：`tests/e2e/` 里加一条浏览器测试，用 Playwright 的 `page.clock`（或拦截 `/graphql` 的取消请求返回 `CANNOT_CANCEL`）复现，断言文字和按钮消失。
+- **N3 取车时间过了点 Reserve，提示"请重试"**：`createReservation` 返回的 `PICKUP_IN_PAST`、`RENTAL_TOO_LONG`、`INVALID_DATES` 用和报价同一张表的固定文字（`Pickup must be in the future.` 等），不要显示 `Please try again`。`VEHICLE_UNAVAILABLE` 的文字保持现状。
+  - 测试：单元测试覆盖"错误码到文字"的函数；浏览器测试拦截 `createReservation` 返回 `PICKUP_IN_PAST`，断言文字。
+- 不改 `contracts/**` 和 `tests/acceptance/**`。新测试结束前清掉自己建的订单，或用拦截不落库。
+- **Check**：`python scripts/verify.py phase P1`。
+
+### P1-13
+
+**修评审第 2 轮留下的后端和测试 S3。每条先写会失败的测试，再改。**
+
+- **`DateTime` 的时区偏移范围**：Planner 已经在两个 contract 里写明"偏移在 -18:00 到 +18:00 之间（含）"。这是 Java `ZoneOffset` 的范围，P4 时两套后端才能一致。
+  - `sequoia_common/scalars.py` 的 `parse_datetime`：偏移的绝对值超过 18:00（如 `+18:01`、`-23:59`），或分钟大于 59，一律拒绝，错误码 `INVALID_DATES`。`+18:00`、`-18:00`、`+14:00`、`-00:00` 接受。
+  - 测试：`2python/tests/unit/test_scalars.py` 和 `tests/e2e/test_bad_inputs.py` 加 `+18:01`、`+23:59`、`-18:01`（拒绝）和 `+18:00`、`-18:00`（接受）。
+- **`DateTime` 的说明文字和 contract 不一致**：服务端 schema 里 `DateTime` 的 description 改成和 contract 逐字相同（从 `contracts/graphql/fleet.graphqls` 抄，两个 subgraph 用同一份）。
+  - 测试：`tests/e2e/` 里加一条，introspection 取 `DateTime` 的 description，和 contract 文件里的那段比较（去掉首尾空白后相等）。`fleet` 和 `booking` 都查。
+- **错误文字过时**：`Invalid DateTime: expected ISO-8601 with an offset` 改成 `Invalid DateTime: expected RFC 3339 with an offset`。改掉引用旧文字的测试断言。错误码不变。
+- **`tests/e2e/timezone.spec.ts` 会取消不是它建的订单**：现在它取消所有取车在 2042-06-10 到 06-19 的 `CONFIRMED` 订单。改成只处理它要订的那一辆车：只取消这辆车上和它的时间段重叠的订单；测试结束时取消它自己建的订单。
+- 不改 `contracts/**` 和 `tests/acceptance/**`。
+- **Check**：`python scripts/verify.py phase P1`。连跑两遍。
+
+## 4. 给实现者的风险清单
 
 - **Strawberry 的字段名**：Python 里写 `daily_rate_cents`，默认会自动变成 `dailyRateCents`；`ID` 类型用 `strawberry.ID`。验收测试会用 introspection 逐字段对照 contract，包括可空性和参数。
 - **Strawberry Federation 的 `@link` 版本**：contract 写的是 v2.3，`strawberry.federation.Schema(enable_federation_2=True)` 生成的版本可能不同。验收测试只要求 SDL 里有 `@key`，不比版本号。
 - **`aiosqlite` 和内存库**：内存 SQLite 每个连接是一个新库。单元测试要么用 `StaticPool`，要么用临时文件。
 - **Windows 上起子进程**：`npm` 实际是 `npm.cmd`，必须用 `shutil.which` 找到完整路径；停进程用 `terminate()`，Vite 的子进程可能要整棵进程树一起停。
 - **Playwright 的版本**：根目录 `package.json` 锁在 `1.63.0`。你自己的机器第一次要运行 `npx playwright install chromium`。
+- **SQLite 的 `BEGIN IMMEDIATE`（P1-1）**：SQLAlchemy 默认让驱动自己发 `BEGIN`，而且是延迟的。要按 SQLAlchemy 文档 "Serializable isolation / Savepoints / Transactional DDL" 一节的办法：`connect` 事件里把 `isolation_level` 设成 `None`，`begin` 事件里自己发 `BEGIN IMMEDIATE`。`aiosqlite` 下事件挂在 `engine.sync_engine` 上。
+- **gRPC 生成代码的 import（P1-2）**：`protoc` 生成的 `fleet_pb2_grpc.py` 里写的是 `from fleet.v1 import fleet_pb2`，放进 `sequoia_proto` 包之后要改成包内的路径。
+- **Strawberry 的 `resolvable: false`（P1-3）**：`@strawberry.federation.type(keys=[Key(fields="id", resolvable=False)])`。
+- **GraphQL error 的 `extensions`（P1-3）**：抛 `graphql.GraphQLError(message, extensions={"code": ...})`；Strawberry 默认会把它原样放进响应。
+- **Hive Gateway 的启动时间（P1-4）**：冷启动要几秒，`dev.py` 现有的 30 秒等待够用。Windows 上 `npx` 是 `npx.cmd`，用 `shutil.which`。
