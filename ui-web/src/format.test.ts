@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatClass, formatCount, formatDays, formatLocation, formatInstant, formatMoney, formatRange, formatRate, localToUtcIso, rentalDays, validateDates } from './format';
+import { canCancel, formatAddress, formatSpecs, isInstant, formatClass, formatCount, formatDays, formatLocation, formatInstant, formatMoney, formatRange, formatRate, localToUtcIso, rentalDays, validateDates } from './format';
 
 describe('format', () => {
   it('formats rates', () => {
@@ -59,5 +59,27 @@ describe('format', () => {
     expect(localToUtcIso('2035-01-01T10:00')).toBe(d.toISOString().replace('.000Z', 'Z'));
     expect(localToUtcIso('')).toBeNull();
     expect(localToUtcIso('nonsense')).toBeNull();
+  });
+  it('returns an empty string for an instant it cannot read', () => {
+    expect(formatInstant('garbage')).toBe('');
+    expect(formatRange('garbage', 'nope')).toBe(' to ');
+  });
+  it('formats specs and address', () => {
+    expect(formatSpecs({ vehicleClass: 'SUV', seats: 8, transmission: 'AUTOMATIC' })).toBe('SUV · 8 seats · Automatic');
+    expect(formatSpecs({ vehicleClass: 'ECONOMY', seats: 4, transmission: 'MANUAL' })).toBe('Economy · 4 seats · Manual');
+    expect(formatAddress({ city: 'Dallas', state: 'TX' })).toBe('Dallas, TX');
+  });
+  it('accepts only instants with a time zone', () => {
+    expect(isInstant('2042-06-10T14:00:00Z')).toBe(true);
+    expect(isInstant('2042-06-10T09:00:00-05:00')).toBe(true);
+    expect(isInstant('2042-06-10T09:00:00')).toBe(false);
+    expect(isInstant('garbage')).toBe(false);
+    expect(isInstant(null)).toBe(false);
+  });
+  it('allows cancel only before pickup', () => {
+    const now = new Date('2035-01-01T10:00:00Z');
+    expect(canCancel('2035-01-01T10:00:01Z', now)).toBe(true);
+    expect(canCancel('2035-01-01T10:00:00Z', now)).toBe(false);
+    expect(canCancel('2034-12-31T10:00:00Z', now)).toBe(false);
   });
 });

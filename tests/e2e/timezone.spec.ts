@@ -4,9 +4,21 @@ import { expect, test } from '@playwright/test';
 test.use({ timezoneId: 'America/Chicago' });
 
 test('dates show as typed (browser time zone) on detail, confirmation and trips', async ({ page }) => {
-  // A random far-future day, so reruns against a used database do not collide.
-  const day = new Date(Date.UTC(2040 + Math.floor(Math.random() * 20), Math.floor(Math.random() * 12), 1 + Math.floor(Math.random() * 25)));
-  const later = new Date(day.getTime() + 3 * 86_400_000);
+  // A fixed day (the trial report's), so the test does not depend on the date it runs. 2042-06-10 to 06-13 has no
+  // clock change in America/Chicago, so 3 days are 72 hours. Earlier runs leave bookings behind: cancel the ones in
+  // this window first, so reruns do not collide.
+  const gql = async (query: string, variables?: object) =>
+    (await (await page.request.post('/graphql', { data: { query, variables } })).json()).data;
+  const old = (await gql('{ reservations { confirmationCode status pickupAt } }')).reservations as {
+    confirmationCode: string;
+    status: string;
+    pickupAt: string;
+  }[];
+  for (const r of old.filter((r) => r.status === 'CONFIRMED' && r.pickupAt.startsWith('2042-06-1'))) {
+    await gql('mutation($c: String!) { cancelReservation(confirmationCode: $c) { status } }', { c: r.confirmationCode });
+  }
+  const day = new Date(Date.UTC(2042, 5, 10));
+  const later = new Date(Date.UTC(2042, 5, 13));
   const local = (d: Date) => `${d.toISOString().slice(0, 10)}T09:00`;
 
   await page.goto('/');

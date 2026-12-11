@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { formatMoney, formatRange } from './format';
+import { canCancel, formatLocation, formatMoney, formatRange } from './format';
 import { gql } from './graphql';
 
 interface Trip {
@@ -9,16 +9,17 @@ interface Trip {
   pickupAt: string;
   returnAt: string;
   totalCents: number;
-  vehicle: { make: string; model: string; year: number };
+  vehicle: { make: string; model: string; year: number; location: { code: string; name: string } };
 }
 
-const TRIPS = `query Trips { reservations { id confirmationCode status pickupAt returnAt totalCents vehicle { make model year } } }`;
+const TRIPS = `query Trips { reservations { id confirmationCode status pickupAt returnAt totalCents vehicle { make model year location { code name } } } }`;
 const CANCEL = `mutation Cancel($c: String!) { cancelReservation(confirmationCode: $c) { id status } }`;
 
 export default function TripsPage() {
   const [trips, setTrips] = useState<Trip[] | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const [now] = useState(() => new Date());
   const [failed, setFailed] = useState<Set<string>>(new Set());
 
   useEffect(() => {
@@ -59,12 +60,13 @@ export default function TripsPage() {
           <div>
             <strong data-testid="trip-code">{t.confirmationCode}</strong>
             <h2 data-testid="trip-vehicle">{`${t.vehicle.year} ${t.vehicle.make} ${t.vehicle.model}`}</h2>
+            <p className="meta" data-testid="trip-location">{formatLocation(t.vehicle.location)}</p>
             <p className="meta" data-testid="trip-dates">{formatRange(t.pickupAt, t.returnAt)}</p>
           </div>
           <div className="trip-side">
             <span className="badge" data-testid="trip-status">{t.status === 'CONFIRMED' ? 'Confirmed' : 'Cancelled'}</span>
             <strong data-testid="trip-total">{formatMoney(t.totalCents)}</strong>
-            {t.status === 'CONFIRMED' && (
+            {t.status === 'CONFIRMED' && canCancel(t.pickupAt, now) && (
               <button type="button" className="secondary" data-testid="cancel-button" disabled={busy === t.confirmationCode} onClick={() => cancel(t.confirmationCode)}>
                 Cancel
               </button>

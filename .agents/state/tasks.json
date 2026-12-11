@@ -202,9 +202,9 @@
       ],
       "spec": "docs/Tasks.md#p1-10",
       "check": "python scripts/verify.py phase P1",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "Detail page checks URL dates itself (isInstant) and shows detail-error without a request; formatInstant returns empty on bad input; ErrorBoundary (app-error) around the page; detail-specs, detail-address, trip-location added; canCancel(pickupAt, now) hides Cancel on started trips; timezone.spec uses fixed 2042-06-10 and cancels old bookings in that window first. verify.py phase P1 VERIFY OK twice."
     },
     {
       "id": "P1-11",

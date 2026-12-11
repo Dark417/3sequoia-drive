@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { formatClass, formatDays, formatLocation, formatMoney, formatRange, formatRate } from './format';
+import { formatAddress, formatClass, formatDays, formatLocation, formatMoney, formatRange, formatRate, formatSpecs, isInstant } from './format';
 import { ApiError, gql } from './graphql';
 
 interface Vehicle {
@@ -9,8 +9,9 @@ interface Vehicle {
   year: number;
   vehicleClass: string;
   seats: number;
+  transmission: string;
   dailyRateCents: number;
-  location: { id: string; code: string; name: string };
+  location: { id: string; code: string; name: string; city: string; state: string };
 }
 interface Quote {
   days: number;
@@ -24,7 +25,7 @@ interface Reservation {
   totalCents: number;
 }
 
-const VEHICLE = `id make model year vehicleClass seats dailyRateCents location { id code name }`;
+const VEHICLE = `id make model year vehicleClass seats transmission dailyRateCents location { id code name city state }`;
 const DETAIL_QUERY = `query Detail($id: ID!) { vehicle(id: $id) { ${VEHICLE} } }`;
 const DETAIL_QUOTE_QUERY = `query DetailQuote($id: ID!, $p: DateTime!, $r: DateTime!) {
   vehicle(id: $id) { ${VEHICLE} }
@@ -43,7 +44,8 @@ const CODE_TEXT: Record<string, string> = {
 
 export default function DetailPage({ id, pickupAt, returnAt }: { id: string; pickupAt: string | null; returnAt: string | null }) {
   const hasDates = !!pickupAt && !!returnAt;
-  const range = pickupAt && returnAt ? formatRange(pickupAt, returnAt) : null;
+  const badDates = (!!pickupAt || !!returnAt) && !(isInstant(pickupAt) && isInstant(returnAt));
+  const range = !badDates && pickupAt && returnAt ? formatRange(pickupAt, returnAt) : null;
   const [vehicle, setVehicle] = useState<Vehicle | null | undefined>(undefined); // undefined = loading
   const [quote, setQuote] = useState<Quote | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -52,6 +54,7 @@ export default function DetailPage({ id, pickupAt, returnAt }: { id: string; pic
   const [done, setDone] = useState<Reservation | null>(null);
 
   useEffect(() => {
+    if (badDates) return;
     let current = true;
     const request = hasDates
       ? gql<{ vehicle: Vehicle | null; quote: Quote }>(DETAIL_QUOTE_QUERY, { id, p: pickupAt, r: returnAt })
@@ -70,7 +73,7 @@ export default function DetailPage({ id, pickupAt, returnAt }: { id: string; pic
     return () => {
       current = false;
     };
-  }, [id, hasDates, pickupAt, returnAt]);
+  }, [id, hasDates, badDates, pickupAt, returnAt]);
 
   async function reserve() {
     setReserving(true);
@@ -90,6 +93,13 @@ export default function DetailPage({ id, pickupAt, returnAt }: { id: string; pic
   }
 
   const back = <a href="#/" className="back">Back to all vehicles</a>;
+  if (badDates)
+    return (
+      <>
+        {back}
+        <p className="notice error" data-testid="detail-error" role="alert">These dates are not valid. Go back and choose them again.</p>
+      </>
+    );
   if (vehicle === undefined) return <p className="notice">Loading vehicle…</p>;
   if (vehicle === null)
     return (
@@ -105,8 +115,9 @@ export default function DetailPage({ id, pickupAt, returnAt }: { id: string; pic
       <section className="detail">
         <span className="badge">{formatClass(vehicle.vehicleClass)}</span>
         <h2 data-testid="detail-name">{`${vehicle.year} ${vehicle.make} ${vehicle.model}`}</h2>
-        <p className="meta">{`${vehicle.seats} seats`}</p>
+        <p className="meta" data-testid="detail-specs">{formatSpecs(vehicle)}</p>
         <p className="meta" data-testid="detail-location">{formatLocation(vehicle.location)}</p>
+        <p className="meta" data-testid="detail-address">{formatAddress(vehicle.location)}</p>
         <p className="rate">{formatRate(vehicle.dailyRateCents)}</p>
         {range && !done && <p className="meta" data-testid="detail-dates">{range}</p>}
 

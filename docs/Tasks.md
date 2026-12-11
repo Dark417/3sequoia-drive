@@ -165,6 +165,8 @@ P0 的那一张表（1.3）继续有效。页面用 hash 路由，不引入路�
 | `vehicle-card` | 找车页 | 整张卡片可以点，进这辆车的详情页，带上当前的两个时间（没填就不带） |
 | `detail-name` | 详情页 | `2024 Chevrolet Tahoe` |
 | `detail-location` | 详情页 | `DFW Airport (DFW)` |
+| `detail-specs` | 详情页 | 车型、座位、变速箱：`SUV · 8 seats · Automatic` |
+| `detail-address` | 详情页 | 门店所在城市和州：`Dallas, TX` |
 | `detail-dates` | 详情页，URL 里有时间时（下单前） | 取车和还车时间，浏览器时区，如 `Jun 10, 2042, 9:00 AM to Jun 13, 2042, 9:00 AM`；不含 `UTC` 或 `Z` |
 | `quote-days` | 详情页，有时间时 | `3 days`、`1 day` |
 | `quote-subtotal`、`quote-tax`、`quote-total` | 详情页，有时间时 | 永远两位小数：`$345.00` |
@@ -175,6 +177,8 @@ P0 的那一张表（1.3）继续有效。页面用 hash 路由，不引入路�
 | `confirmation-dates` | 下单成功后 | 同 `detail-dates` 的格式 |
 | `trip-row` | 行程页，每个订单一行，新的在前 | |
 | `trip-code`、`trip-vehicle`、`trip-dates`、`trip-status`、`trip-total` | 行内 | 确认号；`2024 Chevrolet Tahoe`；取车和还车时间（格式自定）；`Confirmed` 或 `Cancelled`；`$373.46` |
+| `trip-location` | 行程页，行内 | 门店，和 `vehicle-location` 同格式：`DFW Airport (DFW)` |
+| `app-error` | 任何页面渲染时抛错 | 页头和导航还在，正文显示 `Something went wrong. Please go back and try again.` |
 | `cancel-button` | 行内，只在 `Confirmed` 时有 | 按钮 `Cancel`；点了之后这一行变成 `Cancelled`，按钮消失 |
 | `trips-empty` | 行程页，没有订单时 | `You have no trips yet.` |
 

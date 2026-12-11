@@ -13,6 +13,19 @@ export function formatLocation(location: { name: string; code: string }): string
   return `${location.name} (${location.code})`;
 }
 
+export function formatTransmission(transmission: string): string {
+  return transmission.charAt(0) + transmission.slice(1).toLowerCase();
+}
+
+/** `SUV · 8 seats · Automatic` */
+export function formatSpecs(v: { vehicleClass: string; seats: number; transmission: string }): string {
+  return `${formatClass(v.vehicleClass)} · ${v.seats} seats · ${formatTransmission(v.transmission)}`;
+}
+
+export function formatAddress(location: { city: string; state: string }): string {
+  return `${location.city}, ${location.state}`;
+}
+
 export function formatCount(n: number): string {
   return `${n} ${n === 1 ? 'vehicle' : 'vehicles'}`;
 }
@@ -25,7 +38,9 @@ const INSTANT = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric
 
 /** An instant in the browser time zone, e.g. `Jun 10, 2042, 9:00 AM`. */
 export function formatInstant(iso: string): string {
-  return INSTANT.format(new Date(iso)).replace(/\u202f/g, ' '); // newer ICU puts a narrow no-break space before AM/PM
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return INSTANT.format(d).replace(/\u202f/g, ' '); // newer ICU puts a narrow no-break space before AM/PM
 }
 
 export function formatRange(pickupIso: string, returnIso: string): string {
@@ -58,4 +73,16 @@ export function localToUtcIso(local: string): string | null {
   const t = new Date(local).getTime();
   if (Number.isNaN(t)) return null;
   return new Date(t).toISOString().replace(/\.\d{3}Z$/, 'Z');
+}
+
+const RFC3339 = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
+
+/** True when the text is an ISO-8601 instant with a time zone that the browser can read. */
+export function isInstant(text: string | null): boolean {
+  return !!text && RFC3339.test(text) && !Number.isNaN(Date.parse(text));
+}
+
+/** A trip can be cancelled until its pickup time. */
+export function canCancel(pickupIso: string, now: Date): boolean {
+  return Date.parse(pickupIso) > now.getTime();
 }
