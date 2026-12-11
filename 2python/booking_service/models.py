@@ -18,7 +18,7 @@ class Reservation(Base):
     id: Mapped[str] = mapped_column(String, primary_key=True)  # UUID, chosen before CreateHold
     confirmation_code: Mapped[str] = mapped_column(String, unique=True)
     vehicle_id: Mapped[str]  # fleet's id; booking never reads fleet's tables
-    customer_id: Mapped[str] = mapped_column(String, index=True)  # always "demo" in P1
+    customer_id: Mapped[str] = mapped_column(String, index=True)  # the token's sub (user-service id); "demo" on rows from P1
     pickup_at: Mapped[datetime] = mapped_column(UtcDateTime)
     return_at: Mapped[datetime] = mapped_column(UtcDateTime)
     status: Mapped[str]  # ReservationStatus enum name

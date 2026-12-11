@@ -320,9 +320,9 @@
       ],
       "spec": "docs/Tasks.md#p2-5",
       "check": "python scripts/verify.py phase P2",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "Identity in context from Authorization (verify_token, secret loaded at start-up); UNAUTHENTICATED first in the 4 resolvers; every reservations SELECT/UPDATE (incl. cancel UPDATE and _entities) has customer_id; Reservation.customer = User stub. 11 new unit tests, each cross-customer one fails without its customer_id condition (checked by mutation). e2e and probes sign in. Fixed a UI race found here: a link clicked during login was overridden by the login redirect (deterministic e2e login-race.spec.ts). Malformed DateTime literals still fail at scalar coercion (INVALID_DATES) before the UNAUTHENTICATED check. P2 API has 34 tests, not 35. verify phase P2 VERIFY OK twice with UI_PORT=5174."
     },
     {
       "id": "P2-6",

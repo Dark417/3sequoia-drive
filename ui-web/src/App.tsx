@@ -48,7 +48,8 @@ export default function App() {
   // My trips needs an account: send a signed-out customer to log in and come back.
   const needsLogin = path === '/trips' && !token;
   useEffect(() => {
-    if (needsLogin && window.location.hash.startsWith('#/trips')) window.location.replace(loginHash('#/trips'));
+    // getToken(): a login that finished after this render but before this effect must not be sent back to Log in.
+    if (needsLogin && !getToken() && window.location.hash.startsWith('#/trips')) window.location.replace(loginHash('#/trips'));
   }, [needsLogin]);
 
   const detail = path.match(/^\/vehicles\/([^/]+)$/);

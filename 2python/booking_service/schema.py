@@ -21,13 +21,20 @@ from sequoia_common.scalars import SCALAR_MAP, DateTime
 
 log = logging.getLogger(__name__)
 
-CUSTOMER_ID = "demo"  # P2 replaces this with the signed-in user
 CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # no I, L, O, 0, 1
 CODE_ATTEMPTS = 5
 
 
 def business_error(code: str, message: str) -> GraphQLError:
     return GraphQLError(message, extensions={"code": code})
+
+
+def signed_in(info: Info) -> str:
+    """The signed-in customer's id (the token's sub), else UNAUTHENTICATED. Call it before anything else."""
+    customer_id = info.context.get("customer_id")
+    if not customer_id:
+        raise business_error("UNAUTHENTICATED", "sign in first")
+    return customer_id
 
 
 def new_confirmation_code() -> str:
@@ -42,6 +49,11 @@ class ReservationStatus(enum.Enum):
 
 @strawberry.federation.type(keys=[Key(fields="id", resolvable=False)], description="Owned by the fleet subgraph; booking only references it by id.")
 class Vehicle:
+    id: strawberry.ID
+
+
+@strawberry.federation.type(keys=[Key(fields="id", resolvable=False)], description="Owned by the user subgraph; booking only references it by id.")
+class User:
     id: strawberry.ID
 
 
@@ -67,6 +79,7 @@ class Reservation:
     id: strawberry.ID
     confirmation_code: str = strawberry.field(description="What the customer quotes at the counter, e.g. SQ-7K3M9P. Unique.")
     status: ReservationStatus
+    customer: User = strawberry.field(description="Who booked it. Always the signed-in customer.")
     vehicle: Vehicle
     pickup_at: DateTime
     return_at: DateTime
@@ -81,16 +94,21 @@ class Reservation:
     def from_model(cls, m: models.Reservation) -> Self:
         return cls(
             id=strawberry.ID(m.id), confirmation_code=m.confirmation_code, status=ReservationStatus(m.status),
-            vehicle=Vehicle(id=strawberry.ID(m.vehicle_id)), pickup_at=m.pickup_at, return_at=m.return_at,
+            customer=User(id=strawberry.ID(m.customer_id)), vehicle=Vehicle(id=strawberry.ID(m.vehicle_id)), pickup_at=m.pickup_at, return_at=m.return_at,
             days=m.days, daily_rate_cents=m.daily_rate_cents, subtotal_cents=m.subtotal_cents,
             tax_cents=m.tax_cents, total_cents=m.total_cents, created_at=m.created_at,
         )
 
     @classmethod
     async def resolve_reference(cls, info: Info, id: strawberry.ID) -> Self | None:
+        customer_id = info.context.get("customer_id")
+        if not customer_id:
+            return None
         async with info.context["session_factory"]() as session:
-            row = await session.get(models.Reservation, str(id))
-        return cls.from_model(row) if row and row.customer_id == CUSTOMER_ID else None
+            row = await session.scalar(select(models.Reservation).where(
+                models.Reservation.id == str(id), models.Reservation.customer_id == customer_id,
+            ))
+        return cls.from_model(row) if row else None
 
 
 def _fleet_down(e: FleetError) -> GraphQLError:
@@ -119,11 +137,24 @@ def _whole_seconds(t: datetime) -> datetime:
     return t.replace(microsecond=0)
 
 
-async def _find(info: Info, confirmation_code: str) -> models.Reservation | None:
+async def _find(info: Info, confirmation_code: str, customer_id: str) -> models.Reservation | None:
     async with info.context["session_factory"]() as session:
         return await session.scalar(select(models.Reservation).where(
-            models.Reservation.confirmation_code == confirmation_code, models.Reservation.customer_id == CUSTOMER_ID,
+            models.Reservation.confirmation_code == confirmation_code, models.Reservation.customer_id == customer_id,
         ))
+
+
+async def _cancel_confirmed(session_factory, reservation_id: str, customer_id: str) -> bool:
+    """CONFIRMED -> CANCELLED for this customer's row only; False when no row matched (gone, not theirs, or raced)."""
+    async with session_factory() as session:
+        result = await session.execute(
+            update(models.Reservation)
+            .where(models.Reservation.id == reservation_id, models.Reservation.customer_id == customer_id,
+                   models.Reservation.status == ReservationStatus.CONFIRMED.value)
+            .values(status=ReservationStatus.CANCELLED.value)
+        )
+        await session.commit()
+    return result.rowcount == 1
 
 
 @strawberry.type
@@ -138,23 +169,25 @@ class Query:
             total_cents=p.total_cents,
         )
 
-    @strawberry.field(description="The current customer's reservations, newest first (by createdAt, then id).")
+    @strawberry.field(description="The signed-in customer's reservations, newest first (by createdAt, then id).")
     async def reservations(self, info: Info) -> list[Reservation]:
-        stmt = (select(models.Reservation).where(models.Reservation.customer_id == CUSTOMER_ID)
+        customer_id = signed_in(info)
+        stmt = (select(models.Reservation).where(models.Reservation.customer_id == customer_id)
                 .order_by(models.Reservation.created_at.desc(), models.Reservation.id))
         async with info.context["session_factory"]() as session:
             return [Reservation.from_model(r) for r in (await session.scalars(stmt)).all()]
 
-    @strawberry.field(description="One of the current customer's reservations, or null when the code is unknown.")
+    @strawberry.field(description="One of the signed-in customer's reservations, or null when the code is unknown or belongs to somebody else.")
     async def reservation(self, info: Info, confirmation_code: str) -> Reservation | None:
-        row = await _find(info, confirmation_code)
+        row = await _find(info, confirmation_code, signed_in(info))
         return Reservation.from_model(row) if row else None
 
 
 @strawberry.type
 class Mutation:
-    @strawberry.mutation(description="Books the vehicle for [pickupAt, returnAt). The price is the quote for the same arguments.")
+    @strawberry.mutation(description="Books the vehicle for [pickupAt, returnAt) for the signed-in customer. The price is the quote for the same arguments.")
     async def create_reservation(self, info: Info, vehicle_id: strawberry.ID, pickup_at: DateTime, return_at: DateTime) -> Reservation:
+        customer_id = signed_in(info)  # before any input check or call to fleet
         # Design Doc 4.2 and 4.4: hold first, then the row; a hold may outlive a reservation, never the reverse.
         pickup_at, return_at = _whole_seconds(pickup_at), _whole_seconds(return_at)
         price = await _price(info, vehicle_id, pickup_at, return_at)  # steps 1-3
@@ -169,7 +202,7 @@ class Mutation:
         except FleetError as e:
             raise _fleet_down(e) from e
         try:
-            row = await _insert(info, reservation_id, vehicle_id, pickup_at, return_at, price)  # step 6
+            row = await _insert(info, customer_id, reservation_id, vehicle_id, pickup_at, return_at, price)  # step 6
         except Exception:
             with contextlib.suppress(FleetError):  # then the hold is an orphan (known issue), not a double booking
                 await fleet.release_hold(reservation_id)
@@ -178,20 +211,14 @@ class Mutation:
 
     @strawberry.mutation(description="CONFIRMED -> CANCELLED, and the vehicle is free again for that time range.")
     async def cancel_reservation(self, info: Info, confirmation_code: str) -> Reservation:
-        row = await _find(info, confirmation_code)
+        customer_id = signed_in(info)
+        row = await _find(info, confirmation_code, customer_id)
         if row is None:
             raise business_error("RESERVATION_NOT_FOUND", f"no reservation {confirmation_code!r}")
         if row.status != ReservationStatus.CONFIRMED.value or info.context["clock"]() >= row.pickup_at:
             raise business_error("CANNOT_CANCEL", "only a confirmed reservation before pickup can be cancelled")
         # Design Doc 4.4: commit CANCELLED first, then release the hold.
-        async with info.context["session_factory"]() as session:
-            result = await session.execute(
-                update(models.Reservation)
-                .where(models.Reservation.id == row.id, models.Reservation.status == ReservationStatus.CONFIRMED.value)
-                .values(status=ReservationStatus.CANCELLED.value)
-            )
-            await session.commit()
-        if result.rowcount != 1:  # a concurrent cancel got there first
+        if not await _cancel_confirmed(info.context["session_factory"], row.id, customer_id):  # a concurrent cancel won
             raise business_error("CANNOT_CANCEL", "only a confirmed reservation before pickup can be cancelled")
         row.status = ReservationStatus.CANCELLED.value
         try:
@@ -202,13 +229,13 @@ class Mutation:
         return Reservation.from_model(row)
 
 
-async def _insert(info: Info, reservation_id: str, vehicle_id: str, pickup_at: datetime, return_at: datetime,
+async def _insert(info: Info, customer_id: str, reservation_id: str, vehicle_id: str, pickup_at: datetime, return_at: datetime,
                   price: pricing.Price) -> models.Reservation:
     """Insert the CONFIRMED row; a confirmation code that is already taken is drawn again."""
     for attempt in range(1, CODE_ATTEMPTS + 1):
         row = models.Reservation(
             id=reservation_id, confirmation_code=new_confirmation_code(), vehicle_id=vehicle_id,
-            customer_id=CUSTOMER_ID, pickup_at=pickup_at, return_at=return_at,
+            customer_id=customer_id, pickup_at=pickup_at, return_at=return_at,
             status=ReservationStatus.CONFIRMED.value, days=price.days, daily_rate_cents=price.daily_rate_cents,
             subtotal_cents=price.subtotal_cents, tax_cents=price.tax_cents, total_cents=price.total_cents,
             created_at=info.context["clock"](),

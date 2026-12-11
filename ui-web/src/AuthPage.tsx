@@ -27,7 +27,10 @@ export default function AuthPage({ mode, next }: { mode: 'login' | 'register'; n
       const d = await gql<{ login?: Payload; register?: Payload }>(login ? LOGIN : REGISTER, { e: email, p: password });
       const p = (login ? d.login : d.register)!;
       setSession(p.token, p.user.email);
-      window.location.hash = target ?? '#/';
+      // Read the route now, not at submit: a link clicked while the request was in flight (My trips sends a
+      // signed-out customer back here with a new `next`, Browse leaves this page) is where the customer wants to be.
+      const [path, query = ''] = window.location.hash.replace(/^#/, '').split('?');
+      if (path === '/login' || path === '/register') window.location.hash = safeNext(new URLSearchParams(query).get('next')) ?? '#/';
     } catch (err) {
       const code = (err as ApiError).code;
       setError(login ? loginErrorText(code) : registerErrorText(code));

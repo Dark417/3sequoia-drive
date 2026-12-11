@@ -42,10 +42,19 @@ def test_user_register_and_me():
 GATEWAY = f"http://localhost:{HTTP_BASE + 1}"
 
 
+def sign_up(base: str) -> str:
+    """Registers a fresh account and returns its token (booking needs a signed-in customer since P2-5)."""
+    import uuid
+    m = "mutation($e: String!) { register(email: $e, password: \"e2e password\") { token } }"
+    e = f"e2e-{uuid.uuid4().hex[:12]}@example.com"
+    return httpx.post(f"{base}/graphql", json={"query": m, "variables": {"e": e}}, timeout=10).json()["data"]["register"]["token"]
+
+
 def test_gateway_spans_both_subgraphs():
     """one query through the gateway reaches fleet (locations) and booking (reservations)."""
     q = "{ locations { code } reservations { id } }"
-    r = httpx.post(f"{GATEWAY}/graphql", json={"query": q}, timeout=10)
+    headers = {"Authorization": f"Bearer {sign_up(GATEWAY)}"}
+    r = httpx.post(f"{GATEWAY}/graphql", json={"query": q}, headers=headers, timeout=10)
     data = r.json()["data"]
     assert len(data["locations"]) == 4 and isinstance(data["reservations"], list)
 

@@ -20,7 +20,8 @@ CREATE = "mutation($v: ID!, $p: DateTime!, $r: DateTime!) { createReservation(ve
 
 def book(client: httpx.Client, vehicle: str, start: datetime, end: datetime) -> str:
     variables = {"v": vehicle, "p": invariants.z(start), "r": invariants.z(end)}
-    body = client.post(f"{invariants.GATEWAY}/graphql", json={"query": CREATE, "variables": variables}).json()
+    headers = {"Authorization": f"Bearer {invariants.sign_in()}"}
+    body = client.post(f"{invariants.GATEWAY}/graphql", json={"query": CREATE, "variables": variables}, headers=headers).json()
     if body.get("errors"):
         return (body["errors"][0].get("extensions") or {}).get("code") or "ERROR: " + body["errors"][0]["message"]
     return "OK"
@@ -31,6 +32,7 @@ def main() -> int:
     ap.add_argument("--vehicle", help="vehicle id (default: the first vehicle)")
     ap.add_argument("--n", type=int, default=20, help="concurrent bookings")
     a = ap.parse_args()
+    invariants.sign_in()  # one customer for every booking, before the threads start
     vehicle = a.vehicle or invariants.list_vehicles()[0]["id"]
     start = datetime(2035, 1, 1, tzinfo=timezone.utc) + random.randrange(50 * 365 * 24) * invariants.HOUR
     end = start + 2 * invariants.DAY

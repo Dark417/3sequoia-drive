@@ -9,6 +9,7 @@ from strawberry.fastapi import GraphQLRouter
 from booking_service.db import init_db, make_engine, make_session_factory
 from booking_service.fleet_client import FleetClient
 from booking_service.schema import schema
+from sequoia_common.auth import bearer, load_secret, verify_token
 
 
 def utc_now() -> datetime:
@@ -17,6 +18,7 @@ def utc_now() -> datetime:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    app.state.secret = load_secret()  # refuses to start without a usable JWT_SECRET
     engine = make_engine()
     await init_db(engine)
     app.state.session_factory = make_session_factory(engine)
@@ -34,7 +36,9 @@ app = FastAPI(title="booking-service", lifespan=lifespan, docs_url=None, redoc_u
 
 def get_context(request: Request) -> dict:
     s = request.app.state
-    return {"session_factory": s.session_factory, "fleet": s.fleet, "clock": s.clock}
+    # customer_id: the token's sub, or None for a missing, malformed, expired or forged token (Design Doc 4.8).
+    customer_id = verify_token(bearer(request.headers.get("authorization")), s.secret, s.clock())
+    return {"session_factory": s.session_factory, "fleet": s.fleet, "clock": s.clock, "customer_id": customer_id}
 
 
 app.include_router(GraphQLRouter(schema, context_getter=get_context, graphql_ide=None), prefix="/graphql")

@@ -9,6 +9,7 @@ import math
 import os
 import random
 import sys
+import uuid
 from datetime import datetime, timedelta, timezone
 
 import httpx
@@ -25,8 +26,22 @@ VEHICLES = """query($l: ID, $c: VehicleClass, $p: DateTime, $r: DateTime) {
   vehicles(locationId: $l, vehicleClass: $c, pickupAt: $p, returnAt: $r) { id vehicleClass location { id } } }"""
 
 
+TOKEN: str | None = None  # the customer the probes act as; reservations are per customer since P2-5
+
+
+def sign_in() -> str:
+    """Registers a fresh probe account (once per process) and returns its token."""
+    global TOKEN
+    if TOKEN is None:
+        m = "mutation($e: String!) { register(email: $e, password: \"probe password\") { token } }"
+        r = httpx.post(f"{GATEWAY}/graphql", json={"query": m, "variables": {"e": f"probe-{uuid.uuid4().hex[:12]}@example.com"}}, timeout=30)
+        TOKEN = r.json()["data"]["register"]["token"]
+    return TOKEN
+
+
 def gql(query: str, variables: dict | None = None) -> dict:
-    r = httpx.post(f"{GATEWAY}/graphql", json={"query": query, "variables": variables or {}}, timeout=30)
+    r = httpx.post(f"{GATEWAY}/graphql", json={"query": query, "variables": variables or {}},
+                   headers={"Authorization": f"Bearer {sign_in()}"}, timeout=30)
     body = r.json()
     if body.get("errors"):
         raise RuntimeError(f"GraphQL error: {body['errors']}")
