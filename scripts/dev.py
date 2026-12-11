@@ -90,6 +90,14 @@ def _services(stack: str) -> list[dict]:
     return services
 
 
+def _taken_message(svc: dict) -> str:
+    """A server we did not start already answers on this service's port: say how to find it."""
+    port = svc["url"].split(":")[2].split("/")[0]
+    find = f"netstat -ano | findstr :{port}" if os.name == "nt" else f"lsof -i :{port}"
+    return (f"{svc['name']}: something already answers at {svc['url']}. It may be a stale server with old code.\n"
+            f"  Stop it first (find it with `{find}`), or set SEQUOIA_REUSE=1 to use it as it is.")
+
+
 @contextlib.contextmanager
 def start_stack(stack: str = "python"):
     """Start every service of the stack, wait until reachable, stop what we started on exit."""
@@ -98,7 +106,10 @@ def start_stack(stack: str = "python"):
     try:
         for svc in _services(stack):
             if _responds(svc["url"]):
-                print(f"{svc['name']}: already running at {svc['url']}, reusing it")
+                if os.environ.get("SEQUOIA_REUSE") != "1":
+                    print(_taken_message(svc))
+                    raise SystemExit(1)
+                print(f"{svc['name']}: already running at {svc['url']}, reusing it (SEQUOIA_REUSE=1)")
                 continue
             if "prepare" in svc:
                 done = subprocess.run(svc["prepare"], cwd=svc["cwd"], env={**os.environ, **svc["env"]},

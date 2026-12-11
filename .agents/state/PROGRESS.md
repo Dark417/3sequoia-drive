@@ -5,10 +5,10 @@
 ## READY: P1 booking waits for the user's 10 minutes (2026-12-10)
 
 - **Start**: `.venv/Scripts/python scripts/dev.py`, then open `http://localhost:5173`. First time only: `cd ui-web && npm install`, `cd graphql-gateway && npm install`.
-  - Before starting, make sure nothing listens on 9081, 9083, 9084, 50063, 5173 (`dev.py` reuses stale servers).
+  - `dev.py` stops with a message if something already answers on its ports; stop that process first (or `SEQUOIA_REUSE=1`).
   - Trips shows about 48 test bookings left by the checks; remove the folder `2python/.data` for an empty start.
 - **What P1 added**: pick dates and see only free cars; detail page with specs, address and quote; reserve and get a code `SQ-XXXXXX`; My trips with location; cancel before pickup. Behind it: `booking-service`, gRPC hold in `fleet-service`, Hive Gateway.
-- **Checked**: `verify.py phase P1` `VERIFY OK` at `b8bc5c2` (135 unit, 15 UI unit, 33 + 2 e2e, P0 16 + 6, P1 31 + 11, none skipped). Playtest round 2 PASS, evaluator round 2 PASS (`reports/playtest/261210-1852/`, `reports/eval/P1.md`). 60 identical requests: 1 booking.
+- **Checked**: `verify.py phase P1` `VERIFY OK` after P1-13 and the `dev.py` change (148 unit, 18 UI unit, 40 + 5 e2e, P0 16 + 6, P1 31 + 11, none skipped). Playtest round 2 PASS, evaluator round 2 PASS (`reports/playtest/261210-1852/`, `reports/eval/P1.md`). 60 identical requests: 1 booking.
 - **Five yes/no questions**
   1. With dates chosen, does the list show what you expect, and is the quote on the detail page the number you would work out yourself?
   2. Is reserve, confirmation, My trips clear without anyone explaining it?
@@ -18,18 +18,20 @@
 
 ## Now
 
-- **Phase**: P1 built and reviewed. All tasks P1-1 to P1-11 `done`. P0 review was folded in: P0 PASS (eval round 1).
-- **Branch**: `phase/P1`, local only (nothing pushed since `e506d29`; `main` is also ahead of `origin/main`).
-- **Next**: the user tries it and answers the questions; feedback becomes failing tests, then fixes. Then retro (Dev Loop step 6), merge `phase/P1` into `main` (needs the user's word), plan P2.
+- **Phase**: P1 done (P1-1 to P1-13, playtest and evaluator round 2 PASS, S3 from round 2 fixed), merged into local `main` on 2026-12-10. P2 (accounts) is next.
+- **Branch**: work on `phase/P2` from `main`. Nothing pushed since `e506d29` (the user chose: merge locally, no push).
+- **Next**: design and plan P2 (Dev Loop step 1), then the task loop. The user's 10 minutes with P1 can happen any time; feedback becomes fix tasks at the front.
 - **Specs**: `docs/Tasks.md` section 3; design `docs/Design Doc.md` section 4; contracts `contracts/graphql/{fleet,booking}.graphqls`, `contracts/proto/fleet/v1/fleet.proto`; acceptance `tests/acceptance/P1/` (locked).
 - **Python env**: `.venv` at the repo root, `pip install -e "2python[dev]"`. Use `.venv/Scripts/python` on Windows.
 
 ## Open questions for the user
 
-0. Daylight saving: 9:00 to 9:00 across the autumn clock change is 73 h, charged 4 days; 30 calendar days across it is 721 h, refused as over 30 days (Design Doc 4.5, A6). Keep, or count calendar days in the branch's time zone? Decide before P7 pricing and P4 Java parity.
 1. Assumptions A1 to A7 in `docs/Requirements.md` section 5, above all A3 (Python first, Java catches up in P4).
 2. Two requirements docs: `docs/Requirements.md` (in use) and `docs/requirements-local-draft.md` (earlier local draft). Merge or drop the draft?
-3. Retro proposals (not written anywhere until confirmed): a) contract edits always in their own planner commit; b) subagents must stop the `dev.py` they start, and `dev.py` should refuse a port that is already taken; c) the planner checks every Requirements row against the testid table before locking acceptance tests.
+
+## Decisions by the user (2026-12-10, Jarvis Decide and chat)
+
+- P2 uses `argon2-cffi` and `PyJWT`. Rental days stay real hours across clock changes. Three retro rules written (Dev Loop step 1, implementer rules). Merge P1 into local `main`, no push.
 
 ## Decisions made by agents (newest first; details in each task's commit message and `.agents/rules/memory.md`)
 
