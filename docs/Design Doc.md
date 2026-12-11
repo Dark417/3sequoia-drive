@@ -202,7 +202,7 @@ totalCents    = subtotalCents + taxCents
 
 | `code` | 什么时候 | 谁返回 |
 |---|---|---|
-| `INVALID_DATES` | `returnAt <= pickupAt`；查车时只给了一个时间 | fleet、booking |
+| `INVALID_DATES` | `returnAt <= pickupAt`；查车时只给了一个时间；时间写法不合法或不带时区 | fleet、booking |
 | `PICKUP_IN_PAST` | 取车时间已过 | booking |
 | `RENTAL_TOO_LONG` | 超过 30 天 | booking |
 | `VEHICLE_NOT_FOUND` | 车不存在 | booking |

@@ -3,7 +3,7 @@
 #
 # Errors are GraphQL errors with extensions.code (clients switch on the code, never on the message):
 #   VEHICLE_NOT_FOUND      the vehicleId does not exist
-#   INVALID_DATES          returnAt <= pickupAt
+#   INVALID_DATES          returnAt <= pickupAt, or a DateTime that is malformed or has no offset
 #   PICKUP_IN_PAST         pickupAt is before now
 #   RENTAL_TOO_LONG        returnAt - pickupAt is more than 30 days
 #   VEHICLE_UNAVAILABLE    another reservation holds the vehicle for an overlapping time
