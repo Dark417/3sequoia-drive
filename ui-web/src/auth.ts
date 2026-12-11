@@ -4,7 +4,13 @@ const KEY = 'sequoia.token';
 
 /** `next` is only followed when it is a hash route of this app (no open redirect). */
 export function safeNext(raw: string | null): string | null {
-  return raw !== null && raw.startsWith('#/') ? raw : null;
+  if (raw === null || !raw.startsWith('#/')) return null;
+  return raw.startsWith('#/login') || raw.startsWith('#/register') ? null : raw;
+}
+
+/** A token the browser can send: three base64url parts, at most 4096 characters. Anything else is no token. */
+export function isTokenShape(t: string): boolean {
+  return t.length <= 4096 && /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(t);
 }
 
 /** `#/login` or `#/register`, carrying `next` when it is safe. */
@@ -33,16 +39,28 @@ interface Session {
 }
 function stored(): string | null {
   try {
-    return window.localStorage.getItem(KEY);
+    const t = window.localStorage.getItem(KEY);
+    if (t === null || isTokenShape(t)) return t;
+    window.localStorage.removeItem(KEY);
   } catch {
-    return null;
+    /* no storage */
   }
+  return null;
 }
 let session: Session = { token: stored(), email: null };
 const listeners = new Set<() => void>();
 function set(next: Session) {
   session = next;
   listeners.forEach((l) => l());
+}
+
+// Another tab signed out or in: follow it.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (e.key !== null && e.key !== KEY) return;
+    const token = stored();
+    if (token !== session.token) set({ token, email: null });
+  });
 }
 
 export const getToken = () => session.token;

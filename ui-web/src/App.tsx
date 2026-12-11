@@ -1,6 +1,6 @@
 import { Component, useEffect, type ReactNode } from 'react';
 import AuthPage from './AuthPage';
-import { clearSession, getToken, loginHash, setEmail, useSession } from './auth';
+import { clearSession, getToken, loginHash, safeNext, setEmail, useSession } from './auth';
 import { gql } from './graphql';
 import BrowsePage from './BrowsePage';
 import DetailPage from './DetailPage';
@@ -31,10 +31,10 @@ export default function App() {
   const { path, params } = useHashRoute();
   const { token, email } = useSession();
 
-  // On load, ask the server whether the stored token still works; a token it rejects is dropped.
+  // When a token arrives without an email (page load, or another tab signed in), ask the server whether it works; a token it rejects is dropped.
   useEffect(() => {
     const asked = token;
-    if (!asked) return;
+    if (!asked || email) return;
     gql<{ me: { email: string } | null }>('query Me { me { email } }')
       .then((d) => {
         if (getToken() !== asked) return; // signed in or out meanwhile
@@ -43,7 +43,12 @@ export default function App() {
       })
       .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [token]);
+
+  // Someone who is signed in has no use for the login and register pages.
+  useEffect(() => {
+    if (token && (path === '/login' || path === '/register')) window.location.replace(safeNext(params.get('next')) ?? '#/');
+  }, [token, path, params]);
 
   // My trips needs an account: send a signed-out customer to log in and come back.
   const needsLogin = path === '/trips' && !token;
@@ -65,7 +70,7 @@ export default function App() {
             <span className="nav-session">
               {token ? (
                 <>
-                  {email && <span data-testid="nav-user">{email}</span>}
+                  {email && <span className="nav-user" data-testid="nav-user" title={email}>{email}</span>}
                   <button type="button" className="linkish" data-testid="nav-logout" onClick={logout}>Log out</button>
                 </>
               ) : (

@@ -350,9 +350,9 @@
       ],
       "spec": "docs/Tasks.md#p2-7",
       "check": "python scripts/verify.py phase P2",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "F1 header wraps, nav-user ellipsis (375 px screenshot checked); F2 storage listener in auth.ts, App asks me when a token arrives without email; F4 isTokenShape (3 base64url parts, <=4096) at load/storage; F5 safeNext drops #/login and #/register, signed-in user on those pages is replaced to next or #/. verify phase P2 VERIFY OK twice."
     },
     {
       "id": "P2-8",
