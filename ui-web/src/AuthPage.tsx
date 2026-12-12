@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { clearSession, getToken, loginErrorText, loginHash, registerErrorText, safeNext, setSession } from './auth';
-import { ApiError, gql } from './graphql';
+import { ApiError, failureText, gql } from './graphql';
 
 const LOGIN = `mutation Login($e: String!, $p: String!) { login(email: $e, password: $p) { token user { email } } }`;
 const REGISTER = `mutation Register($e: String!, $p: String!) { register(email: $e, password: $p) { token user { email } } }`;
@@ -38,7 +38,7 @@ export default function AuthPage({ mode, next }: { mode: 'login' | 'register'; n
       if (path === '/login' || path === '/register') window.location.replace(safeNext(new URLSearchParams(query).get('next')) ?? '#/'); // replace: the login page leaves the history
     } catch (err) {
       const code = (err as ApiError).code;
-      setError(login ? loginErrorText(code) : registerErrorText(code));
+      setError(failureText(err, login ? loginErrorText(code) : registerErrorText(code)));
       setBusy(false);
     }
   }

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { formatAddress, dateErrorText, formatClass, formatDays, formatLocation, formatMoney, formatRange, formatRate, formatSpecs, isInstant } from './format';
 import { getToken, loginHash, useSession } from './auth';
-import { ApiError, gql } from './graphql';
+import { ApiError, failureText, gql } from './graphql';
 
 interface Vehicle {
   id: string;
@@ -69,7 +69,8 @@ export default function DetailPage({ id, pickupAt, returnAt }: { id: string; pic
         if (!current) return;
         setVehicle(null);
         setProblem(
-          (e.code && CODE_TEXT[e.code]) ||
+          failureText(e, '') ||
+            (e.code && CODE_TEXT[e.code]) ||
             (hasDates && dateErrorText(e.code, pickupAt!, returnAt!)) ||
             'Could not load this vehicle. Please try again.',
         );
@@ -92,9 +93,10 @@ export default function DetailPage({ id, pickupAt, returnAt }: { id: string; pic
     } catch (e) {
       const code = (e as ApiError).code;
       setReserveError(
-        code === 'VEHICLE_UNAVAILABLE'
-          ? 'This vehicle was just booked for these dates.'
-          : dateErrorText(code, pickupAt!, returnAt!) ?? 'Could not complete the reservation. Please try again.',
+        failureText(e, '') ||
+          (code === 'VEHICLE_UNAVAILABLE'
+            ? 'This vehicle was just booked for these dates.'
+            : dateErrorText(code, pickupAt!, returnAt!) ?? 'Could not complete the reservation. Please try again.'),
       );
     } finally {
       setReserving(false);

@@ -17,6 +17,7 @@
   - [4.6 错误码](#46-错误码)
   - [4.7 graphql-gateway](#47-graphql-gateway)
   - [4.8 账号和身份（P2）](#48-账号和身份p2)
+  - [4.9 入口 api-gateway（P3）](#49-入口-api-gatewayp3)
 - [5. 服务规则](#5-服务规则)
 - [6. 测试和反馈闭环](#6-测试和反馈闭环)
 - [7. 命令和依赖](#7-命令和依赖)
@@ -263,6 +264,80 @@ P2 让订单属于人。新增一个进程 `user-service`（HTTP `9082`），其
   - `localStorage` 里的 token 能被页面上的脚本读到（XSS）。界面不渲染任何用户输入的 HTML。
   - token 的签名有效但 `sub` 指向不存在的用户时，`booking` 仍把它当客户（`booking` 不查 `user` 的库，这是设计）。所以固定 `JWT_SECRET` 时不要只删 `user.db`，三个库一起删（`verify.py` 就是这么做的）。
 
+### 4.9 入口 api-gateway（P3）
+
+P3 在最前面加一层 `api-gateway`（`9080`），界面从此只连它。它做三件事：选路、选上游副本、限流。新增一个小进程 `local-cache`（`9089`）存限流计数。
+
+```
+浏览器 -> ui-web(Vite 代理) -> api-gateway :9080 -> graphql-gateway 副本 A :9081
+                                   |                graphql-gateway 副本 B :9085
+                                   +-- 计数 --> local-cache :9089 <-- 计数 -- user-service（登录限流）
+```
+
+- **边界**（`architecture.md` 2.1）：`api-gateway` 只看 HTTP 的 header 和路径，不解析 GraphQL。所以"这是一次登录"它不知道，登录的限流放在 `user-service` 里做，两边共用同一套计数代码和同一个 `local-cache`。
+- **2026-12-10 你定的**：转发用 `httpx`；`RedisCounterStore` 留到 P8，P3 只做接口、契约测试和本地实现；`local-cache` 用 HTTP + JSON。
+
+**一个请求在 `api-gateway` 里走的路**
+
+1. **选路**（`RouteMatcher`）：方法和路径对上路由表才往下走，否则 404。
+   - `NaivePrefixRouter`（`local` 默认）：表里只有 `POST /graphql`（转给上游）和 `GET /healthz`（自己回答）。
+   - `AwsPassthroughRouter`（`dev` 默认）：不查表，全部转给上游；路径规则由 ALB 的 listener 管。
+   - 开关：`GATEWAY_ROUTER_STRATEGY=naive_prefix|aws_passthrough`。
+2. **大小**：请求体超过 100 KB 返回 413，不读完。
+3. **身份**：有 `Authorization` 就用 `sequoia_common.auth` 验一次。合法：记下 `sub`。不合法：把这个 header 去掉再转发（下游按"没人登录"处理，和 P2 的行为一致），不在这里拒绝。
+4. **限流**：算出客户端的 key，问计数服务放不放行；不放行返回 429。
+5. **选副本**（`UpstreamBalancer`）并用 `httpx` 转发；把上游的状态码、`content-type` 和正文原样返回，加一个 `X-Upstream` header 说明是哪个副本答的（本地排查用）。
+   - `NaiveRoundRobinBalancer`（`local` 默认）：副本列表来自 `GATEWAY_UPSTREAMS`（逗号分隔）；轮流选健康的副本。
+     - 主动检查：每 2 秒 `GET /healthz`（超时 1 秒），失败一次就标记不健康，成功一次就恢复。
+     - 被动检查：转发时连不上（请求还没发出去）就标记不健康，换下一个健康的副本重试一次。请求已经发出去之后的失败不重试（下单不是幂等的）。
+     - 没有健康的副本：503，`UPSTREAM_UNAVAILABLE`。上游 10 秒没答：504，`UPSTREAM_TIMEOUT`。
+   - `AwsAlbPassthroughBalancer`（`dev` 默认）：只有一个地址 `GATEWAY_UPSTREAM_URL`（ALB 或 ECS 的服务名），不做健康检查，因为 ALB 自己在做。
+   - 开关：`GATEWAY_LB_STRATEGY=naive_round_robin|aws_alb_passthrough`。
+- **切换策略不改业务代码**：处理请求的函数只认 `RouteMatcher`、`UpstreamBalancer`、`RateLimitCounterStore`、`PolicyProvider` 四个接口；具体用哪个实现在启动时按环境变量绑定一次，绑定处标 `# [SWITCH]`。
+- `api-gateway` 自己的错误也是 GraphQL 的形状：`{"errors":[{"message":"...","extensions":{"code":"RATE_LIMITED"}}]}`，界面用同一段代码处理。
+
+**限流：Sliding Window + Burst**
+
+- **规则**：一条策略有两个滑动窗口，两个都没超才放行。
+  - 持续：`window_seconds` 秒内最多 `sustained_limit` 次。
+  - 突发：1 秒内最多 `burst_limit` 次。
+- **算法：滑动日志**。每个 key 存最近的请求时间戳；来一个请求，先丢掉窗口外的，再数窗口内的。
+  - 为什么不用固定窗口：窗口交界处可以连着打两倍的量。
+  - 为什么不用"两个桶加权"的近似：日志是精确的，而且和 P8 的 Redis 版（有序集合 + Lua）是同一个算法，契约测试可以共用。代价是每个 key 占的内存和限额成正比。
+  - **被拒绝的请求不记入**。否则一直重试的客户端永远出不来。
+  - 检查和记录必须是一步（原子）：先读后写在并发下会多放。`record_and_allow(key, rules)` 是唯一的入口。
+- **计数放哪**（`RateLimitCounterStore`）
+  - `LocalCacheCounterStore`（`local` 默认）：HTTP 调 `local-cache` 的 `POST /v1/record`。`local-cache` 进程里一把锁保证原子；时间用 `local-cache` 自己的时钟，这样多个 `api-gateway` 副本看到的是同一个"现在"。
+  - `InProcessCounterStore`：进程内的字典，给单元测试和单副本用。多副本时限额会翻倍，所以不是默认。
+  - `RedisCounterStore`：P8。届时跑同一套契约测试。
+  - 开关：`GATEWAY_RL_STORE=local_cache|in_process`。
+  - **计数服务挂了：放行，并记一条 ERROR 日志**。限流是保护，不是功能；不能因为它挂了全站不可用。失败后冷却 5 秒：冷却期内直接放行、不发请求（否则每个请求都白等 1 秒超时）；冷却期过后试一次，成功就恢复计数，失败再冷却。
+  - **连接池分开**（P3-9）：转发、健康检查、计数调用各用自己的 `httpx` 连接池；计数调用 10 个保活连接（比 100 个快，实测）。1 秒超时只算连接、发送和等回答，等本地连接池空出来不算，所以客户端自己开很多连接不会被当成计数服务挂了。
+- **策略从哪来**（`PolicyProvider`）：启动时从一个 JSON 文件读进内存（`InMemoryPolicyStore`），每个请求只读内存，不走网络。
+  - `FilePolicyAdapter`（`local`）：每 2 秒看一次文件有没有变，变了就整体替换内存里的策略（热更新）。文件坏了保留旧策略并记 ERROR。
+  - `EtcdPolicyAdapter`、`ZookeeperPolicyAdapter`：只留接口（host、port、`watch(callback)`），P8 再接。
+- **本地的三条策略**
+
+| 策略 | key | 持续 | 突发 | 谁执行 |
+|---|---|---|---|---|
+| `anonymous` | `ip:<对端地址>` | 6000 次 / 60 秒 | 600 次 / 秒 | `api-gateway` |
+| `user` | `user:<token 的 sub>` | 600 次 / 60 秒 | 100 次 / 秒 | `api-gateway` |
+| `login` | `login:<规范化后的邮箱>` | 10 次 / 60 秒 | 10 次 / 秒 | `user-service` |
+
+  - `anonymous` 在本地放得很宽，因为整套测试和你的浏览器都从同一个地址来。`X-Forwarded-For` 在本地不认（可以伪造）；P8 在 ALB 后面再认。
+  - `login`：成功和失败都算一次；超过后连正确的密码也拒绝，返回 GraphQL 错误 `RATE_LIMITED`（HTTP 200，和其他业务错误一样）。一个请求里用别名塞多个 `login` 也是一个一个算。
+    - 代价：别人可以故意把你的邮箱打满，让你 60 秒登不上。P2 评审要求的是挡住暴力猜密码，这个代价接受。
+  - `api-gateway` 的 429 带 `Retry-After`（秒，向上取整）。
+
+**本地怎么跑**
+
+- `scripts/dev.py` 起：`local-cache`、三个 subgraph、两个 `graphql-gateway` 副本（`9081`、`9085`）、`api-gateway`、`ui-web`（代理改到 `9080`）。
+- **杀掉一个副本的检查**放在 `verify.py phase P3` 里（它管着进程）：停掉 `9085`，连发 50 个请求全部成功且都由 `9081` 回答；再把它起回来，几秒内两个副本又都在回答。
+- **已知的限制**（P3 接受）
+  - subgraph 和 `graphql-gateway` 的端口本机仍然能直接访问，绕过 `api-gateway` 的限流。登录限流在 `user-service` 里，绕不过。
+  - `api-gateway` 本地只起一个副本；"多个副本共用计数"用测试证明（两个应用实例连同一个 `local-cache`，限额不翻倍）。
+  - `local-cache` 的计数只在内存里，重启清零。
+
 ## 5. 服务规则
 
 每条都有测试或评审守着。
@@ -302,12 +377,15 @@ P2 让订单属于人。新增一个进程 `user-service`（HTTP `9082`），其
 | I6 | 任何两个账号的 `reservations` 没有相同的确认号 | P2 |
 | I7 | 账号 B 用账号 A 的确认号查 `reservation` 得到 `null` | P2 |
 
+另有三个脚本在 `scripts/probes/`（P3 起）：`failover.py` 由 `verify.py phase P3` 调用（停掉副本 B，50 个请求全部 200 且都由副本 A 回答，再启动，10 秒内两个副本都回答）；`rate_limit.py`（新账号突发，数 200 和 429、查 `Retry-After`、量恢复时间、另一个账号不受影响）；`latency.py`（找车列表和报价各 200 次，打印 p50、p95、p99，p95 超过 300 ms 退出 1，N7；不进 `verify.py`）。后两个由 Playtester 手动运行。
+
 ### 6.3 探索清单（Playtester 至少试这些）
 
 - 不存在的 id、错的枚举值、超长字符串、负数和极大的数。
 - 同一个 mutation 连发两次；两个重叠的预订同时发。
 - 还车早于取车、取车在过去、租期为 0。
 - 界面：筛选条件乱序切换、刷新、后退、把窗口缩到手机宽度。
+- 边缘（P3 起）：跑 `scripts/probes/rate_limit.py` 和 `scripts/probes/latency.py`。
 
 ### 6.4 严重程度和报告格式
 
@@ -346,7 +424,7 @@ P2 让订单属于人。新增一个进程 `user-service`（HTTP `9082`），其
 
 | 用在哪 | 包 |
 |---|---|
-| `2python` 运行 | `fastapi`、`uvicorn`、`strawberry-graphql`、`sqlalchemy`、`aiosqlite`、`grpcio`、`grpcio-tools`、`protobuf`；P2 起 `argon2-cffi`、`PyJWT`（2026-12-10 批准） |
+| `2python` 运行 | `fastapi`、`uvicorn`、`strawberry-graphql`、`sqlalchemy`、`aiosqlite`、`grpcio`、`grpcio-tools`、`protobuf`；P2 起 `argon2-cffi`、`PyJWT`；P3 起 `httpx` 也用在运行时（都是 2026-12-10 批准） |
 | `2python` 测试 | `pytest`、`pytest-asyncio`、`httpx` |
 | `ui-web` | `react`、`react-dom`、`vite`、`@vitejs/plugin-react`、`typescript`、`vitest`、`@types/react`、`@types/react-dom` |
 | 根目录测试 | `@playwright/test` |

@@ -1,12 +1,12 @@
 <#
   Unattended loop: one fresh Claude Code process per task, verified by this script, not by the agent.
-  Usage:  pwsh scripts/autorun.ps1 -Phase P0 [-MaxHours 4] [-MaxRetries 2]
+  Usage:  pwsh scripts/autorun.ps1 -Phase P0 [-MaxHours 2] [-MaxRetries 2]
   Stop:   create a file named STOP in the repo root (the loop ends after the current task).
   NOT TESTED YET: copied from g-rainierdrive (2026-12-10) with the check command changed. Run it once while watching before trusting it.
 #>
 param(
   [Parameter(Mandatory = $true)][string]$Phase,
-  [double]$MaxHours = 4,
+  [double]$MaxHours = 2,
   [int]$MaxRetries = 2
 )
 $ErrorActionPreference = 'Stop'

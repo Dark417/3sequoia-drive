@@ -1,6 +1,27 @@
 # Work History
 
-> Newest first. One entry per work session: date, what changed, what is next. Not auto-loaded; read the top 3 entries when resuming.
+> What happened, one entry per session, newest on top. Where things stand now: `.agents/state/PROGRESS.md`.
+>
+> Entry format:
+> ## YYYY-MM-DD · <tool> on <device> · <branch>
+> - Done: <tasks and what they changed>
+> - Decisions: <one line each, or "see docs/decisions.md">
+> - Next: <next task>
+
+
+## 2026-12-11 · Claude chat on PC · phase/P3
+
+- Done: pushed local `main` (P0 to P2) and `phase/P3`; opened PR #2 (needs-review). Handoff format from the base template: Progress is a stack of state snapshots, decisions moved to `docs/decisions.md` (9 rows), chat log committed, AGENTS.md section 8 (trunk-based sessions) added, `scripts/session-start.sh` and the push-check hook added.
+- Decisions: see `docs/decisions.md` (2026-12-11 row).
+- Next: review and merge PR #2, then P4.
+
+## 2026-12-11 (P3 edge built, playtest and evaluation passed, READY for the user)
+
+- Built P3-1 to P3-6 on `phase/P3`: rate limit core and `local-cache` (9089), `api-gateway` (9080: route matcher, round-robin balancer over two `graphql-gateway` replicas, edge token check, 429), login limit of 10 per email per 60 s, UI behind the edge, failover step in `verify.py phase P3`, probes `rate_limit.py` and `latency.py`.
+- Playtest round 1 FAIL (S2: a dead `local-cache` made every request 1 s slower), fixed by P3-7 (5 s cool-down) with four S3 fixed by P3-8. Playtest round 2 PASS at `85268a5`.
+- Evaluator round 1 FAIL (S2 E1: one user on 300 connections beat the limit and caused 503 for others; cause was one shared `httpx` pool), fixed by P3-9 (three pools; a pool wait is not a cache failure; `tests/e2e/test_many_connections.py`). Evaluator round 2 PASS at `d97d0cf`: `verify.py phase P3` `VERIFY OK` (387 unit, 30 UI unit, 48 + 11 e2e, P0 16 + 6, P1 31 + 11, P2 56 + 10, P3 27 + 2).
+- Open S3 and the user's decisions (fail open, idempotent booking, anonymous bucket, `/healthz`) are in `PROGRESS.md`; reports in `reports/eval/P3.md` and `reports/playtest/261211-0209/`.
+- Not pushed, not merged. Next: the user's 10 minutes with the `READY` block, retro confirmation (three proposals in `PROGRESS.md`), merge `phase/P3` into `main`, plan P4 (`1java`).
 
 ## 2026-12-10 (P1 closed and merged locally, P2 accounts built, playtest and evaluation passed)
 

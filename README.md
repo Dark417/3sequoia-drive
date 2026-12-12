@@ -34,7 +34,7 @@ One shared contract and instruction tree drives two sibling backend stacks and o
     gcp/               backup cloud placeholder and service mapping
   1java/               Java 21 + Spring Boot 3 + Netflix DGS + JPA + gRPC (:8080)
   2python/             Python 3.11 + FastAPI + Strawberry + SQLAlchemy + gRPC (:9080)
-  graphql-gateway/    Hive Gateway (Node) composing the subgraph contracts (:9081)
+  graphql-gateway/    Hive Gateway (Node) composing the subgraph contracts (:9081, replica :9085, behind api-gateway :9080)
   ui-web/              React + TypeScript + Vite web app (:5173)
   tests/               black-box tests shared by both stacks: e2e/ and acceptance/P<n>/
   scripts/             verify.py (checks), dev.py (local stack), autorun.ps1 (unattended loop)
@@ -82,7 +82,7 @@ Pick: Run `2python` for rapid iteration on systems algorithms, or `1java` to com
 | Validate AWS Terraform | `terraform -chdir=infra/aws validate` |
 | Format check Terraform | `terraform -chdir=infra/aws fmt -check -recursive` |
 | Install | `python -m venv .venv`, activate it, `pip install -e "2python[dev]"`, `npm install`, `cd ui-web && npm install`, `cd graphql-gateway && npm install` |
-| Run the local stack | `python scripts/dev.py`, then open `http://localhost:5173` |
+| Run the local stack | `python scripts/dev.py`, then open `http://localhost:5173` (the page talks to `api-gateway` on `:9080`; set `UI_PORT` when 5173 is taken) |
 | Fast check | `python scripts/verify.py logic` |
 | Task check | `python scripts/verify.py` |
 | Phase check | `python scripts/verify.py phase P0` |

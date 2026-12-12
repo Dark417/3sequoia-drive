@@ -1,0 +1,52 @@
+"""The failover check and the two P3-6 probes must be able to fail: feed their pure functions bad data."""
+import importlib.util
+import pathlib
+
+PROBES = pathlib.Path(__file__).resolve().parents[3] / "scripts" / "probes"
+
+
+def load(name):
+    spec = importlib.util.spec_from_file_location(name, PROBES / f"{name}.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+failover, rate_limit, latency = load("failover"), load("rate_limit"), load("latency")
+A, B = "http://localhost:9081", "http://localhost:9085"
+
+
+def test_survivor_good_data_passes():
+    assert failover.check_survivor([(200, A)] * 50, A) == []
+
+
+def test_survivor_reports_a_non_200():
+    problems = failover.check_survivor([(200, A)] * 49 + [(502, None)], A)
+    assert len(problems) == 1 and "step 2" in problems[0] and "502" in problems[0]
+
+
+def test_survivor_reports_a_request_served_by_the_stopped_replica():
+    problems = failover.check_survivor([(200, A)] * 49 + [(200, B)], A)
+    assert len(problems) == 1 and B in problems[0]
+
+
+def test_recovered_needs_both_replicas():
+    assert failover.check_recovered({A, B}, [A, B]) == []
+    problems = failover.check_recovered({A}, [A, B])
+    assert len(problems) == 1 and "step 3" in problems[0] and B in problems[0]
+
+
+def test_rate_limit_burst_check():
+    good = [(200, None, None)] * 120 + [(429, "1", "RATE_LIMITED")] * 280
+    assert rate_limit.check_burst(good) == []
+    assert rate_limit.check_burst([(200, None, None)] * 400)  # never limited
+    assert rate_limit.check_burst([(200, None, None)] * 50 + [(429, "1", "RATE_LIMITED")] * 350)  # limited too early
+    assert rate_limit.check_burst(good[:120] + [(429, None, "RATE_LIMITED")])  # no Retry-After
+    assert rate_limit.check_burst(good[:120] + [(429, "61", "RATE_LIMITED")])
+    assert rate_limit.check_burst(good[:120] + [(429, "1", "NOT_FOUND")])
+    assert rate_limit.check_burst(good[:120] + [(500, None, None)])
+
+
+def test_percentile_is_nearest_rank():
+    ms = [float(i) for i in range(1, 201)]
+    assert (latency.percentile(ms, 0.50), latency.percentile(ms, 0.95), latency.percentile(ms, 0.99)) == (100.0, 190.0, 198.0)

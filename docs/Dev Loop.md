@@ -237,7 +237,7 @@ flowchart TD
 3. Playtester 怎么"用"：Rainier Drive 是开车的 bot；这里是打 GraphQL 和点界面的探索式测试。
 4. 预先批准的依赖清单。
 
-- 本项目是它的第二个使用者（第一个是 `g-rainierdrive`）。两边都跑过两个阶段之后，再提升成 user-level skill 或放进 `0base`。
+- 本项目是它的第二个使用者（第一个是 `g-rainierdrive`）。两边都跑过两个阶段之后，再提升成 user-level skill 或放进 `2c-0base`。
 - **和 Rainier Drive 版的差别**：检查命令换成 `scripts/verify.py`；验收测试是黑盒的（只走 HTTP，用 `STACK=python|java` 选被测的那一套），所以同一套测试同时是两个 stack 的 parity 检查；hook 不再禁止所有 push，只禁止推 `main` 和强推；多了禁止 `terraform apply`。
 
 ## 10. Where This Fits

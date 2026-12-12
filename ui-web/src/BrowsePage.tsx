@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CLASSES, formatClass, formatCount, formatDays, formatLocation, formatRate, localToUtcIso, rentalDays, validateDates } from './format';
-import { gql } from './graphql';
+import { failureText, gql } from './graphql';
 
 interface Location {
   id: string;
@@ -30,7 +30,7 @@ export default function BrowsePage() {
   const [locationId, setLocationId] = useState('');
   const [vehicleClass, setVehicleClass] = useState('');
   const [vehicles, setVehicles] = useState<Vehicle[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState('');
   const [pickup, setPickup] = useState('');
   const [ret, setRet] = useState('');
 
@@ -45,13 +45,13 @@ export default function BrowsePage() {
   useEffect(() => {
     gql<{ locations: Location[] }>(LOCATIONS_QUERY)
       .then((d) => setLocations(d.locations))
-      .catch(() => setFailed(true));
+      .catch((e) => setFailed(failureText(e, 'Could not load vehicles. Please try again.')));
   }, []);
 
   useEffect(() => {
     if (dateError !== null) return; // nothing to request; the list below is hidden
     let current = true; // a newer filter change makes this response stale
-    setFailed(false);
+    setFailed('');
     gql<{ vehicles: Vehicle[] }>(VEHICLES_QUERY, {
       locationId: locationId || null,
       vehicleClass: vehicleClass || null,
@@ -59,7 +59,7 @@ export default function BrowsePage() {
       returnAt: dates.returnAt,
     })
       .then((d) => current && setVehicles(d.vehicles)) // previous list stays on screen while refetching
-      .catch(() => current && setFailed(true));
+      .catch((e) => current && setFailed(failureText(e, 'Could not load vehicles. Please try again.')));
     return () => {
       current = false;
     };
@@ -131,7 +131,7 @@ export default function BrowsePage() {
           </p>
         ) : failed ? (
           <p className="notice error" data-testid="error-state" role="alert">
-            Could not load vehicles. Please try again.
+            {failed}
           </p>
         ) : vehicles === null ? (
           <p className="notice">Loading vehicles…</p>

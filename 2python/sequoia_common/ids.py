@@ -7,7 +7,7 @@ _CANONICAL = re.compile(r"0|[1-9][0-9]*")
 
 
 def parse_id(value: str) -> int | None:
-    if not _CANONICAL.fullmatch(value):
+    if len(value) > 19 or not _CANONICAL.fullmatch(value):  # length first: int() of 4301+ digits raises
         return None
     number = int(value)
     return number if number <= MAX_ID else None

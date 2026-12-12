@@ -398,6 +398,139 @@
       "passes": true,
       "status": "done",
       "notes": "N4 ASCII check before lower(); business errors one INFO line via sequoia_common/gql.py Schema (3 services); verify_token needs int iat, exp-iat<=24h, iat<=now+60s; Design Doc 4.8 limit line added. verify P2 OK."
+    },
+    {
+      "id": "P3-1",
+      "phase": "P3",
+      "group": "P3-a",
+      "title": "Rate limit core: sliding log, rules, counter store interface, in-process store, contract tests",
+      "tier": "hard",
+      "depends": [],
+      "spec": "docs/Tasks.md#p3-1",
+      "check": "python scripts/verify.py logic",
+      "passes": true,
+      "status": "done",
+      "notes": "sequoia_common/ratelimit.py; contract class RateLimitStoreContract in tests/unit/ratelimit_contract.py (subclass as Test..., supply fixtures store and advance(ms)); Rule rejects non-positive values; idle keys swept every len(keys) calls; verify.py logic OK (287 unit)"
+    },
+    {
+      "id": "P3-2",
+      "phase": "P3",
+      "group": "P3-a",
+      "title": "local-cache service on 9089 and LocalCacheCounterStore (httpx, fail open)",
+      "tier": "normal",
+      "depends": [
+        "P3-1"
+      ],
+      "spec": "docs/Tasks.md#p3-2",
+      "check": "python scripts/verify.py phase P2",
+      "passes": true,
+      "status": "done",
+      "notes": "local_cache package, LocalCacheCounterStore (fail open, ERROR log max once per 10 s), dev.py starts local-cache first on 9089, smoke test added. httpx moved to runtime deps."
+    },
+    {
+      "id": "P3-3",
+      "phase": "P3",
+      "group": "P3-b",
+      "title": "api-gateway on 9080: route matcher, upstream balancer with health checks, proxy, edge token check; two graphql-gateway replicas",
+      "tier": "hard",
+      "depends": [
+        "P3-2"
+      ],
+      "spec": "docs/Tasks.md#p3-3",
+      "check": "python scripts/verify.py phase P2",
+      "passes": true,
+      "status": "done",
+      "notes": "verify.py phase P2 VERIFY OK (UI_PORT=5174). P3 acceptance with the stack up: 21 pass (the 7 named), 6 fail (burst 429 for P3-4, 5 login-limit for P3-5). After-send upstream drop = 502 UPSTREAM_ERROR (Tasks 5.2)."
+    },
+    {
+      "id": "P3-4",
+      "phase": "P3",
+      "group": "P3-b",
+      "title": "api-gateway rate limiting: policy provider, in-memory store, file adapter, keys, 429",
+      "tier": "hard",
+      "depends": [
+        "P3-3"
+      ],
+      "spec": "docs/Tasks.md#p3-4",
+      "check": "python scripts/verify.py phase P2",
+      "passes": true,
+      "status": "done",
+      "notes": "verify.py phase P2 VERIFY OK (353 unit). With the stack: P3 test_edge_api 22 passed, 5 failed (login limit, P3-5); the 2 rate-limit tests passed 5/5 repeats. Fixed: httpcore imports the missing sniffio on every pool lock (12 failed imports per request); api_gateway/main.py caches the miss, edge went from ~70 to ~200 req/s."
+    },
+    {
+      "id": "P3-5",
+      "phase": "P3",
+      "group": "P3-b",
+      "title": "user-service: at most 10 login attempts per email per 60 s (RATE_LIMITED)",
+      "tier": "normal",
+      "depends": [
+        "P3-4"
+      ],
+      "spec": "docs/Tasks.md#p3-5",
+      "check": "python scripts/verify.py phase P2",
+      "passes": true,
+      "status": "done",
+      "notes": "login limited per normalized email in user_service/schema.py via a counter store (LocalCacheCounterStore when LOCAL_CACHE_URL is set, else in-process); default policies.json moved to sequoia_common/ (DEFAULT_POLICY_FILE); sniffio guard moved to sequoia_common/compat.py. verify phase P2 OK, P3 acceptance 27 passed."
+    },
+    {
+      "id": "P3-6",
+      "phase": "P3",
+      "group": "P3-c",
+      "title": "ui-web talks to api-gateway only; failover check in verify.py; probes rate_limit, latency, failover",
+      "tier": "normal",
+      "depends": [
+        "P3-5"
+      ],
+      "spec": "docs/Tasks.md#p3-6",
+      "check": "python scripts/verify.py phase P3",
+      "passes": true,
+      "status": "done",
+      "notes": "verify.py phase P3 VERIFY OK twice (367 unit, 30 UI unit). UI proxy and GRAPHQL_TARGET now api-gateway 9080; gql() has ApiError.status and failureText(); failover step in verify.py via scripts/probes/failover.py; probes rate_limit.py and latency.py run OK against the stack. No existing test tripped a limit."
+    },
+    {
+      "id": "P3-7",
+      "phase": "P3",
+      "group": "P3-d",
+      "title": "Fix playtest F1 (S2): a dead or hanging local-cache must not slow every request (cool-down after a failure)",
+      "tier": "normal",
+      "depends": [
+        "P3-6"
+      ],
+      "spec": "docs/Tasks.md#p3-7",
+      "check": "python scripts/verify.py phase P3",
+      "passes": true,
+      "status": "done",
+      "notes": "LocalCacheCounterStore cools down 5 s after a failure (class constant COOL_DOWN_S, injectable clock). Manual check: local-cache (9089) stopped, 20 x { __typename } via 9080: first 1.04 s, other 19 under 15 ms (limit 100 ms); after restart the login limit worked again within 10 s. verify phase P3: VERIFY OK."
+    },
+    {
+      "id": "P3-8",
+      "phase": "P3",
+      "group": "P3-d",
+      "title": "Fix playtest S3: early 413 on declared size, GraphQL-shaped 404 for unknown methods, over-long token sub, login limit for emails that cannot be normalised",
+      "tier": "normal",
+      "depends": [
+        "P3-7"
+      ],
+      "spec": "docs/Tasks.md#p3-8",
+      "check": "python scripts/verify.py phase P3",
+      "passes": true,
+      "status": "done",
+      "notes": "F2 early 413 on declared Content-Length; F3 catch-all route accepts every method (404 NOT_FOUND body); F4 parse_id length check before int(); F7 login refuses un-normalisable emails before hashing. No conflicts with acceptance tests or contracts. Request lines that never reach the app (POST *, absolute-form) not handled."
+    },
+    {
+      "id": "P3-9",
+      "phase": "P3",
+      "group": "P3-e",
+      "title": "Fix eval round 1 E1 (S2): one client on 300 connections must not beat the limit or cause 503 for others; fail-open log names the error (E3)",
+      "tier": "hard",
+      "depends": [
+        "P3-8"
+      ],
+      "spec": "docs/Tasks.md#p3-9",
+      "check": "python scripts/verify.py phase P3",
+      "passes": true,
+      "status": "done",
+      "notes": "Cause measured: the edge shared one httpx pool (100 conns, 20 keep-alive) for forwards, counter calls and health checks; with 300 keep-alive client connections, counter calls waited >1 s for a pool slot -> PoolTimeout (log now says 'local-cache unavailable, allowing the request: PoolTimeout: ') -> fail open + 5 s cool-down, and health probes timed out -> replicas marked down -> 503. Before fix, tests/e2e/test_many_connections.py: {200: 957, 503: 52, 429: 1991} and {200: 896, 503: 49, 429: 2055}. Fix: three pools (forwards 100/100 keep-alive, health own client, counter 10/10: 10 conns serve ~700 calls/s vs ~130/s with 100, measured); LocalCacheCounterStore.CALL_TIMEOUT = Timeout(1.0, pool=None) (also user-service). E3: log is '<Type>: <msg>'. After fix (own probe, separate-process bystander every 0.2 s): 150 conns 600x200/2400x429, bystander all 200 max 1.6 s; 300: 600/2400, max 0.9 s; 800: 600x200, 2366x429, 34 client ReadError (client keep-alive race), no 5xx, bystander all 200 max 1.1 s. New test passed 4 of 4 runs plus inside both verify runs (~35 s)."
     }
   ]
 }
