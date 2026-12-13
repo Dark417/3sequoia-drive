@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 01:42 · handoff · Fix #2 done (review findings 1 to 8) · Claude Code cloud session (Linux container)
+
+- Goal: P3 (the edge) is built; this lane fixes the findings in `reports/review/Codex Review P3.md` (2 P1, 6 P2) so PR #2 can be reviewed again and merged.
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: 89e577a · `python scripts/verify.py phase P3` → green, VERIFY OK (400 unit, 30 UI unit, 48 + 11 e2e, P0 16 + 6, P1 31 + 11, P2 56 + 10, P3 27 + 2, failover, forged X-Forwarded-For); this commit is docs only
+- Review: needs-review (all 8 Codex findings fixed; the second review must run on the PC, a cloud session cannot run `review-code`).
+- Next: on the PC: review PR #2 again (skill `review-code`, or a `@codex review` comment), merge into main, tag `p3-done`; then P4 on a new lane from main. Nothing is left to fix from `reports/review/Codex Review P3.md` (8 fixed, 0 rejected, 0 need the user).
+- Blocked: none
+- Watch out: on Linux use `.venv/bin/python` (venv made with uv, no pip: `uv pip install -p .venv -e "2python[dev]"`); `sh scripts/session-start.sh` stops with a syntax error under dash (line 86, not fixed here: out of scope); the work of the closed PR #1 (`claude/hopeful-wright-hqcenz`) is not on this branch.
+- For the user: (1) PR #2 is labelled `needs-review`: review and merge it on the PC. (2) Three small choices were made as implementation details and logged in `docs/decisions.md`; say so if you want another option: login counter key = SHA-256 of the email (alternative: raise `local-cache`'s key limit); non-ASCII header values dropped (alternative: HTTP 400); at most 10 counter calls in flight per store. (3) `sh scripts/session-start.sh` fails under Linux `sh` (dash) at line 86; not fixed here.
+
 ## 2026-12-13 01:40 · Fix #2: failover recovery counts only a 200 inside the 10 s · Claude Code cloud session (Linux container)
 
 - Goal: P3 (the edge) is built; this lane fixes the findings in `reports/review/Codex Review P3.md` (2 P1, 6 P2) so PR #2 can be reviewed again and merged.

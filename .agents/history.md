@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-13 · Claude Code cloud session (Linux container) · phase/P3
+- Done: worked the 8 findings of `reports/review/Codex Review P3.md` (PR #2), one commit each, all confirmed and fixed. P1: login counter key is a hash, so a 254-character email fits `local-cache` keys; `api-gateway` starts with `--no-proxy-headers`, checked by `probes/xff_spoof.py` in `verify.py phase P3`. P2: sweep threshold fixed per sweep; counter calls queue in the store, re-check the cool-down, one probe after it; non-ASCII header values not forwarded; failover check refuses a reused replica B; unreadable policy file retried; failover recovery counts only an in-time 200. `verify.py phase P3` `VERIFY OK` at `89e577a` (400 unit, 30 UI unit, 48 + 11 e2e, P0 16 + 6, P1 31 + 11, P2 56 + 10, P3 27 + 2). PR #2 label set to `needs-review`.
+- Decisions: see docs/decisions.md (login key hash; store queue of 10; non-ASCII headers dropped, not a 400).
+- Next: on the PC, `review-code` PR #2 again (or `@codex review`), merge, tag `p3-done`; then P4.
+
 ## 2026-12-11 · Claude chat on PC · phase/P3
 
 - Done: pushed local `main` (P0 to P2) and `phase/P3`; opened PR #2 (needs-review). Handoff format from the base template: Progress is a stack of state snapshots, decisions moved to `docs/decisions.md` (9 rows), chat log committed, AGENTS.md section 8 (trunk-based sessions) added, `scripts/session-start.sh` and the push-check hook added.

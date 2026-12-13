@@ -1,7 +1,8 @@
 # Codex Review P3
 
 > PR #2 (`phase/P3`). Reviewer: Codex CLI, 2026-12-13 01:26, base `origin/main`. Same findings as the 2026-12-11 three-reviewer run (Codex, Gemini, Opus), which was never saved; none were fixed since.
-> Status of every finding: **unverified**. The fixer verifies each one first (AGENTS.md, Review findings).
+> Status 2026-12-13 (Claude Code cloud session): **all 8 verified and fixed**, 0 rejected, 0 need the user; `python scripts/verify.py phase P3` → `VERIFY OK` at `89e577a`. Each finding has a Status line below.
+> Status at the review: **unverified**. The fixer verifies each one first (AGENTS.md, Review findings).
 > Note from the reviewer: `python scripts/verify.py logic` could not run there (missing `grpc_tools`).
 
 ## Index
