@@ -3,6 +3,8 @@
 #   sh scripts/lane.sh new <branch> "<tasks>" "<touches>"   e.g. new claude/p10-hud-10.1 "10.1,10.2" "src/hud/"
 #   sh scripts/lane.sh list                                    worktrees and open lanes
 #   sh scripts/lane.sh done <branch>                           remove the folder after its pull request merged
+# Git for Windows: stop MSYS rewriting 'branch:path' arguments into Windows paths.
+MSYS_NO_PATHCONV=1; export MSYS_NO_PATHCONV
 set -e
 root=$(git rev-parse --show-toplevel)
 dir="$(dirname "$root")/$(basename "$root").lanes"
