@@ -64,7 +64,11 @@ if [ -z "$work" ]; then
   exit 0
 fi
 echo "$work  $pr  ${label:+labels: $label}"
-case ",$label," in *,needs-review,*) echo "ACTION: on the PC run review-code on this pull request, fix, merge. A cloud session stops here." ;; esac
+num=$(echo "$pr" | sed -n 's/^#\([0-9][0-9]*\).*/\1/p')
+case ",$label," in
+  *,needs-review,*) echo "ACTION: waiting for review. On the PC: skill review-code, findings to reports/review/, then label needs-fixes (or merge when clean). A cloud session stops here." ;;
+  *,needs-fixes,*) echo "ACTION: fix the review findings in $(git ls-tree --name-only "origin/$work" reports/review/ 2>/dev/null | grep "\.md$" | tail -1)${num:+ (pull request #$num)}: verify each, fix, commit 'Fix #${num}: ...', mark it in the report; when all are marked, run the checks and label needs-review." ;;
+esac
 [ "$here" != "$work" ] && echo "ACTION: you are on $here; switch: git switch $work && git pull --ff-only"
 echo "behind origin/main: $(git rev-list --count "origin/$work..origin/main" 2>/dev/null)"
 echo "== PROGRESS.md on origin/$work, top entry =="

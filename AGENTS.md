@@ -12,6 +12,7 @@
 - [6. Housekeeping, Memory, History, Skills](#6-housekeeping-memory-history-skills)
 - [7. Autonomous Mode](#7-autonomous-mode)
 - [8. Branches and Sessions](#8-branches-and-sessions)
+- [9. Code Review Rules](#9-code-review-rules)
 
 ---
 
@@ -126,9 +127,11 @@ Plain idea: trunk-based. `main` plus short branches; every change reaches `main`
 
 - **Two levels**: `main` (integration) and lane branches. No phase, device or develop branches.
   - Phases are tags, not branches: `p<n>-done` when the phase review passes; `played-p<n>` after the user plays or checks it.
-- **Branch name**: `<agent>/p<phase>-<topic>-<x.y>`, where `<x.y>` is the lane's first task. Examples: `claude/p2-heights-2.5`, `codex/p3-gateway-3.1`.
+- **Planning levels** (`docs/Tasks.md`): Phase `P<n>` is a milestone (weeks; ends with a demo, a review and a tag). Feature `F<m>` is an epic (days; one lane, one pull request). Task `T<k>` is a ticket (one session; one check, one commit). IDs: `P3-F2-T4`; a small project may skip features (`P3-4`).
+  - The user approves each phase plan and, in business projects, each feature's spec (stories, acceptance, data model and API changes). Tasks belong to the agents.
+- **Branch name**: `<agent>/p<phase>-<topic>-<x.y>`, where `<x.y>` is the lane's first task; with features: `<agent>/p<n>-f<m>-<topic>`. Examples: `claude/p2-heights-2.5`, `codex/p3-gateway-3.1`.
   - The device and the model are not in the name; they go in the Progress entry. Cloud sessions whose branch name the harness picks keep that name.
-- **Lanes**: a lane is one branch, its draft pull request and its own folder. Default: one lane, in the main checkout.
+- **Lanes**: a lane is one branch, its draft pull request and its own folder; usually one feature. Default: one lane, in the main checkout.
   - The draft pull request's body claims the work: `Tasks: 3.1, 3.2` and `Touches: <folders or files>`.
   - A lane keeps its branch across sessions, tools, devices and model switches until the pull request merges. A new phase inside the same lane does not start a new branch.
 - **Parallel lanes** (several agents or sessions at once): `sh scripts/lane.sh new <branch> "<tasks>" "<touches>"` makes a worktree folder next to the repo (`../<repo>.lanes/<branch>`), the branch, the claim and the draft pull request.
@@ -149,7 +152,29 @@ Plain idea: trunk-based. `main` plus short branches; every change reaches `main`
 - **Before merging**: `git fetch`; if `origin/main` moved, merge it into your branch (never rebase) and run the check again. Merge only when it is green.
 - **Review**: entry points on the PC (Claude Code, a Claude chat linked to the PC, Codex, Gemini, Antigravity) run skill `review-code` before merging. A cloud session cannot (the reviewers live on the PC): it labels its pull request `needs-review` and does not merge.
   - A phase evaluation done by the same agent, or the same vendor, is a self-check: write `READY (self-check)`. Only a review by another vendor on the PC counts for merging.
+- **Review findings**: reports go in `reports/review/` (committed). The pull request label is the state: `needs-review` (waiting for review) → `needs-fixes` (findings listed) → `needs-review` → merge.
+  - The fixer verifies each finding first (reproduce it or confirm it in the code), fixes the confirmed ones and marks every finding in the report: fixed, rejected with the reason, or needs the user.
+  - Fix commits are `Fix #<pr>: <finding>`; they pass the phase gate.
+  - GitHub Codex review (if installed) reads the Code Review Rules section below; ask for a re-review after fixes with a `@codex review` comment.
 - **Run limits**: an unattended run stops at the end of a phase or after 2 hours, whichever comes first, and also when every remaining task is blocked. On stopping: a new top Progress entry, everything pushed, and the stop reason plus what the user must do in its "For the user" line and in the run's last message.
 - **End of a session**: clean working tree, everything pushed, a new top entry in `.agents/state/PROGRESS.md`, a new top entry in `.agents/history.md`.
 - **Push rules**: push only your lane's branch; never `main`, never forced, never rebase a branch that was pushed.
 - **GitHub (optional, public repos only)**: a ruleset on `main` (pull request required, no force push, no deletion) enforces this for every tool. Skill `project-init-update` adds it when it creates a public repo.
+
+## 9. Code Review Rules
+
+Read by GitHub Codex review and skill `review-code`. Each rule: the risk, then the safe path.
+
+### Correctness
+
+- Behavior that misses the task's acceptance check in `docs/Tasks.md` or the phase exit list is a bug, even when the tests pass.
+- A changed existing interface, coordinate system or data format needs a row in `docs/decisions.md`; interfaces are add-only.
+
+### Tests
+
+- A test that passes without exercising what it names (stubbed subject, checks only existence or distance) is a finding.
+
+### Runtime
+
+- Work at startup or in a hot loop whose cost grows with data size is a finding; say the size it breaks at.
+- Anything that works only on Windows or only on Linux (paths, shell) is a finding.
