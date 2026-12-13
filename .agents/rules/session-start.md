@@ -7,6 +7,7 @@
   1. run `sh scripts/session-start.sh` again, even mid-conversation and even when the model was just switched: git is the truth, not the chat;
   2. follow its ACTION lines (interrupted work first);
   3. resume the next task from the top entry of `.agents/state/PROGRESS.md` on this lane's branch, following `AGENTS.md`.
+- "continue lane <branch>" picks that lane: `git switch <branch>` before step 3. A named lane beats whatever the script guessed; use it in cloud sessions when more than one lane is open.
 - "handoff" (or 交接, or "hand off to <tool>") means: stop at a safe point, then
   1. run the current task's check if it finishes within a few minutes;
   2. add a new top Progress entry: what is done, what is not, the check result (or "not run"), the exact next step;
