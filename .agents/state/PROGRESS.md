@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 01:33 · Status: in progress Fix #2 (review findings 1 to 8) · Claude Code cloud session (Linux container)
+
+- Goal: P3 (the edge) is built; this lane fixes the findings in `reports/review/Codex Review P3.md` (2 P1, 6 P2) so PR #2 can be reviewed again and merged.
+- Branch: phase/P3 · PR: #2 needs-fixes into main · Base: main@906afac
+- Verified: dd1602a · `python scripts/verify.py logic` → green (387 unit, 30 UI unit); full run not yet
+- Review: needs-review after the fixes (Codex findings being worked; a cloud session cannot run `review-code`).
+- Next: Fix #2 finding 1 (P1 login key over 256 chars), then 2 (P1 proxy headers), then the six P2 in report order; each: verify, fix or reject, mark in the report, one commit. Then `python scripts/verify.py`, handoff.
+- Blocked: none
+- Watch out: on Linux use `.venv/bin/python` (venv made with uv, no pip: `uv pip install -p .venv -e "2python[dev]"`); `sh scripts/session-start.sh` stops with a syntax error under dash (line 86, not fixed here: out of scope); the work of the closed PR #1 (`claude/hopeful-wright-hqcenz`) is not on this branch.
+- For the user: none yet
+
 ## 2026-12-11 14:45 · session start (handoff format changed) · Claude chat on PC
 
 - Goal: P3, the edge (api-gateway, rate limits, local-cache) is built, verified and evaluated; it waits for review and merge. P4 (`1java`) is next.
