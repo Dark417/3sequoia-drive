@@ -42,6 +42,7 @@ class SlidingWindowLog:
     def __init__(self) -> None:
         self._logs: dict[str, tuple[list[int], int]] = {}  # key -> (sorted timestamps, longest window seen)
         self._ops = 0
+        self._sweep_at = 64  # calls until the next sweep; fixed when a sweep ends, so new keys cannot push it away
 
     def record_and_allow(self, key: str, rules: Sequence[Rule], now_ms: int) -> Decision:
         self._sweep(now_ms)
@@ -65,9 +66,10 @@ class SlidingWindowLog:
         return Decision(True, 0)
 
     def _sweep(self, now_ms: int) -> None:
-        """Every len(keys) calls, drop expired stamps of every key and delete empty keys (amortised O(1))."""
+        """Every len(keys) calls (the count at the last sweep), drop expired stamps of every key and delete empty
+        keys (amortised O(1))."""
         self._ops += 1
-        if self._ops < max(len(self._logs), 64):
+        if self._ops < self._sweep_at:
             return
         self._ops = 0
         for key in list(self._logs):
@@ -75,6 +77,7 @@ class SlidingWindowLog:
             del stamps[: bisect_right(stamps, now_ms - longest)]
             if not stamps:
                 del self._logs[key]
+        self._sweep_at = max(len(self._logs), 64)
 
 
 class RateLimitCounterStore(Protocol):

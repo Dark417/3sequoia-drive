@@ -35,6 +35,7 @@
 
 - [P2] 固定每轮过期计数的清理阈值 — 2python/sequoia_common/ratelimit.py:67-72
   一次 sweep 之后，只要还有存活的 key 且后续请求持续使用新 key，`_ops` 与 `len(self._logs)` 就会一起增长，导致 `_ops` 始终追不上清理阈值。持续出现的一次性登录标识会让过期记录一直留在内存里，违背[删除空 key 的要求](docs/Tasks.md#L626)。请在每轮开始时固定下一次清理阈值，或分批清理，而不是每次调用都按当前字典大小重算阈值。
+  - **Status**: ✅ fixed, commit `Fix #2: sweep threshold is fixed when a sweep ends`. Verified with a new unit test: one live key plus a new key per call left all 5000 keys in memory. Fix: `SlidingWindowLog` sets the next threshold at the end of each sweep.
 
 - [P2] 让排队的 cache 请求也遵守冷却状态 — 2python/sequoia_common/ratelimit.py:116-122
   冷却状态只在进入 `httpx` 前检查。如果 `local-cache` 已接受连接但不响应，首批超时打开冷却后，先前排队的请求仍会逐批获得连接、等待超时并延长冷却。冷却到期时，并发请求也会同时尝试恢复。请在取得容量后重新检查状态，并只允许一个恢复探测；正常的容量等待不应算作 cache 故障（[连接池约定](.agents/rules/memory.md#L30)，[冷却规则](docs/Design%20Doc.md#L314)）。

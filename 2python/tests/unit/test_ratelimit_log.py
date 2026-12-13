@@ -53,6 +53,15 @@ def test_idle_keys_are_deleted_once_their_stamps_expire():
     assert set(log._logs) == {"busy"}
 
 
+def test_one_off_keys_are_swept_while_another_key_stays_alive():
+    """Review PR #2 finding 3: with a live key and a new key on every call, the sweep threshold was never reached."""
+    log = SlidingWindowLog()
+    log.record_and_allow("alive", [Rule(10, 60_000)], 0)
+    for now in range(1, 5000):  # one call per ms, each with a key never seen again
+        log.record_and_allow(f"once-{now}", [Rule(10, 1000)], now)
+    assert len(log._logs) < 2500  # only the last second is alive; before the fix all 5000 keys stayed
+
+
 def test_rules_must_be_positive():
     with pytest.raises(ValueError):
         Rule(0, 1000)
