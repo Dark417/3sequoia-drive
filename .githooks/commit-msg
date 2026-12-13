@@ -1,0 +1,19 @@
+#!/bin/sh
+# Git commit-msg hook, for every tool (installed by scripts/session-start.sh via core.hooksPath).
+# Phase gate: at most 2 phases may sit on a branch unreviewed (not yet in origin/main).
+# A commit that would start a third phase is refused: get the earlier phases reviewed and merged first.
+MSYS_NO_PATHCONV=1; export MSYS_NO_PATHCONV
+[ -f "$(git rev-parse --git-dir)/MERGE_HEAD" ] && exit 0
+[ -f "$(git rev-parse --show-toplevel)/BASE-ONLY.md" ] && exit 0
+git rev-parse --verify -q origin/main >/dev/null || exit 0
+LIMIT=2
+this=$(sed -n '1s/^\(WIP \)\{0,1\}\(P[0-9][0-9]*\)[-.].*/\2/p' "$1")
+[ -z "$this" ] && exit 0
+phases=$( { git log --no-merges --format=%s origin/main..HEAD; echo "$this-x"; } \
+  | sed -n 's/^\(WIP \)\{0,1\}\(P[0-9][0-9]*\)[-.].*/\2/p' | sort -u)
+n=$(printf '%s\n' "$phases" | grep -c .)
+[ "$n" -le "$LIMIT" ] && exit 0
+echo "commit-msg: phase gate. This branch would hold $n phases not yet in main: $(echo $phases)." >&2
+echo "Stop here: label the pull request needs-review, add a Progress entry with 'For the user: review and merge', push." >&2
+echo "Review (skill review-code on the PC) and merge come before the next phase (AGENTS.md, Branches and Sessions)." >&2
+exit 1
