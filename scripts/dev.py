@@ -172,6 +172,10 @@ class Stack:
             time.sleep(0.3)
         print(f"{svc['name']}: ready at {svc['url']}")
 
+    def owns(self, name: str) -> bool:
+        """True when this Stack started the service (False for one reused with SEQUOIA_REUSE=1)."""
+        return name in self._running
+
     def stop(self, name: str) -> None:
         proc, log = self._running.pop(name)
         _stop(proc)

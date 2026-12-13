@@ -47,6 +47,7 @@
 
 - [P2] 在复用服务时明确处理 failover 检查 — scripts/verify.py:75-77
   使用项目支持的 [`SEQUOIA_REUSE=1`](.agents/rules/memory.md#L26) 时，如果 replica B 已在运行，`start_stack()` 不会把它加入自己管理的进程。P3 验收之后仍会无条件调用 failover probe，`Stack.stop()` 因找不到该进程而抛出 `KeyError`。请在验收开始前检查 replica B 是否由本次验证启动；如果不是，给出要求使用独立 stack 的明确错误，不要终止外部进程。
+  - **Status**: ✅ fixed, commit `Fix #2: failover check refuses a reused replica B`. Confirmed in the code: `Stack.stop` pops from the processes it started, so a reused `graphql-gateway-b` raised `KeyError` after all acceptance tests. Fix: `Stack.owns(name)`; `failover.check_owned` is asked by `verify.py phase P3` before the acceptance tests and by `run()`, and gives a clear message; nothing external is stopped.
 
 - [P2] 在读取策略文件暂时失败后重试 — 2python/api_gateway/policy.py:65-72
   如果文件修改后 `stat()` 成功，但读取因短暂的文件锁或权限问题失败，代码已经将新签名保存到 `_seen`。访问恢复时，mtime 和大小可能不变，后续轮询便会一直跳过这个版本，直到文件再次修改或进程重启。请对 `OSError` 保留待重试状态；确定无效的 JSON 则可以继续按签名去重，避免重复刷日志（[热更新约定](docs/Design%20Doc.md#L317)）。

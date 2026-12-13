@@ -30,6 +30,26 @@ def test_survivor_reports_a_request_served_by_the_stopped_replica():
     assert len(problems) == 1 and B in problems[0]
 
 
+def test_a_reused_replica_b_is_refused_before_anything_is_stopped():
+    """Review PR #2 finding 6: with SEQUOIA_REUSE=1 replica B may not be ours; stop() then raised KeyError."""
+    class Reused:
+        def owns(self, name):
+            return name != "graphql-gateway-b"
+
+        def stop(self, name):
+            raise AssertionError("must not stop a process it did not start")
+
+    problems = failover.check_owned(Reused())
+    assert len(problems) == 1 and "SEQUOIA_REUSE" in problems[0]
+    assert failover.run(Reused()) == problems
+
+    class Ours(Reused):
+        def owns(self, name):
+            return True
+
+    assert failover.check_owned(Ours()) == []
+
+
 def test_recovered_needs_both_replicas():
     assert failover.check_recovered({A, B}, [A, B]) == []
     problems = failover.check_recovered({A}, [A, B])

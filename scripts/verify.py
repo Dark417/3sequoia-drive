@@ -68,6 +68,10 @@ def main(argv: list[str]) -> None:
                 step("e2e browser tests", npx_playwright("tests/e2e"))
             if mode == "phase":
                 last = int(args[1].lstrip("Pp"))
+                if last >= 3 and failover.check_owned(stack):  # say so now, not after all the acceptance tests
+                    print("FAILED: upstream failover")
+                    print("\n".join(failover.check_owned(stack)))
+                    sys.exit(1)
                 for k in range(last + 1):
                     pytest(f"acceptance P{k} api", f"tests/acceptance/P{k}")
                     if playwright:
