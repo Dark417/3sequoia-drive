@@ -14,6 +14,7 @@ phases=$( { git log --no-merges --format=%s origin/main..HEAD; echo "$this-x"; }
 n=$(printf '%s\n' "$phases" | grep -c .)
 [ "$n" -le "$LIMIT" ] && exit 0
 echo "commit-msg: phase gate. This branch would hold $n phases not yet in main: $(echo $phases)." >&2
-echo "Stop here: label the pull request needs-review, add a Progress entry with 'For the user: review and merge', push." >&2
+echo "Open findings in reports/review/? Fix those first with commits named 'Fix #<pr>: ...' (they pass this gate)." >&2
+echo "Otherwise stop here: label the pull request needs-review, add a Progress entry with 'For the user: review and merge', push." >&2
 echo "Review (skill review-code on the PC) and merge come before the next phase (AGENTS.md, Branches and Sessions)." >&2
 exit 1
