@@ -197,6 +197,35 @@ def test_a_bad_policy_file_keeps_the_old_policies_and_logs_an_error(tmp_path, ca
         adapter.close()
 
 
+def test_a_policy_file_that_could_not_be_read_is_tried_again(tmp_path, caplog, monkeypatch):
+    """Review PR #2 finding 7: a read that failed (file lock, permissions) was remembered as seen and never retried."""
+    path, store = tmp_path / "policies.json", InMemoryPolicyStore()
+    write(path, 5)
+    adapter = FilePolicyAdapter(path, required=["user"], interval_s=3600)
+    adapter.watch(store.replace)
+    try:
+        write(path, 7)
+        bump_mtime(path)
+        real_load, locked = adapter._load, [True]
+
+        def load():
+            if locked[0]:
+                raise PermissionError("locked by another process")
+            return real_load()
+
+        monkeypatch.setattr(adapter, "_load", load)
+        with caplog.at_level(logging.ERROR, logger="api_gateway.policy"):
+            adapter.check_once()
+            adapter.check_once()
+        assert store.get("user").sustained_limit == 5
+        assert sum(r.levelno == logging.ERROR for r in caplog.records) == 1  # one line per version, not per poll
+        locked[0] = False
+        adapter.check_once()  # same mtime and size as when the read failed
+        assert store.get("user").sustained_limit == 7
+    finally:
+        adapter.close()
+
+
 def test_a_bad_policy_file_at_start_refuses_to_start(tmp_path):
     path = tmp_path / "policies.json"
     path.write_text("{", encoding="utf-8")

@@ -47,6 +47,7 @@ class FilePolicyAdapter:
         self._interval_s = interval_s
         self._stop = threading.Event()
         self._seen: tuple[int, int] | None = None  # None: the file was missing at the last look
+        self._unread: tuple[int, int] | None = None  # the version whose read failed last; logged once
         self._callback: PolicyCallback | None = None
 
     def watch(self, callback: PolicyCallback) -> None:
@@ -64,12 +65,20 @@ class FilePolicyAdapter:
             sig = None
         if sig == self._seen:
             return
-        self._seen = sig
         try:
             policies = self._load()
-        except (OSError, ValueError) as e:
+        except ValueError as e:  # this version is bad for good: remember it, so it is logged once
+            self._seen = sig
             log.error("policy file %s not loaded, keeping the current policies: %s", self._path, e)
             return
+        except OSError as e:  # missing, or not readable right now (file lock, permissions)
+            if sig is None or sig != self._unread:
+                log.error("policy file %s not loaded, keeping the current policies: %s", self._path, e)
+            self._unread = sig
+            if sig is None:
+                self._seen = None
+            return  # a file that exists stays unseen: the next poll reads it again
+        self._seen = sig
         assert self._callback is not None
         self._callback(policies)
         log.info("policy file %s reloaded: %s", self._path, ", ".join(sorted(policies)))

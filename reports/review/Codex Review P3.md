@@ -51,6 +51,7 @@
 
 - [P2] 在读取策略文件暂时失败后重试 — 2python/api_gateway/policy.py:65-72
   如果文件修改后 `stat()` 成功，但读取因短暂的文件锁或权限问题失败，代码已经将新签名保存到 `_seen`。访问恢复时，mtime 和大小可能不变，后续轮询便会一直跳过这个版本，直到文件再次修改或进程重启。请对 `OSError` 保留待重试状态；确定无效的 JSON 则可以继续按签名去重，避免重复刷日志（[热更新约定](docs/Design%20Doc.md#L317)）。
+  - **Status**: ✅ fixed, commit `Fix #2: a policy file that could not be read is tried again`. Verified with a new unit test: after one failed read the same version (same mtime and size) was skipped for good. Fix: `FilePolicyAdapter.check_once` records a version as seen only after it loaded or was invalid JSON; an `OSError` on an existing file is retried at the next poll and logged once per version.
 
 - [P2] 只把期限内成功的响应计入副本恢复 — scripts/probes/failover.py:58-61
   恢复循环丢弃 HTTP 状态，但 edge 会在转发上游 5xx 时也附带 `X-Upstream`。因此 replica B 重启后即使一直返回 5xx，也可能让检查通过。另外，最后一次请求可以在截止前发出、在截止后才返回，仍被算作成功。请只记录在剩余恢复时间内完成的 HTTP 200，并用剩余时间限制探测请求，落实 [10 秒恢复检查](docs/Tasks.md#L712)。
