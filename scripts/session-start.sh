@@ -2,6 +2,8 @@
 # Session start: where this repo stands against GitHub, which lane (branch) to work on,
 # and whether an earlier session was cut off. Read-only apart from `git fetch` and hook install.
 # Every tool runs it first (.agents/rules/session-start.md); Claude Code runs it from a SessionStart hook.
+# Git for Windows: stop MSYS rewriting 'branch:path' arguments into Windows paths.
+MSYS_NO_PATHCONV=1; export MSYS_NO_PATHCONV
 cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" || exit 0
 P=.agents/state/PROGRESS.md
 top() { awk '/^## /{n++} n==1'; }
