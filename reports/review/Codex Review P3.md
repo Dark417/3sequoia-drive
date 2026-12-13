@@ -27,6 +27,7 @@
 
 - [P1] 让 login 限流支持所有合法邮箱 — 2python/local_cache/main.py:18-18
   邮箱校验接受最长 254 字符，但加上 `login:` 前缀后，251–254 字符的合法邮箱会生成超过 `local-cache` 256 字符上限的 key。默认 `LocalCacheCounterStore` 将 422 当作服务故障，不仅放行当前登录，还会暂停该 `user-service` 实例的所有登录计数 5 秒。请让计数端接受完整的合法 key 范围，或在发送前将规范化邮箱映射为固定长度的 key，保留[按邮箱计数的约定](docs/Tasks.md#L697)。
+  - **Status**: ✅ fixed, commit `Fix #2: login counter key fits every valid email`. Verified: a 254-character email made a 260-character key, `local-cache` answered 422, the login was allowed and the store cooled down 5 s (new unit test failed before the fix). Fix: the key is `login:` + SHA-256 of the normalized email (70 characters).
 
 - [P1] 在本地 edge 禁用 Uvicorn 的 proxy headers — scripts/dev.py:107-107
   本地启动命令沿用 Uvicorn 默认设置：来自受信任 IPv4 loopback 的请求可以通过转发头改写 `request.client.host`。因此 `client_key()` 即使不直接读取 `X-Forwarded-For`，匿名请求也可能被计入错误的 IP bucket，本地匿名限流不再可靠。请在本地 edge 禁用 proxy headers，保留[以真实连接对端计数的约定](docs/Tasks.md#L685)。

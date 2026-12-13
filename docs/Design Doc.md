@@ -322,7 +322,7 @@ P3 在最前面加一层 `api-gateway`（`9080`），界面从此只连它。它
 |---|---|---|---|---|
 | `anonymous` | `ip:<对端地址>` | 6000 次 / 60 秒 | 600 次 / 秒 | `api-gateway` |
 | `user` | `user:<token 的 sub>` | 600 次 / 60 秒 | 100 次 / 秒 | `api-gateway` |
-| `login` | `login:<规范化后的邮箱>` | 10 次 / 60 秒 | 10 次 / 秒 | `user-service` |
+| `login` | `login:<规范化后邮箱的 SHA-256 十六进制>`（定长，254 字符的邮箱也放得进 `local-cache` 256 字符的 key） | 10 次 / 60 秒 | 10 次 / 秒 | `user-service` |
 
   - `anonymous` 在本地放得很宽，因为整套测试和你的浏览器都从同一个地址来。`X-Forwarded-For` 在本地不认（可以伪造）；P8 在 ALB 后面再认。
   - `login`：成功和失败都算一次；超过后连正确的密码也拒绝，返回 GraphQL 错误 `RATE_LIMITED`（HTTP 200，和其他业务错误一样）。一个请求里用别名塞多个 `login` 也是一个一个算。

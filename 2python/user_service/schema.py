@@ -1,4 +1,5 @@
 import functools
+import hashlib
 import logging
 from typing import Self
 
@@ -106,7 +107,9 @@ class Mutation:
         if normal is None:  # no account can have this email: no hashing, nothing to learn
             raise invalid_credentials()
         ctx = info.context  # every attempt counts, right or wrong; a refused one is not recorded
-        if not (await ctx["login_store"].record_and_allow(f"login:{normal}", ctx["login_rules"])).allowed:
+        # The key holds a hash: fixed length, so the longest valid email (254) fits local-cache's 256-character keys.
+        key = "login:" + hashlib.sha256(normal.encode()).hexdigest()
+        if not (await ctx["login_store"].record_and_allow(key, ctx["login_rules"])).allowed:
             raise rate_limited()
         async with info.context["session_factory"]() as session:
             row = await session.scalar(select(models.User).where(models.User.email == normal))

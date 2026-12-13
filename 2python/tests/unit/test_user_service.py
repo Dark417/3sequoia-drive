@@ -116,6 +116,19 @@ async def test_eleventh_login_is_refused_even_with_the_right_password(limited):
     assert await code(c, "a@example.com", "wrong password") == "RATE_LIMITED"
 
 
+async def test_the_longest_valid_email_is_still_limited_in_local_cache(client):
+    """Review PR #2 finding 1: `login:` + a 254-character email is over local-cache's 256-character key limit."""
+    from local_cache.main import create_app
+    from sequoia_common.auth import normalize_email
+    from sequoia_common.ratelimit import LocalCacheCounterStore
+    cache = httpx.AsyncClient(transport=httpx.ASGITransport(app=create_app(lambda: 1_000_000)), timeout=1.0)
+    app.state.login_store = LocalCacheCounterStore("http://local-cache", cache)
+    email = "a" * 64 + "@" + ".".join(["b" * 60] * 2) + "." + "c" * 59 + ".example"
+    assert len(email) == 254 and normalize_email(email) == email
+    codes = [await code(client, email, "wrong password") for _ in range(11)]
+    assert codes == ["INVALID_CREDENTIALS"] * 10 + ["RATE_LIMITED"]
+
+
 async def test_login_recovers_after_60_seconds(limited):
     c, clock = limited
     await gql(c, REGISTER, {"e": "a@example.com", "p": "longenough"})

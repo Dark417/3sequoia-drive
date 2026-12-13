@@ -22,6 +22,7 @@
 
 | Date | Decision | Why | By |
 |---|---|---|---|
+| 2026-12-13 | The login counter key is `login:` + SHA-256 hex of the normalized email, not the email itself | Review PR #2 finding 1: a 251 to 254 character email made a key over `local-cache`'s 256-character limit; hashing keeps the limit in Tasks 5 and one counter per email. Counters live 60 s, nothing saved changes. | Fix #2, cloud session |
 | 2026-12-11 | Branch names `<agent>/p<phase>-<topic>-<x.y>` (x.y = first task of the session); one open work pull request per project, found by `scripts/session-start.sh`; unattended runs stop at phase end or 2 h or when all tasks are blocked; the next new project tries OpenSpec, existing ones keep this flow | Jarvis Decide git-sync round 2 | user |
 | 2026-12-11 | Sessions are trunk-based: `main` plus one session branch; phases are tags; agents merge into `main` after a green check and `review-code`; Progress is a stack of state snapshots; the chat log is committed | user, chat with Claude 2026-12-11 | user |
 | 2026-12-11 | F5, F6, N1 to N4, E2, E4, E5 and AWS-mode `/healthz` are left as known issues, not tasks: each needs the user's call or belongs to P8. Fix tasks came from playtest round 1 (P3-7, P3-8) and evaluator round 1 (P3-9). | see the decision | orchestrator, P3 close |
