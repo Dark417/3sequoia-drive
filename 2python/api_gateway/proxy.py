@@ -38,10 +38,12 @@ def token_subject(request: Request, secret: str) -> str | None:
 
 def upstream_headers(request: Request, sub: str | None) -> dict[str, str]:
     """A valid token (`sub` set) goes on as it is; an invalid one is dropped, so downstream sees nobody signed in."""
-    headers = {k: request.headers[k] for k in _PASSED_ON if k in request.headers}
+    # httpx refuses a non-ASCII header value (UnicodeEncodeError): such a value is dropped, the request id replaced.
+    headers = {k: request.headers[k] for k in _PASSED_ON if k in request.headers and request.headers[k].isascii()}
     if sub:
         headers["authorization"] = request.headers["authorization"]
-    headers["x-request-id"] = request.headers.get("x-request-id") or uuid.uuid4().hex
+    request_id = request.headers.get("x-request-id")
+    headers["x-request-id"] = request_id if request_id and request_id.isascii() else uuid.uuid4().hex
     return headers
 
 

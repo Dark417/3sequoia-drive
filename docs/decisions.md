@@ -22,6 +22,7 @@
 
 | Date | Decision | Why | By |
 |---|---|---|---|
+| 2026-12-13 | A non-ASCII `content-type` / `accept` value is dropped at the edge and a non-ASCII `x-request-id` is replaced (not a 400) | Review PR #2 finding 5 offered both; dropping needs no new error code, and the upstream still answers a missing content type itself. | Fix #2, cloud session |
 | 2026-12-13 | `LocalCacheCounterStore` holds its own queue (`MAX_CONCURRENT = 10` calls in flight, the size of the edge's counter pool) and clears the cool-down on a success | Review PR #2 finding 4: httpx gives no hook between getting a pool slot and sending, so the store needs its own queue to re-check the cool-down; user-service's login counting is also limited to 10 calls in flight (local calls take under 1 ms). | Fix #2, cloud session |
 | 2026-12-13 | The login counter key is `login:` + SHA-256 hex of the normalized email, not the email itself | Review PR #2 finding 1: a 251 to 254 character email made a key over `local-cache`'s 256-character limit; hashing keeps the limit in Tasks 5 and one counter per email. Counters live 60 s, nothing saved changes. | Fix #2, cloud session |
 | 2026-12-11 | Branch names `<agent>/p<phase>-<topic>-<x.y>` (x.y = first task of the session); one open work pull request per project, found by `scripts/session-start.sh`; unattended runs stop at phase end or 2 h or when all tasks are blocked; the next new project tries OpenSpec, existing ones keep this flow | Jarvis Decide git-sync round 2 | user |

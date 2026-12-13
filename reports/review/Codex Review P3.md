@@ -43,6 +43,7 @@
 
 - [P2] 避免转发非 ASCII 请求头时返回 500 — 2python/api_gateway/proxy.py:41-44
   ASGI 可以接收含非 ASCII 字节的 header 值，Starlette 会将它们解码成字符串。将这些字符串直接交给 `httpx` 时，header 构造会尝试 ASCII 编码并抛出 `UnicodeEncodeError`，而 `forward()` 只捕获 `httpx` 异常。请在构造上游请求前验证允许转发的 header；对无效值返回 GraphQL 格式的 400，或丢弃并重新生成可选的 request ID。
+  - **Status**: ✅ fixed, commit `Fix #2: non-ASCII header values are not forwarded`. Verified with a new unit test: `x-request-id: caf\xe9` raised `UnicodeEncodeError` inside the edge (HTTP 500). Fix: `upstream_headers` drops a non-ASCII `content-type` or `accept` and replaces a non-ASCII request id with a new one.
 
 - [P2] 在复用服务时明确处理 failover 检查 — scripts/verify.py:75-77
   使用项目支持的 [`SEQUOIA_REUSE=1`](.agents/rules/memory.md#L26) 时，如果 replica B 已在运行，`start_stack()` 不会把它加入自己管理的进程。P3 验收之后仍会无条件调用 failover probe，`Stack.stop()` 因找不到该进程而抛出 `KeyError`。请在验收开始前检查 replica B 是否由本次验证启动；如果不是，给出要求使用独立 stack 的明确错误，不要终止外部进程。

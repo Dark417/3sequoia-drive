@@ -238,6 +238,18 @@ async def test_only_listed_headers_go_upstream_and_a_request_id_is_added(upstrea
     assert upstreams.seen[-1].content == b'{"query":"{ __typename }"}'
 
 
+async def test_non_ascii_header_values_are_not_passed_on(upstreams):
+    """Review PR #2 finding 5: httpx refuses a non-ASCII header value, which was an unhandled 500."""
+    _, gw = make(upstreams)
+    r = await gw.post("/graphql", content=b'{"query":"{ __typename }"}',
+                      headers=[(b"content-type", b"application/json"), (b"accept", b"caf\xe9/json"),
+                               (b"x-request-id", b"caf\xe9")])
+    assert r.status_code == 207
+    sent = upstreams.seen[-1].headers
+    assert sent["content-type"] == "application/json" and sent["accept"] == "*/*"  # httpx's default, ours was dropped
+    assert sent["x-request-id"].isascii() and len(sent["x-request-id"]) >= 16  # a new id
+
+
 async def test_a_valid_token_goes_on_unchanged_and_a_bad_one_is_removed(upstreams):
     _, gw = make(upstreams)
     good = issue_token("7", SECRET, datetime.now(timezone.utc))
