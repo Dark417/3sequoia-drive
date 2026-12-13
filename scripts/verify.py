@@ -9,7 +9,7 @@ REPO = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import gen_proto  # noqa: E402
 from dev import start_stack  # noqa: E402
-from probes import failover  # noqa: E402
+from probes import failover, xff_spoof  # noqa: E402
 
 UI = REPO / "ui-web"
 HAS_UI = (UI / "package.json").exists()
@@ -77,6 +77,12 @@ def main(argv: list[str]) -> None:
                     problems = failover.run(stack)
                     if problems:
                         print("FAILED: upstream failover")
+                        print("\n".join(problems))
+                        sys.exit(1)
+                    print("== forged X-Forwarded-For", flush=True)
+                    problems = xff_spoof.run(stack)
+                    if problems:
+                        print("FAILED: forged X-Forwarded-For")
                         print("\n".join(problems))
                         sys.exit(1)
     print("VERIFY OK")

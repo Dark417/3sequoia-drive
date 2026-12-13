@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 01:35 · Fix #2: local edge runs uvicorn with --no-proxy-headers · Claude Code cloud session (Linux container)
+
+- Goal: P3 (the edge) is built; this lane fixes the findings in `reports/review/Codex Review P3.md` (2 P1, 6 P2) so PR #2 can be reviewed again and merged.
+- Branch: phase/P3 · PR: #2 needs-fixes into main · Base: main@906afac
+- Verified: working tree of this commit · `pytest 2python/tests/unit` → green (393); the new probe runs in the full `verify.py phase P3` after the last finding
+- Review: needs-review after the fixes (Codex findings being worked; a cloud session cannot run `review-code`).
+- Next: Fix #2 finding 3 (P2: sweep threshold in SlidingWindowLog), then findings 4 to 8 in report order; then `python scripts/verify.py`, handoff.
+- Blocked: none
+- Watch out: on Linux use `.venv/bin/python` (venv made with uv, no pip: `uv pip install -p .venv -e "2python[dev]"`); `sh scripts/session-start.sh` stops with a syntax error under dash (line 86, not fixed here: out of scope); the work of the closed PR #1 (`claude/hopeful-wright-hqcenz`) is not on this branch.
+- For the user: none yet
+
 ## 2026-12-13 01:34 · Fix #2: login counter key fits every valid email · Claude Code cloud session (Linux container)
 
 - Goal: P3 (the edge) is built; this lane fixes the findings in `reports/review/Codex Review P3.md` (2 P1, 6 P2) so PR #2 can be reviewed again and merged.

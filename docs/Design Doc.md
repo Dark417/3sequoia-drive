@@ -324,6 +324,8 @@ P3 在最前面加一层 `api-gateway`（`9080`），界面从此只连它。它
 | `user` | `user:<token 的 sub>` | 600 次 / 60 秒 | 100 次 / 秒 | `api-gateway` |
 | `login` | `login:<规范化后邮箱的 SHA-256 十六进制>`（定长，254 字符的邮箱也放得进 `local-cache` 256 字符的 key） | 10 次 / 60 秒 | 10 次 / 秒 | `user-service` |
 
+- 对端地址是真实的 TCP 对端：`api-gateway` 用 uvicorn 的 `--no-proxy-headers` 启动（`scripts/dev.py` 的 `api_gateway_cmd`），否则本机来的 `X-Forwarded-For` 会改写 `request.client.host`，匿名限流可以被伪造的头绕过。`verify.py phase P3` 里的 `probes/xff_spoof.py` 检查这一点。
+
   - `anonymous` 在本地放得很宽，因为整套测试和你的浏览器都从同一个地址来。`X-Forwarded-For` 在本地不认（可以伪造）；P8 在 ALB 后面再认。
   - `login`：成功和失败都算一次；超过后连正确的密码也拒绝，返回 GraphQL 错误 `RATE_LIMITED`（HTTP 200，和其他业务错误一样）。一个请求里用别名塞多个 `login` 也是一个一个算。
     - 代价：别人可以故意把你的邮箱打满，让你 60 秒登不上。P2 评审要求的是挡住暴力猜密码，这个代价接受。

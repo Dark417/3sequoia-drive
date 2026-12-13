@@ -31,6 +31,7 @@
 
 - [P1] 在本地 edge 禁用 Uvicorn 的 proxy headers — scripts/dev.py:107-107
   本地启动命令沿用 Uvicorn 默认设置：来自受信任 IPv4 loopback 的请求可以通过转发头改写 `request.client.host`。因此 `client_key()` 即使不直接读取 `X-Forwarded-For`，匿名请求也可能被计入错误的 IP bucket，本地匿名限流不再可靠。请在本地 edge 禁用 proxy headers，保留[以真实连接对端计数的约定](docs/Tasks.md#L685)。
+  - **Status**: ✅ fixed, commit `Fix #2: local edge runs uvicorn with --no-proxy-headers`. Verified: the start command had no flag, and on the same code (2026-12-11, cloud session) 20 of 21 requests with forged `X-Forwarded-For` passed a 5-per-60-s anonymous limit. Fix: `dev.api_gateway_cmd` adds `--no-proxy-headers`; `verify.py phase P3` runs `probes/xff_spoof.py` after the failover check.
 
 - [P2] 固定每轮过期计数的清理阈值 — 2python/sequoia_common/ratelimit.py:67-72
   一次 sweep 之后，只要还有存活的 key 且后续请求持续使用新 key，`_ops` 与 `len(self._logs)` 就会一起增长，导致 `_ops` 始终追不上清理阈值。持续出现的一次性登录标识会让过期记录一直留在内存里，违背[删除空 key 的要求](docs/Tasks.md#L626)。请在每轮开始时固定下一次清理阈值，或分批清理，而不是每次调用都按当前字典大小重算阈值。
