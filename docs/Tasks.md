@@ -1,7 +1,7 @@
-# Sequoia Drive Tasks：P0、P1
+# Sequoia Drive Tasks：P0 到 P4
 
 > 把 Roadmap 的 P0（找车）和 P1（预订）拆成一个 task 一个 commit 的清单，给 implementer 照着做。
-> 和 `.agents/state/tasks.json` 一致。P2 起开工时另拆。
+> 和 `.agents/state/tasks.json` 一致。P4 起编号是三级（`P4-F1-T1`）。
 
 ## Index
 
@@ -18,7 +18,10 @@
   - [5.1 端口和环境变量（P3 新增）](#51-端口和环境变量p3-新增)
   - [5.2 api-gateway 自己的响应](#52-api-gateway-自己的响应)
   - [5.3 界面的文字（P3 新增）](#53-界面的文字p3-新增)
-- [6. 给实现者的风险清单](#6-给实现者的风险清单)
+- [6. P4 Java](#6-p4-java)
+  - [6.1 通用约定（P4）](#61-通用约定p4)
+  - [6.2 等你定的事](#62-等你定的事)
+- [7. 给实现者的风险清单](#7-给实现者的风险清单)
 
 ---
 
@@ -768,7 +771,143 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
 - 不改 `contracts/**` 和 `tests/acceptance/**`。
 - **Check**：`python scripts/verify.py phase P3`，连跑两遍。
 
-## 6. 给实现者的风险清单
+## 6. P4 Java
+
+目标见 [Roadmap](Roadmap.md) 的 P4：`1java` 做出 P0 到 P3 的全部内容，同一套验收测试在 `STACK=java` 下全过，测试文件一个字不改。计划写于 2026-12-13（规划会话，受你委托）；从这个阶段起编号是三级：`P4-F<feature>-T<task>`，一个 feature 是一组能单独验收的任务。
+
+顺序：F1 → F2 →（F3 和 F4-T1、F4-T2 互不依赖）→ F4-T3 → F5。`P4-F3-T1` 在等你定库（6.2），它和依赖它的任务先跳过，其余照做。
+
+| Feature | 做完的标志 | 任务 |
+|---|---|---|
+| F1 骨架和找车 | `STACK=java python scripts/verify.py phase P0` 通过 | T1、T2 |
+| F2 预订 | `STACK=java ... phase P1` 通过 | T1、T2、T3 |
+| F3 账号 | `STACK=java ... phase P2` 通过 | T1（等 D1）、T2 |
+| F4 入口 | `STACK=java ... phase P3` 通过（含停副本、伪造 `X-Forwarded-For`） | T1、T2、T3 |
+| F5 收尾 | 两个 stack 都通过，文档同步，试用和自评 | T1 |
+
+### 6.1 通用约定（P4）
+
+- 技术栈以 [Design Doc](Design%20Doc.md) 7.2 批准的为准：Spring Boot 3、Netflix DGS、Spring Data JPA、`grpc-java`、SQLite JDBC、JUnit 5；Gradle 多模块，一个服务一个模块，公共代码一个模块。清单之外的依赖不加，需要就写决策卡并把任务标 `blocked`。
+- 端口：`architecture.md` 的表（`api-gateway` 8080、`graphql-gateway` 8081 和副本 B 8085、`user` 8082、`fleet` 8083、`booking` 8084、`local-cache` 8089；gRPC 5005x）。环境变量名和 `2python` 完全一样。
+- **对照物是 `2python` 的行为，不是它的代码结构**：对外的 GraphQL、gRPC、HTTP 响应、错误码、日志含义一致即可，Java 里按 Java 的习惯写。
+- 不改 `contracts/**`、`tests/acceptance/**`、`tests/e2e/**`。测试因为 Java 的行为不同而失败时，改 Java。
+- `scripts/dev.py` 的 `_services("java")` 随任务逐步补全：哪个服务做完了就加哪个，没做完的服务不启动（`verify.py phase P<n>` 只在对应 feature 的最后一个任务要求通过）。构建用 `1java/gradlew`（Windows 是 `gradlew.bat`，用 `shutil.which` 或按平台选），先 build 再起进程，不用 `bootRun` 常驻 Gradle。
+- 每个服务带 JUnit 单元测试；`verify.py logic` 在 `STACK=java` 下要跑 `gradlew test`。
+- P3 评审修过的 8 条（`reports/review/Codex Review P3.md`）在 Java 里一开始就要对：登录计数 key 定长、不信任转发头、清理阈值固定、冷却期间排队的调用不再打计数服务、非 ASCII 头不转发、策略文件读失败要重试。
+- Linux 和 Windows 都要能跑：路径用相对路径和 `/`，不写盘符。
+
+### 6.2 等你定的事
+
+**D1：Java 的密码哈希和 JWT 用哪个库（卡住 `P4-F3-T1`）**
+
+- 为什么现在定：`user-service` 要验证 `2python` 用 Argon2id 写的哈希、签发和它一样的 HS256 JWT；Design Doc 7.2 写明这两个库"到时候问"。
+
+| 选项 | 是什么 | 代价 |
+|---|---|---|
+| A（建议） | `spring-security-crypto` 的 `Argon2PasswordEncoder`（带 Bouncy Castle）+ `jjwt` | 3 个新依赖；都是 Spring 生态里最常见的做法，参数能对齐 `argon2-cffi` 的默认值 |
+| B | `de.mkammerer:argon2-jvm`（JNI 包装参考实现）+ `com.auth0:java-jwt` | 2 个新依赖；哈希和 Python 用同一份 C 实现，但 JNI 在 Windows 和 Linux 各要一份本地库 |
+| C | Bouncy Castle 直接算 Argon2 + JDK 自带 `javax.crypto.Mac` 手写 HS256 | 1 个新依赖；手写 JWT 解析容易出安全问题，不建议用在真业务上 |
+
+- 能不能反悔：能，两个库都藏在各自一个类后面，换库只改那一个类。
+- 回答方式：在 `.agents/state/INBOX.md` 顶上加一条写选哪个。
+- 在那之前：`api-gateway`（F4-T2）只需要**验证** HS256，先用 JDK 的 `Mac` 写在 `TokenVerifier` 接口后面（不加依赖）；D1 定了以后换成选定的库。
+
+### P4-F1-T1
+
+**Gradle 骨架，`fleet-service` 能启动。**
+
+- `1java/`：`settings.gradle`、根 `build.gradle`、Gradle wrapper、模块 `common` 和 `fleet-service`；JDK 版本写进 toolchain（取本机和 CI 都有的 LTS，写进 `1java/README.md`）。
+- `fleet-service` 只有 `/healthz`，端口 8083。
+- `scripts/dev.py`：`_services("java")` 不再直接退出，能 build 并启动已有的服务；`scripts/verify.py logic` 在 `STACK=java` 下跑 `gradlew test`。
+- 先确认环境：`java -version`、能从 Maven Central 下载依赖。下载不了就把任务标 `blocked` 并写明报错，不要换镜像源。
+- **Check**：`STACK=java python scripts/verify.py --api-only`（至少 `/healthz` 相关的通过；还没做的部分按 P0-1 当时的做法跳过并写进 `notes`）。
+
+### P4-F1-T2
+
+**`fleet-service`：数据和 GraphQL。**
+
+- JPA 实体、SQLite、从 `contracts/seed/fleet.json` 灌种子数据（和 Python 同一份文件，同样的幂等规则）。
+- DGS Federation v2 subgraph，字段、可空性、参数和 `contracts/graphql/fleet.graphqls` 逐项一致；`_service { sdl }` 里有 `@key`。
+- **Check**：`STACK=java python scripts/verify.py phase P0`。
+
+### P4-F2-T1
+
+**`fleet-service` 的 gRPC：查可用、占用、释放。`tier: hard`。**
+
+- 从 `contracts/proto/fleet/v1/fleet.proto` 生成代码（Gradle protobuf 插件属于 `grpc-java` 的标准配套；如果它不在批准清单里，写决策卡，先用 `protoc` 生成后提交）。
+- 占用要在一个事务里检查并写入，SQLite 用 `BEGIN IMMEDIATE`（见第 7 节同名条目，Java 里是连接参数 `transaction_mode=IMMEDIATE` 或手动发语句，先写并发单元测试再选）。`ReleaseHold` 幂等。
+- **Check**：`STACK=java python scripts/verify.py logic`（含并发占用的单元测试：20 个线程占同一辆车同一段时间，恰好 1 个成功）。
+
+### P4-F2-T2
+
+**`booking-service`：订单、状态机、报价。`tier: hard`。**
+
+- 订单表、状态机（P1 到 P3 用到的状态）、报价计算（重复计算结果相同）、创建时通过 gRPC 占用，取消时释放；占用成功但写订单失败时要释放。
+- DGS subgraph 对齐 `booking.graphqls`，`Vehicle` 用 `@key` 引用，错误的 `extensions.code` 和 Python 一样。
+- **Check**：`STACK=java python scripts/verify.py logic`。
+
+### P4-F2-T3
+
+**`graphql-gateway` 的 Java 配置。**
+
+- Hive Gateway 是同一个程序跑第二份配置（`architecture.md`）：subgraph 地址指向 8083、8084（F3 之后加 8082），端口 8081。
+- `ui-web` 的代理目标由 `STACK` 决定，浏览器代码不改。
+- **Check**：`STACK=java python scripts/verify.py phase P1`。
+
+### P4-F3-T1
+
+**`user-service`：注册、登录、`me`。`tier: hard`。`blocked`：等 D1。**
+
+- 用户表、Argon2id（参数和 `argon2-cffi` 默认值一致，Python 写的哈希 Java 能验，反过来也能）、HS256 JWT（claims、有效期和 Python 一样，两边签的 token 互相能验）。
+- 登录计数走 `local-cache`（`LOCAL_CACHE_URL`），key 用邮箱的 SHA-256（`docs/decisions.md` 2026-12-13）。
+- 单元测试里放一条 Python 生成的哈希和一个 Python 签的 token 做互通测试。
+- **Check**：`STACK=java python scripts/verify.py logic`。
+
+### P4-F3-T2
+
+**订单属于登录的人。**
+
+- `booking-service` 从请求取用户身份；只返回和取消自己的订单；`Reservation.customer` 用 `@key` 引用 `User`。
+- `graphql-gateway` 的 Java 配置加上 `user` subgraph。
+- **Check**：`STACK=java python scripts/verify.py phase P2`。
+
+### P4-F4-T1
+
+**`local-cache`（Java）。**
+
+- 端口 8089，HTTP + JSON，请求和响应的格式、key 长度上限、错误码和 `2python/local_cache` 一样（两个 stack 的服务可以互换着连）。
+- 滑动窗口计数；过期的 key 要删掉。
+- **Check**：`STACK=java python scripts/verify.py logic`。
+
+### P4-F4-T2
+
+**`api-gateway`（Java）：转发、验 JWT、路由和负载均衡。`tier: hard`。**
+
+- 转发 `/graphql` 和 `/healthz`；自己的响应格式按 5.2。
+- `RouteMatcher`（`AwsPassthroughRouter`、`NaivePrefixRouter`）和 `UpstreamBalancer`（`AwsAlbPassthroughBalancer`、`NaiveRoundRobinBalancer` 带健康检查）三个策略接口和 `[SWITCH: ...]` 标记与 `architecture.md` 第 3 节一致；环境变量切换，业务代码不动。
+- 转发、健康检查、计数调用各用自己的连接池（P3-9 的教训）。
+- JWT 验证写在 `TokenVerifier` 接口后面（见 D1）。
+- `dev.py` 的 Java stack 加上副本 B（8085）。
+- **Check**：`STACK=java python scripts/verify.py logic`。
+
+### P4-F4-T3
+
+**`api-gateway`（Java）：限流。`tier: hard`。**
+
+- `PolicyProvider`（内存 + 文件热更新，留 etcd / ZooKeeper 适配口）、`RateLimitCounterStore`（`LocalCacheCounterStore`，`RedisCounterStore` 只留接口和契约测试）、Sliding Window + Burst、计数服务不可用时放行并冷却 5 秒、同一邮箱 60 秒登录超过 10 次拒绝。
+- 6.1 里列的 8 条评审结论逐条有单元测试。
+- **Check**：`STACK=java python scripts/verify.py phase P3`，连跑两遍。
+
+### P4-F5-T1
+
+**阶段收尾。**
+
+- 两个 stack 都通过：`python scripts/verify.py phase P3`、`STACK=java python scripts/verify.py phase P3`。
+- 同步文档：`AGENTS.md` 第 4 节的命令表（Java 的 build、test、run）、`1java/README.md`、`docs/Roadmap.md` 的进度、`docs/Design Doc.md` 里和实际不一致的地方。
+- 试用（`STACK=java`）和阶段自评，报告写 `READY (self-check)`；PR 标 `needs-review`，交接，停下。P5 不在这条 branch 上开始（phase 闸门会拒绝）。
+- **Check**：上面两条命令。
+
+## 7. 给实现者的风险清单
 
 - **Strawberry 的字段名**：Python 里写 `daily_rate_cents`，默认会自动变成 `dailyRateCents`；`ID` 类型用 `strawberry.ID`。验收测试会用 introspection 逐字段对照 contract，包括可空性和参数。
 - **Strawberry Federation 的 `@link` 版本**：contract 写的是 v2.3，`strawberry.federation.Schema(enable_federation_2=True)` 生成的版本可能不同。验收测试只要求 SDL 里有 `@key`，不比版本号。

@@ -531,6 +531,172 @@
       "passes": true,
       "status": "done",
       "notes": "Cause measured: the edge shared one httpx pool (100 conns, 20 keep-alive) for forwards, counter calls and health checks; with 300 keep-alive client connections, counter calls waited >1 s for a pool slot -> PoolTimeout (log now says 'local-cache unavailable, allowing the request: PoolTimeout: ') -> fail open + 5 s cool-down, and health probes timed out -> replicas marked down -> 503. Before fix, tests/e2e/test_many_connections.py: {200: 957, 503: 52, 429: 1991} and {200: 896, 503: 49, 429: 2055}. Fix: three pools (forwards 100/100 keep-alive, health own client, counter 10/10: 10 conns serve ~700 calls/s vs ~130/s with 100, measured); LocalCacheCounterStore.CALL_TIMEOUT = Timeout(1.0, pool=None) (also user-service). E3: log is '<Type>: <msg>'. After fix (own probe, separate-process bystander every 0.2 s): 150 conns 600x200/2400x429, bystander all 200 max 1.6 s; 300: 600/2400, max 0.9 s; 800: 600x200, 2366x429, 34 client ReadError (client keep-alive race), no 5xx, bystander all 200 max 1.1 s. New test passed 4 of 4 runs plus inside both verify runs (~35 s)."
+    },
+    {
+      "id": "P4-F1-T1",
+      "phase": "P4",
+      "group": "P4-F1",
+      "title": "Gradle multi-module skeleton in 1java, fleet-service /healthz on 8083, dev.py starts STACK=java",
+      "tier": "normal",
+      "depends": [
+        "P3-9"
+      ],
+      "spec": "docs/Tasks.md#p4-f1-t1",
+      "check": "STACK=java python scripts/verify.py --api-only",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P4-F1-T2",
+      "phase": "P4",
+      "group": "P4-F1",
+      "title": "fleet-service (Java): JPA model, seed from contracts/seed, DGS Federation subgraph matching fleet.graphqls",
+      "tier": "normal",
+      "depends": [
+        "P4-F1-T1"
+      ],
+      "spec": "docs/Tasks.md#p4-f1-t2",
+      "check": "STACK=java python scripts/verify.py phase P0",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P4-F2-T1",
+      "phase": "P4",
+      "group": "P4-F2",
+      "title": "fleet-service gRPC (availability, hold, release) from contracts/proto, idempotent release",
+      "tier": "hard",
+      "depends": [
+        "P4-F1-T2"
+      ],
+      "spec": "docs/Tasks.md#p4-f2-t1",
+      "check": "STACK=java python scripts/verify.py logic",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P4-F2-T2",
+      "phase": "P4",
+      "group": "P4-F2",
+      "title": "booking-service (Java): reservation table, state machine, quote, hold through gRPC; 20 concurrent bookings give exactly 1",
+      "tier": "hard",
+      "depends": [
+        "P4-F2-T1"
+      ],
+      "spec": "docs/Tasks.md#p4-f2-t2",
+      "check": "STACK=java python scripts/verify.py logic",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P4-F2-T3",
+      "phase": "P4",
+      "group": "P4-F2",
+      "title": "graphql-gateway second config for the Java subgraphs on 8081; ui-web reaches it",
+      "tier": "normal",
+      "depends": [
+        "P4-F2-T2"
+      ],
+      "spec": "docs/Tasks.md#p4-f2-t3",
+      "check": "STACK=java python scripts/verify.py phase P1",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P4-F3-T1",
+      "phase": "P4",
+      "group": "P4-F3",
+      "title": "user-service (Java): register, login, me; Argon2id hashes and HS256 JWT compatible with 2python",
+      "tier": "hard",
+      "depends": [
+        "P4-F2-T3"
+      ],
+      "spec": "docs/Tasks.md#p4-f3-t1",
+      "check": "STACK=java python scripts/verify.py logic",
+      "passes": false,
+      "status": "blocked",
+      "notes": "Blocked on decision card D1 (docs/Tasks.md 6.2): password-hash and JWT libraries for Java need the user's approval; the answer comes through .agents/state/INBOX.md."
+    },
+    {
+      "id": "P4-F3-T2",
+      "phase": "P4",
+      "group": "P4-F3",
+      "title": "booking-service takes the user from the request; reservations belong to the signed-in user",
+      "tier": "normal",
+      "depends": [
+        "P4-F3-T1"
+      ],
+      "spec": "docs/Tasks.md#p4-f3-t2",
+      "check": "STACK=java python scripts/verify.py phase P2",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P4-F4-T1",
+      "phase": "P4",
+      "group": "P4-F4",
+      "title": "local-cache (Java) on 8089: sliding-window counters over HTTP + JSON, same wire format as 2python",
+      "tier": "normal",
+      "depends": [
+        "P4-F2-T3"
+      ],
+      "spec": "docs/Tasks.md#p4-f4-t1",
+      "check": "STACK=java python scripts/verify.py logic",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P4-F4-T2",
+      "phase": "P4",
+      "group": "P4-F4",
+      "title": "api-gateway (Java) on 8080: forward /graphql and /healthz, verify JWT, RouteMatcher and UpstreamBalancer strategies with health checks, replica B on 8085",
+      "tier": "hard",
+      "depends": [
+        "P4-F4-T1"
+      ],
+      "spec": "docs/Tasks.md#p4-f4-t2",
+      "check": "STACK=java python scripts/verify.py logic",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P4-F4-T3",
+      "phase": "P4",
+      "group": "P4-F4",
+      "title": "api-gateway rate limit (Java): PolicyProvider with hot reload, RateLimitCounterStore, burst, fail-open cool-down, login limit per email; the 8 findings of Codex Review P3 hold here too",
+      "tier": "hard",
+      "depends": [
+        "P4-F4-T2",
+        "P4-F3-T2"
+      ],
+      "spec": "docs/Tasks.md#p4-f4-t3",
+      "check": "STACK=java python scripts/verify.py phase P3",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
+    },
+    {
+      "id": "P4-F5-T1",
+      "phase": "P4",
+      "group": "P4-F5",
+      "title": "Phase exit: both stacks green, docs and commands synced, playtest and self-check evaluation on STACK=java",
+      "tier": "normal",
+      "depends": [
+        "P4-F4-T3"
+      ],
+      "spec": "docs/Tasks.md#p4-f5-t1",
+      "check": "python scripts/verify.py phase P3 && STACK=java python scripts/verify.py phase P3",
+      "passes": false,
+      "status": "todo",
+      "notes": ""
     }
   ]
 }

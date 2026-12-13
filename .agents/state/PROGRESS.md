@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 02:45 · plan · P4 Java planned, inbox added · Claude chat (planning session, cloud container)
+
+- Goal: P3 fixes wait for the PC review (PR #2). Meanwhile P4 (the Java stack passes the same acceptance tests) starts on this lane.
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: 89e577a still stands for code (`python scripts/verify.py phase P3` green); this commit is docs, task list and `scripts/session-start.sh` only (`dash -n` and `bash -n` pass; not run against GitHub from here).
+- Review: needs-review for the P3 fixes (PC, morning). P4 has no code yet.
+- Next: `git pull --ff-only`, then `P4-F1-T1` (Gradle skeleton, fleet-service `/healthz`, `dev.py` starts `STACK=java`); spec `docs/Tasks.md` section 6. Order: F1 → F2 → F4-T1 → F4-T2; F3 and F4-T3 wait for D1.
+- Blocked: `P4-F3-T1` (and through it `P4-F3-T2`, `P4-F4-T3`, `P4-F5-T1`) on decision card D1: Java password-hash and JWT libraries (`docs/Tasks.md` 6.2).
+- Watch out: `scripts/session-start.sh` was broken under dash (a missing newline at line 86, from the 2026-12-13 rules sync); fixed in this commit, so pull before running it. It now also says when the branch is behind origin and prints open inbox entries. `needs-review` no longer means "stop": inbox and todo tasks continue, the phase gate caps it at P3 + P4.
+- For the user: (1) answer D1 in `.agents/state/INBOX.md` (recommended: A, `spring-security-crypto` + `jjwt`). (2) Review and merge PR #2 on the PC. (3) The P4 plan in `docs/Tasks.md` section 6 was written for you by the planning chat; change it through the inbox.
+
+
 ## 2026-12-13 01:42 · handoff · Fix #2 done (review findings 1 to 8) · Claude Code cloud session (Linux container)
 
 - Goal: P3 (the edge) is built; this lane fixes the findings in `reports/review/Codex Review P3.md` (2 P1, 6 P2) so PR #2 can be reviewed again and merged.

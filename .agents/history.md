@@ -9,6 +9,12 @@
 > - Next: <next task>
 
 
+## 2026-12-13 · Claude chat (planning session, cloud container) · phase/P3
+- Done: planned P4 Java as 5 features and 11 tasks (`docs/Tasks.md` section 6, `.agents/state/tasks.json`); added the inbox (`.agents/state/INBOX.md`, rule in `.agents/rules/session-start.md`) and the "what to work on" order; fixed `scripts/session-start.sh` under dash, added the behind-origin hint and the inbox print.
+- Decisions: task IDs are three-level from P4 (`P4-F1-T1`); P4 runs on the P3 lane while PR #2 waits for review; D1 (Java hash and JWT libraries) is the user's, see `docs/Tasks.md` 6.2.
+- Next: `P4-F1-T1`.
+
+
 ## 2026-12-13 · Claude Code cloud session (Linux container) · phase/P3
 - Done: worked the 8 findings of `reports/review/Codex Review P3.md` (PR #2), one commit each, all confirmed and fixed. P1: login counter key is a hash, so a 254-character email fits `local-cache` keys; `api-gateway` starts with `--no-proxy-headers`, checked by `probes/xff_spoof.py` in `verify.py phase P3`. P2: sweep threshold fixed per sweep; counter calls queue in the store, re-check the cool-down, one probe after it; non-ASCII header values not forwarded; failover check refuses a reused replica B; unreadable policy file retried; failover recovery counts only an in-time 200. `verify.py phase P3` `VERIFY OK` at `89e577a` (400 unit, 30 UI unit, 48 + 11 e2e, P0 16 + 6, P1 31 + 11, P2 56 + 10, P3 27 + 2). PR #2 label set to `needs-review`.
 - Decisions: see docs/decisions.md (login key hash; store queue of 10; non-ASCII headers dropped, not a 400).
