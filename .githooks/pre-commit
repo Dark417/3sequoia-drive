@@ -4,7 +4,7 @@
 [ -f "$(git rev-parse --git-dir)/MERGE_HEAD" ] && exit 0          # merges pass
 [ -f "$(git rev-parse --show-toplevel)/BASE-ONLY.md" ] && exit 0  # the base template has no product code
 code=$(git diff --cached --name-only --diff-filter=ACMRD | grep -v -E \
-  '(\.md$|^\.agents/|^\.chat-log/|^docs/|^\.claude/|^setup/|^\.github/|^\.githooks/|^\.gitignore$|^reports/|^scripts/session-start\.sh$|^scripts/hooks/)' )
+  '(\.md$|^\.agents/|^\.chat-log/|^docs/|^\.claude/|^setup/|^\.github/|^\.githooks/|^\.gitignore$|^reports/|^scripts/session-start\.sh$|^scripts/lane\.sh$|^\.gitattributes$|^scripts/hooks/)' )
 [ -z "$code" ] && exit 0
 if git diff --cached --name-only | grep -qx '.agents/state/PROGRESS.md'; then exit 0; fi
 echo "pre-commit: this commit changes code but not .agents/state/PROGRESS.md." >&2
