@@ -45,6 +45,11 @@ def check_owned(stack) -> list[str]:
             "so it needs a stack of its own. Stop the running stack, or run without SEQUOIA_REUSE."]
 
 
+def served_in_time(status: int, upstream: str | None, late: bool) -> str | None:
+    """Step 3 counts a replica only for an HTTP 200 that arrived before the deadline (a 5xx names its upstream too)."""
+    return upstream if status == 200 and not late else None
+
+
 def run(stack, edge: str | None = None) -> list[str]:
     """Run the three steps against a running stack; returns the problems (empty = OK)."""
     problems = check_owned(stack)
@@ -54,8 +59,8 @@ def run(stack, edge: str | None = None) -> list[str]:
     edge = edge or f"http://localhost:{base}"
     replica_a, replica_b = f"http://localhost:{base + 1}", f"http://localhost:{base + 5}"
     with httpx.Client(timeout=15) as client:
-        def ping() -> tuple[int, str | None]:
-            r = client.post(f"{edge}/graphql", json=PING)
+        def ping(timeout: float = 15) -> tuple[int, str | None]:
+            r = client.post(f"{edge}/graphql", json=PING, timeout=timeout)
             return r.status_code, r.headers.get("x-upstream")
 
         print("upstream failover: stopping graphql-gateway-b", flush=True)
@@ -67,9 +72,14 @@ def run(stack, edge: str | None = None) -> list[str]:
         print("upstream failover: starting graphql-gateway-b", flush=True)
         stack.start(REPLICA_B)
         seen: set[str | None] = set()
-        deadline = time.time() + RECOVERY_SECONDS
-        while time.time() < deadline and not {replica_a, replica_b} <= seen:
-            seen.add(ping()[1])
+        deadline = time.monotonic() + RECOVERY_SECONDS
+        while (left := deadline - time.monotonic()) > 0 and not {replica_a, replica_b} <= seen:
+            try:
+                status, upstream = ping(timeout=left)  # an answer after the deadline does not count
+            except httpx.TimeoutException:
+                break
+            seen.add(served_in_time(status, upstream, late=time.monotonic() > deadline))
             time.sleep(0.05)
+        seen.discard(None)
         print(f"upstream failover: after restart served by {sorted(str(u) for u in seen)}", flush=True)
         return problems + check_recovered(seen, [replica_a, replica_b])

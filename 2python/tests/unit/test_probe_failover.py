@@ -50,6 +50,13 @@ def test_a_reused_replica_b_is_refused_before_anything_is_stopped():
     assert failover.check_owned(Ours()) == []
 
 
+def test_recovery_counts_only_a_200_that_arrived_in_time():
+    """Review PR #2 finding 8: a 5xx carries X-Upstream too, and an answer after the deadline is too late."""
+    assert failover.served_in_time(200, B, late=False) == B
+    assert failover.served_in_time(502, B, late=False) is None
+    assert failover.served_in_time(200, B, late=True) is None
+
+
 def test_recovered_needs_both_replicas():
     assert failover.check_recovered({A, B}, [A, B]) == []
     problems = failover.check_recovered({A}, [A, B])

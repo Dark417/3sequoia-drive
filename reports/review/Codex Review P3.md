@@ -55,3 +55,4 @@
 
 - [P2] 只把期限内成功的响应计入副本恢复 — scripts/probes/failover.py:58-61
   恢复循环丢弃 HTTP 状态，但 edge 会在转发上游 5xx 时也附带 `X-Upstream`。因此 replica B 重启后即使一直返回 5xx，也可能让检查通过。另外，最后一次请求可以在截止前发出、在截止后才返回，仍被算作成功。请只记录在剩余恢复时间内完成的 HTTP 200，并用剩余时间限制探测请求，落实 [10 秒恢复检查](docs/Tasks.md#L712)。
+  - **Status**: ✅ fixed, commit `Fix #2: failover recovery counts only a 200 inside the 10 s`. Confirmed in the code: the loop kept `X-Upstream` whatever the status (the edge sets it on forwarded 5xx too) and a request sent before the deadline could answer after it. Fix: `served_in_time` (unit-tested) counts only HTTP 200 answered before the deadline; each probe request's time-out is the time left.
