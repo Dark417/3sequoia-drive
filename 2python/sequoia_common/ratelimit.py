@@ -1,5 +1,6 @@
 """Sliding-window rate limiting: rules, the sliding log, the counter store port, the in-process store (Design Doc 4.9)."""
 
+import asyncio
 import json
 import logging
 import threading
@@ -101,10 +102,12 @@ class InProcessCounterStore:
 
 class LocalCacheCounterStore:
     """Counts in the `local-cache` service. Any failure allows the request (fail open), logs an ERROR at most every 10 s,
-    and starts a cool-down: calls during it are allowed without a request. `clock` returns seconds (monotonic)."""
+    and starts a cool-down: calls during it are allowed without a request. After it one call probes; the others are
+    allowed until the probe has answered. `clock` returns seconds (monotonic)."""
 
     LOG_EVERY_S = 10.0
     COOL_DOWN_S = 5.0
+    MAX_CONCURRENT = 10  # calls in flight; the rest wait here, so they can see a cool-down that opened meanwhile
     # 1 s to connect, send and answer; waiting for a free connection in our own pool is not a local-cache failure.
     CALL_TIMEOUT = httpx.Timeout(1.0, pool=None)
 
@@ -114,18 +117,37 @@ class LocalCacheCounterStore:
         self._client = client or httpx.AsyncClient(timeout=1.0)
         self._clock = clock
         self._last_logged: float | None = None
-        self._retry_at: float | None = None  # no request before this time
+        self._retry_at: float | None = None  # set by a failure: no request before this time; None again after a success
+        self._probing = False
+        self._slots = asyncio.Semaphore(self.MAX_CONCURRENT)
 
     async def record_and_allow(self, key: str, rules: Sequence[Rule]) -> Decision:
-        if self._retry_at is not None and self._clock() < self._retry_at:
+        if self._cooling():
             return Decision(True, 0)
+        async with self._slots:
+            if self._cooling():  # a call ahead of this one failed while it waited
+                return Decision(True, 0)
+            probe = self._retry_at is not None  # the cool-down is over and nothing has succeeded since
+            if probe and self._probing:
+                return Decision(True, 0)
+            self._probing = probe
+            try:
+                return await self._call(key, rules)
+            finally:
+                if probe:
+                    self._probing = False
+
+    def _cooling(self) -> bool:
+        return self._retry_at is not None and self._clock() < self._retry_at
+
+    async def _call(self, key: str, rules: Sequence[Rule]) -> Decision:
         body = {"key": key, "rules": [{"limit": r.limit, "window_ms": r.window_ms} for r in rules]}
         try:
             r = await self._client.post(self._url, json=body, timeout=self.CALL_TIMEOUT)
             if r.status_code != 200:
                 raise RuntimeError(f"local-cache answered {r.status_code}")
             data = r.json()
-            return Decision(bool(data["allowed"]), int(data["retry_after_ms"]))
+            decision = Decision(bool(data["allowed"]), int(data["retry_after_ms"]))
         except Exception as e:  # connect error, timeout, bad status, bad body
             now = self._clock()
             self._retry_at = now + self.COOL_DOWN_S
@@ -133,6 +155,8 @@ class LocalCacheCounterStore:
                 self._last_logged = now
                 log.error("local-cache unavailable, allowing the request: %s: %s", type(e).__name__, e)
             return Decision(True, 0)
+        self._retry_at = None
+        return decision
 
 
 @dataclass(frozen=True)

@@ -1,3 +1,4 @@
+import asyncio
 import logging
 
 import httpx
@@ -174,3 +175,55 @@ async def test_the_error_log_stays_at_most_one_per_10_s_across_cool_downs(caplog
             now["t"] += LocalCacheCounterStore.COOL_DOWN_S
     assert service.requests == 3
     assert len(caplog.records) == 2  # t=100 and t=110
+
+
+# --- review PR #2 finding 4: calls that queued before a failure, and the first calls after a cool-down ---------------
+
+class HungService:
+    """A fake local-cache that accepts every request and answers only when `release` is set: a time-out if `down`."""
+
+    def __init__(self):
+        self.down = True
+        self.requests = 0
+        self.release = asyncio.Event()
+
+    async def __call__(self, request):
+        self.requests += 1
+        await self.release.wait()
+        if self.down:
+            raise httpx.ReadTimeout("no answer")
+        return httpx.Response(200, json={"allowed": True, "retry_after_ms": 0})
+
+
+async def _settle():
+    for _ in range(20):
+        await asyncio.sleep(0)
+
+
+async def test_calls_that_queued_before_the_failure_send_no_request():
+    service, now = HungService(), {"t": 100.0}
+    store = LocalCacheCounterStore(BASE, httpx.AsyncClient(transport=httpx.MockTransport(service)), clock=lambda: now["t"])
+    calls = [asyncio.create_task(store.record_and_allow("k", [Rule(1, 1000)])) for _ in range(30)]
+    await _settle()
+    assert service.requests == LocalCacheCounterStore.MAX_CONCURRENT  # the other 20 wait in the store, not in httpx
+    service.release.set()
+    assert all(d.allowed for d in await asyncio.gather(*calls))
+    assert service.requests == LocalCacheCounterStore.MAX_CONCURRENT  # they saw the cool-down and sent nothing
+
+
+async def test_only_one_call_probes_after_the_cool_down():
+    service, now = HungService(), {"t": 100.0}
+    store = LocalCacheCounterStore(BASE, httpx.AsyncClient(transport=httpx.MockTransport(service)), clock=lambda: now["t"])
+    service.release.set()
+    await store.record_and_allow("k", [Rule(1, 1000)])  # fails: cool-down until t = 105
+    service.release.clear()
+    service.down = False
+    now["t"] += LocalCacheCounterStore.COOL_DOWN_S
+    calls = [asyncio.create_task(store.record_and_allow("k", [Rule(1, 1000)])) for _ in range(20)]
+    await _settle()
+    assert service.requests == 2  # the failed call and one probe
+    assert sum(c.done() for c in calls) == 19  # the others were allowed at once
+    service.release.set()
+    await asyncio.gather(*calls)
+    await store.record_and_allow("k", [Rule(1, 1000)])
+    assert service.requests == 3  # the probe succeeded: normal counting again

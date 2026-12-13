@@ -39,6 +39,7 @@
 
 - [P2] 让排队的 cache 请求也遵守冷却状态 — 2python/sequoia_common/ratelimit.py:116-122
   冷却状态只在进入 `httpx` 前检查。如果 `local-cache` 已接受连接但不响应，首批超时打开冷却后，先前排队的请求仍会逐批获得连接、等待超时并延长冷却。冷却到期时，并发请求也会同时尝试恢复。请在取得容量后重新检查状态，并只允许一个恢复探测；正常的容量等待不应算作 cache 故障（[连接池约定](.agents/rules/memory.md#L30)，[冷却规则](docs/Design%20Doc.md#L314)）。
+  - **Status**: ✅ fixed, commit `Fix #2: queued counter calls see the cool-down; one probe after it`. Verified with two new unit tests: after a cool-down 20 concurrent calls all sent a request; calls waiting for a connection still sent theirs after the first time-outs. Fix: `LocalCacheCounterStore` queues calls itself (10 in flight), checks the cool-down again once a call has a slot, and lets one call probe after the cool-down.
 
 - [P2] 避免转发非 ASCII 请求头时返回 500 — 2python/api_gateway/proxy.py:41-44
   ASGI 可以接收含非 ASCII 字节的 header 值，Starlette 会将它们解码成字符串。将这些字符串直接交给 `httpx` 时，header 构造会尝试 ASCII 编码并抛出 `UnicodeEncodeError`，而 `forward()` 只捕获 `httpx` 异常。请在构造上游请求前验证允许转发的 header；对无效值返回 GraphQL 格式的 400，或丢弃并重新生成可选的 request ID。
