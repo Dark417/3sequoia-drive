@@ -93,6 +93,7 @@ These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
 ## 6. Housekeeping, Memory, History, Skills
 
 - Stay inside this project folder unless asked; never commit secrets (`.env`, `*.tfvars`, keys).
+- Scripts and paths work on Windows (Git Bash) and Linux: `sh` scripts, forward slashes, no drive letters or PowerShell-only steps in shared scripts.
 - Changing stack, commands, or layout updates `README.md` and `AGENTS.md` in the same change.
 - Adding or removing `.agents/rules/*.md` updates `CLAUDE.md` (and `1java/CLAUDE.md`, `2python/CLAUDE.md`) in the same change.
 - **Memory** (`.agents/rules/memory.md`): one line per durable project fact (<50 lines).
