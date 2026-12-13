@@ -41,7 +41,14 @@ These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
   - adding a dependency;
   - touching anything outside this folder;
   - handling secrets or credentials;
-  - an ambiguity that changes the design.
+  - an ambiguity that changes the design;
+  - changing an existing interface, coordinate system, data format or saved-data layout;
+  - choosing an external data source, API or service;
+  - committing a data file over 500 KB, or adding a first-run download;
+  - changing a user-facing default (start scene, controls, settings);
+  - writing or changing tasks for a phase the user has not approved.
+- **Agents do not make design decisions.** They decide only implementation details (names, internal structure) and log the notable ones in `docs/decisions.md`.
+  - Anything in the list above, when nobody is there to ask: write a decision card (question, 2-3 options with cost, recommendation) in the Progress entry's "For the user" line, mark the task blocked, and continue only with tasks that do not depend on it.
 - **Chat language**: reply to the user in Chinese in this project; technical and system terms stay in English. Code, commits and docs keep their own language.
 
 ## 3. What Loads When
@@ -137,8 +144,11 @@ Plain idea: trunk-based. `main` plus short branches; every change reaches `main`
 - **During the session**: a start mark before each task, a WIP checkpoint about every 20 minutes, a commit after every task whose check passes (`.agents/rules/session-start.md`). One task id per finished-task commit. The first push opens the draft pull request; later pushes add to it.
 - **Interruptions** (usage limit, model switched in the UI, crash): the next "continue", in the same chat or a new one, reruns the script and finishes the interrupted task from git, not from the chat. Never discard uncommitted changes you did not make in this session.
 - **Git hooks** (`.githooks/`, installed by `scripts/session-start.sh`, active in every tool): `pre-commit` refuses a commit that changes code without a new Progress entry; `post-commit` pushes the lane's branch. Never bypass them with `--no-verify`.
+- **No `gh` (some cloud tools)**: push anyway; write `PR: none (no gh)` in the Progress entry and "open a pull request for <branch>" in its "For the user" line. Never stack a new branch on an unmerged one.
+- **Phase gate** (`.githooks/commit-msg`): a commit whose task id would put a third unmerged phase on the branch is refused. Stop, label `needs-review`, hand off.
 - **Before merging**: `git fetch`; if `origin/main` moved, merge it into your branch (never rebase) and run the check again. Merge only when it is green.
 - **Review**: entry points on the PC (Claude Code, a Claude chat linked to the PC, Codex, Gemini, Antigravity) run skill `review-code` before merging. A cloud session cannot (the reviewers live on the PC): it labels its pull request `needs-review` and does not merge.
+  - A phase evaluation done by the same agent, or the same vendor, is a self-check: write `READY (self-check)`. Only a review by another vendor on the PC counts for merging.
 - **Run limits**: an unattended run stops at the end of a phase or after 2 hours, whichever comes first, and also when every remaining task is blocked. On stopping: a new top Progress entry, everything pushed, and the stop reason plus what the user must do in its "For the user" line and in the run's last message.
 - **End of a session**: clean working tree, everything pushed, a new top entry in `.agents/state/PROGRESS.md`, a new top entry in `.agents/history.md`.
 - **Push rules**: push only your lane's branch; never `main`, never forced, never rebase a branch that was pushed.
