@@ -983,6 +983,15 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
 - `reports/review/Codex Review P3.md` 的 8 条逐条有测试。
 - **Check**：`STACK=java python scripts/verify.py phase P3`，连跑 2 遍。
 
+### P4-F4-T6
+
+**`api-gateway`：用 `jjwt` 换掉手写的 `HmacTokenVerifier`。**
+
+- D1 已批准 `jjwt`，`user-service` 已经在用。临时的 JDK `Mac` 实现只是 D1 定下来之前的过渡，现在换掉。
+- 保留 `TokenVerifier` 接口；137 条 token 样例（`tokens.json`）全部照常通过，包括 `alg=none`、被改、过期、`sub` 是整数。
+- 用户规则（2026-12-13）：有框架或库能做的就用，不手写，尤其是安全相关的代码。
+- **Check**：`STACK=java python scripts/verify.py logic`。
+
 ### P4-F5-T1
 
 **逐项对响应。`tier: hard`。**

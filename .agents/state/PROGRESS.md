@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 23:00 · plan · night run 2 queued · Claude chat (planning session, cloud container)
+
+- Goal: finish P4 (the Java stack passes the same acceptance tests): 7 tasks left, including the new `P4-F4-T6`; then the P5 plan as a proposal.
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: 5530e3f results stand (see the 22:21 entry below); this commit changes docs, `tasks.json`, the board, memory and the inbox only.
+- Review: needs-review for the P3 fixes (PC); P4 in progress.
+- Next: `git pull --ff-only`, the 23:00 inbox entry: `P4-F4-T6` (jjwt in the gateway), then `P4-F3-T2`.
+- Blocked: none.
+- Watch out: user rule: framework or library first, no hand-written security code. Test guard: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`.
+- For the user: review and merge PR #2 on the PC; approve the P5 proposal when it lands.
+
 ## 2026-12-13 22:21 · Handoff · P4 run 1 stopped at the 2-hour limit · 13 of 19 P4 tasks done · Claude Code cloud session (Linux container)
 
 - Goal: P4, the Java stack (`1java`) passes the same acceptance tests as `2python` (`STACK=java`), 19 tasks in `docs/Tasks.md` section 6. PR #2 (P3 fixes) waits for the PC review.

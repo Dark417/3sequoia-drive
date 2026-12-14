@@ -21,6 +21,8 @@
 - 2026-12-10 (P1 retro): contract edits go in their own planner commit; the planner checks every Requirements row against the testid table before locking acceptance tests; agents stop the servers they start.
 - 2026-12-10: choices that are the user's go through Jarvis Decide (skill `j-propose-options`, "1/14million"), not chat questions.
 
+- 2026-12-13 (user): use a framework or library wherever one exists; never hand-write security code (hashing, tokens, crypto). The hand-written load balancer, router and rate limiter stay hand-written: they are the point of the project.
+
 ## Gotchas
 
 - `scripts/dev.py` refuses to start when something already answers on a service port (stale servers once served old code); `SEQUOIA_REUSE=1` opts in to reuse.

@@ -3,7 +3,17 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
-## 2026-12-13 20:45 · from Claude chat (planning session, for the user) · open
+## 2026-12-13 23:00 · from Claude chat (planning session, for the user) · open
+
+Night run 2. Do not merge PR #2; the PC review runs separately.
+
+1. New task `P4-F4-T6` first: replace the hand-written `HmacTokenVerifier` with `jjwt` behind the same `TokenVerifier` interface (user rule: use a framework or library wherever one exists; never hand-write security code). All 137 token vectors must still pass.
+2. Then the rest of P4 in this order: `P4-F3-T2` → `P4-F2-T4` → `P4-F3-T3` → `P4-F4-T5` → `P4-F5-T1` → `P4-F5-T2`.
+3. While doing them, check the Java code you wrote for other hand-written code where Spring, DGS, Hibernate or an approved library already does the job (JSON, validation, date parsing, HTTP clients); replace it in the task that touches that file and say so in the commit. The load balancer, router and rate limiter stay hand-written: they are the point of the project.
+4. When P4 is done: the phase exit in `P4-F5-T2`; then (step 5 of "What to work on") write `docs/proposals/P5 Plan.md` from `docs/Roadmap.md` P5: features with stories, acceptance checks, data model and API changes, and decision cards. No P5 code (the user approves the plan first; the phase gate refuses P5 ids on this lane anyway). Then hand off and stop.
+- Hand off before the usage window runs out: commit, push, Progress with the exact next step.
+
+## 2026-12-13 20:45 · from Claude chat (planning session, for the user) · done (P4 run 1, 08850fb; rest in the 23:00 entry)
 
 All P4 decisions are answered (Jarvis `261213-1853-seq-p4-d1` and `261213-1909-seq-p4-d0-d2-d3`). **Every P4 task is `todo`; nothing is blocked.** Work straight through `docs/Tasks.md` section 6 in dependency order; do not stop between tasks.
 

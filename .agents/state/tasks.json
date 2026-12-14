@@ -821,6 +821,21 @@
       "passes": true,
       "status": "done",
       "notes": "Workflow .github/workflows/verify.yml: pull_request, matrix ubuntu/windows x python/java, runs verify.py logic. Run on fd6c839: all four jobs success (run after: proto package generated before the final editable install; pluginManagement with Maven Central first, since the plugin portal alone failed on a clean runner). First Windows proof for gradlew.bat and the Java unit tests."
+    },
+    {
+      "id": "P4-F4-T6",
+      "phase": "P4",
+      "group": "P4-F4",
+      "title": "api-gateway: replace the hand-written HmacTokenVerifier with jjwt (D1, already a dependency) behind the same TokenVerifier interface; the 137 token vectors stay and must pass",
+      "tier": "normal",
+      "depends": [
+        "P4-F4-T2"
+      ],
+      "spec": "docs/Tasks.md#p4-f4-t6",
+      "check": "STACK=java python scripts/verify.py logic",
+      "passes": false,
+      "status": "todo",
+      "notes": "User rule 2026-12-13: use a framework or library wherever one exists; do not hand-write security code. The interim JDK Mac verifier was only for before D1."
     }
   ]
 }
