@@ -45,7 +45,7 @@
 - Verified: n.a. (no code change; the jjwt attempt was reverted) · `./gradlew :api-gateway:test` with jjwt → 25 of 137 token vectors red; list in the task notes.
 - Review: needs-review (PR #2, round 2 findings being fixed); P4 in progress.
 - Next: P4-F3-T2: user-service GraphQL register / login / me, login rate limit; check STACK=java python scripts/verify.py logic.
-- Blocked: P4-F4-T6 (jjwt vs PyJWT vectors, decision card in the 23:45 entry)
+- Blocked: none
 - Watch out: Test guard: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. The 7 Fix #2 Progress entries of this run carry wrong times (00:10 to 01:35 on 12-14); they were written between 23:20 and 23:40 on 12-13. P4-F4-T5 must copy the Python cool-down rule (a success ends it only if no failure happened after its request left). Maven Central 429s in a fresh container: `./gradlew test --max-workers=1`.
 - For the user: decision card P4-F4-T6: jjwt's parser differs from PyJWT on 25 of 137 vectors (12 accepted that Python refuses, e.g. non-canonical base64 signature, `b64:false`, trailing garbage, string `iat`/`exp`; 12 refused that Python accepts, e.g. duplicate keys, `exp` NaN, `aud: 0`). A: jjwt checks the signature (HS256 only) and the token shape stays our own pre-check (canonical base64, header and claim rules on the raw JSON) so all 137 pass, about 1 h, part of the hand-written parser stays (recommended); B: plain jjwt, rewrite the 25 vectors as accepted Java differences, 30 min, edge and 2python then disagree on odd tokens; C: keep the JDK `Mac` verifier (no crypto is hand-written, `Mac` + `MessageDigest.isEqual`), 0 h. Also: review and merge PR #2.
 
@@ -56,7 +56,7 @@
 - Verified: at 6e656b8 · each fix has its own check (see the report); no full phase run since the fixes.
 - Review: needs-review (PR #2, round 2 findings being fixed); P4 in progress.
 - Next: P4-F4-T6: replace HmacTokenVerifier with jjwt (HS256 only) behind TokenVerifier; all 137 vectors pass; check STACK=java python scripts/verify.py logic.
-- Blocked: P4-F4-T6 (jjwt vs PyJWT vectors, decision card in the 23:45 entry)
+- Blocked: none
 - Watch out: Test guard: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. P4-F4-T6 (jjwt in the gateway) needs the `.sig().clear().add(Jwts.SIG.HS256).and()` allowlist; P4-F4-T5 must copy the Python cool-down rule. Maven Central 429s in a fresh container: `./gradlew test --max-workers=1`. `UI_PORT=5174` if 5173 is taken.
 - For the user: decision card (review round 2, last P3): the locked test `tests/acceptance/P3/edge.acceptance.spec.ts` checks only the pathname of /graphql responses, not the origin. A: you (or a planner commit) add `&& new URL(r.url()).origin === new URL(page.url()).origin` and an assertion that every /graphql call is on the page origin, 1 line, re-lock (recommended); B: reject, `x-upstream` already proves the edge answered; C: leave it for the P5 retro. Also: review and merge PR #2 on the PC.
 
@@ -67,7 +67,7 @@
 - Verified: working tree · Python stack up, `python scripts/probes/rate_limit.py` → OK (328 x 200, 72 x 429; bystander served as itself during the burst); `pytest 2python/tests/unit/test_probe_failover.py` → 9 passed. Java not run: the Java user-service has no register until P4-F3-T2.
 - Review: needs-review (PR #2, round 2 findings being fixed); P4 in progress.
 - Next: Mark the locked-test P3 finding needs user, close the 23:15 inbox entry; then P4-F4-T6 (jjwt in the gateway).
-- Blocked: P4-F4-T6 (jjwt vs PyJWT vectors, decision card in the 23:45 entry)
+- Blocked: none
 - Watch out: Test guard: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. P4-F4-T6 (jjwt in the gateway) needs the `.sig().clear().add(Jwts.SIG.HS256).and()` allowlist; P4-F4-T5 must copy the Python cool-down rule. Maven Central 429s in a fresh container: `./gradlew test --max-workers=1`. `UI_PORT=5174` if 5173 is taken.
 - For the user: review and merge PR #2 on the PC after the round 2 fixes.
 
@@ -78,7 +78,7 @@
 - Verified: working tree · Java stack up, `xff_spoof.run` → no problems; the same run with `SERVER_FORWARD_HEADERS_STRATEGY=native` (edge trusts XFF) → step 3 fails, 20 of 21 forged requests passed; `pytest 2python/tests/unit` → 402 passed.
 - Review: needs-review (PR #2, round 2 findings being fixed); P4 in progress.
 - Next: Fix #2 P3: rate_limit probe sends the bystander during the burst and checks me; mark the locked-test P3 finding needs user; then P4-F4-T6.
-- Blocked: P4-F4-T6 (jjwt vs PyJWT vectors, decision card in the 23:45 entry)
+- Blocked: none
 - Watch out: Test guard: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. P4-F4-T6 (jjwt in the gateway) needs the `.sig().clear().add(Jwts.SIG.HS256).and()` allowlist; P4-F4-T5 must copy the Python cool-down rule. Maven Central 429s in a fresh container: `./gradlew test --max-workers=1`. `UI_PORT=5174` if 5173 is taken.
 - For the user: review and merge PR #2 on the PC after the round 2 fixes.
 
@@ -89,7 +89,7 @@
 - Verified: working tree · `./gradlew :common:test` → 159 passed; the new test failed before the fix (Arabic-Indic digits under `ar-EG-u-nu-arab`).
 - Review: needs-review (PR #2, round 2 findings being fixed); P4 in progress.
 - Next: Fix #2 P2: xff probe starts the edge of the selected STACK, then P3 rate_limit probe; then P4-F4-T6.
-- Blocked: P4-F4-T6 (jjwt vs PyJWT vectors, decision card in the 23:45 entry)
+- Blocked: none
 - Watch out: Test guard: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. P4-F4-T6 (jjwt in the gateway) needs the `.sig().clear().add(Jwts.SIG.HS256).and()` allowlist; P4-F4-T5 must copy the Python cool-down rule (a success ends it only if no failure happened after its request left). Maven Central 429s in a fresh container: `./gradlew test --max-workers=1`.
 - For the user: review and merge PR #2 on the PC after the round 2 fixes.
 
@@ -100,7 +100,7 @@
 - Verified: working tree · `./gradlew :user-service:test` → 10 passed; the new test failed before the fix (an HS384 token with a 64-character secret gave user 42).
 - Review: needs-review (PR #2, round 2 findings being fixed); P4 in progress.
 - Next: Fix #2 P2: DateTimes Locale.ROOT, then xff probe per STACK, then P3 rate_limit probe.
-- Blocked: P4-F4-T6 (jjwt vs PyJWT vectors, decision card in the 23:45 entry)
+- Blocked: none
 - Watch out: Test guard: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. P4-F4-T6 (jjwt in the gateway) needs the same `.sig().clear().add(Jwts.SIG.HS256).and()` allowlist; P4-F4-T5 must copy the Python cool-down rule (a success ends it only if no failure happened after its request left). Maven Central 429s in a fresh container: `./gradlew test --max-workers=1`.
 - For the user: review and merge PR #2 on the PC after the round 2 fixes.
 
@@ -111,7 +111,7 @@
 - Verified: working tree · `./gradlew :api-gateway:test` → 220 passed, 0 failed; the new test timed out at 3 s before the fix.
 - Review: needs-review (PR #2, round 2 findings being fixed); P4 in progress.
 - Next: Fix #2 P2: Java user Tokens HS256 allowlist, then DateTimes Locale.ROOT, xff probe per STACK, P3 rate_limit probe.
-- Blocked: P4-F4-T6 (jjwt vs PyJWT vectors, decision card in the 23:45 entry)
+- Blocked: none
 - Watch out: Test guard: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. P4-F4-T5 (Java local-cache counter store) must copy the Python rule: a success ends the cool-down only if no failure happened after its request left. Maven Central 429s in a fresh container: `./gradlew test --max-workers=1`; Python: `uv venv` + `uv pip install -e "2python[dev]"`, reinstall after `gen_proto`.
 - For the user: review and merge PR #2 on the PC after the round 2 fixes.
 
@@ -122,7 +122,7 @@
 - Verified: working tree · `pytest 2python/tests/unit` → 402 passed; the new test failed before the fix (a 3rd request was sent during the cool-down).
 - Review: needs-review (PR #2, round 2 findings being fixed); P4 in progress.
 - Next: Fix #2 P2: Java health probe deadline (NaiveRoundRobinBalancer), then Tokens HS256, DateTimes Locale.ROOT, xff probe per STACK, P3 rate_limit probe.
-- Blocked: P4-F4-T6 (jjwt vs PyJWT vectors, decision card in the 23:45 entry)
+- Blocked: none
 - Watch out: Test guard: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. P4-F4-T5 (Java local-cache counter store) must copy this rule: a success ends the cool-down only if no failure happened after its request left. Maven Central 429s in a fresh container: `./gradlew test --max-workers=1`; Python: `uv venv` + `uv pip install -e "2python[dev]"`, reinstall after `gen_proto`.
 - For the user: review and merge PR #2 on the PC after the round 2 fixes.
 
@@ -133,7 +133,7 @@
 - Verified: working tree · `python scripts/verify.py phase P0 --api-only` → VERIFY OK (16); `STACK=java python scripts/verify.py phase P0 --api-only` → VERIFY OK (16); a marker file in `2python/.data` and `1java/.data` survived both runs and no `.db` appeared there.
 - Review: needs-review (PR #2, round 2 findings being fixed); P4 in progress.
 - Next: Fix #2 P2 findings: ratelimit cool-down, Java health probe deadline, Java Tokens HS256, DateTimes Locale.ROOT, xff probe per STACK; then P3 rate_limit probe.
-- Blocked: P4-F4-T6 (jjwt vs PyJWT vectors, decision card in the 23:45 entry)
+- Blocked: none
 - Watch out: Test guard: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. Maven Central answers 429 to parallel downloads in a fresh container: `./gradlew test --max-workers=1` once, then retry. Python: `uv venv .venv` + `uv pip install -e "2python[dev]"`, and reinstall after `gen_proto` creates `sequoia_proto`.
 - For the user: review and merge PR #2 on the PC after the round 2 fixes.
 
@@ -155,7 +155,7 @@
 - Verified: at 5530e3f · `STACK=java python scripts/verify.py phase P0 --api-only` → VERIFY OK (16 passed; full run with browser was green at 3a1c952: 16 + 6); `STACK=java python scripts/verify.py logic` → VERIFY OK; `python scripts/verify.py logic` → VERIFY OK (400 unit, 30 UI unit); test guard → no output; CI 4 of 4 green at fd6c839 (later runs were cancelled by newer pushes, the last one is still to be read). Not run this session: `python scripts/verify.py phase P3` (Python, last green at 89e577a) and any `STACK=java` phase above P0.
 - Review: needs-review for the P3 fixes (PC); P4 is in progress, not reviewed.
 - Next: P4-F3-T2 (user-service GraphQL register / login / me, login rate limit, Tokens and PasswordHashing as beans; check STACK=java python scripts/verify.py logic), then the deferred P4-F2-T4 (phase P1, 3 runs), P4-F3-T3 (phase P2; dev.py passes JWT_SECRET to the Java user-service and booking-service), P4-F4-T5 (local-cache counter store with its own HttpClient, switch the default store, turn tests/e2e back on for STACK=java, a test per P3 finding; phase P3, 2 runs), P4-F5-T1 (parity probe; recheck the DGS message prefix and errorType on uncoded errors), P4-F5-T2. Send 'continue'.
-- Blocked: P4-F4-T6 (jjwt vs PyJWT vectors, decision card in the 23:45 entry)
+- Blocked: none
 - Watch out: Spring Boot 3.5.x, DGS 10.x, plain `grpc-java` (D0 = B). Test guard before every commit: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. In this container: JDK 21.0.13, system Gradle 8.14.3, wrapper in `1java/`; Python is `.venv/bin/python` (uv venv, no pip); run order is in the 2026-12-13 20:45 inbox entry.
 - For the user: (1) review and merge PR #2 on the PC; (2) send 'continue' for the last 6 P4 tasks; (3) known gaps to look at in the review: Windows localhost → ::1 for Java → Hive is untested, year below 1000 is not zero-padded on either stack (Linux), GET /graphql is 405 in Java and executed in Python.
 
@@ -232,7 +232,7 @@
 - Verified: P4-F2-T3 commit · `STACK=java python scripts/verify.py logic` → green (booking-service 720 tests: BookingFetchersTest 37, FleetClientTest 12); `STACK=java python scripts/verify.py phase P0 --api-only` → green (16 passed); `python scripts/verify.py logic` → green (400 passed); test guard → no output; manual jar smoke (Java fleet + booking): create, overlap VEHICLE_UNAVAILABLE, quote, fleet stopped → error without code
 - Review: needs-review for the P3 fixes (PC); P4 is in progress, not reviewed.
 - Next: P4-F2-T4 (graphql-gateway Java config; check `STACK=java python scripts/verify.py phase P1` x3), then P4-F4-T1; order in the 2026-12-13 20:45 inbox entry.
-- Blocked: P4-F4-T6 (jjwt vs PyJWT vectors, decision card in the 23:45 entry)
+- Blocked: none
 - Watch out: `STACK=java phase P1 --api-only` today: 2 passed, 29 errors, all in fixture setup because the P1 fixtures `register` a customer and Java user-service has no resolvers (P4-F3-T2), so P4-F2-T4's check cannot go green before F3-T2; tell the user or reorder. `dev.py` already starts booking-service with env `{}`; the defaults line up (fleet gRPC 50053 = booking `FLEET_GRPC_TARGET` default `localhost:50053`, booking DB `.data/booking.db`), so T4 needs no new env unless it wants them explicit. Every reservation belongs to customer `demo` (`BookingFetchers.CUSTOMER_ID`) until P4-F3-T3, which adds UNAUTHENTICATED and token identity. A fleet failure's error message carries the `java.lang.IllegalStateException: ` prefix and `errorType: INTERNAL` (decisions row). Test guard before every commit: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`.
 - For the user: review and merge PR #2 on the PC. P4-F2-T4's check (phase P1) needs Java register (P4-F3-T2) first.
 
@@ -243,7 +243,7 @@
 - Verified: P4-F2-T2 commit · `STACK=java python scripts/verify.py logic` → green (booking-service 671 tests: PricingTest 608, ReservationsTest 61, cancel race 8 threads: 1 winner); `STACK=java python scripts/verify.py phase P0 --api-only` → green (16 passed); `python scripts/verify.py logic` → green (400 passed); test guard → no output
 - Review: needs-review for the P3 fixes (PC); P4 is in progress, not reviewed.
 - Next: P4-F2-T3 (booking-service GraphQL resolvers and fleet gRPC client; `tier: hard`; check STACK=java python scripts/verify.py logic), then P4-F2-T4; order in the 2026-12-13 20:45 inbox entry.
-- Blocked: P4-F4-T6 (jjwt vs PyJWT vectors, decision card in the 23:45 entry)
+- Blocked: none
 - Watch out: use `Pricing.wholeSeconds` on both times before `validateTimes` and `quote` (the Python resolver does). `Reservations` has no `findById` yet (needed for `_entities` / `resolve_reference`, scoped to the customer): add it in T3. `Reservations.cancel` throws `BusinessException` RESERVATION_NOT_FOUND or CANNOT_CANCEL; T3 releases the hold after it returns and only logs a failed release. `Reservations.insert` retries a taken confirmation code 5 times, then rethrows (T3 releases the hold on any failure). Java booking DB is `BOOKING_DB_URL` (JDBC URL, default `.data/booking.db`); `scripts/dev.py` does not pass it, nor `FLEET_GRPC_TARGET`, yet (F2-T4). Spring tests in booking-service use `BookingTestDb.URL`. Vectors: `.venv/bin/python 1java/tools/make_vectors.py` rewrites them all. Test guard before every commit: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`.
 - For the user: review and merge PR #2 on the PC.
 
@@ -254,7 +254,7 @@
 - Verified: P4-F2-T1 commit · `STACK=java python scripts/verify.py logic` → green (FleetGrpcTest 38 passed, race test 20 of 20); `STACK=java python scripts/verify.py phase P0 --api-only` → green (16 passed); `python scripts/verify.py logic` → green (400 passed); test guard → no output
 - Review: needs-review for the P3 fixes (PC); P4 is in progress, not reviewed.
 - Next: P4-F2-T2 (booking-service core: reservation table, state machine, quote; check STACK=java python scripts/verify.py logic), then P4-F2-T3, T4; order in the 2026-12-13 20:45 inbox entry.
-- Blocked: P4-F4-T6 (jjwt vs PyJWT vectors, decision card in the 23:45 entry)
+- Blocked: none
 - Watch out: Java fleet gRPC is `FLEET_GRPC_PORT` (default 50053); `scripts/dev.py` does not pass it yet (shared file, do it in P4-F2-T4 together with booking's `FLEET_GRPC_TARGET=localhost:50053`). Spring tests in fleet-service must set `FleetTestDb.GRPC_PORT` (port 0) or cached contexts fight over 50053. Hold times are stored as text `yyyy-MM-dd HH:mm:ss.SSSSSS` (UtcDateTimeText), like 2python. Test guard before every commit: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. Python is `.venv/bin/python`.
 - For the user: review and merge PR #2 on the PC.
 
@@ -265,7 +265,7 @@
 - Verified: CI run on fd6c839 → 4 of 4 jobs success (python and java, ubuntu and windows); orchestrator re-run on a420aae: `STACK=java python scripts/verify.py phase P0 --api-only` → VERIFY OK (16 passed); test guard → no output
 - Review: needs-review for the P3 fixes (PC); P4 is in progress, not reviewed.
 - Next: P4-F2-T1 (SQLite write path and fleet gRPC, tier hard; check STACK=java python scripts/verify.py logic), then P4-F2-T2, T3, T4; order in the 20:45 inbox entry.
-- Blocked: P4-F4-T6 (jjwt vs PyJWT vectors, decision card in the 23:45 entry)
+- Blocked: none
 - Watch out: Spring Boot 3.5.x, DGS 10.x, plain `grpc-java` (D0 = B). Test guard before every commit: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. In this container: JDK 21.0.13, system Gradle 8.14.3, wrapper in `1java/`; Python is `.venv/bin/python` (uv venv, no pip); run order is in the 2026-12-13 20:45 inbox entry.
 - For the user: review and merge PR #2 on the PC.
 
@@ -276,7 +276,7 @@
 - Verified: this commit · `STACK=java python scripts/verify.py phase P0` → VERIFY OK (acceptance P0 api 16 passed, browser 6 passed); `cd 1java && ./gradlew test` → green; `STACK=java python scripts/verify.py logic` and `python scripts/verify.py logic` → VERIFY OK; `python scripts/verify.py phase P1 --api-only` → 31 passed; `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e` → no output; ports 8080-8089, 9080-9089, 5173 free afterwards
 - Review: needs-review for the P3 fixes (PC); P4 is in progress, not reviewed.
 - Next: P4-F2-T1 (SQLite write path and fleet gRPC: check holds, hold, release; `tier: hard`; check `STACK=java python scripts/verify.py logic`). Reuse `VehicleHold` and the pool settings in `fleet-service` (see `docs/decisions.md`, 2026-12-14 Java fleet rows). Also still open: confirm the CI run of P4-F5-T3 (all four jobs green). Order in the 2026-12-13 20:45 inbox entry.
-- Blocked: P4-F4-T6 (jjwt vs PyJWT vectors, decision card in the 23:45 entry)
+- Blocked: none
 - Watch out: `STACK=java` dev stack now starts graphql-gateway (8081, B 8085) and ui-web (aimed at 8081 until P4-F4-T3 repoints it to the Java api-gateway on 8080). `gradlew bootJar` can hit Maven Central 429: rerun `./gradlew bootJar --max-workers=1`. The Java fleet DB is `1java/.data/fleet.db` (git-ignored, kept between runs; delete it to reseed). `FLEET_DB_URL` is a JDBC URL in Java. Test guard before every commit: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. Spring Boot 3.5.x, DGS 10.x, plain `grpc-java` (D0 = B).
 - For the user: review and merge PR #2 on the PC.
 
@@ -287,7 +287,7 @@
 - Verified: this commit · `cd 1java && ./gradlew test` → exit 0 after adding `pluginManagement` (Maven Central, then plugin portal); CI run on de19f71: python ubuntu + windows green, java ubuntu red (plugin portal did not serve spring-boot-gradle-plugin's dependencies), java windows unknown; P4-F1-T3 re-run by the orchestrator: `STACK=java python scripts/verify.py logic` → VERIFY OK
 - Review: needs-review for the P3 fixes (PC); P4 is in progress, not reviewed.
 - Next: check the CI run of this commit; all four green → mark P4-F5-T3 done. In parallel P4-F1-T4 (fleet-service data and GraphQL; check STACK=java python scripts/verify.py phase P0), then P4-F2-T1...; order in the 20:45 inbox entry.
-- Blocked: P4-F4-T6 (jjwt vs PyJWT vectors, decision card in the 23:45 entry)
+- Blocked: none
 - Watch out: Spring Boot 3.5.x, DGS 10.x, plain `grpc-java` (D0 = B). Test guard before every commit: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. In this container: JDK 21.0.13, system Gradle 8.14.3, wrapper in `1java/`; Python is `.venv/bin/python` (uv venv, no pip); run order is in the 2026-12-13 20:45 inbox entry.
 - For the user: review and merge PR #2 on the PC.
 
@@ -298,7 +298,7 @@
 - Verified: this commit · `STACK=java python scripts/verify.py logic` → VERIFY OK (gradlew test: common 158 tests incl. 127 vectors, ContractSchemaTest in fleet/booking/user); `STACK=java python scripts/verify.py --api-only` → VERIFY OK (fleet, booking, user also answer /graphql, checked by hand on the jars); `python scripts/verify.py logic` → VERIFY OK; `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e` → no output
 - Review: needs-review for the P3 fixes (PC); P4 is in progress, not reviewed.
 - Next: P4-F1-T4 (fleet-service data and GraphQL; check STACK=java python scripts/verify.py phase P0), then P4-F2-T1...; also confirm the CI result for P4-F5-T3. Order in the 20:45 inbox entry.
-- Blocked: P4-F4-T6 (jjwt vs PyJWT vectors, decision card in the 23:45 entry)
+- Blocked: none
 - Watch out: Spring Boot 3.5.x, DGS 10.x, plain `grpc-java` (D0 = B). Test guard before every commit: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. In this container: JDK 21.0.13, system Gradle 8.14.3, wrapper in `1java/`; Python is `.venv/bin/python` (uv venv, no pip); run order is in the 2026-12-13 20:45 inbox entry.
 - For the user: review and merge PR #2 on the PC.
 
@@ -309,7 +309,7 @@
 - Verified: 3813071 · `STACK=java python scripts/verify.py --api-only` → VERIFY OK; `python scripts/verify.py logic` → VERIFY OK. b09644c added the CI workflow; its 4 jobs on PR #2 were running when this was written.
 - Review: needs-review for the P3 fixes (PC); P4 is in progress, not reviewed.
 - Next: P4-F1-T3 steps: (1) proto codegen from `contracts/proto` in `common`; (2) DGS reads `contracts/graphql`; (3) `common`: DateTime scalar, ids, error-code mapping, bad-request responses; (4) vectors generated from `2python` as test resources; (5) SDL parity test per subgraph; check `STACK=java python scripts/verify.py logic`. Also: look at the CI result of b09644c and mark P4-F5-T3 done or fix it. Then P4-F1-T4.
-- Blocked: P4-F4-T6 (jjwt vs PyJWT vectors, decision card in the 23:45 entry)
+- Blocked: none
 - Watch out: Spring Boot 3.5.x, DGS 10.x, plain `grpc-java` (D0 = B). Test guard before every commit: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. In this container: JDK 21.0.13, system Gradle 8.14.3, wrapper in `1java/`; Python is `.venv/bin/python` (uv venv, no pip); run order is in the 2026-12-13 20:45 inbox entry.
 - For the user: review and merge PR #2 on the PC.
 
@@ -320,7 +320,7 @@
 - Verified: this commit · `cd 1java && ./gradlew test` → green; `STACK=java python scripts/verify.py --api-only` → VERIFY OK (five services answer /healthz; tests/e2e skipped for java); `python scripts/verify.py logic` → VERIFY OK; `STACK=java ... phase P0` → red as expected (no GraphQL yet)
 - Review: needs-review for the P3 fixes (PC); P4 is in progress, not reviewed.
 - Next: P4-F5-T3 (GitHub Actions), then P4-F1-T3 (contracts and common, hard), P4-F1-T4 (fleet); order in the 20:45 inbox entry.
-- Blocked: P4-F4-T6 (jjwt vs PyJWT vectors, decision card in the 23:45 entry)
+- Blocked: none
 - Watch out: Spring Boot 3.5.x, DGS 10.x, plain `grpc-java` (D0 = B). Test guard before every commit: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. In this container: JDK 21.0.13, system Gradle 8.14.3, wrapper in `1java/`; Python is `.venv/bin/python` (uv venv, no pip); run order is in the 2026-12-13 20:45 inbox entry.
 - For the user: review and merge PR #2 on the PC.
 
@@ -331,7 +331,7 @@
 - Verified: this commit · cd 1java && ./gradlew test -> BUILD SUCCESSFUL; STACK=java verify.py --api-only -> VERIFY OK (5 services ready, e2e skipped); verify.py logic -> VERIFY OK; test guard git diff d967746 -> empty
 - Review: needs-review for the P3 fixes (PC); P4 is in progress, not reviewed.
 - Next: P4-F5-T3 (GitHub Actions), then P4-F1-T3, P4-F1-T4; order in the 20:45 inbox entry.
-- Blocked: P4-F4-T6 (jjwt vs PyJWT vectors, decision card in the 23:45 entry)
+- Blocked: none
 - Watch out: Spring Boot 3.5.x, DGS 10.x, plain `grpc-java` (D0 = B). Test guard before every commit: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. In this container: JDK 21.0.13, system Gradle 8.14.3, wrapper in `1java/`; Python is `.venv/bin/python` (uv venv, no pip); run order is in the 2026-12-13 20:45 inbox entry.
 - For the user: review and merge PR #2 on the PC.
 
@@ -342,7 +342,7 @@
 - Verified: cb3a13f · `cd 1java && ./gradlew --version` → green; `python scripts/verify.py phase P3` last green at 89e577a
 - Review: needs-review for the P3 fixes (PC); P4 is in progress, not reviewed.
 - Next: P4-F1-T2 steps: (1) version catalog + settings + root build; (2) six modules, each a Spring Boot app with `/healthz` on its port (common is a library); (3) `dev.py` `_services("java")` with bootJar + `java -jar`; (4) `verify.py logic` runs `gradlew test` under STACK=java; (5) check `STACK=java python scripts/verify.py --api-only`. Then P4-F5-T3, P4-F1-T3, P4-F1-T4.
-- Blocked: P4-F4-T6 (jjwt vs PyJWT vectors, decision card in the 23:45 entry)
+- Blocked: none
 - Watch out: Spring Boot 3.5.x, DGS 10.x, plain `grpc-java` (D0 = B). Test guard before every commit: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. In this container: JDK 21.0.13, system Gradle 8.14.3, wrapper in `1java/`; Python is `.venv/bin/python` (uv venv, no pip); run order is in the 2026-12-13 20:45 inbox entry.
 - For the user: review and merge PR #2 on the PC.
 
@@ -353,7 +353,7 @@
 - Verified: this commit · `cd 1java && ./gradlew --version` → green (Gradle 8.14.3, JDK 21.0.13); JUnit-only probe build from Maven Central → BUILD SUCCESSFUL. `python scripts/verify.py phase P3` last green at 89e577a.
 - Review: needs-review for the P3 fixes (PC); P4 is in progress, not reviewed.
 - Next: P4-F1-T2 (Gradle skeleton: all modules, version catalog, `/healthz`, `dev.py` java services, `verify.py logic` runs `gradlew test`), then P4-F5-T3 (CI), P4-F1-T3, P4-F1-T4; order in the 20:45 inbox entry.
-- Blocked: P4-F4-T6 (jjwt vs PyJWT vectors, decision card in the 23:45 entry)
+- Blocked: none
 - Watch out: Spring Boot 3.5.x, DGS 10.x, plain `grpc-java` (D0 = B). Test guard before every commit: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. In this container: JDK 21.0.13, system Gradle 8.14.3, wrapper in `1java/`; Python is `.venv/bin/python` (uv venv, no pip); run order is in the 2026-12-13 20:45 inbox entry.
 - For the user: review and merge PR #2 on the PC.
 
@@ -421,7 +421,7 @@
 - Verified: 89e577a · `python scripts/verify.py phase P3` → green, VERIFY OK (400 unit, 30 UI unit, 48 + 11 e2e, P0 16 + 6, P1 31 + 11, P2 56 + 10, P3 27 + 2, failover, forged X-Forwarded-For); this commit is docs only
 - Review: needs-review (all 8 Codex findings fixed; the second review must run on the PC, a cloud session cannot run `review-code`).
 - Next: on the PC: review PR #2 again (skill `review-code`, or a `@codex review` comment), merge into main, tag `p3-done`; then P4 on a new lane from main. Nothing is left to fix from `reports/review/Codex Review P3.md` (8 fixed, 0 rejected, 0 need the user).
-- Blocked: P4-F4-T6 (jjwt vs PyJWT vectors, decision card in the 23:45 entry)
+- Blocked: none
 - Watch out: on Linux use `.venv/bin/python` (venv made with uv, no pip: `uv pip install -p .venv -e "2python[dev]"`); `sh scripts/session-start.sh` stops with a syntax error under dash (line 86, not fixed here: out of scope); the work of the closed PR #1 (`claude/hopeful-wright-hqcenz`) is not on this branch.
 - For the user: (1) PR #2 is labelled `needs-review`: review and merge it on the PC. (2) Three small choices were made as implementation details and logged in `docs/decisions.md`; say so if you want another option: login counter key = SHA-256 of the email (alternative: raise `local-cache`'s key limit); non-ASCII header values dropped (alternative: HTTP 400); at most 10 counter calls in flight per store. (3) `sh scripts/session-start.sh` fails under Linux `sh` (dash) at line 86; not fixed here.
 
@@ -432,7 +432,7 @@
 - Verified: working tree of this commit · `pytest 2python/tests/unit` → green (400); full `verify.py phase P3` is the next step
 - Review: needs-review after the fixes (Codex findings being worked; a cloud session cannot run `review-code`).
 - Next: all 8 findings are marked; run `python scripts/verify.py phase P3` (all suites plus failover and the forged-header probe), then the handoff entry. Hard rule from the user: handoff at 04:20 America/Chicago, resume at 04:36.
-- Blocked: P4-F4-T6 (jjwt vs PyJWT vectors, decision card in the 23:45 entry)
+- Blocked: none
 - Watch out: on Linux use `.venv/bin/python` (venv made with uv, no pip: `uv pip install -p .venv -e "2python[dev]"`); `sh scripts/session-start.sh` stops with a syntax error under dash (line 86, not fixed here: out of scope); the work of the closed PR #1 (`claude/hopeful-wright-hqcenz`) is not on this branch.
 - For the user: none yet
 
@@ -443,7 +443,7 @@
 - Verified: working tree of this commit · `pytest 2python/tests/unit` → green (399); full `verify.py phase P3` after the last finding
 - Review: needs-review after the fixes (Codex findings being worked; a cloud session cannot run `review-code`).
 - Next: Fix #2 finding 8 (P2: failover recovery counts only HTTP 200 answered inside the 10 s); then `python scripts/verify.py phase P3`, handoff. Hard rule from the user: handoff at 04:20 America/Chicago, resume at 04:36.
-- Blocked: P4-F4-T6 (jjwt vs PyJWT vectors, decision card in the 23:45 entry)
+- Blocked: none
 - Watch out: on Linux use `.venv/bin/python` (venv made with uv, no pip: `uv pip install -p .venv -e "2python[dev]"`); `sh scripts/session-start.sh` stops with a syntax error under dash (line 86, not fixed here: out of scope); the work of the closed PR #1 (`claude/hopeful-wright-hqcenz`) is not on this branch.
 - For the user: none yet
 
@@ -454,7 +454,7 @@
 - Verified: working tree of this commit · `pytest 2python/tests/unit` → green (398); full `verify.py phase P3` after the last finding
 - Review: needs-review after the fixes (Codex findings being worked; a cloud session cannot run `review-code`).
 - Next: Fix #2 finding 7 (P2: policy file read fails once and is never retried), then 8; then `python scripts/verify.py phase P3`, handoff. Hard rule from the user: handoff at 04:20 America/Chicago, resume at 04:36.
-- Blocked: P4-F4-T6 (jjwt vs PyJWT vectors, decision card in the 23:45 entry)
+- Blocked: none
 - Watch out: on Linux use `.venv/bin/python` (venv made with uv, no pip: `uv pip install -p .venv -e "2python[dev]"`); `sh scripts/session-start.sh` stops with a syntax error under dash (line 86, not fixed here: out of scope); the work of the closed PR #1 (`claude/hopeful-wright-hqcenz`) is not on this branch.
 - For the user: none yet
 
@@ -465,7 +465,7 @@
 - Verified: working tree of this commit · `pytest 2python/tests/unit` → green (397); full `verify.py phase P3` after the last finding
 - Review: needs-review after the fixes (Codex findings being worked; a cloud session cannot run `review-code`).
 - Next: Fix #2 finding 6 (P2: failover check with SEQUOIA_REUSE=1), then 7 and 8; then `python scripts/verify.py phase P3`, handoff. Hard rule from the user: handoff at 04:20 America/Chicago, resume at 04:36.
-- Blocked: P4-F4-T6 (jjwt vs PyJWT vectors, decision card in the 23:45 entry)
+- Blocked: none
 - Watch out: on Linux use `.venv/bin/python` (venv made with uv, no pip: `uv pip install -p .venv -e "2python[dev]"`); `sh scripts/session-start.sh` stops with a syntax error under dash (line 86, not fixed here: out of scope); the work of the closed PR #1 (`claude/hopeful-wright-hqcenz`) is not on this branch.
 - For the user: none yet
 
@@ -476,7 +476,7 @@
 - Verified: working tree of this commit · `pytest 2python/tests/unit` → green (396); full `verify.py phase P3` after the last finding
 - Review: needs-review after the fixes (Codex findings being worked; a cloud session cannot run `review-code`).
 - Next: Fix #2 finding 5 (P2: non-ASCII request header gives 500 at the edge), then findings 6 to 8; then `python scripts/verify.py phase P3`, handoff. Hard rule from the user: handoff at 04:20 America/Chicago, resume at 04:36.
-- Blocked: P4-F4-T6 (jjwt vs PyJWT vectors, decision card in the 23:45 entry)
+- Blocked: none
 - Watch out: on Linux use `.venv/bin/python` (venv made with uv, no pip: `uv pip install -p .venv -e "2python[dev]"`); `sh scripts/session-start.sh` stops with a syntax error under dash (line 86, not fixed here: out of scope); the work of the closed PR #1 (`claude/hopeful-wright-hqcenz`) is not on this branch.
 - For the user: none yet
 
@@ -487,7 +487,7 @@
 - Verified: working tree of this commit · `pytest 2python/tests/unit` → green (394); full `verify.py phase P3` after the last finding
 - Review: needs-review after the fixes (Codex findings being worked; a cloud session cannot run `review-code`).
 - Next: Fix #2 finding 4 (P2: queued cache calls and the cool-down), then findings 5 to 8 in report order; then `python scripts/verify.py phase P3`, handoff. Hard rule from the user: handoff at 04:20 America/Chicago, resume at 04:36.
-- Blocked: P4-F4-T6 (jjwt vs PyJWT vectors, decision card in the 23:45 entry)
+- Blocked: none
 - Watch out: on Linux use `.venv/bin/python` (venv made with uv, no pip: `uv pip install -p .venv -e "2python[dev]"`); `sh scripts/session-start.sh` stops with a syntax error under dash (line 86, not fixed here: out of scope); the work of the closed PR #1 (`claude/hopeful-wright-hqcenz`) is not on this branch.
 - For the user: none yet
 
@@ -498,7 +498,7 @@
 - Verified: working tree of this commit · `pytest 2python/tests/unit` → green (393); the new probe runs in the full `verify.py phase P3` after the last finding
 - Review: needs-review after the fixes (Codex findings being worked; a cloud session cannot run `review-code`).
 - Next: Fix #2 finding 3 (P2: sweep threshold in SlidingWindowLog), then findings 4 to 8 in report order; then `python scripts/verify.py`, handoff.
-- Blocked: P4-F4-T6 (jjwt vs PyJWT vectors, decision card in the 23:45 entry)
+- Blocked: none
 - Watch out: on Linux use `.venv/bin/python` (venv made with uv, no pip: `uv pip install -p .venv -e "2python[dev]"`); `sh scripts/session-start.sh` stops with a syntax error under dash (line 86, not fixed here: out of scope); the work of the closed PR #1 (`claude/hopeful-wright-hqcenz`) is not on this branch.
 - For the user: none yet
 
@@ -509,7 +509,7 @@
 - Verified: working tree of this commit · `pytest 2python/tests/unit` → green (388); full `verify.py` runs after the last finding
 - Review: needs-review after the fixes (Codex findings being worked; a cloud session cannot run `review-code`).
 - Next: Fix #2 finding 2 (P1: uvicorn proxy headers at the local edge), then the six P2 in report order; then `python scripts/verify.py`, handoff.
-- Blocked: P4-F4-T6 (jjwt vs PyJWT vectors, decision card in the 23:45 entry)
+- Blocked: none
 - Watch out: on Linux use `.venv/bin/python` (venv made with uv, no pip: `uv pip install -p .venv -e "2python[dev]"`); `sh scripts/session-start.sh` stops with a syntax error under dash (line 86, not fixed here: out of scope); the work of the closed PR #1 (`claude/hopeful-wright-hqcenz`) is not on this branch.
 - For the user: none yet
 
@@ -520,7 +520,7 @@
 - Verified: dd1602a · `python scripts/verify.py logic` → green (387 unit, 30 UI unit); full run not yet
 - Review: needs-review after the fixes (Codex findings being worked; a cloud session cannot run `review-code`).
 - Next: Fix #2 finding 1 (P1 login key over 256 chars), then 2 (P1 proxy headers), then the six P2 in report order; each: verify, fix or reject, mark in the report, one commit. Then `python scripts/verify.py`, handoff.
-- Blocked: P4-F4-T6 (jjwt vs PyJWT vectors, decision card in the 23:45 entry)
+- Blocked: none
 - Watch out: on Linux use `.venv/bin/python` (venv made with uv, no pip: `uv pip install -p .venv -e "2python[dev]"`); `sh scripts/session-start.sh` stops with a syntax error under dash (line 86, not fixed here: out of scope); the work of the closed PR #1 (`claude/hopeful-wright-hqcenz`) is not on this branch.
 - For the user: none yet
 
