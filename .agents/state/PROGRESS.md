@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 04:05 · P4-F4-T2 · api-gateway (Java) forwarding and tokens done · Claude Code cloud session (Linux container)
+
+- Goal: P4, the Java stack (`1java`) passes the same acceptance tests as `2python` (`STACK=java`), 19 tasks in `docs/Tasks.md` section 6. PR #2 (P3 fixes) waits for the PC review.
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: P4-F4-T2 commit · `STACK=java python scripts/verify.py logic` → VERIFY OK (api-gateway 200 tests: VectorsTest 185 = 137 token + 48 HTTP vectors from 2python, EdgeBehaviourTest 11, GatewayConfigTest 4; Java total 1217); `STACK=java python scripts/verify.py phase P0 --api-only` → 16 passed; `python scripts/verify.py logic` → 400 passed, VERIFY OK; test guard → no output; ports free afterwards
+- Review: needs-review for the P3 fixes (PC); P4 is in progress, not reviewed.
+- Next: P4-F4-T3, T4 (api-gateway), then P4-F3-T1, P4-F3-T2, then the deferred P4-F2-T4, then P4-F3-T3, P4-F4-T5, P4-F5-T1, P4-F5-T2.
+- Blocked: none (P4-F2-T4 stays deferred until P4-F3-T2)
+- Watch out: the Java edge is one plain servlet on `/*` (`EdgeServlet`), not Spring MVC; its route table and single `Edge.upstream` (first of `GATEWAY_UPSTREAMS`, else `GATEWAY_UPSTREAM_URL`) are what P4-F4-T3 replaces with `RouteMatcher` and `UpstreamBalancer`. With `JWT_SECRET` unset the Java edge starts and treats every token as invalid, only because `dev.py` passes it no env yet: T3 wires `dev.py` (JWT_SECRET, GATEWAY_UPSTREAMS with replica B 8085, ui-web to 8080) and should then make unset refuse to start (decisions row 2026-12-14). JDK `HttpClient` does not fall back from 127.0.0.1 to ::1 for `localhost`: check Java edge -> Hive on Windows in T3. Known differences (task notes): CONNECT is Tomcat's 501; content-type parameters lose the space after `;`. `make_vectors.py` now also writes `api-gateway/src/test/resources/vectors/{tokens,http}.json`; PyJWT checks `nbf` against the wall clock, so keep nbf vectors far past or far future. Test guard before every commit: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. Python is `.venv/bin/python`.
+- For the user: review and merge PR #2 on the PC.
+
 ## 2026-12-14 04:00 · P4-F4-T1 · local-cache (Java) done · Claude Code cloud session (Linux container)
 
 - Goal: P4, the Java stack (`1java`) passes the same acceptance tests as `2python` (`STACK=java`), 19 tasks in `docs/Tasks.md` section 6. PR #2 (P3 fixes) waits for the PC review.

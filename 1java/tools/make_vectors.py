@@ -5,9 +5,12 @@ Run from the repo root after changing an input list or the Python behaviour, the
 Output: 1java/common/src/test/resources/vectors/{datetime,ids}.json and
         1java/booking-service/src/test/resources/vectors/{quote,transitions}.json
         1java/local-cache/src/test/resources/vectors/{counters,http}.json
+        1java/api-gateway/src/test/resources/vectors/{tokens,http}.json
 """
 import asyncio
 import base64
+import hashlib
+import hmac
 import json
 import random
 import sys
@@ -21,6 +24,7 @@ sys.path.insert(0, str(ROOT / "2python"))
 from booking_service import models, schema as booking_schema  # noqa: E402
 from booking_service.db import init_db, make_engine, make_session_factory  # noqa: E402
 from booking_service.pricing import quote, validate_times  # noqa: E402
+import httpx  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from local_cache.main import create_app  # noqa: E402
 from sequoia_common.ids import parse_id  # noqa: E402
@@ -357,13 +361,321 @@ def http_vectors() -> list:
     return out
 
 
+# --- api-gateway: edge tokens and the edge's own HTTP answers -------------------------------------
+TOKEN_SECRET = "edge-test-secret-" + "x" * 32
+TOKEN_NOW = datetime(2040, 1, 1, 0, 0, 0, 500000, tzinfo=timezone.utc)  # 2208988800.5
+
+
+def _b64(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
+
+
+def _token(header=None, payload=None, key: str = TOKEN_SECRET, sig: str | None = None) -> str:
+    """A compact JWS from raw parts: dicts become compact JSON, str is used as the JSON text, bytes as they are."""
+    def raw(part):
+        if isinstance(part, dict):
+            return json.dumps(part, separators=(",", ":")).encode()
+        return part.encode() if isinstance(part, str) else part
+    signing_input = _b64(raw({"alg": "HS256", "typ": "JWT"} if header is None else header)) + "." + _b64(raw(payload))
+    if sig is None:
+        sig = _b64(hmac.new(key.encode(), signing_input.encode(), hashlib.sha256).digest())
+    return signing_input + "." + sig
+
+
+def _sign(signing_input: str, key: str = TOKEN_SECRET, digest: str = "sha256") -> str:
+    return _b64(hmac.new(key.encode(), signing_input.encode(), getattr(hashlib, digest)).digest())
+
+
+def token_vectors() -> list:
+    """Authorization header -> the `sub` 2python's api-gateway accepts (bearer + verify_token), at TOKEN_NOW."""
+    from sequoia_common.auth import bearer, verify_token
+    now = 2208988800
+    iat = now - 10
+    ok = {"sub": "7", "iat": iat, "exp": iat + 86400}
+    good = _token(payload=ok)
+    h, p, s = good.split(".")
+
+    def claims(**kw):
+        out = dict(ok)
+        for k, v in kw.items():
+            if v is ...:
+                out.pop(k)
+            else:
+                out[k] = v
+        return out
+
+    def hdr(**kw):
+        out = {"alg": "HS256", "typ": "JWT"}
+        for k, v in kw.items():
+            if v is ...:
+                out.pop(k)
+            else:
+                out[k] = v
+        return out
+
+    flipped = s[:-1] + ("B" if s[-1] != "B" else "C")
+    cases = [
+        ("valid", f"Bearer {good}"),
+        ("lower case scheme", f"bearer {good}"), ("upper case scheme", f"BEARER {good}"), ("mixed case", f"BeArEr {good}"),
+        ("no scheme", good), ("two spaces", f"Bearer  {good}"), ("trailing space", f"Bearer {good} "),
+        ("tab", f"Bearer\t{good}"), ("scheme only", "Bearer"), ("scheme and space", "Bearer "), ("empty", ""),
+        ("basic", "Basic dXNlcjpwYXNz"), ("nbsp after token", f"Bearer {good}\xa0"), ("nel after token", f"Bearer {good}\x85"),
+        ("latin-1 letter in token", f"Bearer {good}\xe9"), ("token and more", f"Bearer {good} x"),
+        ("garbage", "Bearer garbage"), ("one dot", f"Bearer {h}.{p}"), ("four parts", f"Bearer {good}.{s}"),
+        ("other secret", "Bearer " + _token(payload=ok, key="another-secret-" + "y" * 32)),
+        ("signature flipped", f"Bearer {h}.{p}.{flipped}"),
+        ("signature truncated", f"Bearer {h}.{p}.{s[:-2]}"), ("signature empty", f"Bearer {h}.{p}."),
+        ("signature padded", f"Bearer {good}="), ("signature padded twice", f"Bearer {good}=="),
+        ("signature not canonical", f"Bearer {h}.{p}.{s[:-1]}{chr(ord(s[-1]) + 1) if s[-1] not in 'z9_-' else 'A'}"),
+        ("plus in signature", f"Bearer {h}.{p}.{s[:-1]}+"), ("slash in signature", f"Bearer {h}.{p}.{s[:-1]}/"),
+        ("payload swapped", f"Bearer {h}.{_b64(json.dumps(claims(sub='8'), separators=(',', ':')).encode())}.{s}"),
+        ("alg none", "Bearer " + _token(header={"alg": "none"}, payload=ok, sig="")),
+        ("alg none with signature", "Bearer " + _token(header={"alg": "none"}, payload=ok)),
+        ("alg HS512", "Bearer " + (lambda si: si + "." + _sign(si, digest="sha512"))(_b64(b'{"alg":"HS512"}') + "." + p)),
+        ("alg HS384 signed 256", "Bearer " + _token(header={"alg": "HS384"}, payload=ok)),
+        ("alg lower case", "Bearer " + _token(header={"alg": "hs256"}, payload=ok)),
+        ("alg missing", "Bearer " + _token(header=hdr(alg=...), payload=ok)),
+        ("alg null", "Bearer " + _token(header=hdr(alg=None), payload=ok)),
+        ("alg list", "Bearer " + _token(header=hdr(alg=["HS256"]), payload=ok)),
+        ("alg duplicate last wins", "Bearer " + _token(header='{"alg":"none","alg":"HS256"}', payload=ok)),
+        ("alg duplicate last loses", "Bearer " + _token(header='{"alg":"HS256","alg":"none"}', payload=ok)),
+        ("header with spaces", "Bearer " + _token(header=' { "alg" : "HS256" } ', payload=ok)),
+        ("typ missing", "Bearer " + _token(header=hdr(typ=...), payload=ok)),
+        ("typ other", "Bearer " + _token(header=hdr(typ="foo"), payload=ok)),
+        ("kid string", "Bearer " + _token(header=hdr(kid="k1"), payload=ok)),
+        ("kid number", "Bearer " + _token(header=hdr(kid=5), payload=ok)),
+        ("crit b64 with b64 true", "Bearer " + _token(header=hdr(crit=["b64"], b64=True), payload=ok)),
+        ("crit b64 missing header", "Bearer " + _token(header=hdr(crit=["b64"]), payload=ok)),
+        ("crit unknown", "Bearer " + _token(header=hdr(crit=["exp"]), payload=ok)),
+        ("crit empty", "Bearer " + _token(header=hdr(crit=[]), payload=ok)),
+        ("crit string", "Bearer " + _token(header=hdr(crit="b64"), payload=ok)),
+        ("crit number inside", "Bearer " + _token(header=hdr(crit=[5]), payload=ok)),
+        ("b64 false", "Bearer " + _token(header=hdr(b64=False), payload=ok)),
+        ("b64 false with crit", "Bearer " + _token(header=hdr(b64=False, crit=["b64"]), payload=ok)),
+        ("b64 false empty payload", "Bearer " + (lambda si: si + "." + _sign(si))(
+            _b64(json.dumps(hdr(b64=False, crit=["b64"])).encode()) + ".")),
+        ("header is a list", "Bearer " + _token(header="[]", payload=ok)),
+        ("header not json", "Bearer " + _token(header="{alg", payload=ok)),
+        ("payload is a list", "Bearer " + _token(payload="[1]")),
+        ("payload not json", "Bearer " + _token(payload="{sub")),
+        ("payload empty", "Bearer " + _token(payload="")),
+        ("payload trailing garbage", "Bearer " + _token(payload=json.dumps(ok) + " x")),
+        ("payload not utf-8", "Bearer " + _token(payload=b'{"sub":"7\xff","iat":1}')),
+        ("padded header and payload", "Bearer " + (lambda si: si + "." + _sign(si))(
+            base64.urlsafe_b64encode(b'{"alg":"HS256"}').decode() + "." + base64.urlsafe_b64encode(json.dumps(ok).encode()).decode())),
+        ("exp is now", "Bearer " + _token(payload=claims(exp=now, iat=now - 100))),
+        ("exp one second later", "Bearer " + _token(payload=claims(exp=now + 1, iat=now - 100))),
+        ("exp float just after", "Bearer " + _token(payload=claims(exp=now + 0.75, iat=now - 100))),
+        ("exp float just before", "Bearer " + _token(payload=claims(exp=now + 0.25, iat=now - 100))),
+        ("lifetime 86400", "Bearer " + _token(payload=claims(iat=now - 100, exp=now - 100 + 86400))),
+        ("lifetime 86401", "Bearer " + _token(payload=claims(iat=now - 100, exp=now - 100 + 86401))),
+        ("lifetime float 86400.5", "Bearer " + _token(payload=claims(iat=now - 100, exp=now - 100 + 86400.5))),
+        ("exp before iat", "Bearer " + _token(payload=claims(iat=now + 30, exp=now + 20))),
+        ("iat leeway edge", "Bearer " + _token(payload=claims(iat=now + 60, exp=now + 100))),
+        ("iat past leeway", "Bearer " + _token(payload=claims(iat=now + 61, exp=now + 100))),
+        ("iat float", "Bearer " + _token(payload=claims(iat=float(iat)))),
+        ("iat bool", "Bearer " + _token(payload=claims(iat=True))),
+        ("iat string", "Bearer " + _token(payload=claims(iat=str(iat)))),
+        ("iat null", "Bearer " + _token(payload=claims(iat=None))),
+        ("iat missing", "Bearer " + _token(payload=claims(iat=...))),
+        ("iat huge", "Bearer " + _token(payload=claims(iat=10**30, exp=10**30 + 5))),
+        ("iat negative huge", "Bearer " + _token(payload=claims(iat=-(10**30)))),
+        ("exp missing", "Bearer " + _token(payload=claims(exp=...))),
+        ("exp null", "Bearer " + _token(payload=claims(exp=None))),
+        ("exp string", "Bearer " + _token(payload=claims(exp=str(iat + 86400)))),
+        ("exp true", "Bearer " + _token(payload=claims(exp=True))),
+        ("exp false", "Bearer " + _token(payload=claims(exp=False))),
+        ("exp huge", "Bearer " + _token(payload=claims(exp=10**30))),
+        ("exp NaN", "Bearer " + _token(payload=json.dumps(claims()).replace(str(iat + 86400), "NaN"))),
+        ("exp Infinity", "Bearer " + _token(payload=json.dumps(claims()).replace(str(iat + 86400), "Infinity"))),
+        ("exp -Infinity", "Bearer " + _token(payload=json.dumps(claims()).replace(str(iat + 86400), "-Infinity"))),
+        ("exp 1e400", "Bearer " + _token(payload=json.dumps(claims()).replace(str(iat + 86400), "1e400"))),
+        ("exp exponent form", "Bearer " + _token(payload=json.dumps(claims()).replace(str(iat + 86400), "2.20907519e9"))),
+        ("sub integer", "Bearer " + _token(payload=claims(sub=7))),
+        ("sub empty", "Bearer " + _token(payload=claims(sub=""))),
+        ("sub null", "Bearer " + _token(payload=claims(sub=None))),
+        ("sub missing", "Bearer " + _token(payload=claims(sub=...))),
+        ("sub leading zero", "Bearer " + _token(payload=claims(sub="007"))),
+        ("sub zero", "Bearer " + _token(payload=claims(sub="0"))),
+        ("sub max id", "Bearer " + _token(payload=claims(sub="9223372036854775807"))),
+        ("sub above max id", "Bearer " + _token(payload=claims(sub="9223372036854775808"))),
+        ("sub negative", "Bearer " + _token(payload=claims(sub="-1"))),
+        ("sub with space", "Bearer " + _token(payload=claims(sub=" 7"))),
+        ("sub arabic digit", "Bearer " + _token(payload=claims(sub="٧"))),
+        ("sub list", "Bearer " + _token(payload=claims(sub=["7"]))),
+        ("aud string", "Bearer " + _token(payload=claims(aud="x"))),
+        ("aud empty string", "Bearer " + _token(payload=claims(aud=""))),
+        ("aud empty list", "Bearer " + _token(payload=claims(aud=[]))),
+        ("aud list", "Bearer " + _token(payload=claims(aud=["x"]))),
+        ("aud zero", "Bearer " + _token(payload=claims(aud=0))),
+        ("aud zero float", "Bearer " + _token(payload=claims(aud=0.0))),
+        ("aud false", "Bearer " + _token(payload=claims(aud=False))),
+        ("aud true", "Bearer " + _token(payload=claims(aud=True))),
+        ("aud null", "Bearer " + _token(payload=claims(aud=None))),
+        ("aud empty object", "Bearer " + _token(payload=claims(aud={}))),
+        # PyJWT checks nbf against the wall clock, not TOKEN_NOW: "past" values are past for both, "future" for both.
+        ("nbf past", "Bearer " + _token(payload=claims(nbf=1000))),
+        ("nbf future", "Bearer " + _token(payload=claims(nbf=now + 1))),
+        ("nbf float past", "Bearer " + _token(payload=claims(nbf=1000.9))),
+        ("nbf string past", "Bearer " + _token(payload=claims(nbf="1000"))),
+        ("nbf string with spaces", "Bearer " + _token(payload=claims(nbf=" 1000 "))),
+        ("nbf string with underscore", "Bearer " + _token(payload=claims(nbf="1_000"))),
+        ("nbf string bad underscore", "Bearer " + _token(payload=claims(nbf="1__000"))),
+        ("nbf string future", "Bearer " + _token(payload=claims(nbf=str(now + 5)))),
+        ("nbf string signed", "Bearer " + _token(payload=claims(nbf="+5"))),
+        ("nbf string float", "Bearer " + _token(payload=claims(nbf="5.0"))),
+        ("nbf string word", "Bearer " + _token(payload=claims(nbf="abc"))),
+        ("nbf string empty", "Bearer " + _token(payload=claims(nbf=""))),
+        ("nbf null", "Bearer " + _token(payload=claims(nbf=None))),
+        ("nbf true", "Bearer " + _token(payload=claims(nbf=True))),
+        ("nbf list", "Bearer " + _token(payload=claims(nbf=[]))),
+        ("nbf NaN", "Bearer " + _token(payload=json.dumps(claims(nbf=12345)).replace("12345", "NaN"))),
+        ("nbf Infinity", "Bearer " + _token(payload=json.dumps(claims(nbf=12345)).replace("12345", "Infinity"))),
+        ("jti string", "Bearer " + _token(payload=claims(jti="j1"))),
+        ("jti number", "Bearer " + _token(payload=claims(jti=5))),
+        ("jti null", "Bearer " + _token(payload=claims(jti=None))),
+        ("iss any", "Bearer " + _token(payload=claims(iss=5))),
+        ("extra claims", "Bearer " + _token(payload=claims(role="admin", nested={"a": [1, 2]}))),
+        ("duplicate sub last wins", "Bearer " + _token(payload=json.dumps(ok)[:-1] + ',"sub":"9"}')),
+        ("payload with spaces", "Bearer " + _token(payload=json.dumps(ok, indent=2))),
+        ("unicode escapes", "Bearer " + _token(payload=json.dumps(ok).replace('"sub"', '"\\u0073ub"'))),
+    ]
+    out = []
+    for name, header in cases:
+        sub = verify_token(bearer(header), TOKEN_SECRET, TOKEN_NOW) if header else None
+        out.append({"name": name, "authorization": header, "sub": sub})
+    return out
+
+
+# Upstream behaviours: what the fake replica does with a /graphql call.
+_UP_OK = {"mode": "ok", "status": 207, "contentType": "application/graphql-response+json", "body": '{"data":{"from":"replica"}}'}
+
+
+def _gateway_cases() -> list:
+    """(name, upstream, method, path, headers [[name, value]], body). Header values are Latin-1 text, as on the wire."""
+    j = [["content-type", "application/json"]]
+    q = '{"query":"{ __typename }"}'
+    return [
+        ("healthz", _UP_OK, "GET", "/healthz", [], None),
+        ("forward", _UP_OK, "POST", "/graphql", j, q),
+        ("forward with query string", _UP_OK, "POST", "/graphql?x=1&y=a%20b", j, q),
+        ("forward percent-encoded path", _UP_OK, "POST", "/%67raphql", j, q),
+        ("forward no body", _UP_OK, "POST", "/graphql", [], None),
+        ("forward no content type", _UP_OK, "POST", "/graphql", [], q),
+        ("GET graphql", _UP_OK, "GET", "/graphql", [], None),
+        ("PUT graphql", _UP_OK, "PUT", "/graphql", j, q),
+        ("DELETE graphql", _UP_OK, "DELETE", "/graphql", [], None),
+        ("PATCH graphql", _UP_OK, "PATCH", "/graphql", j, q),
+        ("OPTIONS graphql", _UP_OK, "OPTIONS", "/graphql", [], None),
+        ("TRACE graphql", _UP_OK, "TRACE", "/graphql", [], None),
+        ("FOO graphql", _UP_OK, "FOO", "/graphql", [], None),
+        ("HEAD graphql", _UP_OK, "HEAD", "/graphql", [], None),
+        ("HEAD healthz", _UP_OK, "HEAD", "/healthz", [], None),
+        ("POST healthz", _UP_OK, "POST", "/healthz", j, q),
+        ("trailing slash", _UP_OK, "POST", "/graphql/", j, q),
+        ("upper case path", _UP_OK, "POST", "/GRAPHQL", j, q),
+        ("deeper path", _UP_OK, "POST", "/graphql/extra", j, q),
+        ("root", _UP_OK, "GET", "/", [], None),
+        ("docs", _UP_OK, "GET", "/docs", [], None),
+        ("openapi", _UP_OK, "GET", "/openapi.json", [], None),
+        ("healthz trailing slash", _UP_OK, "GET", "/healthz/", [], None),
+        ("unknown with query", _UP_OK, "GET", "/nope?a=1", [], None),
+        ("body of 100 KB", _UP_OK, "POST", "/graphql", j, {"repeat": "x", "count": 100 * 1024}),
+        ("body of 100 KB + 1", _UP_OK, "POST", "/graphql", j, {"repeat": "x", "count": 100 * 1024 + 1}),
+        ("body of 1 MB", _UP_OK, "POST", "/graphql", j, {"repeat": "x", "count": 1024 * 1024}),
+        ("only listed headers", _UP_OK, "POST", "/graphql",
+         j + [["accept", "application/json"], ["cookie", "s=1"], ["x-forwarded-for", "1.2.3.4"], ["x-real-ip", "1.2.3.4"],
+              ["forwarded", "for=1.2.3.4"], ["x-forwarded-host", "evil"], ["user-agent", "ua"], ["origin", "http://evil"]], q),
+        ("request id kept", _UP_OK, "POST", "/graphql", j + [["x-request-id", "abc-123"]], q),
+        ("request id empty", _UP_OK, "POST", "/graphql", j + [["x-request-id", ""]], q),
+        ("request id non-ascii", _UP_OK, "POST", "/graphql", j + [["x-request-id", "caf\xe9"]], q),
+        ("accept non-ascii", _UP_OK, "POST", "/graphql", j + [["accept", "caf\xe9/json"]], q),
+        ("content type non-ascii", _UP_OK, "POST", "/graphql", [["content-type", "application/json\xe9"]], q),
+        ("accept empty", _UP_OK, "POST", "/graphql", j + [["accept", ""]], q),
+        ("content type with charset", _UP_OK, "POST", "/graphql", [["content-type", "application/json; charset=utf-8"]], q),
+        ("bad token dropped", _UP_OK, "POST", "/graphql", j + [["authorization", "Bearer garbage"]], q),
+        ("basic auth dropped", _UP_OK, "POST", "/graphql", j + [["authorization", "Basic dXNlcjpwYXNz"]], q),
+        ("non-ascii token dropped", _UP_OK, "POST", "/graphql", j + [["authorization", "Bearer caf\xe9"]], q),
+        ("upstream 500 text", {"mode": "ok", "status": 500, "contentType": "text/plain", "body": "boom"}, "POST", "/graphql", j, q),
+        ("upstream 200 no content type", {"mode": "ok", "status": 200, "contentType": None, "body": "raw"}, "POST", "/graphql", j, q),
+        ("upstream 400 json", {"mode": "ok", "status": 400, "contentType": "application/json",
+                               "body": '{"errors":[{"message":"bad"}]}'}, "POST", "/graphql", j, q),
+        ("upstream 204 empty", {"mode": "ok", "status": 204, "contentType": None, "body": ""}, "POST", "/graphql", j, q),
+        ("upstream non-ascii body", {"mode": "ok", "status": 200, "contentType": "application/json",
+                                     "body": '{"data":{"name":"Zoë 日本 \U0001F697"}}'}, "POST", "/graphql", j, q),
+        ("upstream down", {"mode": "down"}, "POST", "/graphql", j, q),
+        ("upstream drops the connection", {"mode": "drop"}, "POST", "/graphql", j, q),
+        ("upstream too slow", {"mode": "slow"}, "POST", "/graphql", j, q),
+        ("upstream down, healthz still ok", {"mode": "down"}, "GET", "/healthz", [], None),
+        ("upstream down, unknown route", {"mode": "down"}, "GET", "/graphql", [], None),
+        ("oversized and upstream down", {"mode": "down"}, "POST", "/graphql", j, {"repeat": "x", "count": 100 * 1024 + 1}),
+    ]
+
+
+def gateway_http_vectors() -> list:
+    from api_gateway.balancing import NaiveRoundRobinBalancer
+    from api_gateway.main import Edge, create_app as create_edge
+    from api_gateway.policy import DEFAULT_POLICY_FILE, InMemoryPolicyStore
+    from api_gateway.routing import NaivePrefixRouter
+    from sequoia_common.ratelimit import InProcessCounterStore, load_policy_file
+
+    replica = "http://replica-a"
+    out = []
+    for name, upstream, method, path, headers, body in _gateway_cases():
+        seen = []
+
+        def fake(request: httpx.Request, upstream=upstream, seen=seen) -> httpx.Response:
+            if request.url.path == "/healthz":
+                return httpx.Response(200, json={"status": "ok"})
+            if upstream["mode"] == "down":
+                raise httpx.ConnectError("connection refused", request=request)
+            seen.append(request)
+            if upstream["mode"] == "drop":
+                raise httpx.RemoteProtocolError("server disconnected without sending a response")
+            if upstream["mode"] == "slow":
+                raise httpx.ReadTimeout("no answer")
+            h = {"content-type": upstream["contentType"]} if upstream["contentType"] else {}
+            return httpx.Response(upstream["status"], content=upstream["body"].encode(), headers={**h, "x-secret": "no"})
+
+        client = httpx.AsyncClient(transport=httpx.MockTransport(fake))
+        edge = Edge(NaivePrefixRouter(), NaiveRoundRobinBalancer([replica], client), client, TOKEN_SECRET,
+                    InProcessCounterStore(lambda: 0), InMemoryPolicyStore(load_policy_file(DEFAULT_POLICY_FILE)))
+        tc = TestClient(create_edge(edge), follow_redirects=False, raise_server_exceptions=True)
+        tc.headers.clear()
+        data = None if body is None else (body["repeat"] * body["count"] if isinstance(body, dict) else body).encode()
+        r = tc.request(method, path, headers=[(k.encode("latin-1"), v.encode("latin-1")) for k, v in headers], content=data)
+        item = {"name": name, "upstream": upstream, "method": method, "path": path, "headers": headers, "body": body,
+                "status": r.status_code, "contentType": r.headers.get("content-type"),
+                "xUpstream": r.headers.get("x-upstream") is not None, "response": r.content.decode("utf-8"),
+                "forwarded": len(seen)}
+        if seen:
+            sent = seen[-1]
+            rid = sent.headers.get("x-request-id")
+            given = next((v for k, v in headers if k == "x-request-id"), None)
+            item["sent"] = {
+                "method": sent.method, "target": sent.url.raw_path.decode("ascii"),
+                "contentType": sent.headers.get("content-type"), "accept": sent.headers.get("accept"),
+                "authorization": sent.headers.get("authorization"),
+                "requestId": "kept" if rid == given else ("new" if rid and len(rid) == 32 and all(
+                    c in "0123456789abcdef" for c in rid) else rid),
+                "bodyLength": len(sent.content), "bodySame": sent.content == (data or b""),
+            }
+        out.append(item)
+    return out
+
+
+GATEWAY_OUT = ROOT / "1java/api-gateway/src/test/resources/vectors"
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     BOOKING_OUT.mkdir(parents=True, exist_ok=True)
     CACHE_OUT.mkdir(parents=True, exist_ok=True)
+    GATEWAY_OUT.mkdir(parents=True, exist_ok=True)
     for directory, name, data in ((OUT, "datetime", datetime_vectors()), (OUT, "ids", id_vectors()),
                                   (BOOKING_OUT, "quote", quote_vectors()), (BOOKING_OUT, "transitions", transition_vectors()),
-                                  (CACHE_OUT, "counters", counter_vectors()), (CACHE_OUT, "http", http_vectors())):
+                                  (CACHE_OUT, "counters", counter_vectors()), (CACHE_OUT, "http", http_vectors()),
+                                  (GATEWAY_OUT, "tokens", token_vectors()), (GATEWAY_OUT, "http", gateway_http_vectors())):
         path = directory / f"{name}.json"
         text = "[\n" + ",\n".join(json.dumps(x, separators=(",", ":")) for x in data) + "\n]\n" if name == "counters" \
             else json.dumps(data, indent=1) + "\n"

@@ -1,0 +1,1342 @@
+[
+ {
+  "name": "healthz",
+  "upstream": {
+   "mode": "ok",
+   "status": 207,
+   "contentType": "application/graphql-response+json",
+   "body": "{\"data\":{\"from\":\"replica\"}}"
+  },
+  "method": "GET",
+  "path": "/healthz",
+  "headers": [],
+  "body": null,
+  "status": 200,
+  "contentType": "application/json",
+  "xUpstream": false,
+  "response": "{\"status\":\"ok\"}",
+  "forwarded": 0
+ },
+ {
+  "name": "forward",
+  "upstream": {
+   "mode": "ok",
+   "status": 207,
+   "contentType": "application/graphql-response+json",
+   "body": "{\"data\":{\"from\":\"replica\"}}"
+  },
+  "method": "POST",
+  "path": "/graphql",
+  "headers": [
+   [
+    "content-type",
+    "application/json"
+   ]
+  ],
+  "body": "{\"query\":\"{ __typename }\"}",
+  "status": 207,
+  "contentType": "application/graphql-response+json",
+  "xUpstream": true,
+  "response": "{\"data\":{\"from\":\"replica\"}}",
+  "forwarded": 1,
+  "sent": {
+   "method": "POST",
+   "target": "/graphql",
+   "contentType": "application/json",
+   "accept": "*/*",
+   "authorization": null,
+   "requestId": "new",
+   "bodyLength": 26,
+   "bodySame": true
+  }
+ },
+ {
+  "name": "forward with query string",
+  "upstream": {
+   "mode": "ok",
+   "status": 207,
+   "contentType": "application/graphql-response+json",
+   "body": "{\"data\":{\"from\":\"replica\"}}"
+  },
+  "method": "POST",
+  "path": "/graphql?x=1&y=a%20b",
+  "headers": [
+   [
+    "content-type",
+    "application/json"
+   ]
+  ],
+  "body": "{\"query\":\"{ __typename }\"}",
+  "status": 207,
+  "contentType": "application/graphql-response+json",
+  "xUpstream": true,
+  "response": "{\"data\":{\"from\":\"replica\"}}",
+  "forwarded": 1,
+  "sent": {
+   "method": "POST",
+   "target": "/graphql?x=1&y=a%20b",
+   "contentType": "application/json",
+   "accept": "*/*",
+   "authorization": null,
+   "requestId": "new",
+   "bodyLength": 26,
+   "bodySame": true
+  }
+ },
+ {
+  "name": "forward percent-encoded path",
+  "upstream": {
+   "mode": "ok",
+   "status": 207,
+   "contentType": "application/graphql-response+json",
+   "body": "{\"data\":{\"from\":\"replica\"}}"
+  },
+  "method": "POST",
+  "path": "/%67raphql",
+  "headers": [
+   [
+    "content-type",
+    "application/json"
+   ]
+  ],
+  "body": "{\"query\":\"{ __typename }\"}",
+  "status": 207,
+  "contentType": "application/graphql-response+json",
+  "xUpstream": true,
+  "response": "{\"data\":{\"from\":\"replica\"}}",
+  "forwarded": 1,
+  "sent": {
+   "method": "POST",
+   "target": "/graphql",
+   "contentType": "application/json",
+   "accept": "*/*",
+   "authorization": null,
+   "requestId": "new",
+   "bodyLength": 26,
+   "bodySame": true
+  }
+ },
+ {
+  "name": "forward no body",
+  "upstream": {
+   "mode": "ok",
+   "status": 207,
+   "contentType": "application/graphql-response+json",
+   "body": "{\"data\":{\"from\":\"replica\"}}"
+  },
+  "method": "POST",
+  "path": "/graphql",
+  "headers": [],
+  "body": null,
+  "status": 207,
+  "contentType": "application/graphql-response+json",
+  "xUpstream": true,
+  "response": "{\"data\":{\"from\":\"replica\"}}",
+  "forwarded": 1,
+  "sent": {
+   "method": "POST",
+   "target": "/graphql",
+   "contentType": null,
+   "accept": "*/*",
+   "authorization": null,
+   "requestId": "new",
+   "bodyLength": 0,
+   "bodySame": true
+  }
+ },
+ {
+  "name": "forward no content type",
+  "upstream": {
+   "mode": "ok",
+   "status": 207,
+   "contentType": "application/graphql-response+json",
+   "body": "{\"data\":{\"from\":\"replica\"}}"
+  },
+  "method": "POST",
+  "path": "/graphql",
+  "headers": [],
+  "body": "{\"query\":\"{ __typename }\"}",
+  "status": 207,
+  "contentType": "application/graphql-response+json",
+  "xUpstream": true,
+  "response": "{\"data\":{\"from\":\"replica\"}}",
+  "forwarded": 1,
+  "sent": {
+   "method": "POST",
+   "target": "/graphql",
+   "contentType": null,
+   "accept": "*/*",
+   "authorization": null,
+   "requestId": "new",
+   "bodyLength": 26,
+   "bodySame": true
+  }
+ },
+ {
+  "name": "GET graphql",
+  "upstream": {
+   "mode": "ok",
+   "status": 207,
+   "contentType": "application/graphql-response+json",
+   "body": "{\"data\":{\"from\":\"replica\"}}"
+  },
+  "method": "GET",
+  "path": "/graphql",
+  "headers": [],
+  "body": null,
+  "status": 404,
+  "contentType": "application/json",
+  "xUpstream": false,
+  "response": "{\"errors\":[{\"message\":\"Not found.\",\"extensions\":{\"code\":\"NOT_FOUND\"}}]}",
+  "forwarded": 0
+ },
+ {
+  "name": "PUT graphql",
+  "upstream": {
+   "mode": "ok",
+   "status": 207,
+   "contentType": "application/graphql-response+json",
+   "body": "{\"data\":{\"from\":\"replica\"}}"
+  },
+  "method": "PUT",
+  "path": "/graphql",
+  "headers": [
+   [
+    "content-type",
+    "application/json"
+   ]
+  ],
+  "body": "{\"query\":\"{ __typename }\"}",
+  "status": 404,
+  "contentType": "application/json",
+  "xUpstream": false,
+  "response": "{\"errors\":[{\"message\":\"Not found.\",\"extensions\":{\"code\":\"NOT_FOUND\"}}]}",
+  "forwarded": 0
+ },
+ {
+  "name": "DELETE graphql",
+  "upstream": {
+   "mode": "ok",
+   "status": 207,
+   "contentType": "application/graphql-response+json",
+   "body": "{\"data\":{\"from\":\"replica\"}}"
+  },
+  "method": "DELETE",
+  "path": "/graphql",
+  "headers": [],
+  "body": null,
+  "status": 404,
+  "contentType": "application/json",
+  "xUpstream": false,
+  "response": "{\"errors\":[{\"message\":\"Not found.\",\"extensions\":{\"code\":\"NOT_FOUND\"}}]}",
+  "forwarded": 0
+ },
+ {
+  "name": "PATCH graphql",
+  "upstream": {
+   "mode": "ok",
+   "status": 207,
+   "contentType": "application/graphql-response+json",
+   "body": "{\"data\":{\"from\":\"replica\"}}"
+  },
+  "method": "PATCH",
+  "path": "/graphql",
+  "headers": [
+   [
+    "content-type",
+    "application/json"
+   ]
+  ],
+  "body": "{\"query\":\"{ __typename }\"}",
+  "status": 404,
+  "contentType": "application/json",
+  "xUpstream": false,
+  "response": "{\"errors\":[{\"message\":\"Not found.\",\"extensions\":{\"code\":\"NOT_FOUND\"}}]}",
+  "forwarded": 0
+ },
+ {
+  "name": "OPTIONS graphql",
+  "upstream": {
+   "mode": "ok",
+   "status": 207,
+   "contentType": "application/graphql-response+json",
+   "body": "{\"data\":{\"from\":\"replica\"}}"
+  },
+  "method": "OPTIONS",
+  "path": "/graphql",
+  "headers": [],
+  "body": null,
+  "status": 404,
+  "contentType": "application/json",
+  "xUpstream": false,
+  "response": "{\"errors\":[{\"message\":\"Not found.\",\"extensions\":{\"code\":\"NOT_FOUND\"}}]}",
+  "forwarded": 0
+ },
+ {
+  "name": "TRACE graphql",
+  "upstream": {
+   "mode": "ok",
+   "status": 207,
+   "contentType": "application/graphql-response+json",
+   "body": "{\"data\":{\"from\":\"replica\"}}"
+  },
+  "method": "TRACE",
+  "path": "/graphql",
+  "headers": [],
+  "body": null,
+  "status": 404,
+  "contentType": "application/json",
+  "xUpstream": false,
+  "response": "{\"errors\":[{\"message\":\"Not found.\",\"extensions\":{\"code\":\"NOT_FOUND\"}}]}",
+  "forwarded": 0
+ },
+ {
+  "name": "FOO graphql",
+  "upstream": {
+   "mode": "ok",
+   "status": 207,
+   "contentType": "application/graphql-response+json",
+   "body": "{\"data\":{\"from\":\"replica\"}}"
+  },
+  "method": "FOO",
+  "path": "/graphql",
+  "headers": [],
+  "body": null,
+  "status": 404,
+  "contentType": "application/json",
+  "xUpstream": false,
+  "response": "{\"errors\":[{\"message\":\"Not found.\",\"extensions\":{\"code\":\"NOT_FOUND\"}}]}",
+  "forwarded": 0
+ },
+ {
+  "name": "HEAD graphql",
+  "upstream": {
+   "mode": "ok",
+   "status": 207,
+   "contentType": "application/graphql-response+json",
+   "body": "{\"data\":{\"from\":\"replica\"}}"
+  },
+  "method": "HEAD",
+  "path": "/graphql",
+  "headers": [],
+  "body": null,
+  "status": 404,
+  "contentType": "application/json",
+  "xUpstream": false,
+  "response": "",
+  "forwarded": 0
+ },
+ {
+  "name": "HEAD healthz",
+  "upstream": {
+   "mode": "ok",
+   "status": 207,
+   "contentType": "application/graphql-response+json",
+   "body": "{\"data\":{\"from\":\"replica\"}}"
+  },
+  "method": "HEAD",
+  "path": "/healthz",
+  "headers": [],
+  "body": null,
+  "status": 404,
+  "contentType": "application/json",
+  "xUpstream": false,
+  "response": "",
+  "forwarded": 0
+ },
+ {
+  "name": "POST healthz",
+  "upstream": {
+   "mode": "ok",
+   "status": 207,
+   "contentType": "application/graphql-response+json",
+   "body": "{\"data\":{\"from\":\"replica\"}}"
+  },
+  "method": "POST",
+  "path": "/healthz",
+  "headers": [
+   [
+    "content-type",
+    "application/json"
+   ]
+  ],
+  "body": "{\"query\":\"{ __typename }\"}",
+  "status": 404,
+  "contentType": "application/json",
+  "xUpstream": false,
+  "response": "{\"errors\":[{\"message\":\"Not found.\",\"extensions\":{\"code\":\"NOT_FOUND\"}}]}",
+  "forwarded": 0
+ },
+ {
+  "name": "trailing slash",
+  "upstream": {
+   "mode": "ok",
+   "status": 207,
+   "contentType": "application/graphql-response+json",
+   "body": "{\"data\":{\"from\":\"replica\"}}"
+  },
+  "method": "POST",
+  "path": "/graphql/",
+  "headers": [
+   [
+    "content-type",
+    "application/json"
+   ]
+  ],
+  "body": "{\"query\":\"{ __typename }\"}",
+  "status": 404,
+  "contentType": "application/json",
+  "xUpstream": false,
+  "response": "{\"errors\":[{\"message\":\"Not found.\",\"extensions\":{\"code\":\"NOT_FOUND\"}}]}",
+  "forwarded": 0
+ },
+ {
+  "name": "upper case path",
+  "upstream": {
+   "mode": "ok",
+   "status": 207,
+   "contentType": "application/graphql-response+json",
+   "body": "{\"data\":{\"from\":\"replica\"}}"
+  },
+  "method": "POST",
+  "path": "/GRAPHQL",
+  "headers": [
+   [
+    "content-type",
+    "application/json"
+   ]
+  ],
+  "body": "{\"query\":\"{ __typename }\"}",
+  "status": 404,
+  "contentType": "application/json",
+  "xUpstream": false,
+  "response": "{\"errors\":[{\"message\":\"Not found.\",\"extensions\":{\"code\":\"NOT_FOUND\"}}]}",
+  "forwarded": 0
+ },
+ {
+  "name": "deeper path",
+  "upstream": {
+   "mode": "ok",
+   "status": 207,
+   "contentType": "application/graphql-response+json",
+   "body": "{\"data\":{\"from\":\"replica\"}}"
+  },
+  "method": "POST",
+  "path": "/graphql/extra",
+  "headers": [
+   [
+    "content-type",
+    "application/json"
+   ]
+  ],
+  "body": "{\"query\":\"{ __typename }\"}",
+  "status": 404,
+  "contentType": "application/json",
+  "xUpstream": false,
+  "response": "{\"errors\":[{\"message\":\"Not found.\",\"extensions\":{\"code\":\"NOT_FOUND\"}}]}",
+  "forwarded": 0
+ },
+ {
+  "name": "root",
+  "upstream": {
+   "mode": "ok",
+   "status": 207,
+   "contentType": "application/graphql-response+json",
+   "body": "{\"data\":{\"from\":\"replica\"}}"
+  },
+  "method": "GET",
+  "path": "/",
+  "headers": [],
+  "body": null,
+  "status": 404,
+  "contentType": "application/json",
+  "xUpstream": false,
+  "response": "{\"errors\":[{\"message\":\"Not found.\",\"extensions\":{\"code\":\"NOT_FOUND\"}}]}",
+  "forwarded": 0
+ },
+ {
+  "name": "docs",
+  "upstream": {
+   "mode": "ok",
+   "status": 207,
+   "contentType": "application/graphql-response+json",
+   "body": "{\"data\":{\"from\":\"replica\"}}"
+  },
+  "method": "GET",
+  "path": "/docs",
+  "headers": [],
+  "body": null,
+  "status": 404,
+  "contentType": "application/json",
+  "xUpstream": false,
+  "response": "{\"errors\":[{\"message\":\"Not found.\",\"extensions\":{\"code\":\"NOT_FOUND\"}}]}",
+  "forwarded": 0
+ },
+ {
+  "name": "openapi",
+  "upstream": {
+   "mode": "ok",
+   "status": 207,
+   "contentType": "application/graphql-response+json",
+   "body": "{\"data\":{\"from\":\"replica\"}}"
+  },
+  "method": "GET",
+  "path": "/openapi.json",
+  "headers": [],
+  "body": null,
+  "status": 404,
+  "contentType": "application/json",
+  "xUpstream": false,
+  "response": "{\"errors\":[{\"message\":\"Not found.\",\"extensions\":{\"code\":\"NOT_FOUND\"}}]}",
+  "forwarded": 0
+ },
+ {
+  "name": "healthz trailing slash",
+  "upstream": {
+   "mode": "ok",
+   "status": 207,
+   "contentType": "application/graphql-response+json",
+   "body": "{\"data\":{\"from\":\"replica\"}}"
+  },
+  "method": "GET",
+  "path": "/healthz/",
+  "headers": [],
+  "body": null,
+  "status": 404,
+  "contentType": "application/json",
+  "xUpstream": false,
+  "response": "{\"errors\":[{\"message\":\"Not found.\",\"extensions\":{\"code\":\"NOT_FOUND\"}}]}",
+  "forwarded": 0
+ },
+ {
+  "name": "unknown with query",
+  "upstream": {
+   "mode": "ok",
+   "status": 207,
+   "contentType": "application/graphql-response+json",
+   "body": "{\"data\":{\"from\":\"replica\"}}"
+  },
+  "method": "GET",
+  "path": "/nope?a=1",
+  "headers": [],
+  "body": null,
+  "status": 404,
+  "contentType": "application/json",
+  "xUpstream": false,
+  "response": "{\"errors\":[{\"message\":\"Not found.\",\"extensions\":{\"code\":\"NOT_FOUND\"}}]}",
+  "forwarded": 0
+ },
+ {
+  "name": "body of 100 KB",
+  "upstream": {
+   "mode": "ok",
+   "status": 207,
+   "contentType": "application/graphql-response+json",
+   "body": "{\"data\":{\"from\":\"replica\"}}"
+  },
+  "method": "POST",
+  "path": "/graphql",
+  "headers": [
+   [
+    "content-type",
+    "application/json"
+   ]
+  ],
+  "body": {
+   "repeat": "x",
+   "count": 102400
+  },
+  "status": 207,
+  "contentType": "application/graphql-response+json",
+  "xUpstream": true,
+  "response": "{\"data\":{\"from\":\"replica\"}}",
+  "forwarded": 1,
+  "sent": {
+   "method": "POST",
+   "target": "/graphql",
+   "contentType": "application/json",
+   "accept": "*/*",
+   "authorization": null,
+   "requestId": "new",
+   "bodyLength": 102400,
+   "bodySame": true
+  }
+ },
+ {
+  "name": "body of 100 KB + 1",
+  "upstream": {
+   "mode": "ok",
+   "status": 207,
+   "contentType": "application/graphql-response+json",
+   "body": "{\"data\":{\"from\":\"replica\"}}"
+  },
+  "method": "POST",
+  "path": "/graphql",
+  "headers": [
+   [
+    "content-type",
+    "application/json"
+   ]
+  ],
+  "body": {
+   "repeat": "x",
+   "count": 102401
+  },
+  "status": 413,
+  "contentType": "application/json",
+  "xUpstream": false,
+  "response": "{\"errors\":[{\"message\":\"The request body is larger than 100 KB.\",\"extensions\":{\"code\":\"PAYLOAD_TOO_LARGE\"}}]}",
+  "forwarded": 0
+ },
+ {
+  "name": "body of 1 MB",
+  "upstream": {
+   "mode": "ok",
+   "status": 207,
+   "contentType": "application/graphql-response+json",
+   "body": "{\"data\":{\"from\":\"replica\"}}"
+  },
+  "method": "POST",
+  "path": "/graphql",
+  "headers": [
+   [
+    "content-type",
+    "application/json"
+   ]
+  ],
+  "body": {
+   "repeat": "x",
+   "count": 1048576
+  },
+  "status": 413,
+  "contentType": "application/json",
+  "xUpstream": false,
+  "response": "{\"errors\":[{\"message\":\"The request body is larger than 100 KB.\",\"extensions\":{\"code\":\"PAYLOAD_TOO_LARGE\"}}]}",
+  "forwarded": 0
+ },
+ {
+  "name": "only listed headers",
+  "upstream": {
+   "mode": "ok",
+   "status": 207,
+   "contentType": "application/graphql-response+json",
+   "body": "{\"data\":{\"from\":\"replica\"}}"
+  },
+  "method": "POST",
+  "path": "/graphql",
+  "headers": [
+   [
+    "content-type",
+    "application/json"
+   ],
+   [
+    "accept",
+    "application/json"
+   ],
+   [
+    "cookie",
+    "s=1"
+   ],
+   [
+    "x-forwarded-for",
+    "1.2.3.4"
+   ],
+   [
+    "x-real-ip",
+    "1.2.3.4"
+   ],
+   [
+    "forwarded",
+    "for=1.2.3.4"
+   ],
+   [
+    "x-forwarded-host",
+    "evil"
+   ],
+   [
+    "user-agent",
+    "ua"
+   ],
+   [
+    "origin",
+    "http://evil"
+   ]
+  ],
+  "body": "{\"query\":\"{ __typename }\"}",
+  "status": 207,
+  "contentType": "application/graphql-response+json",
+  "xUpstream": true,
+  "response": "{\"data\":{\"from\":\"replica\"}}",
+  "forwarded": 1,
+  "sent": {
+   "method": "POST",
+   "target": "/graphql",
+   "contentType": "application/json",
+   "accept": "application/json",
+   "authorization": null,
+   "requestId": "new",
+   "bodyLength": 26,
+   "bodySame": true
+  }
+ },
+ {
+  "name": "request id kept",
+  "upstream": {
+   "mode": "ok",
+   "status": 207,
+   "contentType": "application/graphql-response+json",
+   "body": "{\"data\":{\"from\":\"replica\"}}"
+  },
+  "method": "POST",
+  "path": "/graphql",
+  "headers": [
+   [
+    "content-type",
+    "application/json"
+   ],
+   [
+    "x-request-id",
+    "abc-123"
+   ]
+  ],
+  "body": "{\"query\":\"{ __typename }\"}",
+  "status": 207,
+  "contentType": "application/graphql-response+json",
+  "xUpstream": true,
+  "response": "{\"data\":{\"from\":\"replica\"}}",
+  "forwarded": 1,
+  "sent": {
+   "method": "POST",
+   "target": "/graphql",
+   "contentType": "application/json",
+   "accept": "*/*",
+   "authorization": null,
+   "requestId": "kept",
+   "bodyLength": 26,
+   "bodySame": true
+  }
+ },
+ {
+  "name": "request id empty",
+  "upstream": {
+   "mode": "ok",
+   "status": 207,
+   "contentType": "application/graphql-response+json",
+   "body": "{\"data\":{\"from\":\"replica\"}}"
+  },
+  "method": "POST",
+  "path": "/graphql",
+  "headers": [
+   [
+    "content-type",
+    "application/json"
+   ],
+   [
+    "x-request-id",
+    ""
+   ]
+  ],
+  "body": "{\"query\":\"{ __typename }\"}",
+  "status": 207,
+  "contentType": "application/graphql-response+json",
+  "xUpstream": true,
+  "response": "{\"data\":{\"from\":\"replica\"}}",
+  "forwarded": 1,
+  "sent": {
+   "method": "POST",
+   "target": "/graphql",
+   "contentType": "application/json",
+   "accept": "*/*",
+   "authorization": null,
+   "requestId": "new",
+   "bodyLength": 26,
+   "bodySame": true
+  }
+ },
+ {
+  "name": "request id non-ascii",
+  "upstream": {
+   "mode": "ok",
+   "status": 207,
+   "contentType": "application/graphql-response+json",
+   "body": "{\"data\":{\"from\":\"replica\"}}"
+  },
+  "method": "POST",
+  "path": "/graphql",
+  "headers": [
+   [
+    "content-type",
+    "application/json"
+   ],
+   [
+    "x-request-id",
+    "caf\u00e9"
+   ]
+  ],
+  "body": "{\"query\":\"{ __typename }\"}",
+  "status": 207,
+  "contentType": "application/graphql-response+json",
+  "xUpstream": true,
+  "response": "{\"data\":{\"from\":\"replica\"}}",
+  "forwarded": 1,
+  "sent": {
+   "method": "POST",
+   "target": "/graphql",
+   "contentType": "application/json",
+   "accept": "*/*",
+   "authorization": null,
+   "requestId": "new",
+   "bodyLength": 26,
+   "bodySame": true
+  }
+ },
+ {
+  "name": "accept non-ascii",
+  "upstream": {
+   "mode": "ok",
+   "status": 207,
+   "contentType": "application/graphql-response+json",
+   "body": "{\"data\":{\"from\":\"replica\"}}"
+  },
+  "method": "POST",
+  "path": "/graphql",
+  "headers": [
+   [
+    "content-type",
+    "application/json"
+   ],
+   [
+    "accept",
+    "caf\u00e9/json"
+   ]
+  ],
+  "body": "{\"query\":\"{ __typename }\"}",
+  "status": 207,
+  "contentType": "application/graphql-response+json",
+  "xUpstream": true,
+  "response": "{\"data\":{\"from\":\"replica\"}}",
+  "forwarded": 1,
+  "sent": {
+   "method": "POST",
+   "target": "/graphql",
+   "contentType": "application/json",
+   "accept": "*/*",
+   "authorization": null,
+   "requestId": "new",
+   "bodyLength": 26,
+   "bodySame": true
+  }
+ },
+ {
+  "name": "content type non-ascii",
+  "upstream": {
+   "mode": "ok",
+   "status": 207,
+   "contentType": "application/graphql-response+json",
+   "body": "{\"data\":{\"from\":\"replica\"}}"
+  },
+  "method": "POST",
+  "path": "/graphql",
+  "headers": [
+   [
+    "content-type",
+    "application/json\u00e9"
+   ]
+  ],
+  "body": "{\"query\":\"{ __typename }\"}",
+  "status": 207,
+  "contentType": "application/graphql-response+json",
+  "xUpstream": true,
+  "response": "{\"data\":{\"from\":\"replica\"}}",
+  "forwarded": 1,
+  "sent": {
+   "method": "POST",
+   "target": "/graphql",
+   "contentType": null,
+   "accept": "*/*",
+   "authorization": null,
+   "requestId": "new",
+   "bodyLength": 26,
+   "bodySame": true
+  }
+ },
+ {
+  "name": "accept empty",
+  "upstream": {
+   "mode": "ok",
+   "status": 207,
+   "contentType": "application/graphql-response+json",
+   "body": "{\"data\":{\"from\":\"replica\"}}"
+  },
+  "method": "POST",
+  "path": "/graphql",
+  "headers": [
+   [
+    "content-type",
+    "application/json"
+   ],
+   [
+    "accept",
+    ""
+   ]
+  ],
+  "body": "{\"query\":\"{ __typename }\"}",
+  "status": 207,
+  "contentType": "application/graphql-response+json",
+  "xUpstream": true,
+  "response": "{\"data\":{\"from\":\"replica\"}}",
+  "forwarded": 1,
+  "sent": {
+   "method": "POST",
+   "target": "/graphql",
+   "contentType": "application/json",
+   "accept": "",
+   "authorization": null,
+   "requestId": "new",
+   "bodyLength": 26,
+   "bodySame": true
+  }
+ },
+ {
+  "name": "content type with charset",
+  "upstream": {
+   "mode": "ok",
+   "status": 207,
+   "contentType": "application/graphql-response+json",
+   "body": "{\"data\":{\"from\":\"replica\"}}"
+  },
+  "method": "POST",
+  "path": "/graphql",
+  "headers": [
+   [
+    "content-type",
+    "application/json; charset=utf-8"
+   ]
+  ],
+  "body": "{\"query\":\"{ __typename }\"}",
+  "status": 207,
+  "contentType": "application/graphql-response+json",
+  "xUpstream": true,
+  "response": "{\"data\":{\"from\":\"replica\"}}",
+  "forwarded": 1,
+  "sent": {
+   "method": "POST",
+   "target": "/graphql",
+   "contentType": "application/json; charset=utf-8",
+   "accept": "*/*",
+   "authorization": null,
+   "requestId": "new",
+   "bodyLength": 26,
+   "bodySame": true
+  }
+ },
+ {
+  "name": "bad token dropped",
+  "upstream": {
+   "mode": "ok",
+   "status": 207,
+   "contentType": "application/graphql-response+json",
+   "body": "{\"data\":{\"from\":\"replica\"}}"
+  },
+  "method": "POST",
+  "path": "/graphql",
+  "headers": [
+   [
+    "content-type",
+    "application/json"
+   ],
+   [
+    "authorization",
+    "Bearer garbage"
+   ]
+  ],
+  "body": "{\"query\":\"{ __typename }\"}",
+  "status": 207,
+  "contentType": "application/graphql-response+json",
+  "xUpstream": true,
+  "response": "{\"data\":{\"from\":\"replica\"}}",
+  "forwarded": 1,
+  "sent": {
+   "method": "POST",
+   "target": "/graphql",
+   "contentType": "application/json",
+   "accept": "*/*",
+   "authorization": null,
+   "requestId": "new",
+   "bodyLength": 26,
+   "bodySame": true
+  }
+ },
+ {
+  "name": "basic auth dropped",
+  "upstream": {
+   "mode": "ok",
+   "status": 207,
+   "contentType": "application/graphql-response+json",
+   "body": "{\"data\":{\"from\":\"replica\"}}"
+  },
+  "method": "POST",
+  "path": "/graphql",
+  "headers": [
+   [
+    "content-type",
+    "application/json"
+   ],
+   [
+    "authorization",
+    "Basic dXNlcjpwYXNz"
+   ]
+  ],
+  "body": "{\"query\":\"{ __typename }\"}",
+  "status": 207,
+  "contentType": "application/graphql-response+json",
+  "xUpstream": true,
+  "response": "{\"data\":{\"from\":\"replica\"}}",
+  "forwarded": 1,
+  "sent": {
+   "method": "POST",
+   "target": "/graphql",
+   "contentType": "application/json",
+   "accept": "*/*",
+   "authorization": null,
+   "requestId": "new",
+   "bodyLength": 26,
+   "bodySame": true
+  }
+ },
+ {
+  "name": "non-ascii token dropped",
+  "upstream": {
+   "mode": "ok",
+   "status": 207,
+   "contentType": "application/graphql-response+json",
+   "body": "{\"data\":{\"from\":\"replica\"}}"
+  },
+  "method": "POST",
+  "path": "/graphql",
+  "headers": [
+   [
+    "content-type",
+    "application/json"
+   ],
+   [
+    "authorization",
+    "Bearer caf\u00e9"
+   ]
+  ],
+  "body": "{\"query\":\"{ __typename }\"}",
+  "status": 207,
+  "contentType": "application/graphql-response+json",
+  "xUpstream": true,
+  "response": "{\"data\":{\"from\":\"replica\"}}",
+  "forwarded": 1,
+  "sent": {
+   "method": "POST",
+   "target": "/graphql",
+   "contentType": "application/json",
+   "accept": "*/*",
+   "authorization": null,
+   "requestId": "new",
+   "bodyLength": 26,
+   "bodySame": true
+  }
+ },
+ {
+  "name": "upstream 500 text",
+  "upstream": {
+   "mode": "ok",
+   "status": 500,
+   "contentType": "text/plain",
+   "body": "boom"
+  },
+  "method": "POST",
+  "path": "/graphql",
+  "headers": [
+   [
+    "content-type",
+    "application/json"
+   ]
+  ],
+  "body": "{\"query\":\"{ __typename }\"}",
+  "status": 500,
+  "contentType": "text/plain",
+  "xUpstream": true,
+  "response": "boom",
+  "forwarded": 1,
+  "sent": {
+   "method": "POST",
+   "target": "/graphql",
+   "contentType": "application/json",
+   "accept": "*/*",
+   "authorization": null,
+   "requestId": "new",
+   "bodyLength": 26,
+   "bodySame": true
+  }
+ },
+ {
+  "name": "upstream 200 no content type",
+  "upstream": {
+   "mode": "ok",
+   "status": 200,
+   "contentType": null,
+   "body": "raw"
+  },
+  "method": "POST",
+  "path": "/graphql",
+  "headers": [
+   [
+    "content-type",
+    "application/json"
+   ]
+  ],
+  "body": "{\"query\":\"{ __typename }\"}",
+  "status": 200,
+  "contentType": null,
+  "xUpstream": true,
+  "response": "raw",
+  "forwarded": 1,
+  "sent": {
+   "method": "POST",
+   "target": "/graphql",
+   "contentType": "application/json",
+   "accept": "*/*",
+   "authorization": null,
+   "requestId": "new",
+   "bodyLength": 26,
+   "bodySame": true
+  }
+ },
+ {
+  "name": "upstream 400 json",
+  "upstream": {
+   "mode": "ok",
+   "status": 400,
+   "contentType": "application/json",
+   "body": "{\"errors\":[{\"message\":\"bad\"}]}"
+  },
+  "method": "POST",
+  "path": "/graphql",
+  "headers": [
+   [
+    "content-type",
+    "application/json"
+   ]
+  ],
+  "body": "{\"query\":\"{ __typename }\"}",
+  "status": 400,
+  "contentType": "application/json",
+  "xUpstream": true,
+  "response": "{\"errors\":[{\"message\":\"bad\"}]}",
+  "forwarded": 1,
+  "sent": {
+   "method": "POST",
+   "target": "/graphql",
+   "contentType": "application/json",
+   "accept": "*/*",
+   "authorization": null,
+   "requestId": "new",
+   "bodyLength": 26,
+   "bodySame": true
+  }
+ },
+ {
+  "name": "upstream 204 empty",
+  "upstream": {
+   "mode": "ok",
+   "status": 204,
+   "contentType": null,
+   "body": ""
+  },
+  "method": "POST",
+  "path": "/graphql",
+  "headers": [
+   [
+    "content-type",
+    "application/json"
+   ]
+  ],
+  "body": "{\"query\":\"{ __typename }\"}",
+  "status": 204,
+  "contentType": null,
+  "xUpstream": true,
+  "response": "",
+  "forwarded": 1,
+  "sent": {
+   "method": "POST",
+   "target": "/graphql",
+   "contentType": "application/json",
+   "accept": "*/*",
+   "authorization": null,
+   "requestId": "new",
+   "bodyLength": 26,
+   "bodySame": true
+  }
+ },
+ {
+  "name": "upstream non-ascii body",
+  "upstream": {
+   "mode": "ok",
+   "status": 200,
+   "contentType": "application/json",
+   "body": "{\"data\":{\"name\":\"Zo\u00eb \u65e5\u672c \ud83d\ude97\"}}"
+  },
+  "method": "POST",
+  "path": "/graphql",
+  "headers": [
+   [
+    "content-type",
+    "application/json"
+   ]
+  ],
+  "body": "{\"query\":\"{ __typename }\"}",
+  "status": 200,
+  "contentType": "application/json",
+  "xUpstream": true,
+  "response": "{\"data\":{\"name\":\"Zo\u00eb \u65e5\u672c \ud83d\ude97\"}}",
+  "forwarded": 1,
+  "sent": {
+   "method": "POST",
+   "target": "/graphql",
+   "contentType": "application/json",
+   "accept": "*/*",
+   "authorization": null,
+   "requestId": "new",
+   "bodyLength": 26,
+   "bodySame": true
+  }
+ },
+ {
+  "name": "upstream down",
+  "upstream": {
+   "mode": "down"
+  },
+  "method": "POST",
+  "path": "/graphql",
+  "headers": [
+   [
+    "content-type",
+    "application/json"
+   ]
+  ],
+  "body": "{\"query\":\"{ __typename }\"}",
+  "status": 503,
+  "contentType": "application/json",
+  "xUpstream": false,
+  "response": "{\"errors\":[{\"message\":\"No healthy upstream is available.\",\"extensions\":{\"code\":\"UPSTREAM_UNAVAILABLE\"}}]}",
+  "forwarded": 0
+ },
+ {
+  "name": "upstream drops the connection",
+  "upstream": {
+   "mode": "drop"
+  },
+  "method": "POST",
+  "path": "/graphql",
+  "headers": [
+   [
+    "content-type",
+    "application/json"
+   ]
+  ],
+  "body": "{\"query\":\"{ __typename }\"}",
+  "status": 502,
+  "contentType": "application/json",
+  "xUpstream": false,
+  "response": "{\"errors\":[{\"message\":\"The upstream closed the connection before answering.\",\"extensions\":{\"code\":\"UPSTREAM_ERROR\"}}]}",
+  "forwarded": 1,
+  "sent": {
+   "method": "POST",
+   "target": "/graphql",
+   "contentType": "application/json",
+   "accept": "*/*",
+   "authorization": null,
+   "requestId": "new",
+   "bodyLength": 26,
+   "bodySame": true
+  }
+ },
+ {
+  "name": "upstream too slow",
+  "upstream": {
+   "mode": "slow"
+  },
+  "method": "POST",
+  "path": "/graphql",
+  "headers": [
+   [
+    "content-type",
+    "application/json"
+   ]
+  ],
+  "body": "{\"query\":\"{ __typename }\"}",
+  "status": 504,
+  "contentType": "application/json",
+  "xUpstream": false,
+  "response": "{\"errors\":[{\"message\":\"The upstream did not answer within 10 seconds.\",\"extensions\":{\"code\":\"UPSTREAM_TIMEOUT\"}}]}",
+  "forwarded": 1,
+  "sent": {
+   "method": "POST",
+   "target": "/graphql",
+   "contentType": "application/json",
+   "accept": "*/*",
+   "authorization": null,
+   "requestId": "new",
+   "bodyLength": 26,
+   "bodySame": true
+  }
+ },
+ {
+  "name": "upstream down, healthz still ok",
+  "upstream": {
+   "mode": "down"
+  },
+  "method": "GET",
+  "path": "/healthz",
+  "headers": [],
+  "body": null,
+  "status": 200,
+  "contentType": "application/json",
+  "xUpstream": false,
+  "response": "{\"status\":\"ok\"}",
+  "forwarded": 0
+ },
+ {
+  "name": "upstream down, unknown route",
+  "upstream": {
+   "mode": "down"
+  },
+  "method": "GET",
+  "path": "/graphql",
+  "headers": [],
+  "body": null,
+  "status": 404,
+  "contentType": "application/json",
+  "xUpstream": false,
+  "response": "{\"errors\":[{\"message\":\"Not found.\",\"extensions\":{\"code\":\"NOT_FOUND\"}}]}",
+  "forwarded": 0
+ },
+ {
+  "name": "oversized and upstream down",
+  "upstream": {
+   "mode": "down"
+  },
+  "method": "POST",
+  "path": "/graphql",
+  "headers": [
+   [
+    "content-type",
+    "application/json"
+   ]
+  ],
+  "body": {
+   "repeat": "x",
+   "count": 102401
+  },
+  "status": 413,
+  "contentType": "application/json",
+  "xUpstream": false,
+  "response": "{\"errors\":[{\"message\":\"The request body is larger than 100 KB.\",\"extensions\":{\"code\":\"PAYLOAD_TOO_LARGE\"}}]}",
+  "forwarded": 0
+ }
+]
