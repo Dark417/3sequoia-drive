@@ -1,0 +1,41 @@
+// Versions live in gradle/libs.versions.toml only.
+plugins {
+    alias(libs.plugins.spring.boot) apply false
+}
+
+def services = ['fleet-service', 'booking-service', 'user-service', 'local-cache', 'api-gateway']
+
+subprojects {
+    apply plugin: 'java-library'
+
+    repositories {
+        mavenCentral()
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.release = 21
+        options.encoding = 'UTF-8'
+    }
+
+    tasks.withType(Test).configureEach {
+        useJUnitPlatform()
+    }
+
+    dependencies {
+        implementation platform(rootProject.libs.spring.boot.bom)
+        testImplementation rootProject.libs.spring.boot.starter.test
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    }
+
+    if (name in services) {
+        apply plugin: 'org.springframework.boot'
+
+        dependencies {
+            implementation rootProject.libs.spring.boot.starter.web
+        }
+
+        // bootJar is the only jar: build/libs/<module>.jar, started by scripts/dev.py with `java -jar`.
+        tasks.named('jar') { enabled = false }
+        tasks.named('bootJar') { archiveFileName = "${project.name}.jar" }
+    }
+}

@@ -51,9 +51,28 @@ def api_gateway_cmd(port: int) -> list[str]:
             "--no-proxy-headers"]
 
 
+def _java_services() -> list[dict]:
+    """The Java stack: build the boot jars once with the Gradle wrapper, then `java -jar` each (never bootRun)."""
+    java = REPO / "1java"
+    wrapper = str(java / ("gradlew.bat" if os.name == "nt" else "gradlew"))
+    print("== gradlew bootJar", flush=True)
+    if subprocess.run([wrapper, "bootJar", "-q"], cwd=java).returncode != 0:
+        raise SystemExit("gradlew bootJar failed")
+    base = PORT_BASE["java"]
+    # Registered as each service lands. graphql-gateway (+ replica B) arrives with P4-F2-T4 and ui-web with P4-F4-T3.
+    return [{
+        "name": name,
+        "url": f"http://localhost:{base + offset}/healthz",
+        "cmd": ["java", "-jar", f"{name}/build/libs/{name}.jar"],
+        "cwd": java,
+        "env": {},
+    } for name, offset in (("local-cache", 9), ("fleet-service", 3), ("booking-service", 4),
+                           ("user-service", 2), ("api-gateway", 0))]
+
+
 def _services(stack: str) -> list[dict]:
     if stack == "java":
-        raise SystemExit("1java is not implemented yet (P4)")
+        return _java_services()
     if stack != "python":
         raise SystemExit(f"unknown STACK {stack!r}; use python or java")
     fleet_port = PORT_BASE[stack] + 3

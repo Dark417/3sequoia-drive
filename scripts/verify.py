@@ -13,6 +13,7 @@ from probes import failover, xff_spoof  # noqa: E402
 
 UI = REPO / "ui-web"
 HAS_UI = (UI / "package.json").exists()
+JAVA = os.environ.get("STACK", "python") == "java"
 
 
 def step(name: str, cmd: list[str], cwd: pathlib.Path = REPO) -> None:
@@ -45,7 +46,11 @@ def npx_playwright(path: str) -> list[str]:
 
 
 def logic() -> None:
-    step("unit tests", [sys.executable, "-m", "pytest", "2python/tests/unit", "-q"])
+    if JAVA:
+        wrapper = REPO / "1java" / ("gradlew.bat" if os.name == "nt" else "gradlew")
+        step("java unit tests", [str(wrapper), "test"], REPO / "1java")
+    else:
+        step("unit tests", [sys.executable, "-m", "pytest", "2python/tests/unit", "-q"])
     if HAS_UI:
         step("ui typecheck", npm_run("run", "typecheck"), UI)
         step("ui unit tests", npm_run("test"), UI)
@@ -63,10 +68,15 @@ def main(argv: list[str]) -> None:
         shutil.rmtree(REPO / "2python" / ".data", ignore_errors=True)
         playwright = HAS_UI and not api_only
         with start_stack(os.environ.get("STACK", "python")) as stack:
-            pytest("e2e api tests", "tests/e2e")
-            if playwright:
-                step("e2e browser tests", npx_playwright("tests/e2e"))
-            if mode == "phase":
+            if JAVA:
+                # The Java services only answer /healthz so far (P4-F1-T2): e2e and acceptance need GraphQL.
+                # Starting the stack above is the check; each Java task turns its tests on as it lands.
+                print("== e2e and acceptance tests (skipped for STACK=java: no GraphQL yet)")
+            else:
+                pytest("e2e api tests", "tests/e2e")
+                if playwright:
+                    step("e2e browser tests", npx_playwright("tests/e2e"))
+            if mode == "phase" and not JAVA:
                 last = int(args[1].lstrip("Pp"))
                 if last >= 3 and failover.check_owned(stack):  # say so now, not after all the acceptance tests
                     print("FAILED: upstream failover")
