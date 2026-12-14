@@ -51,4 +51,5 @@ playwright-report/
 # playtester's own exploration scripts
 tools/explore/
 !reports/review/
+!reports/research/
 reports/review/raw/

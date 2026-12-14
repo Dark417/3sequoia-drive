@@ -773,7 +773,7 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
 
 ## 6. P4 Java
 
-目标见 [Roadmap](Roadmap.md) 的 P4：`1java` 做出 P0 到 P3 的全部内容，同一套验收测试在 `STACK=java` 下全过，测试文件一个字不改。计划第 2 版（2026-12-13 晚）：规划会话写第 1 版，同晚做了一轮外部资料复审，按复审结论改成 5 个 feature、18 个 task。编号三级：`P4-F<feature>-T<task>`。
+目标见 [Roadmap](Roadmap.md) 的 P4：`1java` 做出 P0 到 P3 的全部内容，同一套验收测试在 `STACK=java` 下全过，测试文件一个字不改。计划第 2 版（2026-12-13 晚）：规划会话写第 1 版，同晚做了一轮外部资料复审（报告和采纳情况：`reports/research/P4 Plan Review 2026-12-13.md`），按复审结论改成 5 个 feature、18 个 task。编号三级：`P4-F<feature>-T<task>`。
 
 | Feature | 做完的标志 | 任务 | 等什么 |
 |---|---|---|---|
