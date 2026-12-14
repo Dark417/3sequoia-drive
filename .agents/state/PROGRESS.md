@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 19:10 · plan · task board added, time rule withdrawn · Claude chat (planning session, cloud container)
+
+- Goal: P3 fixes wait for the PC review (PR #2). P4 (the Java stack passes the same acceptance tests) starts on this lane.
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: 89e577a still stands for code (`python scripts/verify.py phase P3` green); this commit adds `scripts/task-board.py`, `docs/Task Board.md` and rule text only; the script ran here (36/47 done).
+- Review: needs-review for the P3 fixes (PC). P4 has no code yet.
+- Next: `git pull --ff-only`, the open entries in `.agents/state/INBOX.md`, then `P4-F1-T1` (spec `docs/Tasks.md` section 6). Order: F1 → F2 → F4-T1 → F4-T2; F3 and F4-T3 wait for D1.
+- Blocked: `P4-F3-T1` (and through it `P4-F3-T2`, `P4-F4-T3`, `P4-F5-T1`) on decision card D1 (`docs/Tasks.md` 6.2); the user has it as a Jarvis round.
+- Watch out: `docs/Task Board.md` is generated, never edit it by hand. `needs-review` does not mean stop: inbox and todo tasks continue; the phase gate caps this lane at P3 + P4.
+- For the user: (1) answer D1 (Jarvis round "3sequoia-drive · D1"). (2) Review and merge PR #2 on the PC.
+
 ## 2026-12-13 02:45 · plan · P4 Java planned, inbox added · Claude chat (planning session, cloud container)
 
 - Goal: P3 fixes wait for the PC review (PR #2). Meanwhile P4 (the Java stack passes the same acceptance tests) starts on this lane.
