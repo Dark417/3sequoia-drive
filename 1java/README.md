@@ -28,14 +28,21 @@
 | `booking-service` | `8084` | `50054` | Reservations & rental lifecycle |
 | `local-cache` | `8089` | n/a | Local counter/cache server for `APP_ENV=local` |
 
-`common` is a plain `java-library`. Every other module is a Spring Boot (Spring MVC) app. Today each service answers only `GET /healthz` (`{"status":"ok"}`); `graphql-gateway` is the shared Node app in `../graphql-gateway/`, not a Gradle module. The port is `server.port` in the module's `application.properties`; Spring's `SERVER_PORT` environment variable overrides it.
+`common` is a plain `java-library`. Every other module is a Spring Boot (Spring MVC) app answering `GET /healthz` (`{"status":"ok"}`); `fleet-service`, `booking-service` and `user-service` also serve their DGS Federation v2 subgraph at `/graphql` (schema only, no data yet); `graphql-gateway` is the shared Node app in `../graphql-gateway/`, not a Gradle module. The port is `server.port` in the module's `application.properties`; Spring's `SERVER_PORT` environment variable overrides it.
 
 ## Build, test, run
 
 ```
 cd 1java
-./gradlew test        # gradlew.bat on Windows; one MockMvc test per service
+./gradlew test        # gradlew.bat on Windows
 ./gradlew bootJar     # build/libs/<module>.jar
 ```
 
 From the repo root: `STACK=java python scripts/dev.py` builds the jars once and starts the registered services with `java -jar`; `STACK=java python scripts/verify.py logic` runs `gradlew test`. With `STACK=java` the e2e and acceptance tests are skipped until the Java services answer GraphQL.
+
+## Contracts and `common`
+
+- gRPC: the protobuf Gradle plugin in `common` compiles `../contracts/proto/**` at build time (package `com.sequoiadrive.fleet.v1`); the `.proto` files are never copied.
+- GraphQL: each subgraph's `processResources` puts `../contracts/graphql/<name>.graphqls` into the jar as `schema/<name>.graphqls`, and `dgs.graphql.schema-locations` loads only that file. `ContractSchemaTest` compares the served `_service { sdl }` with the contract (`SdlShape`, a `common` test fixture).
+- `common` (auto-configured into every service): `DateTimes` and `DateTimeScalar` (the `DateTime` scalar), `Ids`, `BusinessException` + `GraphQlErrors` (business error to `extensions.code`), `GraphQlRequestFilter` (bad requests to `/graphql` answered like `2python`).
+- Test vectors: `python 1java/tools/make_vectors.py` (from the repo root) calls the `2python` functions and rewrites `common/src/test/resources/vectors/*.json`; `VectorsTest` checks every entry. Rerun it when an input list or the Python behaviour changes, and commit the JSON.

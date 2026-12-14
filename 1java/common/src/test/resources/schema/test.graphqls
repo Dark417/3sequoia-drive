@@ -1,0 +1,18 @@
+extend schema @link(url: "https://specs.apollo.dev/federation/v2.3", import: ["@key"])
+
+"Test description."
+scalar DateTime
+
+type Query {
+  echo(at: DateTime): DateTime
+  fail(code: String!): String
+  boom: String
+}
+
+type Mutation {
+  touch: String
+}
+
+type Thing @key(fields: "id") {
+  id: ID!
+}

@@ -1,1 +1,12 @@
 // Spring Boot application: see the root build.gradle.
+dependencies {
+    implementation project(':common')
+    testImplementation testFixtures(project(':common'))
+}
+
+// The GraphQL schema is the contract file itself, put on the classpath at build time (never copied into the repo).
+processResources {
+    from('../../contracts/graphql/user.graphqls') {
+        into 'schema'
+    }
+}
