@@ -15,3 +15,4 @@
 | [Design Doc](Design%20Doc.md) | Before any code work: directory layout, domain model, the P1 booking path (hold atomicity, write order, pricing, error codes, gateway), service rules, test layers, invariants, command contract, pre-approved dependencies |
 | [Tasks](Tasks.md) | Building the current phase (P0 done, P1 in progress): one task per commit, ports, seed, UI test ids |
 | [Dev Loop](Dev%20Loop.md) | Starting or resuming a phase (`开工 P<n>`): roles, steps 0 to 6, task order, stop conditions, when to ask the user |
+| [P5 Plan](proposals/P5%20Plan.md) | Proposal, waiting for your approval: P5 counter (roles, profile, pick-up, return, late fee, no-show): features, acceptance, data model and API changes, decision cards D1 to D7 |

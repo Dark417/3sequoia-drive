@@ -9,6 +9,12 @@
 > - Next: <next task>
 
 
+## 2026-12-14 · Claude Code cloud session (Linux container, scheduled continue) · phase/P3 (P4 run 3)
+- Done: Codex review round 2 of PR #2: 7 findings fixed (temp SQLite in verify, stale counter success, Java health probe deadline, HS256-only user tokens, locale-proof DateTime, XFF probe per STACK, rate-limit probe bystander), 1 marked needs user (locked test). P4: `P4-F3-T2` Java user-service, `P4-F2-T4` (phase P1 green 3 times), `P4-F3-T3` booking per signed-in customer, `P4-F4-T5` edge counts in local-cache, `P4-F5-T1` parity probe (77 steps, 0 differences), `P4-F5-T2` phase exit with a self-check evaluator (findings 3, 4, 6 fixed). Both stacks: `verify.py phase P3` green. P5 proposal written.
+- Decisions: see `docs/decisions.md` (headers from DGS request data; Tokens and Bearer in common; local-cache client in common plus a gateway copy; store default local_cache; InvalidDatesErrors). `P4-F4-T6` blocked: jjwt differs from PyJWT on about 25 of 137 token vectors, also in common's Tokens; card in Progress.
+- Next: the user: card P4-F4-T6, the P3 origin finding, approve the P5 proposal, PC review and merge of PR #2.
+
+
 ## 2026-12-13 · Claude Code cloud session (Linux container) · phase/P3 (P4 run 1)
 - Done: P4 Java, 13 of 19 tasks, one commit each, every check re-run by the orchestrator: `P4-F1-T1` wrapper and toolchain, `P4-F1-T2` Gradle skeleton and `STACK=java` in `dev.py` / `verify.py`, `P4-F5-T3` CI (4 jobs green on `fd6c839`), `P4-F1-T3` proto codegen, DGS on the contracts, common DateTime / ids / errors with vectors, `P4-F1-T4` fleet-service (`phase P0` green under `STACK=java`), `P4-F2-T1` fleet gRPC holds on SQLite IMMEDIATE, `P4-F2-T2` booking core with 607 quote vectors, `P4-F2-T3` booking GraphQL and fleet client, `P4-F4-T1` local-cache, `P4-F4-T2` gateway core, `P4-F4-T3` router, balancer, health checks, `P4-F4-T4` rate-limit core, `P4-F3-T1` Argon2id and tokens, both directions against Python. Task board 49/55. Stopped at the 2-hour run limit.
 - Decisions: see `docs/decisions.md`. `P4-F2-T4` moved behind `P4-F3-T2` (the P1 fixtures register a customer); under `STACK=java` only `tests/e2e` is off until `P4-F4-T5`.

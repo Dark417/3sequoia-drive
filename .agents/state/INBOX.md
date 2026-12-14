@@ -9,7 +9,7 @@
 - The last P3 finding is about a locked acceptance test: do not edit it; mark it `🟡 needs user`.
 - PR #2 is not merged until these are fixed and a later review is clean.
 
-## 2026-12-13 23:00 · from Claude chat (planning session, for the user) · open
+## 2026-12-13 23:00 · from Claude chat (planning session, for the user) · done (run 3, 41ec3ec to this handoff; P4-F4-T6 blocked with a decision card; P5 proposal in docs/proposals/P5 Plan.md)
 
 Night run 2. Do not merge PR #2; the PC review runs separately.
 

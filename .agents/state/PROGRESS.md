@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 01:50 · Handoff · P4 done except P4-F4-T6 (blocked); P5 proposal written; run stopped (nothing left that does not need the user) · Claude Code cloud session (scheduled continue, Linux container)
+
+- Goal: P4 (Java) is done apart from one decision; P5 waits for your approval of docs/proposals/P5 Plan.md.
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: at 70e717c · `python scripts/verify.py phase P3` → VERIFY OK; `STACK=java python scripts/verify.py phase P3` → VERIFY OK; `python scripts/probes/parity.py` → 77 steps, 0 different; this commit changes docs only.
+- Review: PR #2 needs-review (PC); P4 self-check NOT READY only for P4-F4-T6 and the same token gap in common Tokens.
+- Next: Nothing an agent may do: after your answer to card P4-F4-T6, implement it as P4-F4-T6 (gateway + common Tokens; all 137 vectors on both). After P5 approval and PR #2 merge, start P5 on a new lane from main.
+- Blocked: P4-F4-T6 (jjwt vs PyJWT token vectors; decision card in the 23:45 entry)
+- Watch out: Test guard: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. `LocalCacheClient` exists twice (common, api-gateway; a test checks they match). Playwright works in this container with `UI_PORT=5174`. Fresh container: `uv venv .venv`, `uv pip install -e "2python[dev]"`, reinstall after the first `gen_proto`; Maven Central 429s: `./gradlew test --max-workers=1` once.
+- For the user: decide card P4-F4-T6 (in the 01:40 entry: A recommended); decide the P3 origin finding (01:35 entry: A recommended); approve or change docs/proposals/P5 Plan.md (cards D1 to D7); review and merge PR #2 on the PC.
+
 ## 2026-12-14 01:40 · P4-F5-T2 phase exit · NOT READY (self-check): one decision left · Claude Code cloud session (scheduled continue, Linux container)
 
 - Goal: P4 (Java): `1java` passes every P0 to P3 acceptance test, behaves like 2python, the UI switches backends by port.
