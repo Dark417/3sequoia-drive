@@ -38,6 +38,7 @@
 
 - [P2] 让 X-Forwarded-For 检查实际测试选中的 stack — scripts/probes/xff_spoof.py:65-69
   `STACK=java` 只改变 probe 连接的副本和 cache 端口；被测 edge 仍是 Python Uvicorn 进程。Java edge 即使错误地信任转发头，检查也能通过。请启动与 `STACK` 一致的 edge 实现。
+  - **Status**: ✅ fixed, commit `Fix #2: XFF probe starts the edge of the selected STACK`. Verified in the code: the probe always ran `dev.api_gateway_cmd` (uvicorn). Fix: with `STACK=java` it runs `api-gateway.jar` with `SERVER_PORT`. Check: against the Java stack the probe passes; with `SERVER_FORWARD_HEADERS_STRATEGY=native` (Tomcat trusts XFF from 127.x) it fails with 20 of 21 forged requests at 200.
 
 - [P3] 在限流探测的突发期间检查另一账号 — scripts/probes/rate_limit.py:73-76
   旁观账号的查询在突发请求池结束后才发出，并且只检查 HTTP 200。请在突发期间发出旁观请求，并验证 `me` 返回该账号。

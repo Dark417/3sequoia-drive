@@ -1,6 +1,7 @@
 """Forged X-Forwarded-For check (review PR #2, finding 2): `verify.py phase P3` calls run() after failover.
 
-Steps: (1) start a second api-gateway on a free port with the same start command as dev.py (`dev.api_gateway_cmd`),
+Steps: (1) start a second api-gateway of the selected STACK on a free port with dev.py's start command
+(`dev.api_gateway_cmd`, or the Java jar),
 the same local-cache and upstreams, and a temporary policy file where `anonymous` is 5 per 60 s;
 (2) anonymous `{ __typename }` until it is limited: the 6th request is 429 at the latest;
 (3) 20 requests each with a different X-Forwarded-For, and one with `Forwarded: for=...`: all must be 429;
@@ -54,19 +55,24 @@ def run(stack=None) -> list[str]:
     sys.path.insert(0, str(REPO / "scripts"))
     import dev
 
-    base = PORT_BASE[os.environ.get("STACK", "python")]
+    stack_name = os.environ.get("STACK", "python")
+    base = PORT_BASE[stack_name]
     policies = json.loads((REPO / "2python" / "sequoia_common" / "policies.json").read_text(encoding="utf-8"))
     policies["anonymous"].update(sustained_limit=LIMIT, window_seconds=60)
     fd, policy_name = tempfile.mkstemp(prefix="xff-policy-", suffix=".json")
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         json.dump(policies, f)
     port = _free_port()
+    if stack_name == "java":  # the edge under test is the selected stack's (review PR #2 round 2): the jar dev.py built
+        cmd, cwd, extra = ["java", "-jar", "api-gateway/build/libs/api-gateway.jar"], REPO / "1java", {"SERVER_PORT": str(port)}
+    else:
+        cmd, cwd, extra = dev.api_gateway_cmd(port), REPO / "2python", {}
     probe = dev.Stack([{
         "name": "api-gateway-xff-probe",
         "url": f"http://localhost:{port}/healthz",
-        "cmd": dev.api_gateway_cmd(port),
-        "cwd": REPO / "2python",
-        "env": {"GATEWAY_UPSTREAMS": f"http://localhost:{base + 1},http://localhost:{base + 5}",
+        "cmd": cmd,
+        "cwd": cwd,
+        "env": {**extra, "GATEWAY_UPSTREAMS": f"http://localhost:{base + 1},http://localhost:{base + 5}",
                 "LOCAL_CACHE_URL": f"http://localhost:{base + 9}", "GATEWAY_RL_POLICY_FILE": policy_name,
                 "JWT_SECRET": secrets.token_hex(32)},  # only anonymous requests are sent
     }])

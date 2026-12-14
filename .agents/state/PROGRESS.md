@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 01:15 · Fix #2 P2 (XFF probe starts the selected STACK edge) · Claude Code cloud session (scheduled continue, Linux container)
+
+- Goal: PR #2 round 2 review findings first (1 P1, 5 P2, 2 P3), then the rest of P4.
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: working tree · Java stack up, `xff_spoof.run` → no problems; the same run with `SERVER_FORWARD_HEADERS_STRATEGY=native` (edge trusts XFF) → step 3 fails, 20 of 21 forged requests passed; `pytest 2python/tests/unit` → 402 passed.
+- Review: needs-review (PR #2, round 2 findings being fixed); P4 in progress.
+- Next: Fix #2 P3: rate_limit probe sends the bystander during the burst and checks me; mark the locked-test P3 finding needs user; then P4-F4-T6.
+- Blocked: none
+- Watch out: Test guard: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. P4-F4-T6 (jjwt in the gateway) needs the `.sig().clear().add(Jwts.SIG.HS256).and()` allowlist; P4-F4-T5 must copy the Python cool-down rule. Maven Central 429s in a fresh container: `./gradlew test --max-workers=1`. `UI_PORT=5174` if 5173 is taken.
+- For the user: review and merge PR #2 on the PC after the round 2 fixes.
+
 ## 2026-12-14 01:00 · Fix #2 P2 (DateTimes.format ignores the JVM locale) · Claude Code cloud session (scheduled continue, Linux container)
 
 - Goal: PR #2 round 2 review findings first (1 P1, 5 P2, 2 P3), then the rest of P4.
