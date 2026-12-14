@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 03:27 · P4-F2-T2 · booking-service core (Java) done · Claude Code cloud session (Linux container)
+
+- Goal: P4, the Java stack (`1java`) passes the same acceptance tests as `2python` (`STACK=java`), 19 tasks in `docs/Tasks.md` section 6. PR #2 (P3 fixes) waits for the PC review.
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: P4-F2-T2 commit · `STACK=java python scripts/verify.py logic` → green (booking-service 671 tests: PricingTest 608, ReservationsTest 61, cancel race 8 threads: 1 winner); `STACK=java python scripts/verify.py phase P0 --api-only` → green (16 passed); `python scripts/verify.py logic` → green (400 passed); test guard → no output
+- Review: needs-review for the P3 fixes (PC); P4 is in progress, not reviewed.
+- Next: P4-F2-T3 (booking-service GraphQL resolvers and fleet gRPC client; `tier: hard`; check STACK=java python scripts/verify.py logic), then P4-F2-T4; order in the 2026-12-13 20:45 inbox entry.
+- Blocked: none
+- Watch out: use `Pricing.wholeSeconds` on both times before `validateTimes` and `quote` (the Python resolver does). `Reservations` has no `findById` yet (needed for `_entities` / `resolve_reference`, scoped to the customer): add it in T3. `Reservations.cancel` throws `BusinessException` RESERVATION_NOT_FOUND or CANNOT_CANCEL; T3 releases the hold after it returns and only logs a failed release. `Reservations.insert` retries a taken confirmation code 5 times, then rethrows (T3 releases the hold on any failure). Java booking DB is `BOOKING_DB_URL` (JDBC URL, default `.data/booking.db`); `scripts/dev.py` does not pass it, nor `FLEET_GRPC_TARGET`, yet (F2-T4). Spring tests in booking-service use `BookingTestDb.URL`. Vectors: `.venv/bin/python 1java/tools/make_vectors.py` rewrites them all. Test guard before every commit: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`.
+- For the user: review and merge PR #2 on the PC.
+
 ## 2026-12-14 03:30 · P4-F2-T1 · fleet gRPC holds (Java) done · Claude Code cloud session (Linux container)
 
 - Goal: P4, the Java stack (`1java`) passes the same acceptance tests as `2python` (`STACK=java`), 19 tasks in `docs/Tasks.md` section 6. PR #2 (P3 fixes) waits for the PC review.

@@ -14,7 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
 /** The served `_service { sdl }` has the types, fields, arguments and nullability of contracts/graphql/booking.graphqls. */
-@SpringBootTest
+@SpringBootTest(properties = BookingTestDb.URL)
 class ContractSchemaTest {
     @Autowired
     DgsQueryExecutor graphql;

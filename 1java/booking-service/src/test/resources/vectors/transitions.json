@@ -1,0 +1,618 @@
+[
+ {
+  "status": "CONFIRMED",
+  "rowCustomer": "1",
+  "caller": "1",
+  "codeKnown": true,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": -86400,
+  "outcome": {
+   "status": "CANCELLED"
+  }
+ },
+ {
+  "status": "CONFIRMED",
+  "rowCustomer": "1",
+  "caller": "1",
+  "codeKnown": true,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": -3600,
+  "outcome": {
+   "status": "CANCELLED"
+  }
+ },
+ {
+  "status": "CONFIRMED",
+  "rowCustomer": "1",
+  "caller": "1",
+  "codeKnown": true,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": -1,
+  "outcome": {
+   "status": "CANCELLED"
+  }
+ },
+ {
+  "status": "CONFIRMED",
+  "rowCustomer": "1",
+  "caller": "1",
+  "codeKnown": true,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": 0,
+  "outcome": {
+   "error": "CANNOT_CANCEL"
+  }
+ },
+ {
+  "status": "CONFIRMED",
+  "rowCustomer": "1",
+  "caller": "1",
+  "codeKnown": true,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": 1,
+  "outcome": {
+   "error": "CANNOT_CANCEL"
+  }
+ },
+ {
+  "status": "CONFIRMED",
+  "rowCustomer": "1",
+  "caller": "1",
+  "codeKnown": true,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": 3600,
+  "outcome": {
+   "error": "CANNOT_CANCEL"
+  }
+ },
+ {
+  "status": "CONFIRMED",
+  "rowCustomer": "1",
+  "caller": "1",
+  "codeKnown": true,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": 86400,
+  "outcome": {
+   "error": "CANNOT_CANCEL"
+  }
+ },
+ {
+  "status": "CONFIRMED",
+  "rowCustomer": "1",
+  "caller": "1",
+  "codeKnown": false,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": -86400,
+  "outcome": {
+   "error": "RESERVATION_NOT_FOUND"
+  }
+ },
+ {
+  "status": "CONFIRMED",
+  "rowCustomer": "1",
+  "caller": "1",
+  "codeKnown": false,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": -3600,
+  "outcome": {
+   "error": "RESERVATION_NOT_FOUND"
+  }
+ },
+ {
+  "status": "CONFIRMED",
+  "rowCustomer": "1",
+  "caller": "1",
+  "codeKnown": false,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": -1,
+  "outcome": {
+   "error": "RESERVATION_NOT_FOUND"
+  }
+ },
+ {
+  "status": "CONFIRMED",
+  "rowCustomer": "1",
+  "caller": "1",
+  "codeKnown": false,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": 0,
+  "outcome": {
+   "error": "RESERVATION_NOT_FOUND"
+  }
+ },
+ {
+  "status": "CONFIRMED",
+  "rowCustomer": "1",
+  "caller": "1",
+  "codeKnown": false,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": 1,
+  "outcome": {
+   "error": "RESERVATION_NOT_FOUND"
+  }
+ },
+ {
+  "status": "CONFIRMED",
+  "rowCustomer": "1",
+  "caller": "1",
+  "codeKnown": false,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": 3600,
+  "outcome": {
+   "error": "RESERVATION_NOT_FOUND"
+  }
+ },
+ {
+  "status": "CONFIRMED",
+  "rowCustomer": "1",
+  "caller": "1",
+  "codeKnown": false,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": 86400,
+  "outcome": {
+   "error": "RESERVATION_NOT_FOUND"
+  }
+ },
+ {
+  "status": "CONFIRMED",
+  "rowCustomer": "1",
+  "caller": "2",
+  "codeKnown": true,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": -86400,
+  "outcome": {
+   "error": "RESERVATION_NOT_FOUND"
+  }
+ },
+ {
+  "status": "CONFIRMED",
+  "rowCustomer": "1",
+  "caller": "2",
+  "codeKnown": true,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": -3600,
+  "outcome": {
+   "error": "RESERVATION_NOT_FOUND"
+  }
+ },
+ {
+  "status": "CONFIRMED",
+  "rowCustomer": "1",
+  "caller": "2",
+  "codeKnown": true,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": -1,
+  "outcome": {
+   "error": "RESERVATION_NOT_FOUND"
+  }
+ },
+ {
+  "status": "CONFIRMED",
+  "rowCustomer": "1",
+  "caller": "2",
+  "codeKnown": true,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": 0,
+  "outcome": {
+   "error": "RESERVATION_NOT_FOUND"
+  }
+ },
+ {
+  "status": "CONFIRMED",
+  "rowCustomer": "1",
+  "caller": "2",
+  "codeKnown": true,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": 1,
+  "outcome": {
+   "error": "RESERVATION_NOT_FOUND"
+  }
+ },
+ {
+  "status": "CONFIRMED",
+  "rowCustomer": "1",
+  "caller": "2",
+  "codeKnown": true,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": 3600,
+  "outcome": {
+   "error": "RESERVATION_NOT_FOUND"
+  }
+ },
+ {
+  "status": "CONFIRMED",
+  "rowCustomer": "1",
+  "caller": "2",
+  "codeKnown": true,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": 86400,
+  "outcome": {
+   "error": "RESERVATION_NOT_FOUND"
+  }
+ },
+ {
+  "status": "CONFIRMED",
+  "rowCustomer": "1",
+  "caller": "2",
+  "codeKnown": false,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": -86400,
+  "outcome": {
+   "error": "RESERVATION_NOT_FOUND"
+  }
+ },
+ {
+  "status": "CONFIRMED",
+  "rowCustomer": "1",
+  "caller": "2",
+  "codeKnown": false,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": -3600,
+  "outcome": {
+   "error": "RESERVATION_NOT_FOUND"
+  }
+ },
+ {
+  "status": "CONFIRMED",
+  "rowCustomer": "1",
+  "caller": "2",
+  "codeKnown": false,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": -1,
+  "outcome": {
+   "error": "RESERVATION_NOT_FOUND"
+  }
+ },
+ {
+  "status": "CONFIRMED",
+  "rowCustomer": "1",
+  "caller": "2",
+  "codeKnown": false,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": 0,
+  "outcome": {
+   "error": "RESERVATION_NOT_FOUND"
+  }
+ },
+ {
+  "status": "CONFIRMED",
+  "rowCustomer": "1",
+  "caller": "2",
+  "codeKnown": false,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": 1,
+  "outcome": {
+   "error": "RESERVATION_NOT_FOUND"
+  }
+ },
+ {
+  "status": "CONFIRMED",
+  "rowCustomer": "1",
+  "caller": "2",
+  "codeKnown": false,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": 3600,
+  "outcome": {
+   "error": "RESERVATION_NOT_FOUND"
+  }
+ },
+ {
+  "status": "CONFIRMED",
+  "rowCustomer": "1",
+  "caller": "2",
+  "codeKnown": false,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": 86400,
+  "outcome": {
+   "error": "RESERVATION_NOT_FOUND"
+  }
+ },
+ {
+  "status": "CANCELLED",
+  "rowCustomer": "1",
+  "caller": "1",
+  "codeKnown": true,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": -86400,
+  "outcome": {
+   "error": "CANNOT_CANCEL"
+  }
+ },
+ {
+  "status": "CANCELLED",
+  "rowCustomer": "1",
+  "caller": "1",
+  "codeKnown": true,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": -3600,
+  "outcome": {
+   "error": "CANNOT_CANCEL"
+  }
+ },
+ {
+  "status": "CANCELLED",
+  "rowCustomer": "1",
+  "caller": "1",
+  "codeKnown": true,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": -1,
+  "outcome": {
+   "error": "CANNOT_CANCEL"
+  }
+ },
+ {
+  "status": "CANCELLED",
+  "rowCustomer": "1",
+  "caller": "1",
+  "codeKnown": true,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": 0,
+  "outcome": {
+   "error": "CANNOT_CANCEL"
+  }
+ },
+ {
+  "status": "CANCELLED",
+  "rowCustomer": "1",
+  "caller": "1",
+  "codeKnown": true,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": 1,
+  "outcome": {
+   "error": "CANNOT_CANCEL"
+  }
+ },
+ {
+  "status": "CANCELLED",
+  "rowCustomer": "1",
+  "caller": "1",
+  "codeKnown": true,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": 3600,
+  "outcome": {
+   "error": "CANNOT_CANCEL"
+  }
+ },
+ {
+  "status": "CANCELLED",
+  "rowCustomer": "1",
+  "caller": "1",
+  "codeKnown": true,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": 86400,
+  "outcome": {
+   "error": "CANNOT_CANCEL"
+  }
+ },
+ {
+  "status": "CANCELLED",
+  "rowCustomer": "1",
+  "caller": "1",
+  "codeKnown": false,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": -86400,
+  "outcome": {
+   "error": "RESERVATION_NOT_FOUND"
+  }
+ },
+ {
+  "status": "CANCELLED",
+  "rowCustomer": "1",
+  "caller": "1",
+  "codeKnown": false,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": -3600,
+  "outcome": {
+   "error": "RESERVATION_NOT_FOUND"
+  }
+ },
+ {
+  "status": "CANCELLED",
+  "rowCustomer": "1",
+  "caller": "1",
+  "codeKnown": false,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": -1,
+  "outcome": {
+   "error": "RESERVATION_NOT_FOUND"
+  }
+ },
+ {
+  "status": "CANCELLED",
+  "rowCustomer": "1",
+  "caller": "1",
+  "codeKnown": false,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": 0,
+  "outcome": {
+   "error": "RESERVATION_NOT_FOUND"
+  }
+ },
+ {
+  "status": "CANCELLED",
+  "rowCustomer": "1",
+  "caller": "1",
+  "codeKnown": false,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": 1,
+  "outcome": {
+   "error": "RESERVATION_NOT_FOUND"
+  }
+ },
+ {
+  "status": "CANCELLED",
+  "rowCustomer": "1",
+  "caller": "1",
+  "codeKnown": false,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": 3600,
+  "outcome": {
+   "error": "RESERVATION_NOT_FOUND"
+  }
+ },
+ {
+  "status": "CANCELLED",
+  "rowCustomer": "1",
+  "caller": "1",
+  "codeKnown": false,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": 86400,
+  "outcome": {
+   "error": "RESERVATION_NOT_FOUND"
+  }
+ },
+ {
+  "status": "CANCELLED",
+  "rowCustomer": "1",
+  "caller": "2",
+  "codeKnown": true,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": -86400,
+  "outcome": {
+   "error": "RESERVATION_NOT_FOUND"
+  }
+ },
+ {
+  "status": "CANCELLED",
+  "rowCustomer": "1",
+  "caller": "2",
+  "codeKnown": true,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": -3600,
+  "outcome": {
+   "error": "RESERVATION_NOT_FOUND"
+  }
+ },
+ {
+  "status": "CANCELLED",
+  "rowCustomer": "1",
+  "caller": "2",
+  "codeKnown": true,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": -1,
+  "outcome": {
+   "error": "RESERVATION_NOT_FOUND"
+  }
+ },
+ {
+  "status": "CANCELLED",
+  "rowCustomer": "1",
+  "caller": "2",
+  "codeKnown": true,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": 0,
+  "outcome": {
+   "error": "RESERVATION_NOT_FOUND"
+  }
+ },
+ {
+  "status": "CANCELLED",
+  "rowCustomer": "1",
+  "caller": "2",
+  "codeKnown": true,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": 1,
+  "outcome": {
+   "error": "RESERVATION_NOT_FOUND"
+  }
+ },
+ {
+  "status": "CANCELLED",
+  "rowCustomer": "1",
+  "caller": "2",
+  "codeKnown": true,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": 3600,
+  "outcome": {
+   "error": "RESERVATION_NOT_FOUND"
+  }
+ },
+ {
+  "status": "CANCELLED",
+  "rowCustomer": "1",
+  "caller": "2",
+  "codeKnown": true,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": 86400,
+  "outcome": {
+   "error": "RESERVATION_NOT_FOUND"
+  }
+ },
+ {
+  "status": "CANCELLED",
+  "rowCustomer": "1",
+  "caller": "2",
+  "codeKnown": false,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": -86400,
+  "outcome": {
+   "error": "RESERVATION_NOT_FOUND"
+  }
+ },
+ {
+  "status": "CANCELLED",
+  "rowCustomer": "1",
+  "caller": "2",
+  "codeKnown": false,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": -3600,
+  "outcome": {
+   "error": "RESERVATION_NOT_FOUND"
+  }
+ },
+ {
+  "status": "CANCELLED",
+  "rowCustomer": "1",
+  "caller": "2",
+  "codeKnown": false,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": -1,
+  "outcome": {
+   "error": "RESERVATION_NOT_FOUND"
+  }
+ },
+ {
+  "status": "CANCELLED",
+  "rowCustomer": "1",
+  "caller": "2",
+  "codeKnown": false,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": 0,
+  "outcome": {
+   "error": "RESERVATION_NOT_FOUND"
+  }
+ },
+ {
+  "status": "CANCELLED",
+  "rowCustomer": "1",
+  "caller": "2",
+  "codeKnown": false,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": 1,
+  "outcome": {
+   "error": "RESERVATION_NOT_FOUND"
+  }
+ },
+ {
+  "status": "CANCELLED",
+  "rowCustomer": "1",
+  "caller": "2",
+  "codeKnown": false,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": 3600,
+  "outcome": {
+   "error": "RESERVATION_NOT_FOUND"
+  }
+ },
+ {
+  "status": "CANCELLED",
+  "rowCustomer": "1",
+  "caller": "2",
+  "codeKnown": false,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "nowOffsetSeconds": 86400,
+  "outcome": {
+   "error": "RESERVATION_NOT_FOUND"
+  }
+ }
+]

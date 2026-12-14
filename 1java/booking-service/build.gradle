@@ -1,6 +1,9 @@
 // Spring Boot application: see the root build.gradle.
 dependencies {
     implementation project(':common')
+    implementation libs.spring.boot.starter.data.jpa
+    implementation libs.sqlite.jdbc
+    implementation libs.hibernate.community.dialects
     testImplementation testFixtures(project(':common'))
 }
 

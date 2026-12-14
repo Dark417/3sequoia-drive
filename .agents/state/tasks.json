@@ -618,9 +618,9 @@
       ],
       "spec": "docs/Tasks.md#p4-f2-t2",
       "check": "STACK=java python scripts/verify.py logic",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "Java booking core: reservations table (schema.sql equal to SQLAlchemy DDL, compared with sqlite_master), Pricing (validateTimes, quote), Reservation + Reservations (insert with 5 code attempts, find, list, cancel with conditional UPDATE). Vectors from 2python by 1java/tools/make_vectors.py: quote.json (607: 594 priced, 13 rejected; 73 h = 4 days, 720 h ok, 721 h too long, spring/fall DST, fractions) and transitions.json (56, from the real cancelReservation resolver). booking-service tests 671 passed (PricingTest 608, ReservationsTest 61 incl. 8-thread cancel race: 1 CANCELLED, 7 CANNOT_CANCEL). Bite test: changed one taxCents and one outcome, 2 failures, restored. Not done here (T3): GraphQL resolvers, gRPC client, findById for resolve_reference."
     },
     {
       "id": "P4-F2-T3",
