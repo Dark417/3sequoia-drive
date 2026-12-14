@@ -77,3 +77,12 @@ def test_rate_limit_burst_check():
 def test_percentile_is_nearest_rank():
     ms = [float(i) for i in range(1, 201)]
     assert (latency.percentile(ms, 0.50), latency.percentile(ms, 0.95), latency.percentile(ms, 0.99)) == (100.0, 190.0, 198.0)
+
+
+def test_rate_limit_bystander_check():  # review PR #2 round 2: during the burst, and `me` is the other account
+    me = {"data": {"me": {"id": "7"}}}
+    assert rate_limit.check_bystander(200, me, "7", True) == []
+    assert rate_limit.check_bystander(200, me, "7", False)  # sent after the burst
+    assert rate_limit.check_bystander(429, None, "7", True)
+    assert rate_limit.check_bystander(200, {"data": {"me": {"id": "8"}}}, "7", True)  # served as someone else
+    assert rate_limit.check_bystander(200, {"data": {"me": None}}, "7", True)

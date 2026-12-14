@@ -3,11 +3,13 @@
     python scripts/probes/rate_limit.py        (STACK=python|java, default python)
 
 Counts 200 and 429, checks Retry-After (1 to 60 s) and the RATE_LIMITED code, measures how long until the
-account is served again, and checks that another account is served while the first is limited.
+account is served again, and checks that another account's `me` returns that account while the first is limited,
+sent during the burst (review PR #2 round 2).
 Prints every problem and exits 1; prints OK and exits 0 when the policy is met.
 """
 import os
 import sys
+import threading
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
@@ -53,28 +55,56 @@ def check_burst(answers: list[tuple[int, str | None, str | None]]) -> list[str]:
     return problems
 
 
+def check_bystander(status: int, body: dict | None, expected_id: str, during_burst: bool) -> list[str]:
+    """The other account's `me`, sent while the first account was limited and the burst was still running."""
+    if not during_burst:
+        return ["the other account's request was not sent while the burst was running and the first account limited"]
+    if status != 200:
+        return [f"another account got {status} while the first was limited"]
+    got = ((body or {}).get("data") or {}).get("me") or {}
+    if got.get("id") != expected_id:
+        return [f"another account's me returned {got.get('id')!r}, expected {expected_id!r}"]
+    return []
+
+
 def main() -> int:
     noisy, quiet = register(), register()
+    quiet_id = post(quiet, ME).json()["data"]["me"]["id"]
+    limited, done, count_lock = threading.Event(), [0], threading.Lock()
 
     def one(_: int) -> tuple[int, str | None, str | None]:
         r = post(noisy)
+        with count_lock:
+            done[0] += 1
         code = ((r.json().get("errors") or [{}])[0].get("extensions") or {}).get("code") if r.status_code == 429 else None
+        if r.status_code == 429:
+            limited.set()
         return r.status_code, r.headers.get("retry-after"), code
 
+    bystander: dict = {}
+
+    def watch() -> None:  # the other account asks while the first one is limited and the burst is still going
+        bystander["during"] = limited.wait(30) and done[0] < BURST
+        r = post(quiet, ME)
+        bystander["during"] = bystander["during"] and done[0] < BURST
+        bystander["status"], bystander["body"] = r.status_code, r.json() if r.status_code == 200 else None
+
     started = time.time()
+    watcher = threading.Thread(target=watch)
+    watcher.start()
     with ThreadPoolExecutor(60) as pool:
         answers = list(pool.map(one, range(BURST)))
+    watcher.join()
     ok = sum(s == 200 for s, _, _ in answers)
     print(f"burst of {BURST} in {time.time() - started:.2f} s: {ok} x 200, {BURST - ok} x 429")
     retries = [int(r) for s, r, _ in answers if s == 429 and r and r.isdigit()]
     print(f"Retry-After: min {min(retries, default=None)}, max {max(retries, default=None)}")
     problems = check_burst(answers)
 
-    other = post(quiet, ME)
-    if other.status_code != 200:
-        problems.append(f"another account got {other.status_code} while the first was limited")
-    else:
-        print("another account was served while the first was limited")
+    other = check_bystander(bystander["status"], bystander["body"], quiet_id, bystander["during"])
+    problems += other
+    if not other:
+        print("another account was served as itself while the first was limited, during the burst")
 
     t0 = time.time()
     status = 429

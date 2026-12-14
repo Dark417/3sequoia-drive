@@ -42,6 +42,7 @@
 
 - [P3] 在限流探测的突发期间检查另一账号 — scripts/probes/rate_limit.py:73-76
   旁观账号的查询在突发请求池结束后才发出，并且只检查 HTTP 200。请在突发期间发出旁观请求，并验证 `me` 返回该账号。
+  - **Status**: ✅ fixed, commit `Fix #2: rate-limit probe asks as a bystander during the burst`. Verified in the code: the bystander asked after the pool finished and only checked HTTP 200. Fix: a watcher thread sends the other account's `{ me { id } }` as soon as the first 429 arrives while burst requests are still outstanding; `check_bystander` requires 200, the expected id, and "during the burst" (new unit test). Probe run on the Python stack: OK.
 
 - [P3] 断言浏览器 GraphQL 请求的 origin — tests/acceptance/P3/edge.acceptance.spec.ts:9-11
   测试只比较 `pathname`，没有比较 `origin`。（这是锁定的验收测试：agent 不改，只标 `🟡 needs user`。）
