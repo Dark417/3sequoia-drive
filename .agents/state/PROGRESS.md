@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 22:21 · Handoff · P4 run 1 stopped at the 2-hour limit · 13 of 19 P4 tasks done · Claude Code cloud session (Linux container)
+
+- Goal: P4, the Java stack (`1java`) passes the same acceptance tests as `2python` (`STACK=java`), 19 tasks in `docs/Tasks.md` section 6. PR #2 (P3 fixes) waits for the PC review.
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: at 5530e3f · `STACK=java python scripts/verify.py phase P0 --api-only` → VERIFY OK (16 passed; full run with browser was green at 3a1c952: 16 + 6); `STACK=java python scripts/verify.py logic` → VERIFY OK; `python scripts/verify.py logic` → VERIFY OK (400 unit, 30 UI unit); test guard → no output; CI 4 of 4 green at fd6c839 (later runs were cancelled by newer pushes, the last one is still to be read). Not run this session: `python scripts/verify.py phase P3` (Python, last green at 89e577a) and any `STACK=java` phase above P0.
+- Review: needs-review for the P3 fixes (PC); P4 is in progress, not reviewed.
+- Next: P4-F3-T2 (user-service GraphQL register / login / me, login rate limit, Tokens and PasswordHashing as beans; check STACK=java python scripts/verify.py logic), then the deferred P4-F2-T4 (phase P1, 3 runs), P4-F3-T3 (phase P2; dev.py passes JWT_SECRET to the Java user-service and booking-service), P4-F4-T5 (local-cache counter store with its own HttpClient, switch the default store, turn tests/e2e back on for STACK=java, a test per P3 finding; phase P3, 2 runs), P4-F5-T1 (parity probe; recheck the DGS message prefix and errorType on uncoded errors), P4-F5-T2. Send 'continue'.
+- Blocked: none
+- Watch out: Spring Boot 3.5.x, DGS 10.x, plain `grpc-java` (D0 = B). Test guard before every commit: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. In this container: JDK 21.0.13, system Gradle 8.14.3, wrapper in `1java/`; Python is `.venv/bin/python` (uv venv, no pip); run order is in the 2026-12-13 20:45 inbox entry.
+- For the user: (1) review and merge PR #2 on the PC; (2) send 'continue' for the last 6 P4 tasks; (3) known gaps to look at in the review: Windows localhost → ::1 for Java → Hive is untested, year below 1000 is not zero-padded on either stack (Linux), GET /graphql is 405 in Java and executed in Python.
+
 ## 2026-12-14 04:25 · P4-F3-T1 · user-service (Java) Argon2id and HS256 tokens done · Claude Code cloud session (Linux container)
 
 - Goal: P4, the Java stack (`1java`) passes the same acceptance tests as `2python` (`STACK=java`), 19 tasks in `docs/Tasks.md` section 6. PR #2 (P3 fixes) waits for the PC review.
