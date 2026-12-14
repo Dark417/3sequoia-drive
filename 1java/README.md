@@ -28,7 +28,7 @@
 | `booking-service` | `8084` | `50054` | Reservations & rental lifecycle |
 | `local-cache` | `8089` | n/a | Local counter/cache server for `APP_ENV=local` |
 
-`common` is a plain `java-library`. Every other module is a Spring Boot (Spring MVC) app answering `GET /healthz` (`{"status":"ok"}`); `fleet-service` serves its DGS Federation v2 subgraph at `/graphql` with data (SQLite file `1java/.data/fleet.db`, seeded from `contracts/seed/fleet.json`; `FLEET_DB_URL` overrides the JDBC URL); `booking-service` and `user-service` serve theirs as schema only, no data yet; `graphql-gateway` is the shared Node app in `../graphql-gateway/`, not a Gradle module. The port is `server.port` in the module's `application.properties`; Spring's `SERVER_PORT` environment variable overrides it.
+`common` is a plain `java-library`. Every other module is a Spring Boot (Spring MVC) app answering `GET /healthz` (`{"status":"ok"}`); `fleet-service` serves its DGS Federation v2 subgraph at `/graphql` with data (SQLite file `1java/.data/fleet.db`, seeded from `contracts/seed/fleet.json`; `FLEET_DB_URL` overrides the JDBC URL) and its gRPC `FleetService` (`GetVehicle`, `CreateHold`, `ReleaseHold`) on `localhost:50053` (`FLEET_GRPC_PORT` overrides it); `booking-service` and `user-service` serve theirs as schema only, no data yet; `graphql-gateway` is the shared Node app in `../graphql-gateway/`, not a Gradle module. The port is `server.port` in the module's `application.properties`; Spring's `SERVER_PORT` environment variable overrides it.
 
 ## Build, test, run
 

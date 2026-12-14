@@ -603,9 +603,9 @@
       ],
       "spec": "docs/Tasks.md#p4-f2-t1",
       "check": "STACK=java python scripts/verify.py logic",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "2026-12-14. `STACK=java python scripts/verify.py logic` VERIFY OK (gradlew test: fleet-service FleetGrpcTest 38 passed incl. the 20-thread race x20 repetitions, each exactly 1 OK + 19 ALREADY_EXISTS; FleetTest 5, ContractSchemaTest 1, HealthControllerTest 1). Mutation check: with transaction_mode=DEFERRED the race test fails (repetitions 1-11 seen failing), restored. `STACK=java verify.py phase P0 --api-only` 16 passed; `verify.py logic` (python) 400 passed; test guard no output. Done: `Holds` (check + insert in one @Transactional on IMMEDIATE connections; order and messages as holds.py: same reservation_id first (same args -> OK, else ALREADY_EXISTS), unknown vehicle NOT_FOUND, overlap ALREADY_EXISTS, half-open), `FleetGrpcService` (GetVehicle/CreateHold/ReleaseHold, INVALID_ARGUMENT for malformed id/time, empty reservation_id, end<=start), `FleetGrpcServer` (plain grpc-java Netty, SmartLifecycle, 127.0.0.1 + ::1, falls back to 127.0.0.1 when ::1 cannot bind as in this container; port FLEET_GRPC_PORT default 50053, 0 = free port for tests; start log prints transaction_mode and busy_timeout read back from a pooled connection). `VehicleHold` times go through `UtcDateTimeText`, stored as the text 2python writes ('2030-06-01 10:00:00.000000', checked against a DB written by 2python's create_hold); a row inserted in that text blocks Java CreateHold and the vehicles filter (test). One pool of 4 kept (no read/write split: not needed by any test). Not changed: scripts/dev.py (shared file, Tasks.md 6: belongs to P4-F2-T4); Java fleet listens on 50053 by default, so dev.py needs no env; P4-F2-T4 should pass FLEET_GRPC_PORT=50053 / FLEET_GRPC_TARGET=localhost:50053 explicitly like the python path. Deviation: INVALID_ARGUMENT descriptions quote with ' like Python repr but do not escape like repr; status codes are equal."
     },
     {
       "id": "P4-F2-T2",

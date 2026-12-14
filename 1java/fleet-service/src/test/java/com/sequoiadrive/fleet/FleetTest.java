@@ -18,7 +18,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 
-@SpringBootTest(properties = FleetTestDb.URL)
+@SpringBootTest(properties = {FleetTestDb.URL, FleetTestDb.GRPC_PORT})
 class FleetTest {
     static final String VEHICLE = "id make model year vehicleClass seats transmission dailyRateCents"
             + " location { id code name city state }";

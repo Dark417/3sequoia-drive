@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 03:30 · P4-F2-T1 · fleet gRPC holds (Java) done · Claude Code cloud session (Linux container)
+
+- Goal: P4, the Java stack (`1java`) passes the same acceptance tests as `2python` (`STACK=java`), 19 tasks in `docs/Tasks.md` section 6. PR #2 (P3 fixes) waits for the PC review.
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: P4-F2-T1 commit · `STACK=java python scripts/verify.py logic` → green (FleetGrpcTest 38 passed, race test 20 of 20); `STACK=java python scripts/verify.py phase P0 --api-only` → green (16 passed); `python scripts/verify.py logic` → green (400 passed); test guard → no output
+- Review: needs-review for the P3 fixes (PC); P4 is in progress, not reviewed.
+- Next: P4-F2-T2 (booking-service core: reservation table, state machine, quote; check STACK=java python scripts/verify.py logic), then P4-F2-T3, T4; order in the 2026-12-13 20:45 inbox entry.
+- Blocked: none
+- Watch out: Java fleet gRPC is `FLEET_GRPC_PORT` (default 50053); `scripts/dev.py` does not pass it yet (shared file, do it in P4-F2-T4 together with booking's `FLEET_GRPC_TARGET=localhost:50053`). Spring tests in fleet-service must set `FleetTestDb.GRPC_PORT` (port 0) or cached contexts fight over 50053. Hold times are stored as text `yyyy-MM-dd HH:mm:ss.SSSSSS` (UtcDateTimeText), like 2python. Test guard before every commit: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. Python is `.venv/bin/python`.
+- For the user: review and merge PR #2 on the PC.
+
 ## 2026-12-13 21:14 · P4-F5-T3 · CI done; P4-F2-T1 in progress · Claude Code cloud session (Linux container)
 
 - Goal: P4, the Java stack (`1java`) passes the same acceptance tests as `2python` (`STACK=java`), 19 tasks in `docs/Tasks.md` section 6. PR #2 (P3 fixes) waits for the PC review.
