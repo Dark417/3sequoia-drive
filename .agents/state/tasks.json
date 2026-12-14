@@ -818,9 +818,9 @@
       ],
       "spec": "docs/Tasks.md#p4-f5-t3",
       "check": "workflow run green on the pull request (or act locally); python scripts/verify.py logic",
-      "passes": false,
-      "status": "todo",
-      "notes": "D3 answered A (2026-12-13)."
+      "passes": true,
+      "status": "done",
+      "notes": "Workflow .github/workflows/verify.yml: pull_request, matrix ubuntu/windows x python/java, runs verify.py logic. Run on fd6c839: all four jobs success (run after: proto package generated before the final editable install; pluginManagement with Maven Central first, since the plugin portal alone failed on a clean runner). First Windows proof for gradlew.bat and the Java unit tests."
     }
   ]
 }
