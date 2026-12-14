@@ -3,6 +3,12 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-14 01:08 · from Claude chat (planning session, for the user) · open
+
+- The user answered decision card P4-F4-T6: **A** (jjwt verifies the signature, HS256 only; our own pre-check keeps PyJWT's token shape and claim rules on the raw JSON). Apply it in both the api-gateway verifier and `common`'s `Tokens`; all 137 token vectors must pass on both.
+- Add the answer as a row in `docs/decisions.md`, unblock P4-F4-T6 in `tasks.json`, implement it, run `STACK=java python scripts/verify.py phase P3` and the test guard, then hand off and stop.
+- Still open for the user, do not decide: the P3 origin finding (01:35 entry) and `docs/proposals/P5 Plan.md` (D1 to D7). No P5 code.
+
 ## 2026-12-13 23:15 · from Claude chat (planning session, for the user) · done (f392f5f to 6e656b8 and the commit that marks the last finding; P3 origin finding stays 🟡 needs user)
 
 - New review report: `reports/review/Codex Review P3 P4 Round 2.md` (1 P1, 5 P2, 2 P3). Do these **first**, before the 23:00 entry's tasks: P1, then P2, then P3. One commit per finding, `Fix #2: ...`; mark each in the report.
