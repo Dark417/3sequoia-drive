@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 04:00 · P4-F4-T1 · local-cache (Java) done · Claude Code cloud session (Linux container)
+
+- Goal: P4, the Java stack (`1java`) passes the same acceptance tests as `2python` (`STACK=java`), 19 tasks in `docs/Tasks.md` section 6. PR #2 (P3 fixes) waits for the PC review.
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: P4-F4-T1 commit · `STACK=java python scripts/verify.py logic` → VERIFY OK (local-cache 92 tests: VectorsTest 82, SlidingWindowLogTest 7, ConcurrencyTest 2, HealthControllerTest 1); `STACK=java python scripts/verify.py phase P0 --api-only` → 16 passed; `python scripts/verify.py logic` → VERIFY OK; test guard → no output; smoke: Java jar + Python `LocalCacheCounterStore` agree (allow, allow, deny, deny), process stopped
+- Review: needs-review for the P3 fixes (PC); P4 is in progress, not reviewed.
+- Next: P4-F4-T2, T3, T4 (api-gateway), then P4-F3-T1, P4-F3-T2, then the deferred P4-F2-T4, then P4-F3-T3, P4-F4-T5, P4-F5-T1, P4-F5-T2.
+- Blocked: none (P4-F2-T4 stays deferred until P4-F3-T2)
+- Watch out: `local-cache` mirrors Python's wire format (404/405/307/422 shapes included) so either stack's clients can use either server; deviations are in the task notes and the 2026-12-14 decisions row (422 has no `input`/`ctx`, ints above 2^62 capped, NaN gives 422). `make_vectors.py` now also writes `local-cache/src/test/resources/vectors/{counters,http}.json`; rerun it when `SlidingWindowLog` or `local_cache` changes. `api-gateway` (F4-T4/T5) can reuse the `SlidingWindowLog` algorithm only by copying: `local-cache` classes are package-private in a service module. Test guard before every commit: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. Python is `.venv/bin/python`.
+- For the user: review and merge PR #2 on the PC.
+
 ## 2026-12-13 21:37 · P4-F2-T3 re-checked; P4-F4-T1 in progress (P4-F2-T4 deferred until P4-F3-T2) · Claude Code cloud session (Linux container)
 
 - Goal: P4, the Java stack (`1java`) passes the same acceptance tests as `2python` (`STACK=java`), 19 tasks in `docs/Tasks.md` section 6. PR #2 (P3 fixes) waits for the PC review.

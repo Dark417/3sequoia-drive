@@ -711,9 +711,9 @@
       ],
       "spec": "docs/Tasks.md#p4-f4-t1",
       "check": "STACK=java python scripts/verify.py logic",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "local-cache (Java, 8089): LocalCacheController (one catch-all mapping, FastAPI-shaped 200/404/405/307/422), RecordRequest (pydantic-equal validation: key 1..256 code points, 1..8 rules, strict positive ints), SlidingWindowLog (same algorithm incl. the _sweep_at fix; sweep threshold fixed at the end of each sweep), CounterStore (ReentrantLock, monotonic ms clock), virtual threads on. Tests (local-cache 92): VectorsTest 82 = 21 counter scenarios (9 hand + 12 seeded random, ~6000 steps, each step checks allowed, retry_after_ms and key count) + 61 HTTP cases, all generated from 2python by 1java/tools/make_vectors.py; SlidingWindowLogTest 7; ConcurrencyTest 2 (40000 hits on 16 threads at limit 2000, and 400 parallel HTTP requests at limit 50: exactly the limit allowed); HealthControllerTest 1. Vector test bites: sweepAt=size+64 failed 14 scenarios, bisect <= to < failed many; removing the lock failed both concurrency tests (the first 400-hit version did not, so it was raised to 40000); all restored. Checks: STACK=java verify logic OK; STACK=java phase P0 --api-only 16 passed; python verify logic OK; test guard empty. Cross-stack smoke: Java jar on :18089 + Python LocalCacheCounterStore, rules [3/60s, 2/1s]: allowed, allowed, denied (989 ms), denied (986 ms), no fail-open recorded; process stopped. Deviations: 422 bodies carry type, loc, msg only (no input, ctx; json_invalid has the char offset of Jackson, not Python's); ints above 2^62 are capped (same effect); NaN in a number gives 422 (Python crashes with 500); HEAD /healthz is 405 as in Python."
     },
     {
       "id": "P4-F4-T2",

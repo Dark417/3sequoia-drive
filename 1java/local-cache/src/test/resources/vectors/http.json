@@ -1,0 +1,1457 @@
+[
+ {
+  "name": "healthz",
+  "steps": [
+   {
+    "method": "GET",
+    "path": "/healthz",
+    "headers": {},
+    "status": 200,
+    "allow": null,
+    "contentType": "application/json",
+    "response": {
+     "status": "ok"
+    }
+   }
+  ]
+ },
+ {
+  "name": "allow then refuse",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 200,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{\"key\": \"k\", \"rules\": [{\"limit\": 2, \"window_ms\": 1000}]}",
+    "response": {
+     "allowed": true,
+     "retry_after_ms": 0
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 200,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{\"key\": \"k\", \"rules\": [{\"limit\": 2, \"window_ms\": 1000}]}",
+    "response": {
+     "allowed": true,
+     "retry_after_ms": 0
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 200,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{\"key\": \"k\", \"rules\": [{\"limit\": 2, \"window_ms\": 1000}]}",
+    "response": {
+     "allowed": false,
+     "retry_after_ms": 1000
+    }
+   }
+  ]
+ },
+ {
+  "name": "two rules, retry is the later",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 200,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{\"key\": \"k\", \"rules\": [{\"limit\": 1, \"window_ms\": 1000}, {\"limit\": 5, \"window_ms\": 60000}]}",
+    "response": {
+     "allowed": true,
+     "retry_after_ms": 0
+    }
+   },
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 200,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{\"key\": \"k\", \"rules\": [{\"limit\": 1, \"window_ms\": 1000}, {\"limit\": 5, \"window_ms\": 60000}]}",
+    "response": {
+     "allowed": false,
+     "retry_after_ms": 1000
+    }
+   }
+  ]
+ },
+ {
+  "name": "unknown fields ignored",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 200,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{\"key\":\"k\",\"x\":1,\"rules\":[{\"limit\":1,\"window_ms\":5,\"y\":null}]}",
+    "response": {
+     "allowed": true,
+     "retry_after_ms": 0
+    }
+   }
+  ]
+ },
+ {
+  "name": "duplicate keys last wins",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 200,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{\"key\":\"a\",\"key\":\"k\",\"rules\":[{\"limit\":1,\"window_ms\":5}]}",
+    "response": {
+     "allowed": true,
+     "retry_after_ms": 0
+    }
+   }
+  ]
+ },
+ {
+  "name": "vnd json",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/vnd.api+json"
+    },
+    "status": 200,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{\"key\": \"k\", \"rules\": [{\"limit\": 1, \"window_ms\": 5}]}",
+    "response": {
+     "allowed": true,
+     "retry_after_ms": 0
+    }
+   }
+  ]
+ },
+ {
+  "name": "json with charset",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/json; charset=latin-1"
+    },
+    "status": 200,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{\"key\": \"k\", \"rules\": [{\"limit\": 1, \"window_ms\": 5}]}",
+    "response": {
+     "allowed": true,
+     "retry_after_ms": 0
+    }
+   }
+  ]
+ },
+ {
+  "name": "query string ignored",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record?x=1",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 200,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{\"key\": \"k\", \"rules\": [{\"limit\": 1, \"window_ms\": 5}]}",
+    "response": {
+     "allowed": true,
+     "retry_after_ms": 0
+    }
+   }
+  ]
+ },
+ {
+  "name": "huge integers",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 200,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{\"key\": \"k\", \"rules\": [{\"limit\": 1000000000000000000000000000000, \"window_ms\": 1000000000000000000000000000000}]}",
+    "response": {
+     "allowed": true,
+     "retry_after_ms": 0
+    }
+   }
+  ]
+ },
+ {
+  "name": "key of 256 chars",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 200,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{\"key\": \"\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\", \"rules\": [{\"limit\": 1, \"window_ms\": 5}]}",
+    "response": {
+     "allowed": true,
+     "retry_after_ms": 0
+    }
+   }
+  ]
+ },
+ {
+  "name": "key of 257 chars",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 422,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{\"key\": \"\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\", \"rules\": [{\"limit\": 1, \"window_ms\": 5}]}",
+    "errors": [
+     {
+      "type": "string_too_long",
+      "loc": [
+       "body",
+       "key"
+      ],
+      "msg": "String should have at most 256 characters"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "key of 256 astral chars",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 200,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{\"key\": \"\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\", \"rules\": [{\"limit\": 1, \"window_ms\": 5}]}",
+    "response": {
+     "allowed": true,
+     "retry_after_ms": 0
+    }
+   }
+  ]
+ },
+ {
+  "name": "key of 257 astral chars",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 422,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{\"key\": \"\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\", \"rules\": [{\"limit\": 1, \"window_ms\": 5}]}",
+    "errors": [
+     {
+      "type": "string_too_long",
+      "loc": [
+       "body",
+       "key"
+      ],
+      "msg": "String should have at most 256 characters"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "empty key",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 422,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{\"key\": \"\", \"rules\": [{\"limit\": 1, \"window_ms\": 5}]}",
+    "errors": [
+     {
+      "type": "string_too_short",
+      "loc": [
+       "body",
+       "key"
+      ],
+      "msg": "String should have at least 1 character"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "null key",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 422,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{\"key\": null, \"rules\": [{\"limit\": 1, \"window_ms\": 5}]}",
+    "errors": [
+     {
+      "type": "string_type",
+      "loc": [
+       "body",
+       "key"
+      ],
+      "msg": "Input should be a valid string"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "int key",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 422,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{\"key\": 5, \"rules\": [{\"limit\": 1, \"window_ms\": 5}]}",
+    "errors": [
+     {
+      "type": "string_type",
+      "loc": [
+       "body",
+       "key"
+      ],
+      "msg": "Input should be a valid string"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "no fields",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 422,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{}",
+    "errors": [
+     {
+      "type": "missing",
+      "loc": [
+       "body",
+       "key"
+      ],
+      "msg": "Field required"
+     },
+     {
+      "type": "missing",
+      "loc": [
+       "body",
+       "rules"
+      ],
+      "msg": "Field required"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "no rules field",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 422,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{\"key\": \"k\"}",
+    "errors": [
+     {
+      "type": "missing",
+      "loc": [
+       "body",
+       "rules"
+      ],
+      "msg": "Field required"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "empty rules",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 422,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{\"key\": \"k\", \"rules\": []}",
+    "errors": [
+     {
+      "type": "too_short",
+      "loc": [
+       "body",
+       "rules"
+      ],
+      "msg": "List should have at least 1 item after validation, not 0"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "8 rules",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 200,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{\"key\": \"k\", \"rules\": [{\"limit\": 1, \"window_ms\": 5}, {\"limit\": 1, \"window_ms\": 5}, {\"limit\": 1, \"window_ms\": 5}, {\"limit\": 1, \"window_ms\": 5}, {\"limit\": 1, \"window_ms\": 5}, {\"limit\": 1, \"window_ms\": 5}, {\"limit\": 1, \"window_ms\": 5}, {\"limit\": 1, \"window_ms\": 5}]}",
+    "response": {
+     "allowed": true,
+     "retry_after_ms": 0
+    }
+   }
+  ]
+ },
+ {
+  "name": "9 rules",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 422,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{\"key\": \"k\", \"rules\": [{\"limit\": 1, \"window_ms\": 5}, {\"limit\": 1, \"window_ms\": 5}, {\"limit\": 1, \"window_ms\": 5}, {\"limit\": 1, \"window_ms\": 5}, {\"limit\": 1, \"window_ms\": 5}, {\"limit\": 1, \"window_ms\": 5}, {\"limit\": 1, \"window_ms\": 5}, {\"limit\": 1, \"window_ms\": 5}, {\"limit\": 1, \"window_ms\": 5}]}",
+    "errors": [
+     {
+      "type": "too_long",
+      "loc": [
+       "body",
+       "rules"
+      ],
+      "msg": "List should have at most 8 items after validation, not 9"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "9 bad rules",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 422,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{\"key\": \"k\", \"rules\": [{\"limit\": 0, \"window_ms\": 1}, {\"limit\": 0, \"window_ms\": 1}, {\"limit\": 0, \"window_ms\": 1}, {\"limit\": 0, \"window_ms\": 1}, {\"limit\": 0, \"window_ms\": 1}, {\"limit\": 0, \"window_ms\": 1}, {\"limit\": 0, \"window_ms\": 1}, {\"limit\": 0, \"window_ms\": 1}, {\"limit\": 0, \"window_ms\": 1}]}",
+    "errors": [
+     {
+      "type": "too_long",
+      "loc": [
+       "body",
+       "rules"
+      ],
+      "msg": "List should have at most 8 items after validation, not 9"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "rules not a list",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 422,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{\"key\": \"k\", \"rules\": {\"limit\": 1}}",
+    "errors": [
+     {
+      "type": "list_type",
+      "loc": [
+       "body",
+       "rules"
+      ],
+      "msg": "Input should be a valid list"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "rules null",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 422,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{\"key\": \"k\", \"rules\": null}",
+    "errors": [
+     {
+      "type": "list_type",
+      "loc": [
+       "body",
+       "rules"
+      ],
+      "msg": "Input should be a valid list"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "rule is a number",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 422,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{\"key\": \"k\", \"rules\": [3]}",
+    "errors": [
+     {
+      "type": "model_attributes_type",
+      "loc": [
+       "body",
+       "rules",
+       0
+      ],
+      "msg": "Input should be a valid dictionary or object to extract fields from"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "rule is null",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 422,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{\"key\": \"k\", \"rules\": [null]}",
+    "errors": [
+     {
+      "type": "model_attributes_type",
+      "loc": [
+       "body",
+       "rules",
+       0
+      ],
+      "msg": "Input should be a valid dictionary or object to extract fields from"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "missing window_ms",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 422,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{\"key\": \"k\", \"rules\": [{\"limit\": 1}]}",
+    "errors": [
+     {
+      "type": "missing",
+      "loc": [
+       "body",
+       "rules",
+       0,
+       "window_ms"
+      ],
+      "msg": "Field required"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "float and string numbers",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 422,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{\"key\": \"k\", \"rules\": [{\"limit\": 1.0, \"window_ms\": \"10\"}]}",
+    "errors": [
+     {
+      "type": "int_type",
+      "loc": [
+       "body",
+       "rules",
+       0,
+       "limit"
+      ],
+      "msg": "Input should be a valid integer"
+     },
+     {
+      "type": "int_type",
+      "loc": [
+       "body",
+       "rules",
+       0,
+       "window_ms"
+      ],
+      "msg": "Input should be a valid integer"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "exponent number",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 422,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{\"key\":\"k\",\"rules\":[{\"limit\":1e2,\"window_ms\":10}]}",
+    "errors": [
+     {
+      "type": "int_type",
+      "loc": [
+       "body",
+       "rules",
+       0,
+       "limit"
+      ],
+      "msg": "Input should be a valid integer"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "bool and zero",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 422,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{\"key\": \"k\", \"rules\": [{\"limit\": true, \"window_ms\": 0}]}",
+    "errors": [
+     {
+      "type": "int_type",
+      "loc": [
+       "body",
+       "rules",
+       0,
+       "limit"
+      ],
+      "msg": "Input should be a valid integer"
+     },
+     {
+      "type": "greater_than",
+      "loc": [
+       "body",
+       "rules",
+       0,
+       "window_ms"
+      ],
+      "msg": "Input should be greater than 0"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "negative",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 422,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{\"key\": \"k\", \"rules\": [{\"limit\": -1, \"window_ms\": -5}]}",
+    "errors": [
+     {
+      "type": "greater_than",
+      "loc": [
+       "body",
+       "rules",
+       0,
+       "limit"
+      ],
+      "msg": "Input should be greater than 0"
+     },
+     {
+      "type": "greater_than",
+      "loc": [
+       "body",
+       "rules",
+       0,
+       "window_ms"
+      ],
+      "msg": "Input should be greater than 0"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "null numbers",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 422,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{\"key\": \"k\", \"rules\": [{\"limit\": null, \"window_ms\": null}]}",
+    "errors": [
+     {
+      "type": "int_type",
+      "loc": [
+       "body",
+       "rules",
+       0,
+       "limit"
+      ],
+      "msg": "Input should be a valid integer"
+     },
+     {
+      "type": "int_type",
+      "loc": [
+       "body",
+       "rules",
+       0,
+       "window_ms"
+      ],
+      "msg": "Input should be a valid integer"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "bad key and bad rule",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 422,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{\"key\": 5, \"rules\": [{\"limit\": 1}]}",
+    "errors": [
+     {
+      "type": "string_type",
+      "loc": [
+       "body",
+       "key"
+      ],
+      "msg": "Input should be a valid string"
+     },
+     {
+      "type": "missing",
+      "loc": [
+       "body",
+       "rules",
+       0,
+       "window_ms"
+      ],
+      "msg": "Field required"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "truncated json",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 422,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{\"key\":\"k\",\"rules\":[{\"limit\":1,\"window_ms\":10}]",
+    "errors": [
+     {
+      "type": "json_invalid",
+      "loc": null,
+      "msg": "JSON decode error"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "not json",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 422,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{bad",
+    "errors": [
+     {
+      "type": "json_invalid",
+      "loc": null,
+      "msg": "JSON decode error"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "trailing garbage",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 422,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{\"key\":\"k\",\"rules\":[{\"limit\":1,\"window_ms\":10}]} x",
+    "errors": [
+     {
+      "type": "json_invalid",
+      "loc": null,
+      "msg": "JSON decode error"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "empty body",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 422,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "",
+    "errors": [
+     {
+      "type": "missing",
+      "loc": [
+       "body"
+      ],
+      "msg": "Field required"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "white space body",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 422,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "  \n",
+    "errors": [
+     {
+      "type": "json_invalid",
+      "loc": null,
+      "msg": "JSON decode error"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "empty body, no content type",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {},
+    "status": 422,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "",
+    "errors": [
+     {
+      "type": "missing",
+      "loc": [
+       "body"
+      ],
+      "msg": "Field required"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "json array",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 422,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "[]",
+    "errors": [
+     {
+      "type": "model_attributes_type",
+      "loc": [
+       "body"
+      ],
+      "msg": "Input should be a valid dictionary or object to extract fields from"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "json null",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 422,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "null",
+    "errors": [
+     {
+      "type": "model_attributes_type",
+      "loc": [
+       "body"
+      ],
+      "msg": "Input should be a valid dictionary or object to extract fields from"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "json string",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 422,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "\"x\"",
+    "errors": [
+     {
+      "type": "model_attributes_type",
+      "loc": [
+       "body"
+      ],
+      "msg": "Input should be a valid dictionary or object to extract fields from"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "json number",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 422,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "5",
+    "errors": [
+     {
+      "type": "model_attributes_type",
+      "loc": [
+       "body"
+      ],
+      "msg": "Input should be a valid dictionary or object to extract fields from"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "text/plain body",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "text/plain"
+    },
+    "status": 422,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{\"key\": \"k\", \"rules\": [{\"limit\": 1, \"window_ms\": 5}]}",
+    "errors": [
+     {
+      "type": "model_attributes_type",
+      "loc": [
+       "body"
+      ],
+      "msg": "Input should be a valid dictionary or object to extract fields from"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "no content type",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {},
+    "status": 422,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{\"key\": \"k\", \"rules\": [{\"limit\": 1, \"window_ms\": 5}]}",
+    "errors": [
+     {
+      "type": "model_attributes_type",
+      "loc": [
+       "body"
+      ],
+      "msg": "Input should be a valid dictionary or object to extract fields from"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "form content type",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record",
+    "headers": {
+     "content-type": "application/x-www-form-urlencoded"
+    },
+    "status": 422,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{\"key\": \"k\", \"rules\": [{\"limit\": 1, \"window_ms\": 5}]}",
+    "errors": [
+     {
+      "type": "model_attributes_type",
+      "loc": [
+       "body"
+      ],
+      "msg": "Input should be a valid dictionary or object to extract fields from"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "GET record",
+  "steps": [
+   {
+    "method": "GET",
+    "path": "/v1/record",
+    "headers": {},
+    "status": 405,
+    "allow": "POST",
+    "contentType": "application/json",
+    "response": {
+     "detail": "Method Not Allowed"
+    }
+   }
+  ]
+ },
+ {
+  "name": "PUT record",
+  "steps": [
+   {
+    "method": "PUT",
+    "path": "/v1/record",
+    "headers": {},
+    "status": 405,
+    "allow": "POST",
+    "contentType": "application/json",
+    "body": "{}",
+    "response": {
+     "detail": "Method Not Allowed"
+    }
+   }
+  ]
+ },
+ {
+  "name": "OPTIONS record",
+  "steps": [
+   {
+    "method": "OPTIONS",
+    "path": "/v1/record",
+    "headers": {},
+    "status": 405,
+    "allow": "POST",
+    "contentType": "application/json",
+    "response": {
+     "detail": "Method Not Allowed"
+    }
+   }
+  ]
+ },
+ {
+  "name": "POST healthz",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/healthz",
+    "headers": {},
+    "status": 405,
+    "allow": "GET",
+    "contentType": "application/json",
+    "body": "{}",
+    "response": {
+     "detail": "Method Not Allowed"
+    }
+   }
+  ]
+ },
+ {
+  "name": "DELETE healthz",
+  "steps": [
+   {
+    "method": "DELETE",
+    "path": "/healthz",
+    "headers": {},
+    "status": 405,
+    "allow": "GET",
+    "contentType": "application/json",
+    "response": {
+     "detail": "Method Not Allowed"
+    }
+   }
+  ]
+ },
+ {
+  "name": "trailing slash record",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/record/",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 307,
+    "allow": null,
+    "contentType": null,
+    "body": "{\"key\": \"k\", \"rules\": [{\"limit\": 1, \"window_ms\": 5}]}",
+    "location": "/v1/record"
+   }
+  ]
+ },
+ {
+  "name": "trailing slash healthz",
+  "steps": [
+   {
+    "method": "GET",
+    "path": "/healthz/",
+    "headers": {},
+    "status": 307,
+    "allow": null,
+    "contentType": null,
+    "location": "/healthz"
+   }
+  ]
+ },
+ {
+  "name": "trailing slash with query",
+  "steps": [
+   {
+    "method": "GET",
+    "path": "/healthz/?a=1",
+    "headers": {},
+    "status": 307,
+    "allow": null,
+    "contentType": null,
+    "location": "/healthz?a=1"
+   }
+  ]
+ },
+ {
+  "name": "root",
+  "steps": [
+   {
+    "method": "GET",
+    "path": "/",
+    "headers": {},
+    "status": 404,
+    "allow": null,
+    "contentType": "application/json",
+    "response": {
+     "detail": "Not Found"
+    }
+   }
+  ]
+ },
+ {
+  "name": "docs",
+  "steps": [
+   {
+    "method": "GET",
+    "path": "/docs",
+    "headers": {},
+    "status": 404,
+    "allow": null,
+    "contentType": "application/json",
+    "response": {
+     "detail": "Not Found"
+    }
+   }
+  ]
+ },
+ {
+  "name": "openapi",
+  "steps": [
+   {
+    "method": "GET",
+    "path": "/openapi.json",
+    "headers": {},
+    "status": 404,
+    "allow": null,
+    "contentType": "application/json",
+    "response": {
+     "detail": "Not Found"
+    }
+   }
+  ]
+ },
+ {
+  "name": "unknown",
+  "steps": [
+   {
+    "method": "GET",
+    "path": "/v1/other",
+    "headers": {},
+    "status": 404,
+    "allow": null,
+    "contentType": "application/json",
+    "response": {
+     "detail": "Not Found"
+    }
+   }
+  ]
+ },
+ {
+  "name": "unknown trailing slash",
+  "steps": [
+   {
+    "method": "GET",
+    "path": "/v1/other/",
+    "headers": {},
+    "status": 404,
+    "allow": null,
+    "contentType": "application/json",
+    "response": {
+     "detail": "Not Found"
+    }
+   }
+  ]
+ },
+ {
+  "name": "POST unknown",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v1/other",
+    "headers": {},
+    "status": 404,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{}",
+    "response": {
+     "detail": "Not Found"
+    }
+   }
+  ]
+ },
+ {
+  "name": "record under v2",
+  "steps": [
+   {
+    "method": "POST",
+    "path": "/v2/record",
+    "headers": {
+     "content-type": "application/json"
+    },
+    "status": 404,
+    "allow": null,
+    "contentType": "application/json",
+    "body": "{\"key\": \"k\", \"rules\": [{\"limit\": 1, \"window_ms\": 5}]}",
+    "response": {
+     "detail": "Not Found"
+    }
+   }
+  ]
+ }
+]

@@ -4,9 +4,12 @@ Run from the repo root after changing an input list or the Python behaviour, the
     python 1java/tools/make_vectors.py
 Output: 1java/common/src/test/resources/vectors/{datetime,ids}.json and
         1java/booking-service/src/test/resources/vectors/{quote,transitions}.json
+        1java/local-cache/src/test/resources/vectors/{counters,http}.json
 """
 import asyncio
+import base64
 import json
+import random
 import sys
 import tempfile
 from datetime import datetime, timedelta, timezone
@@ -18,11 +21,15 @@ sys.path.insert(0, str(ROOT / "2python"))
 from booking_service import models, schema as booking_schema  # noqa: E402
 from booking_service.db import init_db, make_engine, make_session_factory  # noqa: E402
 from booking_service.pricing import quote, validate_times  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+from local_cache.main import create_app  # noqa: E402
 from sequoia_common.ids import parse_id  # noqa: E402
+from sequoia_common.ratelimit import Rule, SlidingWindowLog  # noqa: E402
 from sequoia_common.scalars import format_datetime, parse_datetime  # noqa: E402
 
 OUT = ROOT / "1java/common/src/test/resources/vectors"
 BOOKING_OUT = ROOT / "1java/booking-service/src/test/resources/vectors"
+CACHE_OUT = ROOT / "1java/local-cache/src/test/resources/vectors"
 EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
 
 DATETIME_INPUTS = [
@@ -199,13 +206,168 @@ def transition_vectors() -> list:
     return out
 
 
+def _scenario(name: str, steps: list) -> dict:
+    """Runs (key, [[limit, window_ms], ...], now) steps through the real SlidingWindowLog."""
+    log = SlidingWindowLog()
+    out = []
+    for key, rules, now in steps:
+        d = log.record_and_allow(key, [Rule(limit, window) for limit, window in rules], now)
+        out.append([key, rules, now, d.allowed, d.retry_after_ms, len(log._logs)])  # key, rules, now, then the outcome
+    return {"name": name, "steps": out}
+
+
+def counter_vectors() -> list:
+    r1, r3 = [[1, 1000]], [[3, 1000]]
+    hand = [
+        ("boundary", [("k", r1, 5000), ("k", r1, 5999), ("k", r1, 6000)]),
+        ("latest retry of violated rules", [("k", [[2, 10000], [1, 1000]], 0), ("k", [[2, 10000], [1, 1000]], 1000),
+                                            ("k", [[2, 10000], [1, 1000]], 1500)]),
+        ("more stamps than the limit", [("k", r3, 0), ("k", r3, 100), ("k", r3, 200), ("k", r1, 300)]),
+        ("no rules", [("k", [], 0), ("k", r1, 0), ("k", [], 1)]),
+        ("longest window changes", [("k", [[100, 1000], [100, 3000]], t) for t in range(0, 5000, 500)]
+         + [("k", [[1, 500]], 5000), ("k", [[2, 100]], 5000)]),
+        ("idle keys swept", [(f"idle{i}", r1, 0) for i in range(200)] + [("busy", [[1000, 1000]], 5000)] * 300),
+        ("one-off keys swept beside a live key", [("alive", [[10, 60000]], 0)]
+         + [(f"once-{now}", [[10, 1000]], now) for now in range(1, 2500)]),
+        ("time going backwards", [("k", r1, 5000), ("k", r1, 4000), ("k", r1, 6000), ("k", r1, 5500)]),
+        ("huge numbers", [("k", [[10**30, 10**30]], 0), ("k", [[1, 10**15]], 1), ("k", [[1, 10**15]], 2)]),
+    ]
+    out = [_scenario(name, steps) for name, steps in hand]
+    for seed in range(12):
+        rnd = random.Random(seed)
+        pool = rnd.choice([1, 3, 12, 80])
+        rule_sets = [[[rnd.randint(1, 6), rnd.choice([50, 200, 1000, 5000])] for _ in range(rnd.randint(1, 3))]
+                     for _ in range(5)] + [[]]
+        now, steps = rnd.randint(0, 10**6), []
+        for i in range(500):
+            now += rnd.choice([0, 0, 1, 7, 40, 300, 2500])
+            key = f"u{rnd.randrange(pool)}" if rnd.random() < 0.8 else f"one-{seed}-{i}"
+            steps.append((key, rnd.choice(rule_sets), now))
+        out.append(_scenario(f"random seed {seed}", steps))
+    return out
+
+
+_VALID = {"key": "k", "rules": [{"limit": 2, "window_ms": 1000}]}
+_JSON = {"content-type": "application/json"}
+
+
+def _http_cases() -> list:
+    """(name, [(method, path, headers, body bytes or None), ...]); every case runs on a fresh app with the clock at 1000."""
+    def post(body, headers=_JSON, path="/v1/record"):
+        data = body if isinstance(body, bytes) else json.dumps(body).encode()
+        return ("POST", path, headers, data)
+
+    def raw(text, headers=_JSON):
+        return post(text.encode("utf-8"), headers)
+
+    def rules(*r):
+        return {"key": "k", "rules": [{"limit": a, "window_ms": b} for a, b in r]}
+
+    cases = [
+        ("healthz", [("GET", "/healthz", {}, None)]),
+        ("allow then refuse", [post(rules((2, 1000)))] * 3),
+        ("two rules, retry is the later", [post(rules((1, 1000), (5, 60000)))] * 2),
+        ("unknown fields ignored", [raw('{"key":"k","x":1,"rules":[{"limit":1,"window_ms":5,"y":null}]}')]),
+        ("duplicate keys last wins", [raw('{"key":"a","key":"k","rules":[{"limit":1,"window_ms":5}]}')]),
+        ("vnd json", [post(rules((1, 5)), {"content-type": "application/vnd.api+json"})]),
+        ("json with charset", [post(rules((1, 5)), {"content-type": "application/json; charset=latin-1"})]),
+        ("query string ignored", [post(rules((1, 5)), path="/v1/record?x=1")]),
+        ("huge integers", [post(rules((10**30, 10**30)))]),
+        ("key of 256 chars", [post({"key": "é" * 256, "rules": rules((1, 5))["rules"]})]),
+        ("key of 257 chars", [post({"key": "é" * 257, "rules": rules((1, 5))["rules"]})]),
+        ("key of 256 astral chars", [post({"key": "\U0001F600" * 256, "rules": rules((1, 5))["rules"]})]),
+        ("key of 257 astral chars", [post({"key": "\U0001F600" * 257, "rules": rules((1, 5))["rules"]})]),
+        ("empty key", [post({"key": "", "rules": rules((1, 5))["rules"]})]),
+        ("null key", [post({"key": None, "rules": rules((1, 5))["rules"]})]),
+        ("int key", [post({"key": 5, "rules": rules((1, 5))["rules"]})]),
+        ("no fields", [post({})]),
+        ("no rules field", [post({"key": "k"})]),
+        ("empty rules", [post({"key": "k", "rules": []})]),
+        ("8 rules", [post({"key": "k", "rules": rules(*[(1, 5)] * 8)["rules"]})]),
+        ("9 rules", [post({"key": "k", "rules": rules(*[(1, 5)] * 9)["rules"]})]),
+        ("9 bad rules", [post({"key": "k", "rules": [{"limit": 0, "window_ms": 1}] * 9})]),
+        ("rules not a list", [post({"key": "k", "rules": {"limit": 1}})]),
+        ("rules null", [post({"key": "k", "rules": None})]),
+        ("rule is a number", [post({"key": "k", "rules": [3]})]),
+        ("rule is null", [post({"key": "k", "rules": [None]})]),
+        ("missing window_ms", [post({"key": "k", "rules": [{"limit": 1}]})]),
+        ("float and string numbers", [post({"key": "k", "rules": [{"limit": 1.0, "window_ms": "10"}]})]),
+        ("exponent number", [raw('{"key":"k","rules":[{"limit":1e2,"window_ms":10}]}')]),
+        ("bool and zero", [post({"key": "k", "rules": [{"limit": True, "window_ms": 0}]})]),
+        ("negative", [post({"key": "k", "rules": [{"limit": -1, "window_ms": -5}]})]),
+        ("null numbers", [post({"key": "k", "rules": [{"limit": None, "window_ms": None}]})]),
+        ("bad key and bad rule", [post({"key": 5, "rules": [{"limit": 1}]})]),
+        ("truncated json", [raw('{"key":"k","rules":[{"limit":1,"window_ms":10}]')]),
+        ("not json", [raw("{bad")]),
+        ("trailing garbage", [raw('{"key":"k","rules":[{"limit":1,"window_ms":10}]} x')]),
+        ("empty body", [raw("")]),
+        ("white space body", [raw("  \n")]),
+        ("empty body, no content type", [post(b"", {})]),
+        ("json array", [raw("[]")]),
+        ("json null", [raw("null")]),
+        ("json string", [raw('"x"')]),
+        ("json number", [raw("5")]),
+        ("text/plain body", [post(rules((1, 5)), {"content-type": "text/plain"})]),
+        ("no content type", [post(rules((1, 5)), {})]),
+        ("form content type", [post(rules((1, 5)), {"content-type": "application/x-www-form-urlencoded"})]),
+        ("GET record", [("GET", "/v1/record", {}, None)]),
+        ("PUT record", [("PUT", "/v1/record", {}, b"{}")]),
+        ("OPTIONS record", [("OPTIONS", "/v1/record", {}, None)]),
+        ("POST healthz", [("POST", "/healthz", {}, b"{}")]),
+        ("DELETE healthz", [("DELETE", "/healthz", {}, None)]),
+        ("trailing slash record", [post(rules((1, 5)), path="/v1/record/")]),
+        ("trailing slash healthz", [("GET", "/healthz/", {}, None)]),
+        ("trailing slash with query", [("GET", "/healthz/?a=1", {}, None)]),
+        ("root", [("GET", "/", {}, None)]),
+        ("docs", [("GET", "/docs", {}, None)]),
+        ("openapi", [("GET", "/openapi.json", {}, None)]),
+        ("unknown", [("GET", "/v1/other", {}, None)]),
+        ("unknown trailing slash", [("GET", "/v1/other/", {}, None)]),
+        ("POST unknown", [("POST", "/v1/other", {}, b"{}")]),
+        ("record under v2", [post(rules((1, 5)), path="/v2/record")]),
+    ]
+    return cases
+
+
+def http_vectors() -> list:
+    out = []
+    for name, steps in _http_cases():
+        client = TestClient(create_app(lambda: 1000), follow_redirects=False, raise_server_exceptions=False)
+        results = []
+        for method, path, headers, body in steps:
+            r = client.request(method, path, headers=headers, content=body)
+            item = {"method": method, "path": path, "headers": headers, "status": r.status_code,
+                    "allow": r.headers.get("allow"), "contentType": r.headers.get("content-type")}
+            if body is not None:
+                try:
+                    item["body"] = body.decode("utf-8")
+                except UnicodeDecodeError:
+                    item["bodyBase64"] = base64.b64encode(body).decode()
+            loc = r.headers.get("location")
+            if loc:
+                item["location"] = loc.removeprefix("http://testserver")
+            if r.status_code == 422:
+                # type, loc and msg; `input` and `ctx` are not compared. A JSON syntax error is checked by its type only.
+                item["errors"] = [{"type": e["type"], "loc": e["loc"] if e["type"] != "json_invalid" else None,
+                                   "msg": e["msg"]} for e in r.json()["detail"]]
+            elif r.content:
+                item["response"] = r.json()
+            results.append(item)
+        out.append({"name": name, "steps": results})
+    return out
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     BOOKING_OUT.mkdir(parents=True, exist_ok=True)
+    CACHE_OUT.mkdir(parents=True, exist_ok=True)
     for directory, name, data in ((OUT, "datetime", datetime_vectors()), (OUT, "ids", id_vectors()),
-                                  (BOOKING_OUT, "quote", quote_vectors()), (BOOKING_OUT, "transitions", transition_vectors())):
+                                  (BOOKING_OUT, "quote", quote_vectors()), (BOOKING_OUT, "transitions", transition_vectors()),
+                                  (CACHE_OUT, "counters", counter_vectors()), (CACHE_OUT, "http", http_vectors())):
         path = directory / f"{name}.json"
-        path.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8", newline="\n")
+        text = "[\n" + ",\n".join(json.dumps(x, separators=(",", ":")) for x in data) + "\n]\n" if name == "counters" \
+            else json.dumps(data, indent=1) + "\n"
+        path.write_text(text, encoding="utf-8", newline="\n")
         print(f"wrote {path.relative_to(ROOT).as_posix()}")
 
 
