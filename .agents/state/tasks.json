@@ -680,9 +680,9 @@
       ],
       "spec": "docs/Tasks.md#p4-f3-t2",
       "check": "STACK=java python scripts/verify.py logic",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "2026-12-13 run 3: Java user-service register / login / me / User entity on Spring Data JPA (`users` DDL equal to SQLAlchemy's, test), Emails.normalize = normalize_email (20 cases incl. \\u00a0 strip, Kelvin sign, 254/255), LoginCounter.LocalCache (fail open, 5 s cool-down, one probe, stale-success rule; a test failed with the rule off) + InProcess fallback, `login` policy from GATEWAY_RL_POLICY_FILE or api-gateway's packaged file. dev.py gives the Java user-service LOCAL_CACHE_URL and the shared JWT_SECRET. Check: STACK=java verify.py logic → OK (user-service 21 tests); STACK=java verify.py phase P0 --api-only → OK (16)."
     },
     {
       "id": "P4-F3-T3",

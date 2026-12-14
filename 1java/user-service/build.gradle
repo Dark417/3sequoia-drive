@@ -1,6 +1,9 @@
 // Spring Boot application: see the root build.gradle.
 dependencies {
     implementation project(':common')
+    implementation libs.spring.boot.starter.data.jpa
+    implementation libs.sqlite.jdbc
+    implementation libs.hibernate.community.dialects
     implementation libs.spring.security.crypto
     implementation libs.bcprov
     implementation libs.jjwt.api
@@ -10,8 +13,10 @@ dependencies {
 }
 
 // The GraphQL schema is the contract file itself, put on the classpath at build time (never copied into the repo).
+// The default rate-limit policies are api-gateway's file (2python reads the same `login` entry from its own copy).
 processResources {
     from('../../contracts/graphql/user.graphqls') {
         into 'schema'
     }
+    from('../api-gateway/src/main/resources/policies.json')
 }
