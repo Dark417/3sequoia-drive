@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 07:10 · Status: in progress P4-F4-T6 · Claude Code cloud session (scheduled continue, Linux container)
+
+- Goal: P4 (Java): tokens on the Java stack answer exactly like 2python (PyJWT); user's card answer A (inbox 01:08).
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: 6898851 · no check run yet for this task.
+- Review: PR #2 needs-review (PC); P4 self-check NOT READY only for this task.
+- Next: steps: (1) one class `TokenCheck` (PyJWT pre-check on the raw JSON + jjwt `Jwts.SIG.HS256` for the signature) in `common`, package-private copy in api-gateway with a copy-matches test; (2) `HmacTokenVerifier` and `Tokens.verify` use it, jjwt added to api-gateway (D1); (3) the edge token vectors run against `Tokens` too; (4) checks: `STACK=java python scripts/verify.py logic`, then `STACK=java python scripts/verify.py phase P3`, test guard.
+- Blocked: none
+- Watch out: Test guard: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. `LocalCacheClient` exists twice (common, api-gateway; a test checks they match). Playwright works in this container with `UI_PORT=5174`. Fresh container: `uv venv .venv`, `uv pip install -e "2python[dev]"`, reinstall after the first `gen_proto`; Maven Central 429s: `./gradlew test --max-workers=1` once.
+- For the user: still open, not decided here: the P3 origin finding (01:35 entry: A recommended); approve or change docs/proposals/P5 Plan.md (cards D1 to D7); review and merge PR #2 on the PC.
+
 ## 2026-12-14 01:50 · Handoff · P4 done except P4-F4-T6 (blocked); P5 proposal written; run stopped (nothing left that does not need the user) · Claude Code cloud session (scheduled continue, Linux container)
 
 - Goal: P4 (Java) is done apart from one decision; P5 waits for your approval of docs/proposals/P5 Plan.md.
