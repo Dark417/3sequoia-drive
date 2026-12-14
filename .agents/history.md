@@ -9,6 +9,12 @@
 > - Next: <next task>
 
 
+## 2026-12-13 · Claude chat (planning session, cloud container) · phase/P3 (second entry)
+- Done: P4 plan version 2 (18 tasks) from the research review: preflight first, contracts and common code before services, SQLite IMMEDIATE write path, cross-stack hash and token vectors, gateway split in four, parity probe, test guard in every task.
+- Decisions: none taken; D0 (Spring Boot line), D2 (two dependencies), D3 (CI) added for the user next to D1.
+- Next: `P4-F1-T1`.
+
+
 ## 2026-12-13 · Claude chat (planning session, cloud container) · phase/P3
 - Done: planned P4 Java as 5 features and 11 tasks (`docs/Tasks.md` section 6, `.agents/state/tasks.json`); added the inbox (`.agents/state/INBOX.md`, rule in `.agents/rules/session-start.md`) and the "what to work on" order; fixed `scripts/session-start.sh` under dash, added the behind-origin hint and the inbox print.
 - Decisions: task IDs are three-level from P4 (`P4-F1-T1`); P4 runs on the P3 lane while PR #2 waits for review; D1 (Java hash and JWT libraries) is the user's, see `docs/Tasks.md` 6.2.

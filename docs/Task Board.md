@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 36 / 47**
+**Done 36 / 54**
 
 - [x] **P0** (4/4)
   - [x] `P0-1` Harness: scripts/verify.py, scripts/dev.py, 2python project, fleet-service with /healthz
@@ -45,20 +45,27 @@
   - [x] `P3-7` Fix playtest F1 (S2): a dead or hanging local-cache must not slow every request (cool-down after a failure)
   - [x] `P3-8` Fix playtest S3: early 413 on declared size, GraphQL-shaped 404 for unknown methods, over-long token sub, login limit for emails that cannot be normalised
   - [x] `P3-9` Fix eval round 1 E1 (S2): one client on 300 connections must not beat the limit or cause 503 for others; fail-open log names the error (E3)
-- [ ] **P4** (0/11)
-  - [ ] **P4-F1** (0/2)
-    - [ ] `P4-F1-T1` Gradle multi-module skeleton in 1java, fleet-service /healthz on 8083, dev.py starts STACK=java
-    - [ ] `P4-F1-T2` fleet-service (Java): JPA model, seed from contracts/seed, DGS Federation subgraph matching fleet.graphqls
-  - [ ] **P4-F2** (0/3)
-    - [ ] `P4-F2-T1` fleet-service gRPC (availability, hold, release) from contracts/proto, idempotent release
-    - [ ] `P4-F2-T2` booking-service (Java): reservation table, state machine, quote, hold through gRPC; 20 concurrent bookings give exactly 1
-    - [ ] `P4-F2-T3` graphql-gateway second config for the Java subgraphs on 8081; ui-web reaches it
-  - [ ] **P4-F3** (0/2)
-    - [ ] `P4-F3-T1` user-service (Java): register, login, me; Argon2id hashes and HS256 JWT compatible with 2python · blocked
-    - [ ] `P4-F3-T2` booking-service takes the user from the request; reservations belong to the signed-in user
-  - [ ] **P4-F4** (0/3)
+- [ ] **P4** (0/18)
+  - [ ] **P4-F1** (0/4)
+    - [ ] `P4-F1-T1` Preflight: JDK 21, Gradle wrapper in 1java, Maven Central reachable; findings in notes
+    - [ ] `P4-F1-T2` Gradle multi-module skeleton: every module and port registered once, version catalog, fleet-service /healthz, dev.py starts STACK=java from built jars · blocked
+    - [ ] `P4-F1-T3` Contracts and common: proto codegen from contracts/proto, DGS schema read from contracts/graphql, DateTime scalar, id and error-code mapping, with vectors taken from 2python
+    - [ ] `P4-F1-T4` fleet-service (Java): JPA model, idempotent seed, DGS Federation subgraph matching fleet.graphqls
+  - [ ] **P4-F2** (0/4)
+    - [ ] `P4-F2-T1` SQLite write path and fleet gRPC holds: IMMEDIATE transactions, busy timeout, small write pool; 20 threads give exactly 1 hold, 20 runs in a row
+    - [ ] `P4-F2-T2` booking-service (Java) core: reservation table, state machine, quote; vectors from 2python
+    - [ ] `P4-F2-T3` booking-service GraphQL and gRPC client: deadlines, status to extensions.code mapping, release when the reservation write fails
+    - [ ] `P4-F2-T4` graphql-gateway config for the Java subgraphs on 8081; ui-web reaches it
+  - [ ] **P4-F3** (0/3)
+    - [ ] `P4-F3-T1` user-service (Java) crypto: Argon2id and HS256 JWT behind one class each; hashes and tokens verified in both directions against 2python · blocked
+    - [ ] `P4-F3-T2` user-service (Java) GraphQL: register, login, me; login counter through local-cache
+    - [ ] `P4-F3-T3` booking-service takes the user from the request; gateway config adds the user subgraph
+  - [ ] **P4-F4** (0/5)
     - [ ] `P4-F4-T1` local-cache (Java) on 8089: sliding-window counters over HTTP + JSON, same wire format as 2python
-    - [ ] `P4-F4-T2` api-gateway (Java) on 8080: forward /graphql and /healthz, verify JWT, RouteMatcher and UpstreamBalancer strategies with health checks, replica B on 8085
-    - [ ] `P4-F4-T3` api-gateway rate limit (Java): PolicyProvider with hot reload, RateLimitCounterStore, burst, fail-open cool-down, login limit per email; the 8 findings of Codex Review P3 hold here too
-  - [ ] **P4-F5** (0/1)
-    - [ ] `P4-F5-T1` Phase exit: both stacks green, docs and commands synced, playtest and self-check evaluation on STACK=java
+    - [ ] `P4-F4-T2` api-gateway (Java) on 8080: forward /graphql and /healthz, own responses (5.2), TokenVerifier with token vectors from 2python
+    - [ ] `P4-F4-T3` api-gateway routing and balancing: RouteMatcher and UpstreamBalancer strategies, health checks, replica B on 8085, one HTTP client each for forwards, health checks and counter calls
+    - [ ] `P4-F4-T4` api-gateway rate limit core: PolicyProvider with hot reload, sliding window + burst, keys
+    - [ ] `P4-F4-T5` api-gateway counter store: LocalCacheCounterStore, fail-open with 5 s cool-down, login limit per email; the 8 findings of Codex Review P3 each have a test
+  - [ ] **P4-F5** (0/2)
+    - [ ] `P4-F5-T1` Parity probe: record 2python responses for a fixed request set, compare the Java responses after normalising; differences fixed in Java
+    - [ ] `P4-F5-T2` Phase exit: both stacks green, latency probe on STACK=java, docs and commands synced, playtest and self-check evaluation

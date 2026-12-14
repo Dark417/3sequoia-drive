@@ -16,6 +16,18 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 19:40 · plan · P4 plan version 2 after the research review · Claude chat (planning session, cloud container)
+
+- Goal: P3 fixes wait for the PC review (PR #2). P4 (the Java stack passes the same acceptance tests) is planned as 5 features and 18 tasks; it starts with the preflight.
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: 89e577a still stands for code (`python scripts/verify.py phase P3` green); this commit changes `docs/Tasks.md` section 6, `tasks.json`, the generated task board and the inbox only; `python3 scripts/task-board.py` ran (36/54 done).
+- Review: needs-review for the P3 fixes (PC). P4 has no code yet.
+- Next: `git pull --ff-only`, the open inbox entry, then `P4-F1-T1` (preflight: JDK 21, Gradle wrapper, Maven Central).
+- Blocked: `P4-F1-T2` onward on D0 and D2; `P4-F3-T1` on D1 (`docs/Tasks.md` 6.2). The user has them as Jarvis rounds.
+- Watch out: the first P4 plan (11 tasks, ids `P4-F1-T1` to `P4-F5-T1` with other meanings) is gone; use only section 6 as it is now. The test guard is `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. Facts in D0 about Spring Boot and DGS support dates come from the research report and were not checked by the planning chat.
+- For the user: answer D0, D1, D2, D3 in Jarvis (rounds "3sequoia-drive · D1" and "3sequoia-drive · P4 D0 D2 D3"). Review and merge PR #2 on the PC.
+
+
 ## 2026-12-13 19:10 · plan · task board added, time rule withdrawn · Claude chat (planning session, cloud container)
 
 - Goal: P3 fixes wait for the PC review (PR #2). P4 (the Java stack passes the same acceptance tests) starts on this lane.
