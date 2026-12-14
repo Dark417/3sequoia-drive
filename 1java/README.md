@@ -10,6 +10,13 @@
 - **Federation Gateway**: `graphql-gateway` (`8081`).
 - **Edge API Gateway**: `api-gateway` (`8080`) with switchable AWS ALB passthrough vs handwritten `NaiveLoadBalancer`, `NaiveRouter`, and `SlidingWindowBurstRateLimiter` (`etcd`/ZK policy port + `LocalCache` / `Redis` counter store).
 
+## Toolchain
+
+- JDK 21 (checked with OpenJDK 21.0.13 on Linux).
+- Gradle 8.14.3 through the wrapper: `./gradlew` (Linux, macOS, Git Bash) or `gradlew.bat` (Windows). No system Gradle needed.
+- Dependencies come from Maven Central; no mirror is configured.
+- Versions (D0, 2026-12-13): Spring Boot 3.5.x, Netflix DGS 10.x, plain `grpc-java`.
+
 ## Planned Modules (Phases 2-4)
 
 | Module | HTTP Port | gRPC Port | Role |

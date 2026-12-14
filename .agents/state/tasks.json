@@ -543,9 +543,9 @@
       ],
       "spec": "docs/Tasks.md#p4-f1-t1",
       "check": "cd 1java && ./gradlew --version",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "2026-12-13 cloud container (Linux): OpenJDK 21.0.13; Gradle wrapper 8.14.3 generated in 1java (gradlew --version OK, distribution downloaded from services.gradle.org); Maven Central reachable: a throwaway project with only JUnit 5.11.4 built and ran 1 test (BUILD SUCCESSFUL). 1java/settings.gradle holds only rootProject.name until P4-F1-T2. Not checked here: Windows (gradlew.bat)."
     },
     {
       "id": "P4-F1-T2",
