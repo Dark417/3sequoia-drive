@@ -788,9 +788,9 @@
       ],
       "spec": "docs/Tasks.md#p4-f5-t1",
       "check": "python scripts/probes/parity.py",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "2026-12-14 run 3: scripts/probes/parity.py starts each stack (temp SQLite), runs 77 steps through the edge (locations, vehicles and filters, DateTime edge cases, quotes, register/login/me, booking/cancel incl. other customer, _entities, bad requests, login limit), normalizes tokens, user and reservation ids, codes (also in messages), createdAt by first appearance. First run: 4 differences: 3 x bad DateTime variable (graphql-java wording + classification) → fixed in Java (common InvalidDatesErrors, test in GraphQlCommonTest); 1 was the probe (code inside a message). Then 0 differences. DGS prefix / errorType on uncoded errors: no difference seen (Hive answers syntax, unknown field and variable errors before the subgraphs). Unit tests: 2python/tests/unit/test_probe_parity.py."
     },
     {
       "id": "P4-F5-T2",

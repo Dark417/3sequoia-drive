@@ -68,6 +68,15 @@ class GraphQlCommonTest {
         assertTrue(!r.contains("\"data\":{"), r);
     }
 
+    /** P4-F5-T1 parity: a bad DateTime variable reads as in 2python, and carries only the code (no classification). */
+    @Test
+    void badDateTimeVariableIsWordedLikePython() throws Exception {
+        String r = post("{\"query\":\"query($p:DateTime){echo(at:$p)}\",\"variables\":{\"p\":\"2040-05-01T10:00:00\"}}");
+        assertTrue(r.contains("\"message\":\"Variable '$p' has invalid value: " + DateTimes.INVALID_MESSAGE + "\""), r);
+        assertTrue(r.contains("\"extensions\":{\"code\":\"INVALID_DATES\"}"), r);
+        assertTrue(!r.contains("classification"), r);
+    }
+
     @Test
     void dateTimeDescriptionComesFromTheSchemaFile() throws Exception {
         assertEquals("{\"data\":{\"__type\":{\"description\":\"Test description.\"}}}",

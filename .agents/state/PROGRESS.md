@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 01:20 · P4-F5-T1 done (parity probe: 0 differences) · Claude Code cloud session (scheduled continue, Linux container)
+
+- Goal: P4: the Java stack passes the same tests as 2python. Done: a parity probe over 77 requests; the one real difference (bad DateTime variable wording) fixed in Java.
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: working tree · `python scripts/probes/parity.py` → 77 steps, 0 different (first run 4: 3 fixed in Java, 1 in the probe); `./gradlew test` all green; `pytest 2python/tests/unit/test_probe_parity.py` → 2 passed; test guard clean.
+- Review: needs-review (PR #2, round 2 findings being fixed); P4 in progress.
+- Next: P4-F5-T2: phase exit (full checks on both stacks: python verify.py phase P3 and STACK=java verify.py phase P3, README/AGENTS for Java commands, evaluation as READY (self-check)), then the P5 proposal.
+- Blocked: P4-F4-T6 (jjwt vs PyJWT token vectors; decision card in the 23:45 entry)
+- Watch out: Test guard: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. `LocalCacheClient` exists twice (common and api-gateway): change both together. Playwright works here with `UI_PORT=5174`.
+- For the user: decision card P4-F4-T6 (23:45 entry); P3 origin finding (01:35 entry); review and merge PR #2.
+
 ## 2026-12-14 01:00 · P4-F4-T5 done (Java phase P3 green twice) · Claude Code cloud session (scheduled continue, Linux container)
 
 - Goal: P4: the Java stack passes the same tests as 2python. Done: the edge counts in local-cache; P0 to P3 acceptance, tests/e2e and both probes green on STACK=java.

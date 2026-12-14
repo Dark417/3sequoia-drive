@@ -22,6 +22,11 @@ public class CommonGraphQlAutoConfiguration {
     }
 
     @Bean
+    public InvalidDatesErrors invalidDatesErrors() {
+        return new InvalidDatesErrors();
+    }
+
+    @Bean
     public DataFetcherExceptionHandler dataFetcherExceptionHandler() {
         return new GraphQlErrors(new DefaultDataFetcherExceptionHandler());
     }
