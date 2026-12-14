@@ -53,7 +53,14 @@ final class EdgeTestSupport {
     }
 
     static Edge edge(RouteMatcher router, UpstreamBalancer balancer, Duration timeout) {
-        return new Edge(router, balancer, Edge.forwardClient(), GatewayConfig.tokenVerifier(SECRET, java.time.Clock.systemUTC()), timeout);
+        PolicyProvider.InMemory policies = new PolicyProvider.InMemory();
+        policies.replace(java.util.Map.of("anonymous", new Policy("anonymous", 6000, 60, 600), "user", new Policy("user", 600, 60, 100)));
+        return edge(router, balancer, timeout, new RateLimitCounterStore.InProcess(() -> System.nanoTime() / 1_000_000), policies);
+    }
+
+    static Edge edge(RouteMatcher router, UpstreamBalancer balancer, Duration timeout, RateLimitCounterStore counters, PolicyProvider policies) {
+        return new Edge(router, balancer, Edge.forwardClient(), GatewayConfig.tokenVerifier(SECRET, java.time.Clock.systemUTC()), timeout,
+                counters, policies);
     }
 
     /** A port nothing listens on. */

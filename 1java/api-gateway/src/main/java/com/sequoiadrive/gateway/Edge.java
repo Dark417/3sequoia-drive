@@ -11,8 +11,11 @@ import java.time.Duration;
  * @param forwards the HTTP client for forwards only; health checks and counter calls get their own (P3 eval E1)
  * @param tokens who a request is from
  * @param upstreamTimeout how long an upstream may take to answer (10 s; tests shorten it)
+ * @param counters step 4: where the rate-limit counters live
+ * @param policies step 4: the rate-limit policies in use
  */
-record Edge(RouteMatcher router, UpstreamBalancer balancer, HttpClient forwards, TokenVerifier tokens, Duration upstreamTimeout) {
+record Edge(RouteMatcher router, UpstreamBalancer balancer, HttpClient forwards, TokenVerifier tokens, Duration upstreamTimeout,
+            RateLimitCounterStore counters, PolicyProvider policies) {
     static final Duration UPSTREAM_TIMEOUT = Duration.ofSeconds(10);
     static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(2);
 

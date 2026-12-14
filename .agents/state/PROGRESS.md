@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 04:20 · P4-F4-T4 · api-gateway (Java) rate limit core done · Claude Code cloud session (Linux container)
+
+- Goal: P4, the Java stack (`1java`) passes the same acceptance tests as `2python` (`STACK=java`), 19 tasks in `docs/Tasks.md` section 6. PR #2 (P3 fixes) waits for the PC review.
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: P4-F4-T4 commit · `STACK=java python scripts/verify.py logic` → VERIFY OK (api-gateway 219 tests, 0 failed, 0 skipped: RateLimitTest 11 new, 6 of them 2python vector scenarios with 457 steps; Retry-After floor mutation → 4 scenarios fail); `STACK=java python scripts/verify.py phase P0 --api-only` → 16 passed; `python scripts/verify.py logic` → VERIFY OK; test guard → no output; ports free afterwards
+- Review: needs-review for the P3 fixes (PC); P4 is in progress, not reviewed.
+- Next: P4-F3-T1, P4-F3-T2, then the deferred P4-F2-T4, then P4-F3-T3, P4-F4-T5, P4-F5-T1, P4-F5-T2.
+- Blocked: none (P4-F2-T4 stays deferred until P4-F3-T2)
+- Watch out: `Edge` is now `(router, balancer, forwards, tokens, upstreamTimeout, counters, policies)`; step 4 sits in `EdgeServlet.service` between the token and the forward. `GATEWAY_RL_STORE` knows only `in_process` and defaults to it (2python defaults to `local_cache`): P4-F4-T5 adds `LocalCacheCounterStore` with its own `HttpClient` and flips the default. Unset `GATEWAY_RL_POLICY_FILE` reads the packaged `api-gateway/src/main/resources/policies.json` (a copy of `2python/sequoia_common/policies.json`, no reload). Java's peer key is Tomcat's `getRemoteAddr` (IPv6 long form). Test guard before every commit: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. Python is `.venv/bin/python`.
+- For the user: review and merge PR #2 on the PC; on Windows, check `STACK=java python scripts/verify.py phase P0` once (localhost / ::1).
+
 ## 2026-12-14 04:10 · P4-F4-T3 · api-gateway (Java) routing, balancing and health checks done · Claude Code cloud session (Linux container)
 
 - Goal: P4, the Java stack (`1java`) passes the same acceptance tests as `2python` (`STACK=java`), 19 tasks in `docs/Tasks.md` section 6. PR #2 (P3 fixes) waits for the PC review.

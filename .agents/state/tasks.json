@@ -756,9 +756,9 @@
       ],
       "spec": "docs/Tasks.md#p4-f4-t4",
       "check": "STACK=java python scripts/verify.py logic",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "Done 2026-12-14. Java api-gateway step 4 between token check and forward: PolicyProvider (InMemory, Adapter port; FilePolicyAdapter polls GATEWAY_RL_POLICY_FILE every 2 s, a version counts as seen only after it loaded or was invalid, an IOException is read again next poll; unset = packaged policies.json, no reload), Policy.parse (2python parse_policies rules), SlidingWindowLog/Rule/Decision copied from local-cache, RateLimitCounterStore.InProcess, RateLimitStep (user:<sub> / ip:<peer>, X-Forwarded-For never read; 429 RATE_LIMITED, Retry-After ceil(ms/1000) min 1). [SWITCH: RATE_LIMIT_STORE] GATEWAY_RL_STORE: only in_process here, default in_process until P4-F4-T5 adds local_cache (2python default local_cache). Vectors: make_vectors.py writes api-gateway vectors/ratelimit.json (6 scenarios, 457 steps via 2python refuse_if_limited); mutation Retry-After floor instead of ceil -> 4 scenarios fail. api-gateway 219 tests (RateLimitTest 11 new). Deviation: peer address text is Tomcat's getRemoteAddr (IPv6 long form 0:0:0:0:0:0:0:1 vs uvicorn ::1) - only changes the counter key, not answers."
     },
     {
       "id": "P4-F4-T5",

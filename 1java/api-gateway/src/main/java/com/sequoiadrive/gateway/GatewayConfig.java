@@ -15,9 +15,45 @@ import org.springframework.core.env.Environment;
 @Configuration
 class GatewayConfig {
     @Bean
-    Edge edge(Environment env, UpstreamBalancer balancer) {
+    Edge edge(Environment env, UpstreamBalancer balancer, PolicyProvider.InMemory policies) {
         return new Edge(router(env.getProperty("GATEWAY_ROUTER_STRATEGY", "naive_prefix")), balancer, Edge.forwardClient(),
-                tokenVerifier(env.getProperty("JWT_SECRET"), Clock.systemUTC()), Edge.UPSTREAM_TIMEOUT);
+                tokenVerifier(env.getProperty("JWT_SECRET"), Clock.systemUTC()), Edge.UPSTREAM_TIMEOUT,
+                counterStore(env.getProperty("GATEWAY_RL_STORE", "in_process")), policies);
+    }
+
+    /** Policies: GATEWAY_RL_POLICY_FILE is read now and re-read every 2 s; unset, the packaged policies.json (no reload).
+     * EtcdPolicyAdapter / ZookeeperPolicyAdapter are wired in P8. */
+    @Bean
+    PolicyProvider.InMemory policies(Environment env) throws java.io.IOException {
+        PolicyProvider.InMemory policies = new PolicyProvider.InMemory();
+        String file = env.getProperty("GATEWAY_RL_POLICY_FILE", "").strip();
+        if (file.isEmpty()) {
+            try (java.io.InputStream in = GatewayConfig.class.getResourceAsStream("/policies.json")) {
+                policies.replace(Policy.parse(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)));
+            }
+        } else {
+            policyFile = new FilePolicyAdapter(java.nio.file.Path.of(file), REQUIRED_POLICIES, FilePolicyAdapter.POLL_INTERVAL_MS);
+            policyFile.watch(policies::replace);
+        }
+        return policies;
+    }
+
+    static final List<String> REQUIRED_POLICIES = List.of("anonymous", "user");
+    private FilePolicyAdapter policyFile;
+
+    @jakarta.annotation.PreDestroy
+    void closePolicyFile() {
+        if (policyFile != null) {
+            policyFile.close();
+        }
+    }
+
+    // [SWITCH: RATE_LIMIT_STORE] GATEWAY_RL_STORE=in_process (local_cache and redis: P4-F4-T5)
+    static RateLimitCounterStore counterStore(String strategy) {
+        return switch (strategy) {
+            case "in_process" -> new RateLimitCounterStore.InProcess(() -> System.nanoTime() / 1_000_000);
+            default -> throw new IllegalStateException("unknown GATEWAY_RL_STORE '" + strategy + "'");
+        };
     }
 
     /** Started here, stopped with the context; the health checks run only for naive_round_robin. */

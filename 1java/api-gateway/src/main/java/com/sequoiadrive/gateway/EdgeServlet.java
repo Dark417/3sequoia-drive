@@ -24,8 +24,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 /**
- * api-gateway: route, size, identity, then forward to graphql-gateway (Design Doc 4.9 steps 1, 2, 3, 5; step 4, the rate
- * limit, is P4-F4-T4/T5). Every answer the edge makes itself is byte for byte 2python's (Tasks 5.2), checked by vectors.
+ * api-gateway: route, size, identity, rate limit, then forward to graphql-gateway (Design Doc 4.9 steps 1 to 5). Every answer the edge makes itself is byte for byte 2python's (Tasks 5.2), checked by vectors.
  */
 // Java/Spring-specific: a plain servlet on "/*" (not Spring MVC), so every method and path, TRACE and made-up ones
 // included, reaches this code and no framework answers 405, 501 or a trace echo of its own.
@@ -74,6 +73,13 @@ final class EdgeServlet extends HttpServlet {
         // Step 3: a valid token goes on as it is; any other authorization is dropped (nobody signed in, not an error).
         String authorization = request.getHeader("authorization");
         String sub = authorization == null || authorization.isEmpty() ? null : edge.tokens().subject(TokenVerifier.bearer(authorization));
+        // Step 4: counted only when allowed; a refused request is never forwarded.
+        Decision decision = RateLimitStep.decide(edge.counters(), edge.policies(), sub, request);
+        if (!decision.allowed()) {
+            response.setHeader("retry-after", Long.toString(RateLimitStep.retryAfterSeconds(decision.retryAfterMs())));
+            error(response, 429, "RATE_LIMITED", "Too many requests. Please wait a moment and try again.");
+            return;
+        }
         String query = request.getQueryString();
         forward(response, method, path + (query == null || query.isEmpty() ? "" : "?" + query), upstreamHeaders(request, sub), body);
     }

@@ -5,7 +5,7 @@ Run from the repo root after changing an input list or the Python behaviour, the
 Output: 1java/common/src/test/resources/vectors/{datetime,ids}.json and
         1java/booking-service/src/test/resources/vectors/{quote,transitions}.json
         1java/local-cache/src/test/resources/vectors/{counters,http}.json
-        1java/api-gateway/src/test/resources/vectors/{tokens,http}.json
+        1java/api-gateway/src/test/resources/vectors/{tokens,http,ratelimit}.json
 """
 import asyncio
 import base64
@@ -667,6 +667,49 @@ def gateway_http_vectors() -> list:
 GATEWAY_OUT = ROOT / "1java/api-gateway/src/test/resources/vectors"
 
 
+def ratelimit_vectors() -> dict:
+    """Step 4 of api-gateway: (sub or None, peer, now_ms) requests through 2python's refuse_if_limited with the packaged
+    policies (scaled down) on an InProcessCounterStore; each answer is null (forwarded) or [status, retry-after, body]."""
+    from types import SimpleNamespace
+    from api_gateway.policy import InMemoryPolicyStore
+    from api_gateway.ratelimit import refuse_if_limited
+    from sequoia_common.ratelimit import InProcessCounterStore, Policy
+
+    policies = {"anonymous": Policy("anonymous", 6, 60, 3), "user": Policy("user", 4, 10, 2)}
+
+    async def run(steps):
+        now = [0]
+        store, provider = InProcessCounterStore(lambda: now[0]), InMemoryPolicyStore(policies)
+        out = []
+        for sub, peer, t in steps:
+            now[0] = t
+            r = await refuse_if_limited(store, provider, sub, SimpleNamespace(client=SimpleNamespace(host=peer)))
+            out.append([sub, peer, t, None if r is None else [r.status_code, r.headers["retry-after"], r.body.decode()]])
+        return out
+
+    scenarios = [
+        ("anonymous burst", [(None, "10.0.0.1", t) for t in (0, 100, 200, 300, 999, 1000, 1001, 1200, 1500)]),
+        ("anonymous sustained", [(None, "10.0.0.1", t) for t in range(0, 12000, 700)] + [(None, "10.0.0.1", 60000),
+                                                                                       (None, "10.0.0.1", 61000)]),
+        ("peers counted apart", [(None, p, 0) for p in ("10.0.0.1", "10.0.0.2", "10.0.0.1", "10.0.0.2", "10.0.0.1",
+                                                          "10.0.0.1", "10.0.0.2", "10.0.0.2")]),
+        ("users counted apart from their peer", [("1", "10.0.0.1", 0), ("1", "10.0.0.1", 1), ("1", "10.0.0.1", 2),
+                                                 (None, "10.0.0.1", 3), ("2", "10.0.0.1", 4), ("2", "10.0.0.1", 5),
+                                                 ("2", "10.0.0.1", 6), ("1", "10.0.0.1", 1001), ("1", "10.0.0.1", 2002),
+                                                 ("1", "10.0.0.1", 3003), ("1", "10.0.0.1", 9999), ("1", "10.0.0.1", 10000)]),
+        ("retry-after rounds up", [("7", "p", 0), ("7", "p", 1), ("7", "p", 2), ("7", "p", 1000), ("7", "p", 1001),
+                                   ("7", "p", 1002), ("7", "p", 2500), ("7", "p", 9001)]),
+    ]
+    rnd = random.Random(4)
+    steps, t = [], 0
+    for _ in range(400):
+        t += rnd.choice([0, 1, 50, 200, 700, 3000])
+        steps.append((rnd.choice([None, None, "1", "2"]), rnd.choice(["10.0.0.1", "10.0.0.2"]), t))
+    scenarios.append(("random", steps))
+    return {"policies": {n: [p.sustained_limit, p.window_seconds, p.burst_limit] for n, p in policies.items()},
+            "scenarios": [{"name": n, "steps": asyncio.run(run(s))} for n, s in scenarios]}
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     BOOKING_OUT.mkdir(parents=True, exist_ok=True)
@@ -675,7 +718,8 @@ def main() -> None:
     for directory, name, data in ((OUT, "datetime", datetime_vectors()), (OUT, "ids", id_vectors()),
                                   (BOOKING_OUT, "quote", quote_vectors()), (BOOKING_OUT, "transitions", transition_vectors()),
                                   (CACHE_OUT, "counters", counter_vectors()), (CACHE_OUT, "http", http_vectors()),
-                                  (GATEWAY_OUT, "tokens", token_vectors()), (GATEWAY_OUT, "http", gateway_http_vectors())):
+                                  (GATEWAY_OUT, "tokens", token_vectors()), (GATEWAY_OUT, "http", gateway_http_vectors()),
+                                  (GATEWAY_OUT, "ratelimit", ratelimit_vectors())):
         path = directory / f"{name}.json"
         text = "[\n" + ",\n".join(json.dumps(x, separators=(",", ":")) for x in data) + "\n]\n" if name == "counters" \
             else json.dumps(data, indent=1) + "\n"
