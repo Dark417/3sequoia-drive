@@ -1,5 +1,6 @@
 package com.sequoiadrive.user;
 
+import com.sequoiadrive.common.Tokens;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;

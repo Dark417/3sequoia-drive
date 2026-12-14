@@ -7,7 +7,10 @@ import com.netflix.graphql.dgs.DgsEntityFetcher;
 import com.netflix.graphql.dgs.DgsMutation;
 import com.netflix.graphql.dgs.DgsQuery;
 import com.netflix.graphql.dgs.InputArgument;
+import com.netflix.graphql.dgs.context.DgsContext;
+import com.sequoiadrive.common.Bearer;
 import com.sequoiadrive.common.BusinessException;
+import com.sequoiadrive.common.Tokens;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -21,17 +24,33 @@ import org.slf4j.LoggerFactory;
 public class BookingFetchers {
     private static final Logger log = LoggerFactory.getLogger(BookingFetchers.class);
 
-    /** Every reservation belongs to this customer until P4-F3-T3 takes the signed-in one (as 2python did in P1). */
-    static final String CUSTOMER_ID = "demo";
-
     private final Reservations reservations;
     private final FleetClient fleet;
     private final Clock clock;
+    private final Tokens tokens;
 
-    BookingFetchers(Reservations reservations, FleetClient fleet, Clock clock) {
+    BookingFetchers(Reservations reservations, FleetClient fleet, Clock clock, Tokens tokens) {
         this.reservations = reservations;
         this.fleet = fleet;
         this.clock = clock;
+        this.tokens = tokens;
+    }
+
+    /** The token's sub, or null for a missing, malformed, expired or forged token (Design Doc 4.8). */
+    private String customer(DgsDataFetchingEnvironment dfe) {
+        // Java/Spring-specific: the headers of this GraphQL request (DGS request data, not a servlet thread-local).
+        var request = DgsContext.getRequestData(dfe);
+        String header = request == null || request.getHeaders() == null ? null : request.getHeaders().getFirst("Authorization");
+        return tokens.verify(Bearer.token(header), clock.instant());
+    }
+
+    /** The signed-in customer's id, else UNAUTHENTICATED. Called before anything else. */
+    private String signedIn(DgsDataFetchingEnvironment dfe) {
+        String customerId = customer(dfe);
+        if (customerId == null) {
+            throw new BusinessException("UNAUTHENTICATED", "sign in first");
+        }
+        return customerId;
     }
 
     /** Quote's GraphQL shape; money stays long (integer cents) and is served as Int. */
@@ -75,18 +94,20 @@ public class BookingFetchers {
     }
 
     @DgsQuery
-    public List<Reservation> reservations() {
-        return reservations.list(CUSTOMER_ID);
+    public List<Reservation> reservations(DgsDataFetchingEnvironment dfe) {
+        return reservations.list(signedIn(dfe));
     }
 
     @DgsQuery
-    public Reservation reservation(@InputArgument("confirmationCode") String confirmationCode) {
-        return reservations.find(confirmationCode, CUSTOMER_ID).orElse(null);
+    public Reservation reservation(@InputArgument("confirmationCode") String confirmationCode, DgsDataFetchingEnvironment dfe) {
+        return reservations.find(confirmationCode, signedIn(dfe)).orElse(null);
     }
 
     @DgsMutation
     public Reservation createReservation(@InputArgument("vehicleId") String vehicleId,
-            @InputArgument("pickupAt") Instant pickupAt, @InputArgument("returnAt") Instant returnAt) {
+            @InputArgument("pickupAt") Instant pickupAt, @InputArgument("returnAt") Instant returnAt,
+            DgsDataFetchingEnvironment dfe) {
+        String customerId = signedIn(dfe); // before any input check or call to fleet
         // Design Doc 4.2 and 4.4: hold first, then the row; a hold may outlive a reservation, never the reverse.
         pickupAt = Pricing.wholeSeconds(pickupAt);
         returnAt = Pricing.wholeSeconds(returnAt);
@@ -102,7 +123,7 @@ public class BookingFetchers {
             throw fleetDown(e);
         }
         try {
-            return reservations.insert(reservationId, CUSTOMER_ID, vehicleId, pickupAt, returnAt, price,
+            return reservations.insert(reservationId, customerId, vehicleId, pickupAt, returnAt, price,
                     clock.instant()); // step 6
         } catch (RuntimeException e) {
             try {
@@ -115,9 +136,11 @@ public class BookingFetchers {
     }
 
     @DgsMutation
-    public Reservation cancelReservation(@InputArgument("confirmationCode") String confirmationCode) {
+    public Reservation cancelReservation(@InputArgument("confirmationCode") String confirmationCode,
+            DgsDataFetchingEnvironment dfe) {
+        String customerId = signedIn(dfe);
         // Design Doc 4.4: commit CANCELLED first, then release the hold.
-        Reservation row = reservations.cancel(confirmationCode, CUSTOMER_ID, clock.instant());
+        Reservation row = reservations.cancel(confirmationCode, customerId, clock.instant());
         try {
             fleet.releaseHold(row.getId());
         } catch (FleetClient.FleetException e) {
@@ -139,9 +162,11 @@ public class BookingFetchers {
         return Map.of("id", r.getCustomerId());
     }
 
-    // _entities: an unknown id (or another customer's) gives null for that representation, not an error.
+    // _entities: an unknown id, another customer's, or nobody signed in gives null for that representation, not an error.
     @DgsEntityFetcher(name = "Reservation")
-    public Reservation reservationEntity(Map<String, Object> representation) {
-        return representation.get("id") instanceof String id ? reservations.findById(id, CUSTOMER_ID).orElse(null) : null;
+    public Reservation reservationEntity(Map<String, Object> representation, DgsDataFetchingEnvironment dfe) {
+        String customerId = customer(dfe);
+        return customerId != null && representation.get("id") instanceof String id
+                ? reservations.findById(id, customerId).orElse(null) : null;
     }
 }

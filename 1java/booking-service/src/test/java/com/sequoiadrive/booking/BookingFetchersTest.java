@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
 
 import com.netflix.graphql.dgs.DgsQueryExecutor;
+import com.sequoiadrive.common.Tokens;
 import graphql.ExecutionResult;
 import graphql.GraphQLError;
 import io.grpc.Status;
@@ -16,6 +17,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -29,6 +31,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
+import org.springframework.http.HttpHeaders;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -38,7 +41,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
  * The booking subgraph's resolvers through DGS, with the real FleetClient talking gRPC to FakeFleet on localhost.
  * Mirrors 2python/tests/unit/test_booking_schema.py (the P1 paths; customer scoping is P4-F3-T3).
  */
-@SpringBootTest(properties = BookingTestDb.URL)
+@SpringBootTest(properties = {BookingTestDb.URL, BookingTestDb.SECRET})
 class BookingFetchersTest {
     static final Instant NOW = Instant.parse("2030-01-01T00:00:00Z");
     static final String P = "2030-06-01T10:00:00Z";
@@ -114,8 +117,21 @@ class BookingFetchersTest {
         return m;
     }
 
+    static final String CUSTOMER = "7";
+    static final Tokens TOKENS = new Tokens("test-secret-for-booking-service-0123456789");
+
+    /** As the signed-in customer 7. */
     ExecutionResult execute(String query, Map<String, Object> variables) {
-        return graphql.execute(query, variables);
+        return executeAs(CUSTOMER, query, variables);
+    }
+
+    /** As `customer` (a token issued now), or with no Authorization header when it is null. */
+    ExecutionResult executeAs(String customer, String query, Map<String, Object> variables) {
+        HttpHeaders headers = new HttpHeaders();
+        if (customer != null) {
+            headers.add("Authorization", "Bearer " + TOKENS.issue(customer, clock.instant()));
+        }
+        return graphql.execute(query, variables, null, headers);
     }
 
     @SuppressWarnings("unchecked")
@@ -161,7 +177,7 @@ class BookingFetchersTest {
         Map<String, Object> r = create("1", P, R);
         assertEquals("CONFIRMED", r.get("status"));
         assertEquals(Map.of("id", "1"), r.get("vehicle"));
-        assertEquals(Map.of("id", BookingFetchers.CUSTOMER_ID), r.get("customer"));
+        assertEquals(Map.of("id", CUSTOMER), r.get("customer"));
         assertTrue(((String) r.get("confirmationCode")).matches("SQ-[A-Z2-9]{6}"), (String) r.get("confirmationCode"));
         assertEquals("2030-01-01T00:00:00Z", r.get("createdAt"));
         assertEquals(16238, r.get("totalCents"));
@@ -324,5 +340,39 @@ class BookingFetchersTest {
         expected.add(Map.of("id", id, "status", "CONFIRMED"));
         expected.add(null);
         assertEquals(expected, data.get("_entities"));
+    }
+
+    // --- P4-F3-T3: the signed-in customer -------------------------------------------------------------------------
+
+    @Test
+    void nobodySignedInIsUnauthenticatedBeforeAnyOtherCheck() {
+        assertEquals("UNAUTHENTICATED", code(executeAs(null, LIST, Map.of())));
+        assertEquals("UNAUTHENTICATED", code(executeAs(null, ONE, vars("c", "SQ-AAAAAA"))));
+        assertEquals("UNAUTHENTICATED", code(executeAs(null, CANCEL, vars("c", "SQ-AAAAAA"))));
+        // a vehicle that does not exist and times in the past: still UNAUTHENTICATED, and fleet is never asked
+        assertEquals("UNAUTHENTICATED", code(executeAs(null, CREATE, vars("v", "999", "p", "2020-01-01T00:00:00Z", "r", "2020-01-02T00:00:00Z"))));
+        HttpHeaders forged = new HttpHeaders();
+        forged.add("Authorization", "Bearer " + new Tokens("another-secret-another-secret-0123456789").issue(CUSTOMER, clock.instant()));
+        assertEquals("UNAUTHENTICATED", code(graphql.execute(LIST, Map.of(), null, forged)));
+        assertEquals(0, FLEET.calls);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void anotherCustomersReservationLooksLikeNone() {
+        String code = (String) create("1", P, R).get("confirmationCode");
+        String id = (String) jdbc.queryForObject("select id from reservations", String.class);
+        assertNull(((Map<String, Object>) executeAs("8", ONE, vars("c", code)).getData()).get("reservation"));
+        assertEquals(List.of(), ((Map<String, Object>) executeAs("8", LIST, Map.of()).getData()).get("reservations"));
+        assertEquals("RESERVATION_NOT_FOUND", code(executeAs("8", CANCEL, vars("c", code))));
+        Map<String, Object> rep = Map.of("r", List.of(Map.of("__typename", "Reservation", "id", id)));
+        assertEquals(Arrays.asList((Object) null), ((Map<String, Object>) executeAs("8", ENTITIES, rep).getData()).get("_entities"));
+        assertEquals(Arrays.asList((Object) null), ((Map<String, Object>) executeAs(null, ENTITIES, rep).getData()).get("_entities"));
+        assertEquals("CONFIRMED", ((Map<String, Object>) run(ONE, vars("c", code)).get("reservation")).get("status"));
+    }
+
+    static String code(ExecutionResult r) {
+        assertFalse(r.getErrors().isEmpty(), String.valueOf((Object) r.getData()));
+        return String.valueOf(r.getErrors().get(0).getExtensions().get("code"));
     }
 }

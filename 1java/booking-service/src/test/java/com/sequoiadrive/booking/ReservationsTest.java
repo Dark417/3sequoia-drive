@@ -27,7 +27,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 
-@SpringBootTest(properties = BookingTestDb.URL)
+@SpringBootTest(properties = {BookingTestDb.URL, BookingTestDb.SECRET})
 class ReservationsTest {
     static final Instant PICKUP = Instant.parse("2030-06-01T10:00:00Z");
     static final Pricing.Price PRICE = Pricing.quote(5000, PICKUP, PICKUP.plusSeconds(2 * 86400));

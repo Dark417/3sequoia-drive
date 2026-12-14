@@ -70,6 +70,7 @@ def _java_services() -> list[dict]:
                            ("user-service", 2), ("api-gateway", 0))]
     # The secret lives only in this process and its children's environment: never printed, never written.
     jwt = {"JWT_SECRET": os.environ.get("JWT_SECRET") or secrets.token_hex(32)}
+    services[2]["env"] = dict(jwt)  # booking-service: the signed-in customer
     services[3]["env"] = {"LOCAL_CACHE_URL": f"http://localhost:{base + 9}", **jwt}  # user-service: login counter
     services[-1]["env"] = {"GATEWAY_UPSTREAMS": f"http://localhost:{base + 1},http://localhost:{base + 5}", **jwt}
     return (services + _graphql_gateways(base, base + 3, base + 4, base + 2)

@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 00:35 · P4-F3-T3 done (Java phase P2 green) · Claude Code cloud session (scheduled continue, Linux container)
+
+- Goal: P4: the Java stack passes the same tests as 2python. Done: reservations belong to the signed-in user; P0 to P2 acceptance green on STACK=java.
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: working tree · `STACK=java python scripts/verify.py phase P2` → VERIFY OK (P0 16+6, P1 31+11, P2 56+10 browser); `python scripts/verify.py logic` → VERIFY OK; Java booking/user/common unit tests green; test guard clean.
+- Review: needs-review (PR #2, round 2 findings being fixed); P4 in progress.
+- Next: P4-F4-T5: Java local-cache counter store for the edge (own HttpClient, stale-success rule), switch the default store, turn tests/e2e on for STACK=java; check STACK=java verify.py phase P3, 2 runs.
+- Blocked: P4-F4-T6 (jjwt vs PyJWT token vectors; decision card in the 23:45 entry)
+- Watch out: Test guard: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. Read headers from `DgsContext.getRequestData(dfe)`, never `@RequestHeader`. `Tokens` is now `com.sequoiadrive.common.Tokens`. Playwright runs in this container with `UI_PORT=5174`.
+- For the user: decision card P4-F4-T6 (23:45 entry); P3 origin finding (01:35 entry); review and merge PR #2.
+
 ## 2026-12-14 00:20 · Status: in progress P4-F3-T3 · Claude Code cloud session (scheduled continue, Linux container)
 
 - Goal: P4: the Java stack passes the same tests as 2python. This task: booking-service takes the signed-in user; only own reservations.

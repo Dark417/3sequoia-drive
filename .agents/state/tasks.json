@@ -696,9 +696,9 @@
       ],
       "spec": "docs/Tasks.md#p4-f3-t3",
       "check": "STACK=java python scripts/verify.py phase P2",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "2026-12-13 run 3: Tokens moved to common; booking-service verifies the bearer token from DGS request data, UNAUTHENTICATED first in reservations / reservation / createReservation / cancelReservation (before the time and vehicle checks, fleet never called), entity lookup null when nobody is signed in or it is another customer's; JWT_SECRET required at start (bean). dev.py gives the Java booking-service the shared secret. The user subgraph was already in the shared supergraph (compose.mjs reads every contract; USER_URL 8082). Check: STACK=java verify.py phase P2 → VERIFY OK (P0 16+6, P1 31+11, P2 56+10); python verify.py logic → OK; test guard clean."
     },
     {
       "id": "P4-F4-T1",
