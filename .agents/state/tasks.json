@@ -588,9 +588,9 @@
       ],
       "spec": "docs/Tasks.md#p4-f1-t4",
       "check": "STACK=java python scripts/verify.py phase P0",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "2026-12-14. `STACK=java python scripts/verify.py phase P0` (full, with browser): exit 0, acceptance P0 api 16 passed, browser 6 passed. Java side: `gradlew test` green (fleet-service FleetTest 5 + ContractSchemaTest 1 + HealthControllerTest 1). `STACK=java verify.py logic` and `verify.py logic` OK; Python `phase P1 --api-only` still 31 passed. Done: JPA entities Location/Vehicle/VehicleHold, schema.sql equal to SQLAlchemy's DDL (FleetTest compares sqlite_master after collapsing whitespace; the raw `sql` text differs from Python only in tabs/newlines because Spring's script runner joins lines; indexes and seed rows (20 vehicles, 4 locations) equal Python's, checked on a real file), idempotent SeedLoader (SmartInitializingSingleton, runs before the port opens), DGS fetchers incl. `_entities` giving null for unknown/malformed ids, INVALID_DATES rule, hold-overlap filter (half-open, offsets converted). SQLite: one Hikari pool of 4, busy_timeout=5000, transaction_mode=IMMEDIATE on every connection. dev.py: graphql-gateway (+B) and ui-web registered for java through helpers shared with the Python stack; ui-web targets graphql-gateway 8081 because the Java api-gateway is still a /healthz stub (P4-F4-T3 repoints it to 8080). Tried: first bootJar hit Maven Central 429, rerun with --max-workers=1 fixed it. Not done here (belongs to later tasks): hold write path and gRPC (P4-F2-T1); the hold-overlap filter is only tested with a hold persisted through the entity, no hold written by a real client yet."
     },
     {
       "id": "P4-F2-T1",

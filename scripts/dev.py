@@ -59,8 +59,8 @@ def _java_services() -> list[dict]:
     if subprocess.run([wrapper, "bootJar", "-q"], cwd=java).returncode != 0:
         raise SystemExit("gradlew bootJar failed")
     base = PORT_BASE["java"]
-    # Registered as each service lands. graphql-gateway (+ replica B) arrives with P4-F2-T4 and ui-web with P4-F4-T3.
-    return [{
+    # Registered as each service lands.
+    services = [{
         "name": name,
         "url": f"http://localhost:{base + offset}/healthz",
         "cmd": ["java", "-jar", f"{name}/build/libs/{name}.jar"],
@@ -68,6 +68,47 @@ def _java_services() -> list[dict]:
         "env": {},
     } for name, offset in (("local-cache", 9), ("fleet-service", 3), ("booking-service", 4),
                            ("user-service", 2), ("api-gateway", 0))]
+    # ui-web talks to graphql-gateway directly until the Java api-gateway forwards (P4-F4); then it points at 8080.
+    return (services + _graphql_gateways(base, base + 3, base + 4, base + 2)
+            + _ui_web(f"http://localhost:{base + 1}"))
+
+
+def _graphql_gateways(base: int, fleet_port: int, booking_port: int, user_port: int) -> list[dict]:
+    """graphql-gateway and its replica B (shared by both stacks): they compose from contracts/, call the subgraphs."""
+    gateway = REPO / "graphql-gateway"
+    npm, npx, node = (shutil.which(x) for x in ("npm", "npx", "node"))
+    if not (npm and npx and node):
+        raise SystemExit("node, npm and npx must be on PATH (needed for graphql-gateway)")
+    if not (gateway / "node_modules").exists():
+        raise SystemExit("graphql-gateway has no node_modules: run `cd graphql-gateway && npm install`")
+    subgraphs = {"FLEET_URL": f"http://localhost:{fleet_port}", "BOOKING_URL": f"http://localhost:{booking_port}",
+                 "USER_URL": f"http://localhost:{user_port}"}
+    services = []
+    for name, port in (("graphql-gateway", base + 1), ("graphql-gateway-b", base + 5)):
+        services.append({
+            "name": name,
+            "url": f"http://localhost:{port}/healthz",
+            "cmd": [npx, "hive-gateway", "supergraph", "--host", "localhost", "--port", str(port)],
+            "cwd": gateway,
+            "env": subgraphs,
+        })
+    # compose.mjs must finish before either replica reads supergraph.graphql; both read the same file
+    services[0]["prepare"] = [node, "compose.mjs"]
+    return services
+
+
+def _ui_web(graphql_target: str) -> list[dict]:
+    npm = shutil.which("npm")
+    ui_port = os.environ.get("UI_PORT", "5173")  # set UI_PORT when another project holds 5173
+    if not (REPO / "ui-web" / "package.json").exists():
+        return []
+    return [{
+        "name": "ui-web",
+        "url": f"http://localhost:{ui_port}/",
+        "cmd": [npm, "run", "dev", "--", "--port", ui_port, "--strictPort"],
+        "cwd": REPO / "ui-web",
+        "env": {"GRAPHQL_TARGET": graphql_target},
+    }]
 
 
 def _services(stack: str) -> list[dict]:
@@ -107,26 +148,8 @@ def _services(stack: str) -> list[dict]:
         "cwd": REPO / "2python",
         "env": {"LOCAL_CACHE_URL": f"http://localhost:{cache_port}", **jwt},
     }]
-    gateway_port = PORT_BASE[stack] + 1
-    gateway = REPO / "graphql-gateway"
-    npm, npx, node = (shutil.which(x) for x in ("npm", "npx", "node"))
-    if not (npm and npx and node):
-        raise SystemExit("node, npm and npx must be on PATH (needed for graphql-gateway)")
-    if not (gateway / "node_modules").exists():
-        raise SystemExit("graphql-gateway has no node_modules: run `cd graphql-gateway && npm install`")
-    subgraphs = {"FLEET_URL": f"http://localhost:{fleet_port}", "BOOKING_URL": f"http://localhost:{fleet_port + 1}",
-                 "USER_URL": f"http://localhost:{user_port}"}
-    replica_b_port = PORT_BASE[stack] + 5
-    for name, port in (("graphql-gateway", gateway_port), ("graphql-gateway-b", replica_b_port)):
-        services.append({
-            "name": name,
-            "url": f"http://localhost:{port}/healthz",
-            "cmd": [npx, "hive-gateway", "supergraph", "--host", "localhost", "--port", str(port)],
-            "cwd": gateway,
-            "env": subgraphs,
-        })
-    # compose.mjs must finish before either replica reads supergraph.graphql; both read the same file
-    services[-2]["prepare"] = [node, "compose.mjs"]
+    services += _graphql_gateways(PORT_BASE[stack], fleet_port, fleet_port + 1, user_port)
+    gateway_port, replica_b_port = PORT_BASE[stack] + 1, PORT_BASE[stack] + 5
     edge_port = PORT_BASE[stack]
     services.append({
         "name": "api-gateway",
@@ -136,15 +159,7 @@ def _services(stack: str) -> list[dict]:
         "env": {"GATEWAY_UPSTREAMS": f"http://localhost:{gateway_port},http://localhost:{replica_b_port}",
                 "LOCAL_CACHE_URL": f"http://localhost:{cache_port}", **jwt},
     })
-    ui_port = os.environ.get("UI_PORT", "5173")  # set UI_PORT when another project holds 5173
-    if (REPO / "ui-web" / "package.json").exists():
-        services.append({
-            "name": "ui-web",
-            "url": f"http://localhost:{ui_port}/",
-            "cmd": [npm, "run", "dev", "--", "--port", ui_port, "--strictPort"],
-            "cwd": REPO / "ui-web",
-            "env": {"GRAPHQL_TARGET": f"http://localhost:{edge_port}"},
-        })
+    services += _ui_web(f"http://localhost:{edge_port}")
     return services
 
 

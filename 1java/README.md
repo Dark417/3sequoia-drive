@@ -28,7 +28,7 @@
 | `booking-service` | `8084` | `50054` | Reservations & rental lifecycle |
 | `local-cache` | `8089` | n/a | Local counter/cache server for `APP_ENV=local` |
 
-`common` is a plain `java-library`. Every other module is a Spring Boot (Spring MVC) app answering `GET /healthz` (`{"status":"ok"}`); `fleet-service`, `booking-service` and `user-service` also serve their DGS Federation v2 subgraph at `/graphql` (schema only, no data yet); `graphql-gateway` is the shared Node app in `../graphql-gateway/`, not a Gradle module. The port is `server.port` in the module's `application.properties`; Spring's `SERVER_PORT` environment variable overrides it.
+`common` is a plain `java-library`. Every other module is a Spring Boot (Spring MVC) app answering `GET /healthz` (`{"status":"ok"}`); `fleet-service` serves its DGS Federation v2 subgraph at `/graphql` with data (SQLite file `1java/.data/fleet.db`, seeded from `contracts/seed/fleet.json`; `FLEET_DB_URL` overrides the JDBC URL); `booking-service` and `user-service` serve theirs as schema only, no data yet; `graphql-gateway` is the shared Node app in `../graphql-gateway/`, not a Gradle module. The port is `server.port` in the module's `application.properties`; Spring's `SERVER_PORT` environment variable overrides it.
 
 ## Build, test, run
 
@@ -38,7 +38,7 @@ cd 1java
 ./gradlew bootJar     # build/libs/<module>.jar
 ```
 
-From the repo root: `STACK=java python scripts/dev.py` builds the jars once and starts the registered services with `java -jar`; `STACK=java python scripts/verify.py logic` runs `gradlew test`. With `STACK=java` the e2e and acceptance tests are skipped until the Java services answer GraphQL.
+From the repo root: `STACK=java python scripts/dev.py` builds the jars once and starts the registered services with `java -jar`, then `graphql-gateway` (8081, replica B 8085) and `ui-web` (pointed at 8081 until the Java `api-gateway` forwards); `STACK=java python scripts/verify.py logic` runs `gradlew test`. With `STACK=java`, `tests/e2e` is skipped until P4-F4-T5; `phase P0` runs the acceptance tests.
 
 ## Contracts and `common`
 

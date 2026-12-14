@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 03:25 · P4-F1-T4 · fleet-service data and GraphQL done · Claude Code cloud session (Linux container)
+
+- Goal: P4, the Java stack (`1java`) passes the same acceptance tests as `2python` (`STACK=java`), 19 tasks in `docs/Tasks.md` section 6. PR #2 (P3 fixes) waits for the PC review.
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: this commit · `STACK=java python scripts/verify.py phase P0` → VERIFY OK (acceptance P0 api 16 passed, browser 6 passed); `cd 1java && ./gradlew test` → green; `STACK=java python scripts/verify.py logic` and `python scripts/verify.py logic` → VERIFY OK; `python scripts/verify.py phase P1 --api-only` → 31 passed; `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e` → no output; ports 8080-8089, 9080-9089, 5173 free afterwards
+- Review: needs-review for the P3 fixes (PC); P4 is in progress, not reviewed.
+- Next: P4-F2-T1 (SQLite write path and fleet gRPC: check holds, hold, release; `tier: hard`; check `STACK=java python scripts/verify.py logic`). Reuse `VehicleHold` and the pool settings in `fleet-service` (see `docs/decisions.md`, 2026-12-14 Java fleet rows). Also still open: confirm the CI run of P4-F5-T3 (all four jobs green). Order in the 2026-12-13 20:45 inbox entry.
+- Blocked: none
+- Watch out: `STACK=java` dev stack now starts graphql-gateway (8081, B 8085) and ui-web (aimed at 8081 until P4-F4-T3 repoints it to the Java api-gateway on 8080). `gradlew bootJar` can hit Maven Central 429: rerun `./gradlew bootJar --max-workers=1`. The Java fleet DB is `1java/.data/fleet.db` (git-ignored, kept between runs; delete it to reseed). `FLEET_DB_URL` is a JDBC URL in Java. Test guard before every commit: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. Spring Boot 3.5.x, DGS 10.x, plain `grpc-java` (D0 = B).
+- For the user: review and merge PR #2 on the PC.
+
 ## 2026-12-13 21:06 · P4-F5-T3 · CI fix: plugin repositories (WIP, waits for a green run) · Claude Code cloud session (Linux container)
 
 - Goal: P4, the Java stack (`1java`) passes the same acceptance tests as `2python` (`STACK=java`), 19 tasks in `docs/Tasks.md` section 6. PR #2 (P3 fixes) waits for the PC review.
