@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 00:20 · Status: in progress P4-F3-T3 · Claude Code cloud session (scheduled continue, Linux container)
+
+- Goal: P4: the Java stack passes the same tests as 2python. This task: booking-service takes the signed-in user; only own reservations.
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: 2474281 · no check run yet for this task.
+- Review: needs-review (PR #2); P4 in progress.
+- Next: steps: (1) move `Tokens` from user-service to `common` (jjwt runtime in common), user-service imports it; (2) booking: `Tokens` bean (JWT_SECRET required), `customer(dfe)` from `DgsContext` headers, UNAUTHENTICATED first in reservations / reservation / createReservation / cancelReservation, entity lookup null when nobody is signed in; (3) dev.py passes JWT_SECRET to the Java booking-service; (4) tests with tokens; check `STACK=java python scripts/verify.py phase P2`.
+- Blocked: P4-F4-T6 (jjwt vs PyJWT token vectors; decision card in the 23:45 entry)
+- Watch out: Test guard: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. Read headers from `DgsContext.getRequestData(dfe)`, never `@RequestHeader`.
+- For the user: decision card P4-F4-T6 (23:45 entry); P3 origin finding (01:35 entry); review and merge PR #2.
+
 ## 2026-12-14 00:15 · P4-F2-T4 done (Java phase P1 green 3 times) · Claude Code cloud session (scheduled continue, Linux container)
 
 - Goal: P4: the Java stack passes the same tests as 2python. Done: the booking path through the shared graphql-gateway, P0 and P1 acceptance on STACK=java.
