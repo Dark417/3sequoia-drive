@@ -47,6 +47,21 @@ class TokensTest {
         assertNull(tokens.verify("", now));
     }
 
+    /** Review PR #2 round 2: only HS256, even when the secret is long enough for HS384 or HS512 (as in 2python and the edge). */
+    @Test
+    void otherHmacAlgorithmsAreRefused() {
+        String secret = "s".repeat(64);
+        Tokens tokens = new Tokens(secret);
+        javax.crypto.SecretKey key = io.jsonwebtoken.security.Keys.hmacShaKeyFor(secret.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        Instant now = Instant.parse("2026-12-10T12:00:00Z");
+        for (io.jsonwebtoken.security.MacAlgorithm alg : java.util.List.of(io.jsonwebtoken.Jwts.SIG.HS384, io.jsonwebtoken.Jwts.SIG.HS512)) {
+            String t = io.jsonwebtoken.Jwts.builder().subject("42").issuedAt(java.util.Date.from(now))
+                    .expiration(java.util.Date.from(now.plusSeconds(3600))).signWith(key, alg).compact();
+            assertNull(tokens.verify(t, now), alg.getId());
+        }
+        assertEquals("42", tokens.verify(tokens.issue("42", now), now));
+    }
+
     @Test
     void shortOrMissingSecretIsRefused() {
         assertThrows(IllegalArgumentException.class, () -> new Tokens(null));

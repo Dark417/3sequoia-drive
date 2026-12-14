@@ -50,6 +50,7 @@ public final class Tokens {
         try {
             claims = Jwts.parser()
                     .verifyWith(key)
+                    .sig().clear().add(Jwts.SIG.HS256).and()  // HS256 only: jjwt would also take HS384/HS512 with a long key
                     .clock(() -> Date.from(now))
                     .build()
                     .parseSignedClaims(token)

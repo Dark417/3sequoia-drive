@@ -30,6 +30,7 @@
 
 - [P2] 将 Java 用户 token 验证限定为 HS256 — 1java/user-service/src/main/java/com/sequoiadrive/user/Tokens.java:51-55
   `verifyWith(key)` 只设置验证密钥，不会把 JJWT 的签名算法限定为 HS256。Java 用户服务可能接受签名有效的其他 HMAC 算法 token，而 Python 和 Java edge 都会拒绝。请在 parser 中显式配置 HS256 allowlist。
+  - **Status**: ✅ fixed, commit `Fix #2: Java user tokens accept HS256 only`. Verified with a new test: with a 64-character secret, HS384 and HS512 tokens verified as user 42. Fix: the parser's algorithm set is `Jwts.SIG.HS256` only (`sig().clear().add(...)`); the 11 Python vectors still pass.
 
 - [P2] 用不受 JVM locale 影响的格式输出 DateTime — 1java/common/src/main/java/com/sequoiadrive/common/DateTimes.java:66-69
   默认 locale 为 `ar-EG` 等使用非 ASCII 数字的环境时，`String.format()` 会把时间戳中的数字本地化，fleet 的 parser 只接受 ASCII，订车会失败。请使用 `Locale.ROOT` 或固定输出 ASCII 的 formatter。
