@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 23:50 · Status: in progress P4-F3-T2 · Claude Code cloud session (scheduled continue, Linux container)
+
+- Goal: P4: the Java stack passes the same tests as 2python. This task: Java user-service GraphQL register / login / me, login counter through local-cache.
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: 102475f · no check run yet for this task.
+- Review: needs-review (PR #2); P4 in progress.
+- Next: steps: (1) JPA `users` table, schema.sql equal to SQLAlchemy's, `UtcDateTimeText`; (2) `Emails.normalize` as `auth.normalize_email`; (3) login counter: `LocalCacheLoginCounter` (fail open, 5 s cool-down, one probe, stale-success rule) and in-process fallback, `login` policy from `GATEWAY_RL_POLICY_FILE` or the packaged file; (4) `UserFetchers` register / login / me / User entity, Tokens and PasswordHashing as beans; (5) dev.py gives the Java user-service `LOCAL_CACHE_URL` and `JWT_SECRET`; (6) tests; check `STACK=java python scripts/verify.py logic`.
+- Blocked: P4-F4-T6 (decision card in the 23:45 entry).
+- Watch out: Test guard: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. Maven Central 429s in a fresh container: `./gradlew test --max-workers=1`.
+- For the user: decision card P4-F4-T6 (23:45 entry); P3 origin finding (01:35 entry); review and merge PR #2.
+
 ## 2026-12-13 23:45 · P4-F4-T6 blocked (jjwt vs the PyJWT vectors) · Claude Code cloud session (scheduled continue, Linux container)
 
 - Goal: P4: the Java stack passes the same tests as 2python; the 23:00 inbox order.
