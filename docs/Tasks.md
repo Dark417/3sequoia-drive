@@ -773,21 +773,21 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
 
 ## 6. P4 Java
 
-目标见 [Roadmap](Roadmap.md) 的 P4：`1java` 做出 P0 到 P3 的全部内容，同一套验收测试在 `STACK=java` 下全过，测试文件一个字不改。计划第 2 版（2026-12-13 晚）：规划会话写第 1 版，同晚做了一轮外部资料复审（报告和采纳情况：`reports/research/P4 Plan Review 2026-12-13.md`），按复审结论改成 5 个 feature、18 个 task。编号三级：`P4-F<feature>-T<task>`。
+目标见 [Roadmap](Roadmap.md) 的 P4：`1java` 做出 P0 到 P3 的全部内容，同一套验收测试在 `STACK=java` 下全过，测试文件一个字不改。计划第 2 版（2026-12-13 晚）：规划会话写第 1 版，同晚做了一轮外部资料复审（报告和采纳情况：`reports/research/P4 Plan Review 2026-12-13.md`），按复审结论改成 5 个 feature、19 个 task（含 D3 加的 CI）。编号三级：`P4-F<feature>-T<task>`。
 
 | Feature | 做完的标志 | 任务 | 等什么 |
 |---|---|---|---|
-| F1 骨架、契约、找车 | `STACK=java python scripts/verify.py phase P0` 通过 | T1 到 T4 | T2 起等 D0、D2 |
+| F1 骨架、契约、找车 | `STACK=java python scripts/verify.py phase P0` 通过 | T1 到 T4 | D0、D2 已定 |
 | F2 预订 | `... phase P1` 连过 3 遍 | T1 到 T4 | |
 | F3 账号 | `... phase P2` 通过 | T1 到 T3 | D1 已定：A |
 | F4 入口 | `... phase P3` 连过 2 遍（含停副本、伪造 `X-Forwarded-For`） | T1 到 T5 | |
-| F5 收尾 | 两个 stack 都通过，响应逐项对过，文档同步 | T1、T2 | |
+| F5 收尾 | 两个 stack 都通过，响应逐项对过，文档同步，CI | T1 到 T3 | D3 已定：加 CI |
 
 顺序和并行：F1 是串行的（T1 → T2 → T3 → T4）。F1-T3 之后有三条互不碰文件的线：F2（`fleet-service`、`booking-service`）、F4-T1 到 T4（`local-cache`、`api-gateway`）、F3-T1（`user-service`，等 D1）。共享文件（`settings.gradle`、版本清单、`scripts/dev.py`、`graphql-gateway/` 的配置）只在 F1-T2、F2-T4、F3-T3 里改；别的任务需要改它们时，写进 `notes` 交给这三个任务。现在只有一条 lane，按 `tasks.json` 的依赖顺序做即可。
 
 ### 6.1 通用约定（P4）
 
-- **技术栈**：Java 21、Netflix DGS、Spring Data JPA、`grpc-java`、SQLite JDBC（xerial）、JUnit 5；Gradle 多模块，一个服务一个模块，公共代码一个模块（`common`）。Spring Boot 和 DGS 的版本线等 D0。清单以外的依赖不加：需要就写决策卡，把任务标 `blocked`。
+- **技术栈**：Java 21、Netflix DGS、Spring Data JPA、`grpc-java`、SQLite JDBC（xerial）、JUnit 5；Gradle 多模块，一个服务一个模块，公共代码一个模块（`common`）。版本线按 D0：Spring Boot 3.5.x（最后一个开源的 3.x）+ DGS 10.x + 直接用 `grpc-java`（不用任何 gRPC starter），服务启停用 `SmartLifecycle`。清单以外的依赖不加：需要就写决策卡，把任务标 `blocked`。
 - **对照物是 `2python` 的行为，不是它的代码结构**：对外的 GraphQL、gRPC、HTTP 响应、错误码、日志含义一致即可，Java 里按 Java 的习惯写。
 - **守住测试**：不改 `contracts/**`、`tests/acceptance/**`、`tests/e2e/**`。每个任务提交前跑 `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`，有输出就是失败（`d967746` 是 P4 开工前的 commit）。测试因为 Java 的行为不同而失败时，改 Java。
 - **端口和环境变量**：`architecture.md` 的表（`api-gateway` 8080、`graphql-gateway` 8081 和副本 B 8085、`user` 8082、`fleet` 8083、`booking` 8084、`local-cache` 8089；gRPC 5005x）。环境变量名和 `2python` 完全一样。
@@ -811,7 +811,7 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
 
 回答方式：Jarvis 里对应的那一轮；规划会话把答案写进 `.agents/state/INBOX.md`。
 
-**D0：Spring Boot 的版本线（卡住 `P4-F1-T2` 和它后面的全部）**
+**D0：Spring Boot 的版本线。已定（2026-12-13）：B，Boot 3.5.x + DGS 10.x + `grpc-java`**
 
 - 为什么现在定：骨架第一行就要写版本。复审查到的情况（外部资料，规划会话没有独立核实）：Spring Boot 3.5 的开源支持在 2026-06-30 结束；DGS 10.x 对应 Boot 3，11 起对应 Boot 4。Design Doc 7.2 批准的是"Spring Boot 3"。
 
@@ -835,11 +835,11 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
 - 能不能反悔：能，两个库各藏在一个类后面。
 - 在那之前：`api-gateway`（F4-T2）只需要验证 HS256，先用 JDK 的 `Mac` 写在 `TokenVerifier` 接口后面，条件是只收 `alg=HS256`、常量时间比较、校验 `exp`、有 token 样例测试（有效、过期、被改、`alg=none`、`sub` 是整数）。D1 定了以后换掉。
 
-**D2：清单以外的 Java 依赖（卡住 `P4-F1-T2`）**
+**D2：清单以外的 Java 依赖。已定（2026-12-13）：A，两个都批准**
 
 - `org.hibernate.orm:hibernate-community-dialects`（SQLite 方言，没有它 JPA 连不上 SQLite）和 protobuf 的 Gradle 插件（从 `contracts/proto` 生成 gRPC 代码）。两个都没有不加依赖的替代办法；批准还是不批准。
 
-**D3：要不要加 GitHub Actions（不卡任务）**
+**D3：要不要加 GitHub Actions。已定（2026-12-13）：A，加成 `P4-F5-T3`**
 
 - 每个 PR 在 Linux 和 Windows 上跑两个 stack 的 `verify.py logic`。好处：云端和 PC 之外多一道自动检查。代价：公开仓库免费；要多维护一个 workflow。批准的话加成 `P4-F5-T3`。
 
@@ -854,7 +854,7 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
 
 ### P4-F1-T2
 
-**Gradle 骨架，所有模块一次登记完。`blocked`：等 D0、D2。**
+**Gradle 骨架，所有模块一次登记完。版本按 D0（Boot 3.5.x、DGS 10.x），依赖按 D2。**
 
 - `settings.gradle`、根 `build.gradle`、版本清单（一处写所有版本）；模块 `common`、`fleet-service`、`booking-service`、`user-service`、`local-cache`、`api-gateway`，每个都只有 `/healthz` 和自己的端口。
 - `scripts/dev.py`：`_services("java")` 用 `bootJar` 加 `java -jar` 启动已经登记的服务；`verify.py logic` 在 `STACK=java` 下跑 `gradlew test`。
@@ -1001,6 +1001,15 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
 - 同步文档：`AGENTS.md` 第 4 节的命令表、`1java/README.md`、`docs/Roadmap.md` 的进度、Design Doc 7.2 的依赖清单。
 - 试用（`STACK=java`）和阶段自评，写 `READY (self-check)`；PR 标 `needs-review`，交接，停下。P5 不在这条 branch 上开始。
 - **Check**：上面两条 `verify.py` 命令。
+
+### P4-F5-T3
+
+**GitHub Actions（D3）。**
+
+- `.github/workflows/verify.yml`：每个 pull request 在 `ubuntu-latest` 和 `windows-latest` 上跑 `python scripts/verify.py logic`，两个 stack 各一次（`STACK=java` 在 F1-T2 之后才有意义）。
+- 只跑 logic（typecheck + unit），不起整个 stack；缓存 pip、npm、Gradle。
+- 失败时 PR 上显示红叉；不加自动合并。
+- **Check**：在一个 pull request 上看到两个平台都绿（没有 `gh` 的 session：写进 `notes`，交给 PC 确认）。
 
 ## 7. 给实现者的风险清单
 

@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 20:45 · plan · all P4 decisions answered; P4 fully unblocked · Claude chat (planning session, cloud container)
+
+- Goal: P4 (the Java stack passes the same acceptance tests), 19 tasks, all `todo`. PR #2 (P3 fixes) waits for the PC review.
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: 89e577a still stands for code (`python scripts/verify.py phase P3` green); this commit changes docs, `tasks.json`, the generated board and the inbox only.
+- Review: needs-review for the P3 fixes (PC). P4 has no code yet.
+- Next: `git pull --ff-only`, then the 20:45 inbox entry: `P4-F1-T1` (preflight) and on down the order listed there.
+- Blocked: none.
+- Watch out: Spring Boot 3.5.x, DGS 10.x, plain `grpc-java` (D0 = B). Test guard: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. Section 6 of `docs/Tasks.md` is the only spec.
+- For the user: review and merge PR #2 on the PC.
+
 ## 2026-12-13 19:50 · plan · D1 answered (A) · Claude chat (planning session, cloud container)
 
 - Goal: P3 fixes wait for the PC review (PR #2). P4 (the Java stack passes the same acceptance tests) is planned as 5 features and 18 tasks; it starts with the preflight.

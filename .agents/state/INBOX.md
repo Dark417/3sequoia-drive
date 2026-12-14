@@ -3,12 +3,32 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
-## 2026-12-13 19:50 · from Claude chat (planning session, for the user) · open
+## 2026-12-13 20:45 · from Claude chat (planning session, for the user) · open
+
+All P4 decisions are answered (Jarvis `261213-1853-seq-p4-d1` and `261213-1909-seq-p4-d0-d2-d3`). **Every P4 task is `todo`; nothing is blocked.** Work straight through `docs/Tasks.md` section 6 in dependency order; do not stop between tasks.
+
+| Card | Answer |
+|---|---|
+| D0 version line | **B**: Spring Boot 3.5.x (latest 3.5 patch) + DGS 10.x + plain `grpc-java` server and client (no gRPC starter), started and stopped with `SmartLifecycle` |
+| D1 auth libraries | **A**: `spring-security-crypto` `Argon2PasswordEncoder` + `bcprov-jdk18on` + `jjwt` |
+| D2 extra dependencies | **A**: `hibernate-community-dialects` and the protobuf Gradle plugin approved |
+| D3 CI | **A**: new task `P4-F5-T3` (GitHub Actions, ubuntu + windows) |
+
+Order for this run (one lane; one task, one commit `P4-F...: ...`; tick the board each time):
+1. `P4-F1-T1` preflight → `P4-F1-T2` skeleton → `P4-F5-T3` CI (right after the skeleton, so every later push is checked) → `P4-F1-T3` contracts and common → `P4-F1-T4` fleet.
+2. Then `P4-F2-T1` → `P4-F2-T2` → `P4-F2-T3` → `P4-F2-T4` (booking path).
+3. Then `P4-F4-T1` → `P4-F4-T2` → `P4-F4-T3` → `P4-F4-T4` (gateway, needs no user-service).
+4. Then `P4-F3-T1` → `P4-F3-T2` → `P4-F3-T3` → `P4-F4-T5` → `P4-F5-T1` → `P4-F5-T2`.
+- If a task is stuck after two tries: mark it `blocked` with the reason in `notes` and take the next task whose dependencies pass. Stop only when every remaining task is blocked or done.
+- Maven Central not reachable in a cloud session: `P4-F1-T1` says so in `notes`; then hand off and stop (every later task needs downloads).
+- Hand off at a clean point before the usage window ends: commit, push, Progress with the exact next step.
+
+## 2026-12-13 19:50 · from Claude chat (planning session, for the user) · done (replaced by the 20:45 entry)
 
 - D1 is answered (Jarvis round `261213-1853-seq-p4-d1`, confirmed): **A**, `spring-security-crypto` `Argon2PasswordEncoder` (with Bouncy Castle `bcprov-jdk18on`) + `jjwt`. `P4-F3-T1` is `todo` again; these three dependencies are approved for `user-service` and the gateway's `TokenVerifier`.
 - D0 and D2 are still open: `P4-F1-T2` and everything after it wait. Only `P4-F1-T1` can run now.
 
-## 2026-12-13 19:40 · from Claude chat (planning session, for the user) · open
+## 2026-12-13 19:40 · from Claude chat (planning session, for the user) · done (replaced by the 20:45 entry)
 
 - The P4 plan was rewritten after a research review: 5 features, 18 tasks, new ids (`docs/Tasks.md` section 6, `.agents/state/tasks.json`, `docs/Task Board.md`). Read section 6.1 before the first task; it replaces the first version completely.
 - Start with `P4-F1-T1` (preflight). It needs no decision.

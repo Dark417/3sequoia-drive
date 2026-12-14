@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 36 / 54**
+**Done 36 / 55**
 
 - [x] **P0** (4/4)
   - [x] `P0-1` Harness: scripts/verify.py, scripts/dev.py, 2python project, fleet-service with /healthz
@@ -45,10 +45,10 @@
   - [x] `P3-7` Fix playtest F1 (S2): a dead or hanging local-cache must not slow every request (cool-down after a failure)
   - [x] `P3-8` Fix playtest S3: early 413 on declared size, GraphQL-shaped 404 for unknown methods, over-long token sub, login limit for emails that cannot be normalised
   - [x] `P3-9` Fix eval round 1 E1 (S2): one client on 300 connections must not beat the limit or cause 503 for others; fail-open log names the error (E3)
-- [ ] **P4** (0/18)
+- [ ] **P4** (0/19)
   - [ ] **P4-F1** (0/4)
     - [ ] `P4-F1-T1` Preflight: JDK 21, Gradle wrapper in 1java, Maven Central reachable; findings in notes
-    - [ ] `P4-F1-T2` Gradle multi-module skeleton: every module and port registered once, version catalog, fleet-service /healthz, dev.py starts STACK=java from built jars · blocked
+    - [ ] `P4-F1-T2` Gradle multi-module skeleton: every module and port registered once, version catalog, fleet-service /healthz, dev.py starts STACK=java from built jars
     - [ ] `P4-F1-T3` Contracts and common: proto codegen from contracts/proto, DGS schema read from contracts/graphql, DateTime scalar, id and error-code mapping, with vectors taken from 2python
     - [ ] `P4-F1-T4` fleet-service (Java): JPA model, idempotent seed, DGS Federation subgraph matching fleet.graphqls
   - [ ] **P4-F2** (0/4)
@@ -66,6 +66,7 @@
     - [ ] `P4-F4-T3` api-gateway routing and balancing: RouteMatcher and UpstreamBalancer strategies, health checks, replica B on 8085, one HTTP client each for forwards, health checks and counter calls
     - [ ] `P4-F4-T4` api-gateway rate limit core: PolicyProvider with hot reload, sliding window + burst, keys
     - [ ] `P4-F4-T5` api-gateway counter store: LocalCacheCounterStore, fail-open with 5 s cool-down, login limit per email; the 8 findings of Codex Review P3 each have a test
-  - [ ] **P4-F5** (0/2)
+  - [ ] **P4-F5** (0/3)
     - [ ] `P4-F5-T1` Parity probe: record 2python responses for a fixed request set, compare the Java responses after normalising; differences fixed in Java
     - [ ] `P4-F5-T2` Phase exit: both stacks green, latency probe on STACK=java, docs and commands synced, playtest and self-check evaluation
+    - [ ] `P4-F5-T3` GitHub Actions: verify.py logic for both stacks on ubuntu and windows, on every pull request

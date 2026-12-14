@@ -431,7 +431,7 @@ P3 在最前面加一层 `api-gateway`（`9080`），界面从此只连它。它
 | `ui-web` | `react`、`react-dom`、`vite`、`@vitejs/plugin-react`、`typescript`、`vitest`、`@types/react`、`@types/react-dom` |
 | 根目录测试 | `@playwright/test` |
 | `graphql-gateway`（P1） | `@graphql-hive/gateway`、`@apollo/composition`、`graphql` |
-| `1java`（P4） | Spring Boot 3、Netflix DGS、Spring Data JPA、`grpc-java`、SQLite JDBC、JUnit 5 |
+| `1java`（P4） | Spring Boot 3.5.x、Netflix DGS 10.x、Spring Data JPA、`grpc-java`、SQLite JDBC（xerial）、JUnit 5；2026-12-13 加批：`hibernate-community-dialects`、protobuf Gradle 插件（D2），`spring-security-crypto`、`bcprov-jdk18on`、`jjwt`（D1） |
 
 - **2026-12-13 批准（D1）**：`1java` 的 `spring-security-crypto`、`bcprov-jdk18on`、`jjwt`（密码哈希和 JWT）。
 - **还没批准、到时候问**：Postgres 和 Redis 的驱动（P3 / P8）；界面的 GraphQL client 和 UI 组件库（现在用 `fetch` 和手写 CSS，够用就不加）。

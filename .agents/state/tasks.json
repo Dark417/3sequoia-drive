@@ -559,8 +559,8 @@
       "spec": "docs/Tasks.md#p4-f1-t2",
       "check": "STACK=java python scripts/verify.py --api-only",
       "passes": false,
-      "status": "blocked",
-      "notes": "Blocked on decision card D0 and D2 (docs/Tasks.md 6.2); the answer arrives in .agents/state/INBOX.md."
+      "status": "todo",
+      "notes": "D0 and D2 answered 2026-12-13 (Jarvis 261213-1909-seq-p4-d0-d2-d3): Spring Boot 3.5.x + DGS 10.x + plain grpc-java; hibernate-community-dialects and the protobuf Gradle plugin approved."
     },
     {
       "id": "P4-F1-T3",
@@ -806,6 +806,21 @@
       "passes": false,
       "status": "todo",
       "notes": ""
+    },
+    {
+      "id": "P4-F5-T3",
+      "phase": "P4",
+      "group": "P4-F5",
+      "title": "GitHub Actions: verify.py logic for both stacks on ubuntu and windows, on every pull request",
+      "tier": "normal",
+      "depends": [
+        "P4-F1-T2"
+      ],
+      "spec": "docs/Tasks.md#p4-f5-t3",
+      "check": "workflow run green on the pull request (or act locally); python scripts/verify.py logic",
+      "passes": false,
+      "status": "todo",
+      "notes": "D3 answered A (2026-12-13)."
     }
   ]
 }
