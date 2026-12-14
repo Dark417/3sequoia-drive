@@ -26,6 +26,7 @@
 
 - [P2] 给 Java 健康探测的完整响应设定期限 — 1java/api-gateway/src/main/java/com/sequoiadrive/gateway/NaiveRoundRobinBalancer.java:77-80
   在 Java 21 上，`HttpRequest.timeout()` 在收到响应头后就会取消计时，但 `BodyHandlers.discarding()` 仍等正文结束。如果某个副本发出响应头后卡住，`checkOnce()` 的 `join()` 会阻塞唯一的调度线程。请让探测在 1 秒内完成或取消，并将超时视为失败。
+  - **Status**: ✅ fixed, commit `Fix #2: Java health probe gives up after 1 s, body included`. Verified with a new test: a raw socket that sends `200` headers with `Content-Length: 100` and then stalls kept `checkOnce()` blocked past 3 s. Fix: the probe future completes `false` after 1 s (`completeOnTimeout`) and cancels the exchange; the replica is marked down.
 
 - [P2] 将 Java 用户 token 验证限定为 HS256 — 1java/user-service/src/main/java/com/sequoiadrive/user/Tokens.java:51-55
   `verifyWith(key)` 只设置验证密钥，不会把 JJWT 的签名算法限定为 HS256。Java 用户服务可能接受签名有效的其他 HMAC 算法 token，而 Python 和 Java edge 都会拒绝。请在 parser 中显式配置 HS256 allowlist。

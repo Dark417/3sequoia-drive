@@ -3,8 +3,12 @@ package com.sequoiadrive.gateway;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import java.io.IOException;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -150,5 +154,32 @@ class BalancingTest {
         assertEquals(502, post(port).status());
         assertEquals(1, a.seen.size());
         assertEquals(0, b.seen.size());
+    }
+
+    /** Review PR #2 round 2: a replica that sends the headers of a 200 and then stalls is down within the 1 s budget. */
+    @Test
+    void aReplicaThatStallsAfterTheHeadersIsDown() throws Exception {
+        ServerSocket server = new ServerSocket(0, 50, InetAddress.getLoopbackAddress());
+        open.add(server);
+        List<Socket> held = new ArrayList<>();
+        Thread accept = Thread.ofVirtual().start(() -> {
+            try {
+                while (true) {
+                    Socket s = server.accept();
+                    held.add(s);
+                    s.getOutputStream().write("HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\nok".getBytes(UTF_8));
+                    s.getOutputStream().flush();  // then never the other 98 bytes
+                }
+            } catch (IOException closed) {
+                // the test is over
+            }
+        });
+        NaiveRoundRobinBalancer balancer = roundRobin("http://127.0.0.1:" + server.getLocalPort());
+        assertTimeoutPreemptively(Duration.ofSeconds(3), balancer::checkOnce);
+        assertNull(balancer.pick(null));
+        accept.interrupt();
+        for (Socket s : held) {
+            s.close();
+        }
     }
 }
