@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 20:49 · P4-F1-T2 · follow-up: java phase mode runs the acceptance tests · Claude Code cloud session (Linux container)
+
+- Goal: P4, the Java stack (`1java`) passes the same acceptance tests as `2python` (`STACK=java`), 19 tasks in `docs/Tasks.md` section 6. PR #2 (P3 fixes) waits for the PC review.
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: this commit · `cd 1java && ./gradlew test` → green; `STACK=java python scripts/verify.py --api-only` → VERIFY OK (five services answer /healthz; tests/e2e skipped for java); `python scripts/verify.py logic` → VERIFY OK; `STACK=java ... phase P0` → red as expected (no GraphQL yet)
+- Review: needs-review for the P3 fixes (PC); P4 is in progress, not reviewed.
+- Next: P4-F5-T3 (GitHub Actions), then P4-F1-T3 (contracts and common, hard), P4-F1-T4 (fleet); order in the 20:45 inbox entry.
+- Blocked: none
+- Watch out: Spring Boot 3.5.x, DGS 10.x, plain `grpc-java` (D0 = B). Test guard before every commit: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. In this container: JDK 21.0.13, system Gradle 8.14.3, wrapper in `1java/`; Python is `.venv/bin/python` (uv venv, no pip); run order is in the 2026-12-13 20:45 inbox entry.
+- For the user: review and merge PR #2 on the PC.
+
 ## 2026-12-13 20:47 · P4-F1-T2 · Gradle skeleton done · Claude Code cloud session (Linux container)
 
 - Goal: P4, the Java stack (`1java`) passes the same acceptance tests as `2python` (`STACK=java`), 19 tasks in `docs/Tasks.md` section 6. PR #2 (P3 fixes) waits for the PC review.

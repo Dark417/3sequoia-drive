@@ -69,14 +69,14 @@ def main(argv: list[str]) -> None:
         playwright = HAS_UI and not api_only
         with start_stack(os.environ.get("STACK", "python")) as stack:
             if JAVA:
-                # The Java services only answer /healthz so far (P4-F1-T2): e2e and acceptance need GraphQL.
-                # Starting the stack above is the check; each Java task turns its tests on as it lands.
-                print("== e2e and acceptance tests (skipped for STACK=java: no GraphQL yet)")
+                # tests/e2e covers P0 to P3 in one folder, so it stays off until the whole Java stack exists
+                # (turn it on in P4-F4-T5). `phase P<n>` still runs every acceptance test of P0..P<n>: no skip there.
+                print("== e2e tests (skipped for STACK=java until P4-F4-T5)")
             else:
                 pytest("e2e api tests", "tests/e2e")
                 if playwright:
                     step("e2e browser tests", npx_playwright("tests/e2e"))
-            if mode == "phase" and not JAVA:
+            if mode == "phase":
                 last = int(args[1].lstrip("Pp"))
                 if last >= 3 and failover.check_owned(stack):  # say so now, not after all the acceptance tests
                     print("FAILED: upstream failover")
