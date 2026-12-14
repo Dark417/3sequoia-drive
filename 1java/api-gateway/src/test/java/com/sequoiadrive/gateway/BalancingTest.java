@@ -182,4 +182,14 @@ class BalancingTest {
             s.close();
         }
     }
+
+    /** P4 eval finding 3: an upstream URL the client cannot use is down, and the check itself keeps working. */
+    @Test
+    void aBadUpstreamUrlFailsItsCheckWithoutThrowing() throws IOException {
+        EdgeTestSupport.Stub a = stub();
+        NaiveRoundRobinBalancer balancer = roundRobin(a.url(), "localhost:9");
+        balancer.checkOnce();
+        assertEquals(a.url(), balancer.pick(null));
+        assertEquals(a.url(), balancer.pick(null)); // the bad one is never picked
+    }
 }

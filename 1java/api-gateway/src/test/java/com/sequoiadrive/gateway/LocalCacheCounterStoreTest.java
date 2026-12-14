@@ -176,4 +176,18 @@ class LocalCacheCounterStoreTest {
         }
         assertTrue(log.keyCount() < 2500, "keys kept: " + log.keyCount());
     }
+
+    /** P4 eval finding 6: this module's LocalCacheClient is a copy of common's; their code must stay the same. */
+    @Test
+    void theCopyMatchesCommon() throws IOException {
+        java.nio.file.Path here = java.nio.file.Path.of("src/main/java/com/sequoiadrive/gateway/LocalCacheClient.java");
+        java.nio.file.Path common = java.nio.file.Path.of("../common/src/main/java/com/sequoiadrive/common/LocalCacheClient.java");
+        assertEquals(code(java.nio.file.Files.readString(common)), code(java.nio.file.Files.readString(here)));
+    }
+
+    /** The class body without comments, package and visibility of the class itself. */
+    private static String code(String source) {
+        String body = source.substring(source.indexOf("final class LocalCacheClient"));
+        return body.replaceAll("(?s)/\\*.*?\\*/", "").replaceAll("//[^\\n]*", "").replaceAll("\\s+", " ");
+    }
 }

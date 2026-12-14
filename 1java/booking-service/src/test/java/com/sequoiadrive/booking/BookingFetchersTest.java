@@ -299,8 +299,9 @@ class BookingFetchersTest {
         GraphQLError e = errorOf(CREATE, vars("v", "1", "p", P, "r", R));
         Map<String, Object> ext = e.getExtensions();
         assertTrue(ext == null || !ext.containsKey("code"), String.valueOf(ext));
-        assertTrue(e.getMessage().contains("fleet-service " + text + ": " + method + " failed: " + status.name()),
-                e.getMessage());
+        assertTrue(e.getMessage().startsWith("fleet-service " + text + ": " + method + " failed: " + status.name()),
+                e.getMessage()); // 2python's message as is: no exception class in front (P4 eval finding 4)
+        assertTrue(ext == null || ext.isEmpty(), String.valueOf(ext)); // no errorType either
         assertEquals(0, rows());
         assertTrue(FLEET.holds().isEmpty());
         if (method.equals("GetVehicle")) {

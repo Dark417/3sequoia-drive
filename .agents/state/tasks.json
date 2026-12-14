@@ -803,9 +803,9 @@
       ],
       "spec": "docs/Tasks.md#p4-f5-t2",
       "check": "python scripts/verify.py phase P3 && STACK=java python scripts/verify.py phase P3",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "2026-12-14 run 3: python verify.py phase P3 → VERIFY OK; STACK=java verify.py phase P3 → VERIFY OK (3 times this run, last after the eval fixes); parity.py 77 steps 0 different; Java latency p95 26 / 30 ms (fleet list / quote). Docs: AGENTS 4 and README (Java run, parity probe), 1java/README, Roadmap status; Design Doc 7.2 unchanged (no new dependency). Self-check evaluator: NOT READY only for P4-F4-T6 (+ the same token gap in common's Tokens, finding 1); fixed findings 3 (health check survives a bad URL), 4 (fleet-down error without exception class or errorType, as 2python), 6 (test that the two LocalCacheClient copies match); finding 5 accepted: 'RedisCounterStore: interface and contract test only' = RateLimitCounterStore + CounterStoreContractTest with a slot for a Redis store in P8."
     },
     {
       "id": "P4-F5-T3",
@@ -835,7 +835,7 @@
       "check": "STACK=java python scripts/verify.py logic",
       "passes": false,
       "status": "blocked",
-      "notes": "User rule 2026-12-13: use a framework or library wherever one exists; do not hand-write security code. The interim JDK Mac verifier was only for before D1. | 2026-12-13 run 3: BLOCKED (needs the user). Tried: HmacTokenVerifier rebuilt on Jwts.parser() (verifyWith, HS256-only sig set, clock), then 2python's claim rules on the claims. 25 of 137 vectors differ. jjwt accepts what PyJWT refuses (12): latin-1 letter in token, signature not canonical base64, crit empty, b64 false, payload trailing garbage, lifetime float 86400.5, iat float, iat string, exp string, nbf string empty, nbf null, nbf list, jti null. jjwt refuses what PyJWT accepts (12): alg duplicate last wins, crit b64 with b64 true, exp float just after, exp NaN, aud zero, aud zero float, aud false, nbf string with spaces/underscore, nbf true, iss any, duplicate sub last wins. Reverted; HmacTokenVerifier unchanged. Decision card in PROGRESS 2026-12-13 23:45."
+      "notes": "User rule 2026-12-13: use a framework or library wherever one exists; do not hand-write security code. The interim JDK Mac verifier was only for before D1. | 2026-12-13 run 3: BLOCKED (needs the user). Tried: HmacTokenVerifier rebuilt on Jwts.parser() (verifyWith, HS256-only sig set, clock), then 2python's claim rules on the claims. 25 of 137 vectors differ. jjwt accepts what PyJWT refuses (12): latin-1 letter in token, signature not canonical base64, crit empty, b64 false, payload trailing garbage, lifetime float 86400.5, iat float, iat string, exp string, nbf string empty, nbf null, nbf list, jti null. jjwt refuses what PyJWT accepts (12): alg duplicate last wins, crit b64 with b64 true, exp float just after, exp NaN, aud zero, aud zero float, aud false, nbf string with spaces/underscore, nbf true, iss any, duplicate sub last wins. Reverted; HmacTokenVerifier unchanged. Decision card in PROGRESS 2026-12-13 23:45. | 2026-12-14 P4 eval: the same divergence is already live in common's Tokens (user-service and booking-service verify with jjwt): 27 of 136 edge vectors differ from PyJWT there (e.g. accepts iat float/string, exp string, lifetime 86400.5, aud string/list, b64 false, trailing garbage, non-canonical signature; refuses iss any, aud zero, exp float, duplicate sub). No forgery (all need the secret or are malleability). The decision covers both: the gateway verifier and common's Tokens."
     }
   ]
 }

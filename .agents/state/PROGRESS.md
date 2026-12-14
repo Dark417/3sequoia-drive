@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 01:40 · P4-F5-T2 phase exit · NOT READY (self-check): one decision left · Claude Code cloud session (scheduled continue, Linux container)
+
+- Goal: P4 (Java): `1java` passes every P0 to P3 acceptance test, behaves like 2python, the UI switches backends by port.
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: working tree (this commit) · `python scripts/verify.py phase P3` → VERIFY OK; `STACK=java python scripts/verify.py phase P3` → VERIFY OK (e2e 48+11, acceptance P0..P3, failover, forged XFF; 3 runs this session, the last after the eval fixes); `python scripts/probes/parity.py` → 77 steps, 0 different; Java latency p95 26 ms list / 30 ms quote; test guard clean.
+- Review: self-check evaluator (same vendor): NOT READY only because of P4-F4-T6 and the same token gap in `common`'s `Tokens` (finding 1); findings 3, 4, 6 fixed here, 5 accepted (see P4-F5-T2 notes). PR #2 stays needs-review for the PC (Codex).
+- Next: write `docs/proposals/P5 Plan.md` (inbox 23:00, step 4; no P5 code), then hand off and stop.
+- Blocked: P4-F4-T6 (jjwt vs PyJWT token vectors; card below)
+- Watch out: Test guard: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. `LocalCacheClient` exists twice (common, api-gateway); `LocalCacheCounterStoreTest.theCopyMatchesCommon` fails if they drift. Playwright works in this container with `UI_PORT=5174`.
+- For the user: READY to try: `STACK=java python scripts/dev.py`, open http://localhost:5173 (or `UI_PORT`), the page talks to the Java edge on 8080; added: Java user-service (register, login, me, login limit), booking per signed-in customer, edge counting in local-cache, parity probe. Known issue: token parsing (card). Five questions: (1) Can you register, sign in and book a car on the Java stack? (2) Does a second account see none of the first one's bookings? (3) After 10 wrong logins, is the 11th refused with the "too many attempts" message? (4) Does `python scripts/probes/parity.py` end with PARITY OK on your PC? (5) Do you accept the token gap until you decide the card? Decision card P4-F4-T6 (now covers `common`'s `Tokens` too, used by user-service and booking-service): jjwt parses tokens differently from PyJWT on about 25 of 137 vectors (only tokens signed with the secret: string or float iat/exp, non-canonical base64, duplicate keys, aud). A: jjwt checks the signature (HS256 only), our own pre-check keeps PyJWT's token shape and claim rules on the raw JSON, all vectors pass in gateway and Tokens, about 1.5 h, some hand-written parsing stays (recommended); B: plain jjwt everywhere, rewrite those vectors as accepted Java differences, 30 min, the stacks then disagree on odd tokens; C: keep the gateway's JDK `Mac` verifier and reuse it in `Tokens` for verifying (jjwt only issues), 1 h. Also: P3 origin finding (01:35 entry); review and merge PR #2.
+
 ## 2026-12-14 01:20 · P4-F5-T1 done (parity probe: 0 differences) · Claude Code cloud session (scheduled continue, Linux container)
 
 - Goal: P4: the Java stack passes the same tests as 2python. Done: a parity probe over 77 requests; the one real difference (bad DateTime variable wording) fixed in Java.

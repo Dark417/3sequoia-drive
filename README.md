@@ -86,4 +86,5 @@ Pick: Run `2python` for rapid iteration on systems algorithms, or `1java` to com
 | Fast check | `python scripts/verify.py logic` |
 | Task check | `python scripts/verify.py` |
 | Phase check | `python scripts/verify.py phase P0` |
-| Run `1java` (`local`) | P4 |
+| Run `1java` (`local`) | `STACK=java python scripts/dev.py` (the page talks to the Java `api-gateway` on `:8080`); every check above takes `STACK=java` |
+| Compare the two stacks | `python scripts/probes/parity.py` |

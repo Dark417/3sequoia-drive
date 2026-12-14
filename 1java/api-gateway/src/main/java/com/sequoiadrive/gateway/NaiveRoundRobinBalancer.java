@@ -74,7 +74,12 @@ final class NaiveRoundRobinBalancer implements UpstreamBalancer {
     }
 
     private CompletableFuture<Boolean> probe(String upstream) {
-        HttpRequest request = HttpRequest.newBuilder(URI.create(upstream + "/healthz")).timeout(HEALTH_TIMEOUT).GET().build();
+        HttpRequest request;
+        try {
+            request = HttpRequest.newBuilder(URI.create(upstream + "/healthz")).timeout(HEALTH_TIMEOUT).GET().build();
+        } catch (RuntimeException e) { // a bad upstream URL is a failed check, not the end of the scheduled checks
+            return CompletableFuture.completedFuture(false);
+        }
         // The request timeout stops at the response headers; the whole answer, body included, gets the same 1 s.
         CompletableFuture<HttpResponse<Void>> sent = health.sendAsync(request, HttpResponse.BodyHandlers.discarding());
         return sent.thenApply(r -> r.statusCode() == 200)

@@ -11,6 +11,7 @@ import com.netflix.graphql.dgs.context.DgsContext;
 import com.sequoiadrive.common.Bearer;
 import com.sequoiadrive.common.BusinessException;
 import com.sequoiadrive.common.Tokens;
+import com.sequoiadrive.common.UncodedException;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -64,7 +65,7 @@ public class BookingFetchers {
     /** Not a business error: no extensions.code, and never VEHICLE_UNAVAILABLE (Design Doc 4.6). */
     private static RuntimeException fleetDown(FleetClient.FleetException e) {
         String text = e.isUnreachable() ? "fleet-service is not reachable: " : "fleet-service gave an unexpected answer: ";
-        return new IllegalStateException(text + e.getMessage(), e);
+        return new UncodedException(text + e.getMessage(), e);
     }
 
     /** Steps 1 to 3 of Design Doc 4.2, shared by quote and createReservation. */

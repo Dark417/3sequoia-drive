@@ -28,6 +28,13 @@ public class GraphQlErrors implements DataFetcherExceptionHandler {
 
     @Override
     public CompletableFuture<DataFetcherExceptionHandlerResult> handleException(DataFetcherExceptionHandlerParameters p) {
+        for (Throwable c = p.getException(); c != null; c = c.getCause()) {
+            if (c instanceof UncodedException uncoded) { // 2python: GraphQLError(message), no extensions
+                log.warn("uncoded error on {}: {}", p.getPath(), uncoded.getMessage());
+                return CompletableFuture.completedFuture(DataFetcherExceptionHandlerResult.newResult(
+                        new CodedError(uncoded.getMessage(), List.of(p.getSourceLocation()), p.getPath().toList(), null)).build());
+            }
+        }
         Throwable cause = p.getException();
         while (cause != null && !(cause instanceof BusinessException)) {
             cause = cause.getCause();

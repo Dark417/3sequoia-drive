@@ -12,9 +12,12 @@ import java.util.Date;
 import javax.crypto.SecretKey;
 
 /**
- * HS256 tokens as 2python's sequoia_common.auth issues and verifies them: claims sub (canonical id string), iat, exp = iat + 24 h;
+ * HS256 tokens as 2python's sequoia_common.auth issues them: claims sub (canonical id string), iat, exp = iat + 24 h;
  * no aud or iss. Verify rejects any other algorithm (alg=none included), a bad signature, expiry, a non-string or non-canonical sub,
  * a non-integer iat, a life over 24 h and an iat more than 60 s ahead. The clock is passed in.
+ * Known gap (P4 eval, 2026-12-14): jjwt normalises claims and parses the token its own way, so on odd tokens signed with
+ * the secret (string or float iat/exp, non-canonical base64, duplicate keys, aud) it answers differently from PyJWT on
+ * 27 of the edge's 136 token vectors. Decision card with P4-F4-T6.
  */
 public final class Tokens {
     static final int MIN_SECRET_LENGTH = 32;
