@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 00:40 · Status: in progress P4-F4-T5 · Claude Code cloud session (scheduled continue, Linux container)
+
+- Goal: P4: the Java stack passes the same tests as 2python. This task: the edge counts in local-cache (fail open, cool-down, one probe); the 8 findings of Codex Review P3 each have a Java test; tests/e2e on for STACK=java.
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: 4bd533d · no check run yet for this task.
+- Review: needs-review (PR #2); P4 in progress.
+- Next: steps: (1) move user-service's local-cache client into `common` (`LocalCacheClient`), user-service wraps it; (2) gateway `LocalCacheCounterStore` on it, `GATEWAY_RL_STORE` default `local_cache` like 2python, `redis` named in the switch only; (3) store contract test (in-process and local-cache over HTTP), queued calls / one probe / pool wait / stale success tests, gateway sweep test, login key length test; (4) dev.py gives the Java edge `LOCAL_CACHE_URL`; verify.py runs tests/e2e for STACK=java; (5) check `STACK=java python scripts/verify.py phase P3` twice.
+- Blocked: P4-F4-T6 (jjwt vs PyJWT token vectors; decision card in the 23:45 entry)
+- Watch out: Test guard: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. Read headers from `DgsContext.getRequestData(dfe)`, never `@RequestHeader`.
+- For the user: decision card P4-F4-T6 (23:45 entry); P3 origin finding (01:35 entry); review and merge PR #2.
+
 ## 2026-12-14 00:35 · P4-F3-T3 done (Java phase P2 green) · Claude Code cloud session (scheduled continue, Linux container)
 
 - Goal: P4: the Java stack passes the same tests as 2python. Done: reservations belong to the signed-in user; P0 to P2 acceptance green on STACK=java.
