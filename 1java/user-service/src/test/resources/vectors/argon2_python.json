@@ -1,0 +1,10 @@
+[
+  {
+    "password": "correct horse battery",
+    "hash": "$argon2id$v=19$m=65536,t=3,p=4$kZSTEaJRUJNFPbsvkYrAgw$grkO/USW0HYdm2byM5Fz4K2RyK+penL6gHh9aijYrb0"
+  },
+  {
+    "password": "pässwörd-ü",
+    "hash": "$argon2id$v=19$m=65536,t=3,p=4$L8Mb1pJ+bqG6De6PGORRZw$wAimf2O6HgXIc1TQHXHxQIx1x6KILDRA7yFTavP0XRA"
+  }
+]

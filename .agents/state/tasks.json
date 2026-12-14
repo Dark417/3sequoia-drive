@@ -664,9 +664,9 @@
       ],
       "spec": "docs/Tasks.md#p4-f3-t1",
       "check": "STACK=java python scripts/verify.py logic",
-      "passes": false,
-      "status": "todo",
-      "notes": "D1 answered 2026-12-13 (Jarvis 261213-1853-seq-p4-d1): A, spring-security-crypto Argon2PasswordEncoder (with Bouncy Castle) + jjwt."
+      "passes": true,
+      "status": "done",
+      "notes": "D1 answered 2026-12-13 (Jarvis 261213-1853-seq-p4-d1): A, spring-security-crypto Argon2PasswordEncoder (with Bouncy Castle) + jjwt. Done 2026-12-14: PasswordHashing (Argon2PasswordEncoder 16/32/p4/m65536/t3, PHC string as argon2-cffi 25.1 writes) and Tokens (jjwt HS256, sub/iat/exp=iat+24h, no aud/iss; verify mirrors verify_token: alg=none, bad signature, expired, non-string or non-canonical sub, non-int iat, life > 24 h, iat > 60 s ahead -> null; secret < 32 chars or unset -> IllegalArgumentException). Python -> Java: test resources vectors/argon2_python.json (2 hashes) and vectors/tokens_python.json (11 cases, each expectation asserted against 2python's verify_token when generated). Java -> Python: TokensTest writes 1java/user-service/build/probe/java_vectors.json; scripts/probes/verify_java_vectors.py checks it with 2python's verify_token / verify_password plus claims equality -> OK 6 checks (run by hand, not wired into verify.py). Bite: Tokens without the canonical-id check -> 1 of 9 user-service tests fails (sub_not_canonical). user-service tests 9 (7 new). Tokens is not a Spring bean yet: start-up is unchanged and needs no JWT_SECRET (wiring is P4-F3-T2/T3). Header differs from PyJWT ({\"alg\":\"HS256\"} without typ), so tokens are not byte-identical; claims are."
     },
     {
       "id": "P4-F3-T2",

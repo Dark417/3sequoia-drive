@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 04:25 · P4-F3-T1 · user-service (Java) Argon2id and HS256 tokens done · Claude Code cloud session (Linux container)
+
+- Goal: P4, the Java stack (`1java`) passes the same acceptance tests as `2python` (`STACK=java`), 19 tasks in `docs/Tasks.md` section 6. PR #2 (P3 fixes) waits for the PC review.
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: P4-F3-T1 commit · `STACK=java python scripts/verify.py logic` → VERIFY OK (user-service 9 tests, 7 new: PasswordHashingTest 3, TokensTest 4 with 2 Python hash vectors and 11 Python token cases; removing the canonical-id check → 1 fails); `scripts/probes/verify_java_vectors.py` → OK 6 checks; `STACK=java python scripts/verify.py phase P0 --api-only` → 16 passed; `python scripts/verify.py logic` → VERIFY OK; test guard → no output; ports free afterwards
+- Review: needs-review for the P3 fixes (PC); P4 is in progress, not reviewed.
+- Next: P4-F3-T2, then the deferred P4-F2-T4, then P4-F3-T3, P4-F4-T5, P4-F5-T1, P4-F5-T2.
+- Blocked: none (P4-F2-T4 stays deferred until P4-F3-T2)
+- Watch out: `com.sequoiadrive.user.PasswordHashing` (static `hash`/`verify`) and `Tokens(secret)` (`issue(id, now)`, `verify(token, now)` → id or null; throws on a secret under 32 chars) are plain classes, not beans: P4-F3-T2 makes them beans and then user-service needs `JWT_SECRET` at start, which `dev.py` passes only to the Java api-gateway today (wiring per Tasks 6 shared-files rule). `verify_java_vectors.py` reads `1java/user-service/build/probe/java_vectors.json`, written by `TokensTest`; it is not part of `verify.py`. Test guard before every commit: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. Python is `.venv/bin/python`.
+- For the user: review and merge PR #2 on the PC; on Windows, check `STACK=java python scripts/verify.py phase P0` once (localhost / ::1).
+
 ## 2026-12-14 04:20 · P4-F4-T4 · api-gateway (Java) rate limit core done · Claude Code cloud session (Linux container)
 
 - Goal: P4, the Java stack (`1java`) passes the same acceptance tests as `2python` (`STACK=java`), 19 tasks in `docs/Tasks.md` section 6. PR #2 (P3 fixes) waits for the PC review.
