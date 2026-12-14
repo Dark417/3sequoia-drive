@@ -11,9 +11,11 @@ import java.io.InputStream;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.OptionalLong;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 
 /** Every vector written by 1java/tools/make_vectors.py from the 2python functions, one test each. */
@@ -72,5 +74,17 @@ class VectorsTest {
             }));
         }
         return tests.stream();
+    }
+
+    /** Review PR #2 round 2: a JVM whose default locale prints non-ASCII digits still formats ASCII. */
+    @Test
+    void formatIgnoresTheDefaultLocale() {
+        Locale saved = Locale.getDefault(Locale.Category.FORMAT);
+        try {
+            Locale.setDefault(Locale.Category.FORMAT, Locale.forLanguageTag("ar-EG-u-nu-arab"));
+            assertEquals("2026-12-10T12:34:56Z", DateTimes.format(Instant.parse("2026-12-10T12:34:56.789Z")));
+        } finally {
+            Locale.setDefault(Locale.Category.FORMAT, saved);
+        }
     }
 }

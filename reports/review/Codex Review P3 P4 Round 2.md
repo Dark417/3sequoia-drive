@@ -34,6 +34,7 @@
 
 - [P2] 用不受 JVM locale 影响的格式输出 DateTime — 1java/common/src/main/java/com/sequoiadrive/common/DateTimes.java:66-69
   默认 locale 为 `ar-EG` 等使用非 ASCII 数字的环境时，`String.format()` 会把时间戳中的数字本地化，fleet 的 parser 只接受 ASCII，订车会失败。请使用 `Locale.ROOT` 或固定输出 ASCII 的 formatter。
+  - **Status**: ✅ fixed, commit `Fix #2: DateTimes.format prints ASCII digits under any locale`. Verified with a new test: with the default FORMAT locale `ar-EG-u-nu-arab` the output was `٢٠٢٦-١٢-١٠T...`. Fix: `String.format(Locale.ROOT, ...)`. The only other `String.format` in Java main code is `%02X` in `EdgeServlet`, which the locale does not change.
 
 - [P2] 让 X-Forwarded-For 检查实际测试选中的 stack — scripts/probes/xff_spoof.py:65-69
   `STACK=java` 只改变 probe 连接的副本和 cache 端口；被测 edge 仍是 Python Uvicorn 进程。Java edge 即使错误地信任转发头，检查也能通过。请启动与 `STACK` 一致的 edge 实现。
