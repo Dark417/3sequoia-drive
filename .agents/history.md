@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-14 · Claude Code cloud session (Linux container, scheduled continue) · phase/P3 (P4 run 4)
+- Done: inbox 01:08 (user's card P4-F4-T6 answer A): `TokenCheck` (PyJWT pre-check on raw JSON + jjwt `Jwts.SIG.HS256` signature) in common and api-gateway; gateway verifier and `Tokens.verify` use it; 136/136 edge token vectors on both.
+- Decisions: see docs/decisions.md (2026-12-14, Java tokens, card A).
+- Next: user: P3 origin finding, P5 plan approval, PR #2 review; one PC run of `STACK=java verify.py phase P3` (burst test is CPU-bound in a 2-CPU container).
+
 ## 2026-12-14 · Claude Code cloud session (Linux container, scheduled continue) · phase/P3 (P4 run 3)
 - Done: Codex review round 2 of PR #2: 7 findings fixed (temp SQLite in verify, stale counter success, Java health probe deadline, HS256-only user tokens, locale-proof DateTime, XFF probe per STACK, rate-limit probe bystander), 1 marked needs user (locked test). P4: `P4-F3-T2` Java user-service, `P4-F2-T4` (phase P1 green 3 times), `P4-F3-T3` booking per signed-in customer, `P4-F4-T5` edge counts in local-cache, `P4-F5-T1` parity probe (77 steps, 0 differences), `P4-F5-T2` phase exit with a self-check evaluator (findings 3, 4, 6 fixed). Both stacks: `verify.py phase P3` green. P5 proposal written.
 - Decisions: see `docs/decisions.md` (headers from DGS request data; Tokens and Bearer in common; local-cache client in common plus a gateway copy; store default local_cache; InvalidDatesErrors). `P4-F4-T6` blocked: jjwt differs from PyJWT on about 25 of 137 token vectors, also in common's Tokens; card in Progress.

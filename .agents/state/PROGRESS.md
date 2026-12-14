@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 07:50 · P4-F4-T6 done (tokens: jjwt signature + PyJWT rules, card A); run stopped · Claude Code cloud session (scheduled continue, Linux container)
+
+- Goal: P4 (Java) complete: the Java stack answers tokens exactly like 2python; P5 waits for your approval of docs/proposals/P5 Plan.md.
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: working tree (this commit) · gradle: common 296, api-gateway 240, user-service 22, booking-service 722 tests green (136/136 edge token vectors on the gateway and on `Tokens`); `STACK=java python scripts/verify.py logic` → VERIFY OK; `STACK=java python scripts/verify.py phase P3` → red on one test only: P3 `test_a_burst_over_the_limit...` (0 of 400 limited), environment: this container has 2 CPUs and reaches ~70 requests/s, below the 100/s burst; the code before this task fails it the same way (3/3), with a warm stack and no gradle daemon it passed 3/3; P3 browser acceptance 2/2; test guard clean.
+- Review: PR #2 needs-review (PC); P4 self-check finding 1 (token gap) fixed here; the burst test needs one green run on the PC.
+- Next: Nothing an agent may do: after P5 approval and PR #2 merge, start P5 on a new lane from main. On the PC: `STACK=java python scripts/verify.py phase P3` once to see the burst test green there.
+- Blocked: none (P5 needs the user's approval)
+- Watch out: Test guard: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. `LocalCacheClient` and `TokenCheck` each exist twice (common, api-gateway; tests check the copies match). In a 2-CPU container stop the gradle daemon (`./gradlew --stop`, or `GRADLE_OPTS=-Dorg.gradle.daemon=false`) before load tests. Playwright works with `UI_PORT=5174`. Fresh container: `uv venv .venv`, `uv pip install -e "2python[dev]"`; Maven Central 429s: retry `./gradlew --max-workers=1 bootJar` after a minute.
+- For the user: decide the P3 origin finding (01:35 entry: A recommended); approve or change docs/proposals/P5 Plan.md (cards D1 to D7); run `STACK=java python scripts/verify.py phase P3` on the PC (burst test is CPU-bound here); review and merge PR #2 on the PC.
+
 ## 2026-12-14 07:10 · Status: in progress P4-F4-T6 · Claude Code cloud session (scheduled continue, Linux container)
 
 - Goal: P4 (Java): tokens on the Java stack answer exactly like 2python (PyJWT); user's card answer A (inbox 01:08).

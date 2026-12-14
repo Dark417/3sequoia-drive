@@ -2,7 +2,7 @@ package com.sequoiadrive.gateway;
 
 /**
  * Who a request is from, at the edge (Design Doc 4.9 step 3): the `sub` of a valid token, else nobody.
- * The implementation is {@link HmacTokenVerifier} (JDK {@code Mac}, Tasks 6.2 D1); a library can replace it behind this interface.
+ * The implementation is {@link HmacTokenVerifier} (jjwt for the signature, {@link TokenCheck} for PyJWT's rules; card P4-F4-T6).
  */
 interface TokenVerifier {
     /** The subject of a valid token, else null; never throws for a bad token. */

@@ -3,7 +3,7 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
-## 2026-12-14 01:08 · from Claude chat (planning session, for the user) · open
+## 2026-12-14 01:08 · from Claude chat (planning session, for the user) · done (P4-F4-T6 commit; P3 origin finding and P5 plan stay with the user)
 
 - The user answered decision card P4-F4-T6: **A** (jjwt verifies the signature, HS256 only; our own pre-check keeps PyJWT's token shape and claim rules on the raw JSON). Apply it in both the api-gateway verifier and `common`'s `Tokens`; all 137 token vectors must pass on both.
 - Add the answer as a row in `docs/decisions.md`, unblock P4-F4-T6 in `tasks.json`, implement it, run `STACK=java python scripts/verify.py phase P3` and the test guard, then hand off and stop.

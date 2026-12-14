@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 55 / 56**
+**Done 56 / 56**
 
 - [x] **P0** (4/4)
   - [x] `P0-1` Harness: scripts/verify.py, scripts/dev.py, 2python project, fleet-service with /healthz
@@ -45,7 +45,7 @@
   - [x] `P3-7` Fix playtest F1 (S2): a dead or hanging local-cache must not slow every request (cool-down after a failure)
   - [x] `P3-8` Fix playtest S3: early 413 on declared size, GraphQL-shaped 404 for unknown methods, over-long token sub, login limit for emails that cannot be normalised
   - [x] `P3-9` Fix eval round 1 E1 (S2): one client on 300 connections must not beat the limit or cause 503 for others; fail-open log names the error (E3)
-- [ ] **P4** (19/20)
+- [x] **P4** (20/20)
   - [x] **P4-F1** (4/4)
     - [x] `P4-F1-T1` Preflight: JDK 21, Gradle wrapper in 1java, Maven Central reachable; findings in notes
     - [x] `P4-F1-T2` Gradle multi-module skeleton: every module and port registered once, version catalog, fleet-service /healthz, dev.py starts STACK=java from built jars
@@ -60,13 +60,13 @@
     - [x] `P4-F3-T1` user-service (Java) crypto: Argon2id and HS256 JWT behind one class each; hashes and tokens verified in both directions against 2python
     - [x] `P4-F3-T2` user-service (Java) GraphQL: register, login, me; login counter through local-cache
     - [x] `P4-F3-T3` booking-service takes the user from the request; gateway config adds the user subgraph
-  - [ ] **P4-F4** (5/6)
+  - [x] **P4-F4** (6/6)
     - [x] `P4-F4-T1` local-cache (Java) on 8089: sliding-window counters over HTTP + JSON, same wire format as 2python
     - [x] `P4-F4-T2` api-gateway (Java) on 8080: forward /graphql and /healthz, own responses (5.2), TokenVerifier with token vectors from 2python
     - [x] `P4-F4-T3` api-gateway routing and balancing: RouteMatcher and UpstreamBalancer strategies, health checks, replica B on 8085, one HTTP client each for forwards, health checks and counter calls
     - [x] `P4-F4-T4` api-gateway rate limit core: PolicyProvider with hot reload, sliding window + burst, keys
     - [x] `P4-F4-T5` api-gateway counter store: LocalCacheCounterStore, fail-open with 5 s cool-down, login limit per email; the 8 findings of Codex Review P3 each have a test
-    - [ ] `P4-F4-T6` api-gateway: replace the hand-written HmacTokenVerifier with jjwt (D1, already a dependency) behind the same TokenVerifier interface; the 137 token vectors stay and must pass · blocked
+    - [x] `P4-F4-T6` api-gateway: replace the hand-written HmacTokenVerifier with jjwt (D1, already a dependency) behind the same TokenVerifier interface; the 137 token vectors stay and must pass
   - [x] **P4-F5** (3/3)
     - [x] `P4-F5-T1` Parity probe: record 2python responses for a fixed request set, compare the Java responses after normalising; differences fixed in Java
     - [x] `P4-F5-T2` Phase exit: both stacks green, latency probe on STACK=java, docs and commands synced, playtest and self-check evaluation

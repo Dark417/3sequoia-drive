@@ -1,1 +1,8 @@
 // Spring Boot application: see the root build.gradle.
+
+dependencies {
+    // Tokens (HS256, D1): jjwt checks the signature (card P4-F4-T6).
+    implementation libs.jjwt.api
+    runtimeOnly libs.jjwt.impl
+    runtimeOnly libs.jjwt.jackson
+}
