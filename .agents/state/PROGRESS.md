@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 21:37 · P4-F2-T3 re-checked; P4-F4-T1 in progress (P4-F2-T4 deferred until P4-F3-T2) · Claude Code cloud session (Linux container)
+
+- Goal: P4, the Java stack (`1java`) passes the same acceptance tests as `2python` (`STACK=java`), 19 tasks in `docs/Tasks.md` section 6. PR #2 (P3 fixes) waits for the PC review.
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: orchestrator re-run on 26f493a: `STACK=java python scripts/verify.py logic` → VERIFY OK; test guard → no output. For information: `STACK=java python scripts/verify.py phase P1 --api-only` → 2 passed, 29 errors (fixtures need register from the Java user-service)
+- Review: needs-review for the P3 fixes (PC); P4 is in progress, not reviewed.
+- Next: P4-F4-T1 (local-cache), then P4-F4-T2, T3, T4 (api-gateway), then P4-F3-T1, P4-F3-T2, then the deferred P4-F2-T4, then P4-F3-T3, P4-F4-T5, P4-F5-T1, P4-F5-T2.
+- Blocked: none (P4-F2-T4 is deferred by a dependency its task row did not list: P4-F3-T2)
+- Watch out: Spring Boot 3.5.x, DGS 10.x, plain `grpc-java` (D0 = B). Test guard before every commit: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. In this container: JDK 21.0.13, system Gradle 8.14.3, wrapper in `1java/`; Python is `.venv/bin/python` (uv venv, no pip); run order is in the 2026-12-13 20:45 inbox entry.
+- For the user: review and merge PR #2 on the PC. Note: P4-F2-T4 moved behind P4-F3-T2 (its P1 check needs register); the rest of the 20:45 order is unchanged.
+
 ## 2026-12-14 03:36 · P4-F2-T3 · booking-service GraphQL and fleet gRPC client (Java) done · Claude Code cloud session (Linux container)
 
 - Goal: P4, the Java stack (`1java`) passes the same acceptance tests as `2python` (`STACK=java`), 19 tasks in `docs/Tasks.md` section 6. PR #2 (P3 fixes) waits for the PC review.
