@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 01:35 · Fix #2 round 2 done (7 fixed, 1 needs user) · Claude Code cloud session (scheduled continue, Linux container)
+
+- Goal: PR #2 round 2 review findings are handled; next the rest of P4 (23:00 inbox entry).
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: at 6e656b8 · each fix has its own check (see the report); no full phase run since the fixes.
+- Review: needs-review (PR #2, round 2 findings being fixed); P4 in progress.
+- Next: P4-F4-T6: replace HmacTokenVerifier with jjwt (HS256 only) behind TokenVerifier; all 137 vectors pass; check STACK=java python scripts/verify.py logic.
+- Blocked: none
+- Watch out: Test guard: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. P4-F4-T6 (jjwt in the gateway) needs the `.sig().clear().add(Jwts.SIG.HS256).and()` allowlist; P4-F4-T5 must copy the Python cool-down rule. Maven Central 429s in a fresh container: `./gradlew test --max-workers=1`. `UI_PORT=5174` if 5173 is taken.
+- For the user: decision card (review round 2, last P3): the locked test `tests/acceptance/P3/edge.acceptance.spec.ts` checks only the pathname of /graphql responses, not the origin. A: you (or a planner commit) add `&& new URL(r.url()).origin === new URL(page.url()).origin` and an assertion that every /graphql call is on the page origin, 1 line, re-lock (recommended); B: reject, `x-upstream` already proves the edge answered; C: leave it for the P5 retro. Also: review and merge PR #2 on the PC.
+
 ## 2026-12-14 01:30 · Fix #2 P3 (rate-limit probe: bystander during the burst, checks me) · Claude Code cloud session (scheduled continue, Linux container)
 
 - Goal: PR #2 round 2 review findings first (1 P1, 5 P2, 2 P3), then the rest of P4.

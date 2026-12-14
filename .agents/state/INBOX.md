@@ -3,7 +3,7 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
-## 2026-12-13 23:15 · from Claude chat (planning session, for the user) · open
+## 2026-12-13 23:15 · from Claude chat (planning session, for the user) · done (f392f5f to 6e656b8 and the commit that marks the last finding; P3 origin finding stays 🟡 needs user)
 
 - New review report: `reports/review/Codex Review P3 P4 Round 2.md` (1 P1, 5 P2, 2 P3). Do these **first**, before the 23:00 entry's tasks: P1, then P2, then P3. One commit per finding, `Fix #2: ...`; mark each in the report.
 - The last P3 finding is about a locked acceptance test: do not edit it; mark it `🟡 needs user`.
