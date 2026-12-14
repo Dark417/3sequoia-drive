@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 21:06 · P4-F5-T3 · CI fix: plugin repositories (WIP, waits for a green run) · Claude Code cloud session (Linux container)
+
+- Goal: P4, the Java stack (`1java`) passes the same acceptance tests as `2python` (`STACK=java`), 19 tasks in `docs/Tasks.md` section 6. PR #2 (P3 fixes) waits for the PC review.
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: this commit · `cd 1java && ./gradlew test` → exit 0 after adding `pluginManagement` (Maven Central, then plugin portal); CI run on de19f71: python ubuntu + windows green, java ubuntu red (plugin portal did not serve spring-boot-gradle-plugin's dependencies), java windows unknown; P4-F1-T3 re-run by the orchestrator: `STACK=java python scripts/verify.py logic` → VERIFY OK
+- Review: needs-review for the P3 fixes (PC); P4 is in progress, not reviewed.
+- Next: check the CI run of this commit; all four green → mark P4-F5-T3 done. In parallel P4-F1-T4 (fleet-service data and GraphQL; check STACK=java python scripts/verify.py phase P0), then P4-F2-T1...; order in the 20:45 inbox entry.
+- Blocked: none
+- Watch out: Spring Boot 3.5.x, DGS 10.x, plain `grpc-java` (D0 = B). Test guard before every commit: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. In this container: JDK 21.0.13, system Gradle 8.14.3, wrapper in `1java/`; Python is `.venv/bin/python` (uv venv, no pip); run order is in the 2026-12-13 20:45 inbox entry.
+- For the user: review and merge PR #2 on the PC.
+
 ## 2026-12-13 21:03 · P4-F1-T3 · contracts and common done · Claude Code cloud session (Linux container)
 
 - Goal: P4, the Java stack (`1java`) passes the same acceptance tests as `2python` (`STACK=java`), 19 tasks in `docs/Tasks.md` section 6. PR #2 (P3 fixes) waits for the PC review.
