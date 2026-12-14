@@ -18,6 +18,7 @@
 
 - [P1] 隔离 Java 验证使用的 SQLite 数据 — scripts/verify.py:68-70
   运行 `STACK=java python scripts/verify.py phase P0` 等非 `logic` 检查时，`main()` 仍会删除 `2python/.data`，却让 Java 使用 `1java/.data` 中已有的记录。这样一次 Java 验证可能清掉 Python 的本地订单和账号，同时让 Java 验收结果依赖上次运行留下的数据。请为本次验证配置独立的临时 SQLite 路径，不要删除另一个 stack 的数据。
+  - **Status**: ✅ fixed, commit `Fix #2: verify uses temp SQLite files, never deletes a stack's .data`. Verified in the code: `main()` deleted `2python/.data` for every stack and Java read `1java/.data`. Fix: `fresh_databases()` points `USER_DB_URL`, `BOOKING_DB_URL` and `FLEET_DB_URL` at a temp folder (JDBC or SQLAlchemy URL by `STACK`) and removes it afterwards; marker files in both `.data` folders survived a P0 run on each stack.
 
 - [P2] 不要让旧的计数响应提前结束冷却 — 2python/sequoia_common/ratelimit.py:153-159
   多个计数请求在途时，如果一个先失败并开启 5 秒冷却，另一个先前发出的请求稍后成功，`_call()` 会无条件清空 `_retry_at`。后续请求于是立即访问仍可能不稳定的 cache。请只允许当前冷却周期的恢复探测关闭冷却，并测试先失败、后成功的响应顺序。

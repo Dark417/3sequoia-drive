@@ -1,9 +1,11 @@
 """Check commands: `verify.py [logic | phase P<n>] [--api-only]`. STACK=python|java (default python)."""
+import contextlib
 import os
 import pathlib
 import shutil
 import subprocess
 import sys
+import tempfile
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
@@ -56,6 +58,25 @@ def logic() -> None:
         step("ui unit tests", npm_run("test"), UI)
 
 
+@contextlib.contextmanager
+def fresh_databases():
+    """Point the stack under test at empty SQLite files in a temp folder; no stack's own `.data/` is touched."""
+    with tempfile.TemporaryDirectory(prefix="sequoia-verify-", ignore_cleanup_errors=True) as tmp:
+        folder = pathlib.Path(tmp).as_posix()
+        scheme = "jdbc:sqlite:" if JAVA else "sqlite+aiosqlite:///"
+        names = {"USER_DB_URL": "user", "BOOKING_DB_URL": "booking", "FLEET_DB_URL": "fleet"}
+        saved = {k: os.environ.get(k) for k in names}
+        os.environ.update({k: f"{scheme}{folder}/{v}.db" for k, v in names.items()})
+        try:
+            yield
+        finally:
+            for k, v in saved.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+
+
 def main(argv: list[str]) -> None:
     api_only = "--api-only" in argv
     args = [a for a in argv if a != "--api-only"]
@@ -65,9 +86,8 @@ def main(argv: list[str]) -> None:
     gen_proto.generate()
     logic()
     if mode != "logic":
-        shutil.rmtree(REPO / "2python" / ".data", ignore_errors=True)
         playwright = HAS_UI and not api_only
-        with start_stack(os.environ.get("STACK", "python")) as stack:
+        with fresh_databases(), start_stack(os.environ.get("STACK", "python")) as stack:
             if JAVA:
                 # tests/e2e covers P0 to P3 in one folder, so it stays off until the whole Java stack exists
                 # (turn it on in P4-F4-T5). `phase P<n>` still runs every acceptance test of P0..P<n>: no skip there.

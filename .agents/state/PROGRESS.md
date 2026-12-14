@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 00:10 · Fix #2 P1 (verify.py isolates SQLite) · Claude Code cloud session (scheduled continue, Linux container)
+
+- Goal: PR #2 round 2 review findings first (1 P1, 5 P2, 2 P3), then the rest of P4.
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: working tree · `python scripts/verify.py phase P0 --api-only` → VERIFY OK (16); `STACK=java python scripts/verify.py phase P0 --api-only` → VERIFY OK (16); a marker file in `2python/.data` and `1java/.data` survived both runs and no `.db` appeared there.
+- Review: needs-review (PR #2, round 2 findings being fixed); P4 in progress.
+- Next: Fix #2 P2 findings: ratelimit cool-down, Java health probe deadline, Java Tokens HS256, DateTimes Locale.ROOT, xff probe per STACK; then P3 rate_limit probe.
+- Blocked: none
+- Watch out: Test guard: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. Maven Central answers 429 to parallel downloads in a fresh container: `./gradlew test --max-workers=1` once, then retry. Python: `uv venv .venv` + `uv pip install -e "2python[dev]"`, and reinstall after `gen_proto` creates `sequoia_proto`.
+- For the user: review and merge PR #2 on the PC after the round 2 fixes.
+
 ## 2026-12-13 23:00 · plan · night run 2 queued · Claude chat (planning session, cloud container)
 
 - Goal: finish P4 (the Java stack passes the same acceptance tests): 7 tasks left, including the new `P4-F4-T6`; then the P5 plan as a proposal.
