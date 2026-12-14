@@ -78,6 +78,12 @@ public class Reservations {
                 .setParameter("c", confirmationCode).setParameter("u", customerId).getResultList().stream().findFirst();
     }
 
+    /** The customer's reservation with that id (the federation entity lookup); another customer's looks like none. */
+    public Optional<Reservation> findById(String id, String customerId) {
+        return em.createQuery("select r from Reservation r where r.id = :id and r.customerId = :u", Reservation.class)
+                .setParameter("id", id).setParameter("u", customerId).getResultList().stream().findFirst();
+    }
+
     /** The customer's reservations, newest first (by createdAt, then id). */
     public List<Reservation> list(String customerId) {
         return em.createQuery("select r from Reservation r where r.customerId = :u order by r.createdAt desc, r.id",

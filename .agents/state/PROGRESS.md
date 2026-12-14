@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 03:36 · P4-F2-T3 · booking-service GraphQL and fleet gRPC client (Java) done · Claude Code cloud session (Linux container)
+
+- Goal: P4, the Java stack (`1java`) passes the same acceptance tests as `2python` (`STACK=java`), 19 tasks in `docs/Tasks.md` section 6. PR #2 (P3 fixes) waits for the PC review.
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: P4-F2-T3 commit · `STACK=java python scripts/verify.py logic` → green (booking-service 720 tests: BookingFetchersTest 37, FleetClientTest 12); `STACK=java python scripts/verify.py phase P0 --api-only` → green (16 passed); `python scripts/verify.py logic` → green (400 passed); test guard → no output; manual jar smoke (Java fleet + booking): create, overlap VEHICLE_UNAVAILABLE, quote, fleet stopped → error without code
+- Review: needs-review for the P3 fixes (PC); P4 is in progress, not reviewed.
+- Next: P4-F2-T4 (graphql-gateway Java config; check `STACK=java python scripts/verify.py phase P1` x3), then P4-F4-T1; order in the 2026-12-13 20:45 inbox entry.
+- Blocked: none
+- Watch out: `STACK=java phase P1 --api-only` today: 2 passed, 29 errors, all in fixture setup because the P1 fixtures `register` a customer and Java user-service has no resolvers (P4-F3-T2), so P4-F2-T4's check cannot go green before F3-T2; tell the user or reorder. `dev.py` already starts booking-service with env `{}`; the defaults line up (fleet gRPC 50053 = booking `FLEET_GRPC_TARGET` default `localhost:50053`, booking DB `.data/booking.db`), so T4 needs no new env unless it wants them explicit. Every reservation belongs to customer `demo` (`BookingFetchers.CUSTOMER_ID`) until P4-F3-T3, which adds UNAUTHENTICATED and token identity. A fleet failure's error message carries the `java.lang.IllegalStateException: ` prefix and `errorType: INTERNAL` (decisions row). Test guard before every commit: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`.
+- For the user: review and merge PR #2 on the PC. P4-F2-T4's check (phase P1) needs Java register (P4-F3-T2) first.
+
 ## 2026-12-14 03:27 · P4-F2-T2 · booking-service core (Java) done · Claude Code cloud session (Linux container)
 
 - Goal: P4, the Java stack (`1java`) passes the same acceptance tests as `2python` (`STACK=java`), 19 tasks in `docs/Tasks.md` section 6. PR #2 (P3 fixes) waits for the PC review.

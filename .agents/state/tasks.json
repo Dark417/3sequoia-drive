@@ -634,9 +634,9 @@
       ],
       "spec": "docs/Tasks.md#p4-f2-t3",
       "check": "STACK=java python scripts/verify.py logic",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "BookingFetchers (DGS) + FleetClient (plain grpc-java channel, closed by DisposableBean, 10 s deadline per call, FLEET_GRPC_TARGET default localhost:50053). Status table as 2python fleet_client.py. Customer is the fixed 'demo' (2python P1 stage) until P4-F3-T3. Tests: BookingFetchersTest 37 (resolvers via DgsQueryExecutor, real FleetClient over gRPC to in-process FakeFleet on 127.0.0.1:0), FleetClientTest 12 (status table, deadline 300 ms vs 1.5 s delay, dead port); booking-service total 720. STACK=java verify logic VERIFY OK; python verify logic 400 passed; STACK=java phase P0 --api-only 16 passed; guard empty. Info: STACK=java phase P1 --api-only = 2 passed, 29 errors, all at fixture setup: register (Java user-service, F3-T2) returns null. Deviation: a fleet-down error has no code (same as Python) but message is prefixed with java.lang.IllegalStateException and extensions has errorType INTERNAL (DGS default handler)."
     },
     {
       "id": "P4-F2-T4",
