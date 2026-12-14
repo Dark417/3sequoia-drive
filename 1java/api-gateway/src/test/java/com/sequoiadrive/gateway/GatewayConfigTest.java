@@ -71,13 +71,25 @@ class GatewayConfigTest {
     }
 
     @Test
-    void upstreamComesFromTheListElseTheSingleUrl() {
-        assertEquals("http://a", GatewayConfig.upstream(" http://a/ ,http://b", "http://c"));
-        assertEquals("http://b", GatewayConfig.upstream(" , http://b//", null));
-        assertEquals("http://c", GatewayConfig.upstream("", " http://c/ "));
-        assertEquals("http://c", GatewayConfig.upstream(null, "http://c"));
-        assertNull(GatewayConfig.upstream(" , ", " "));
-        assertNull(GatewayConfig.upstream(null, null));
+    void upstreamsComeFromTheListElseTheSingleUrl() {
+        assertEquals(List.of("http://a", "http://b"), GatewayConfig.upstreams(" http://a/ ,http://b", "http://c"));
+        assertEquals(List.of("http://b"), GatewayConfig.upstreams(" , http://b//", null));
+        assertEquals(List.of("http://c"), GatewayConfig.upstreams("", " http://c/ "));
+        assertEquals(List.of("http://c"), GatewayConfig.upstreams(null, "http://c"));
+        assertEquals(List.of(), GatewayConfig.upstreams(" , ", " "));
+        assertEquals(List.of(), GatewayConfig.upstreams(null, null));
+    }
+
+    @Test
+    void strategiesAreChosenByName() {
+        assertInstanceOf(NaivePrefixRouter.class, GatewayConfig.router("naive_prefix"));
+        assertInstanceOf(AwsPassthroughRouter.class, GatewayConfig.router("aws_passthrough"));
+        assertThrows(IllegalStateException.class, () -> GatewayConfig.router("other"));
+        assertInstanceOf(NaiveRoundRobinBalancer.class, GatewayConfig.balancer("naive_round_robin", "http://a", null));
+        assertInstanceOf(AwsAlbPassthroughBalancer.class, GatewayConfig.balancer("aws_alb_passthrough", null, "http://alb"));
+        assertThrows(IllegalStateException.class, () -> GatewayConfig.balancer("naive_round_robin", null, null));
+        assertThrows(IllegalStateException.class, () -> GatewayConfig.balancer("aws_alb_passthrough", "http://a", null));
+        assertThrows(IllegalStateException.class, () -> GatewayConfig.balancer("other", "http://a", null));
     }
 
     @Test
@@ -87,7 +99,6 @@ class GatewayConfigTest {
         // 31 characters even though it is 62 bytes: 2python counts characters
         assertThrows(IllegalStateException.class, () -> GatewayConfig.tokenVerifier("é".repeat(31), Clock.systemUTC()));
         assertInstanceOf(HmacTokenVerifier.class, GatewayConfig.tokenVerifier("x".repeat(32), Clock.systemUTC()));
-        TokenVerifier none = GatewayConfig.tokenVerifier(null, Clock.systemUTC()); // until dev.py passes it (P4-F4-T3)
-        assertNull(none.subject("anything"));
+        assertThrows(IllegalStateException.class, () -> GatewayConfig.tokenVerifier(null, Clock.systemUTC()));
     }
 }

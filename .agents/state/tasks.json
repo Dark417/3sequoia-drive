@@ -741,9 +741,9 @@
       ],
       "spec": "docs/Tasks.md#p4-f4-t3",
       "check": "STACK=java python scripts/verify.py logic",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "RouteMatcher (NaivePrefixRouter, AwsPassthroughRouter; [SWITCH: ROUTER] GATEWAY_ROUTER_STRATEGY) and UpstreamBalancer (NaiveRoundRobinBalancer, AwsAlbPassthroughBalancer; [SWITCH: LOAD_BALANCER] GATEWAY_LB_STRATEGY) as in 2python; health checks GET /healthz every 2 s, 1 s timeout, own HttpClient; one retry on another replica only on ConnectException/HttpConnectTimeoutException, never after send. api-gateway tests 208 (BalancingTest 7 new on port-0 stubs: routes x2, round robin, down and back via the 2 s timer, retry once, 503 after one retry, no retry after send; GatewayConfigTest 5; EdgeBehaviourTest 11; VectorsTest 185). Unset JWT_SECRET now refuses to start (jar smoke: exit 1). dev.py: Java api-gateway gets GATEWAY_UPSTREAMS 8081,8085 and JWT_SECRET (same source as Python), ui-web -> 8080. localhost: main sets java.net.preferIPv6Addresses=system (unless set) so JDK HttpClient picks the same first address as Node; Linux only verified (localhost = 127.0.0.1 here), Windows ::1 not run. Checks: STACK=java verify logic OK; STACK=java phase P0 16 api + 6 browser passed; python verify logic OK; python phase P1 --api-only 31 passed; failover.run against a STACK=java stack (scratch script): 50/50 200 from 8081 with B down, both serve after restart. Counter-call client is T4/T5."
     },
     {
       "id": "P4-F4-T4",

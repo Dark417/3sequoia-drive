@@ -49,13 +49,14 @@ final class EdgeServlet extends HttpServlet {
         }
         String path = unquote(request.getRequestURI());
         String method = request.getMethod();
-        // Step 1, the route table of NaivePrefixRouter (P4-F4-T3 puts it behind RouteMatcher).
-        if (method.equals("GET") && path.equals("/healthz")) {
-            write(response, 200, "application/json", "{\"status\":\"ok\"}".getBytes(UTF_8));
+        // Step 1
+        RouteMatcher.Route route = edge.router().match(method, path);
+        if (route == null) {
+            error(response, 404, "NOT_FOUND", "Not found.");
             return;
         }
-        if (!(method.equals("POST") && path.equals("/graphql"))) {
-            error(response, 404, "NOT_FOUND", "Not found.");
+        if (route == RouteMatcher.Route.HEALTHZ) {
+            write(response, 200, "application/json", "{\"status\":\"ok\"}".getBytes(UTF_8));
             return;
         }
         // Step 2: a declared length over the limit is refused before any of the body is read.
@@ -74,7 +75,7 @@ final class EdgeServlet extends HttpServlet {
         String authorization = request.getHeader("authorization");
         String sub = authorization == null || authorization.isEmpty() ? null : edge.tokens().subject(TokenVerifier.bearer(authorization));
         String query = request.getQueryString();
-        forward(response, path + (query == null || query.isEmpty() ? "" : "?" + query), upstreamHeaders(request, sub), body);
+        forward(response, method, path + (query == null || query.isEmpty() ? "" : "?" + query), upstreamHeaders(request, sub), body);
     }
 
     /** Forwarded-for headers, cookies and the rest never reach the upstream; a non-ASCII value is dropped (review PR #2 finding 5). */
@@ -95,46 +96,53 @@ final class EdgeServlet extends HttpServlet {
         return headers;
     }
 
-    /** Step 5. Not connected: 503 (P4-F4-T3 tries one other replica first). Sent, then dropped: 502, never retried. */
-    private void forward(HttpServletResponse response, String target, Map<String, String> headers, byte[] body) throws IOException {
-        String upstream = edge.upstream();
-        if (upstream == null) {
-            unavailable(response);
-            return;
-        }
-        HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(upstream + quoteTarget(target)))
-                .timeout(edge.upstreamTimeout())
-                .POST(HttpRequest.BodyPublishers.ofByteArray(body));
-        builder.setHeader("accept", "*/*"); // httpx's default when the client sent none, so upstreams see what 2python sends
-        headers.forEach(builder::setHeader);
-        CompletableFuture<HttpResponse<byte[]>> call = edge.forwards().sendAsync(builder.build(), HttpResponse.BodyHandlers.ofByteArray());
-        HttpResponse<byte[]> answer;
-        try {
-            answer = call.get(edge.upstreamTimeout().toMillis(), TimeUnit.MILLISECONDS);
-        } catch (TimeoutException e) {
-            call.cancel(true);
-            timedOut(response);
-            return;
-        } catch (InterruptedException e) {
-            call.cancel(true);
-            Thread.currentThread().interrupt();
-            throw new IOException("interrupted while waiting for the upstream", e);
-        } catch (ExecutionException e) {
-            Throwable cause = e.getCause();
-            if (cause instanceof ConnectException || cause instanceof HttpConnectTimeoutException) { // nothing was sent
-                unavailable(response);
-            } else if (cause instanceof HttpTimeoutException) {
-                timedOut(response);
-            } else if (cause instanceof IOException) { // sent, then the upstream dropped: a mutation may have run
-                error(response, 502, "UPSTREAM_ERROR", "The upstream closed the connection before answering.");
-            } else {
-                throw new IOException("forward failed", cause);
+    /** Step 5. Not connected: mark that replica down and try one other (nothing was sent). Sent, then dropped: 502, never retried. */
+    private void forward(HttpServletResponse response, String method, String target, Map<String, String> headers, byte[] body)
+            throws IOException {
+        String failed = null;
+        for (int attempt = 0; attempt < 2; attempt++) {
+            String upstream = edge.balancer().pick(failed);
+            if (upstream == null) {
+                break;
             }
+            HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(upstream + quoteTarget(target)))
+                    .timeout(edge.upstreamTimeout())
+                    .method(method, HttpRequest.BodyPublishers.ofByteArray(body));
+            builder.setHeader("accept", "*/*"); // httpx's default when the client sent none, so upstreams see what 2python sends
+            headers.forEach(builder::setHeader);
+            CompletableFuture<HttpResponse<byte[]>> call = edge.forwards().sendAsync(builder.build(), HttpResponse.BodyHandlers.ofByteArray());
+            HttpResponse<byte[]> answer;
+            try {
+                answer = call.get(edge.upstreamTimeout().toMillis(), TimeUnit.MILLISECONDS);
+            } catch (TimeoutException e) {
+                call.cancel(true);
+                timedOut(response);
+                return;
+            } catch (InterruptedException e) {
+                call.cancel(true);
+                Thread.currentThread().interrupt();
+                throw new IOException("interrupted while waiting for the upstream", e);
+            } catch (ExecutionException e) {
+                Throwable cause = e.getCause();
+                if (cause instanceof ConnectException || cause instanceof HttpConnectTimeoutException) { // nothing was sent: safe to retry
+                    edge.balancer().markDown(upstream);
+                    failed = upstream;
+                    continue;
+                } else if (cause instanceof HttpTimeoutException) {
+                    timedOut(response);
+                } else if (cause instanceof IOException) { // sent, then the upstream dropped: a mutation may have run, so no retry
+                    error(response, 502, "UPSTREAM_ERROR", "The upstream closed the connection before answering.");
+                } else {
+                    throw new IOException("forward failed", cause);
+                }
+                return;
+            }
+            response.setHeader("x-upstream", upstream);
+            String type = answer.headers().firstValue("content-type").orElse(null);
+            write(response, answer.statusCode(), type, answer.body());
             return;
         }
-        response.setHeader("x-upstream", upstream);
-        String type = answer.headers().firstValue("content-type").orElse(null);
-        write(response, answer.statusCode(), type, answer.body());
+        unavailable(response);
     }
 
     private static void tooLarge(HttpServletResponse response) throws IOException {

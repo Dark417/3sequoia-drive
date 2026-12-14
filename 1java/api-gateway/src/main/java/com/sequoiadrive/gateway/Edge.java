@@ -6,13 +6,13 @@ import java.time.Duration;
 /**
  * What a request needs at the edge, bound once at start-up ({@link GatewayConfig}); tests build their own.
  *
- * @param upstream the graphql-gateway address (no trailing slash), or null when none is configured (every forward is 503).
- *     P4-F4-T3 replaces it with the UpstreamBalancer.
+ * @param router step 1: which method and path are served
+ * @param balancer step 5: which graphql-gateway replica answers
  * @param forwards the HTTP client for forwards only; health checks and counter calls get their own (P3 eval E1)
  * @param tokens who a request is from
  * @param upstreamTimeout how long an upstream may take to answer (10 s; tests shorten it)
  */
-record Edge(String upstream, HttpClient forwards, TokenVerifier tokens, Duration upstreamTimeout) {
+record Edge(RouteMatcher router, UpstreamBalancer balancer, HttpClient forwards, TokenVerifier tokens, Duration upstreamTimeout) {
     static final Duration UPSTREAM_TIMEOUT = Duration.ofSeconds(10);
     static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(2);
 

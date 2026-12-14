@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 04:10 · P4-F4-T3 · api-gateway (Java) routing, balancing and health checks done · Claude Code cloud session (Linux container)
+
+- Goal: P4, the Java stack (`1java`) passes the same acceptance tests as `2python` (`STACK=java`), 19 tasks in `docs/Tasks.md` section 6. PR #2 (P3 fixes) waits for the PC review.
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: P4-F4-T3 commit · `STACK=java python scripts/verify.py logic` → VERIFY OK (api-gateway 208 tests: BalancingTest 7 new, GatewayConfigTest 5, EdgeBehaviourTest 11, VectorsTest 185); `STACK=java python scripts/verify.py phase P0` → 16 api + 6 browser passed (ui-web now through the Java edge on 8080); `python scripts/verify.py logic` → VERIFY OK; `python scripts/verify.py phase P1 --api-only` → 31 passed; `failover.run` on a `STACK=java` stack (scratch script) → no problems; test guard → no output; ports free afterwards
+- Review: needs-review for the P3 fixes (PC); P4 is in progress, not reviewed.
+- Next: P4-F4-T4 (api-gateway rate limit core), then P4-F3-T1, P4-F3-T2, then the deferred P4-F2-T4, then P4-F3-T3, P4-F4-T5, P4-F5-T1, P4-F5-T2.
+- Blocked: none (P4-F2-T4 stays deferred until P4-F3-T2)
+- Watch out: the Java edge now refuses to start without a `JWT_SECRET` of 32+ characters; `dev.py` passes one to the Java api-gateway only (Java user-service and booking-service get it when they verify or issue tokens, P4-F3). `Edge` is `(router, balancer, forwards, tokens, upstreamTimeout)`; T4/T5 add the rate-limit step between token and forward in `EdgeServlet.service`, and the counter calls need their own `HttpClient` (P3 eval E1). `main` sets `java.net.preferIPv6Addresses=system`; Java edge -> Hive on Windows (`::1`) is not verified. Test guard before every commit: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. Python is `.venv/bin/python`.
+- For the user: review and merge PR #2 on the PC; on Windows, check `STACK=java python scripts/verify.py phase P0` once (localhost / ::1).
+
 ## 2026-12-14 04:05 · P4-F4-T2 · api-gateway (Java) forwarding and tokens done · Claude Code cloud session (Linux container)
 
 - Goal: P4, the Java stack (`1java`) passes the same acceptance tests as `2python` (`STACK=java`), 19 tasks in `docs/Tasks.md` section 6. PR #2 (P3 fixes) waits for the PC review.

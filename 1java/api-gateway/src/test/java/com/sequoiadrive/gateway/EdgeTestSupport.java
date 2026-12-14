@@ -39,7 +39,21 @@ final class EdgeTestSupport {
     }
 
     static Edge edge(String upstream, Duration timeout) {
-        return new Edge(upstream, Edge.forwardClient(), GatewayConfig.tokenVerifier(SECRET, java.time.Clock.systemUTC()), timeout);
+        UpstreamBalancer balancer = upstream == null ? new UpstreamBalancer() {
+            @Override
+            public String pick(String exclude) {
+                return null;
+            }
+
+            @Override
+            public void markDown(String u) {
+            }
+        } : new AwsAlbPassthroughBalancer(upstream);
+        return edge(new NaivePrefixRouter(), balancer, timeout);
+    }
+
+    static Edge edge(RouteMatcher router, UpstreamBalancer balancer, Duration timeout) {
+        return new Edge(router, balancer, Edge.forwardClient(), GatewayConfig.tokenVerifier(SECRET, java.time.Clock.systemUTC()), timeout);
     }
 
     /** A port nothing listens on. */

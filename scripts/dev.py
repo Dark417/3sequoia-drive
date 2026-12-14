@@ -68,9 +68,11 @@ def _java_services() -> list[dict]:
         "env": {},
     } for name, offset in (("local-cache", 9), ("fleet-service", 3), ("booking-service", 4),
                            ("user-service", 2), ("api-gateway", 0))]
-    # ui-web talks to graphql-gateway directly until the Java api-gateway forwards (P4-F4); then it points at 8080.
+    # The secret lives only in this process and its children's environment: never printed, never written.
+    services[-1]["env"] = {"GATEWAY_UPSTREAMS": f"http://localhost:{base + 1},http://localhost:{base + 5}",
+                           "JWT_SECRET": os.environ.get("JWT_SECRET") or secrets.token_hex(32)}
     return (services + _graphql_gateways(base, base + 3, base + 4, base + 2)
-            + _ui_web(f"http://localhost:{base + 1}"))
+            + _ui_web(f"http://localhost:{base}"))
 
 
 def _graphql_gateways(base: int, fleet_port: int, booking_port: int, user_port: int) -> list[dict]:
