@@ -119,6 +119,7 @@ class LocalCacheCounterStore:
         self._last_logged: float | None = None
         self._retry_at: float | None = None  # set by a failure: no request before this time; None again after a success
         self._probing = False
+        self._failures = 0  # failures so far: a success ends the cool-down only if none happened after its request left
         self._slots = asyncio.Semaphore(self.MAX_CONCURRENT)
 
     async def record_and_allow(self, key: str, rules: Sequence[Rule]) -> Decision:
@@ -142,6 +143,7 @@ class LocalCacheCounterStore:
 
     async def _call(self, key: str, rules: Sequence[Rule]) -> Decision:
         body = {"key": key, "rules": [{"limit": r.limit, "window_ms": r.window_ms} for r in rules]}
+        failures_before = self._failures
         try:
             r = await self._client.post(self._url, json=body, timeout=self.CALL_TIMEOUT)
             if r.status_code != 200:
@@ -150,12 +152,14 @@ class LocalCacheCounterStore:
             decision = Decision(bool(data["allowed"]), int(data["retry_after_ms"]))
         except Exception as e:  # connect error, timeout, bad status, bad body
             now = self._clock()
+            self._failures += 1
             self._retry_at = now + self.COOL_DOWN_S
             if self._last_logged is None or now - self._last_logged >= self.LOG_EVERY_S:
                 self._last_logged = now
                 log.error("local-cache unavailable, allowing the request: %s: %s", type(e).__name__, e)
             return Decision(True, 0)
-        self._retry_at = None
+        if self._failures == failures_before:  # an older call's late success must not end a newer cool-down
+            self._retry_at = None
         return decision
 
 

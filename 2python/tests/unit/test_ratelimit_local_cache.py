@@ -227,3 +227,51 @@ async def test_only_one_call_probes_after_the_cool_down():
     await asyncio.gather(*calls)
     await store.record_and_allow("k", [Rule(1, 1000)])
     assert service.requests == 3  # the probe succeeded: normal counting again
+
+
+# --- review PR #2 round 2, P2: a stale success must not end a cool-down that a later failure opened ----------------
+
+class OrderedService:
+    """A fake local-cache: request n waits for `gates[n]`, then fails if n is in `fail`, else answers allowed."""
+
+    def __init__(self, fail):
+        self.fail = fail
+        self.requests = 0
+        self.gates = [asyncio.Event() for _ in range(10)]
+
+    async def __call__(self, request):
+        n = self.requests
+        self.requests += 1
+        await self.gates[n].wait()
+        if n in self.fail:
+            raise httpx.ReadTimeout("no answer")
+        return httpx.Response(200, json={"allowed": True, "retry_after_ms": 0})
+
+
+async def test_a_success_sent_before_a_failure_keeps_the_cool_down():
+    service, now = OrderedService(fail={1}), {"t": 100.0}
+    store = LocalCacheCounterStore(BASE, httpx.AsyncClient(transport=httpx.MockTransport(service)), clock=lambda: now["t"])
+    for g in service.gates[2:]:
+        g.set()  # a later request answers at once, so the bug shows as a count, not a hang
+    first = asyncio.create_task(store.record_and_allow("k", [Rule(1, 1000)]))
+    second = asyncio.create_task(store.record_and_allow("k", [Rule(1, 1000)]))
+    await _settle()
+    assert service.requests == 2
+    service.gates[1].set()
+    await second  # fails: cool-down until t = 105
+    service.gates[0].set()
+    await first  # the older call succeeds after the failure
+    await store.record_and_allow("k", [Rule(1, 1000)])
+    assert service.requests == 2  # still cooling down: no new request
+
+
+async def test_the_probe_after_the_cool_down_still_ends_it():
+    service, now = OrderedService(fail={0}), {"t": 100.0}
+    for g in service.gates:
+        g.set()
+    store = LocalCacheCounterStore(BASE, httpx.AsyncClient(transport=httpx.MockTransport(service)), clock=lambda: now["t"])
+    await store.record_and_allow("k", [Rule(1, 1000)])
+    now["t"] += LocalCacheCounterStore.COOL_DOWN_S
+    await store.record_and_allow("k", [Rule(1, 1000)])  # the probe succeeds
+    await store.record_and_allow("k", [Rule(1, 1000)])
+    assert service.requests == 3

@@ -22,6 +22,7 @@
 
 - [P2] 不要让旧的计数响应提前结束冷却 — 2python/sequoia_common/ratelimit.py:153-159
   多个计数请求在途时，如果一个先失败并开启 5 秒冷却，另一个先前发出的请求稍后成功，`_call()` 会无条件清空 `_retry_at`。后续请求于是立即访问仍可能不稳定的 cache。请只允许当前冷却周期的恢复探测关闭冷却，并测试先失败、后成功的响应顺序。
+  - **Status**: ✅ fixed, commit `Fix #2: a stale counter success keeps a newer cool-down`. Verified with a new unit test (request 1 fails, then request 0 succeeds; before the fix the next call sent a request). Fix: `LocalCacheCounterStore` counts failures; a success clears `_retry_at` only if no failure happened after its request left. A second test checks the probe after the cool-down still ends it.
 
 - [P2] 给 Java 健康探测的完整响应设定期限 — 1java/api-gateway/src/main/java/com/sequoiadrive/gateway/NaiveRoundRobinBalancer.java:77-80
   在 Java 21 上，`HttpRequest.timeout()` 在收到响应头后就会取消计时，但 `BodyHandlers.discarding()` 仍等正文结束。如果某个副本发出响应头后卡住，`checkOnce()` 的 `join()` 会阻塞唯一的调度线程。请让探测在 1 秒内完成或取消，并将超时视为失败。

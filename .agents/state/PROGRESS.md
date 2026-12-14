@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 00:25 · Fix #2 P2 (stale success keeps the cool-down) · Claude Code cloud session (scheduled continue, Linux container)
+
+- Goal: PR #2 round 2 review findings first (1 P1, 5 P2, 2 P3), then the rest of P4.
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: working tree · `pytest 2python/tests/unit` → 402 passed; the new test failed before the fix (a 3rd request was sent during the cool-down).
+- Review: needs-review (PR #2, round 2 findings being fixed); P4 in progress.
+- Next: Fix #2 P2: Java health probe deadline (NaiveRoundRobinBalancer), then Tokens HS256, DateTimes Locale.ROOT, xff probe per STACK, P3 rate_limit probe.
+- Blocked: none
+- Watch out: Test guard: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. P4-F4-T5 (Java local-cache counter store) must copy this rule: a success ends the cool-down only if no failure happened after its request left. Maven Central 429s in a fresh container: `./gradlew test --max-workers=1`; Python: `uv venv` + `uv pip install -e "2python[dev]"`, reinstall after `gen_proto`.
+- For the user: review and merge PR #2 on the PC after the round 2 fixes.
+
 ## 2026-12-14 00:10 · Fix #2 P1 (verify.py isolates SQLite) · Claude Code cloud session (scheduled continue, Linux container)
 
 - Goal: PR #2 round 2 review findings first (1 P1, 5 P2, 2 P3), then the rest of P4.
