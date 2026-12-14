@@ -1,5 +1,6 @@
 package com.sequoiadrive.user;
 
+import com.sequoiadrive.common.LocalCacheClient;
 import com.sequoiadrive.common.Tokens;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -38,7 +39,7 @@ class UserConfig {
         List<LoginCounter.Rule> rules = loginRules(env.getProperty("GATEWAY_RL_POLICY_FILE", ""));
         String url = env.getProperty("LOCAL_CACHE_URL", "").strip();
         if (!url.isEmpty()) {
-            return new LoginCounter.LocalCache(url, rules, LoginCounter.LocalCache.defaultClient(), () -> System.nanoTime() / 1e9);
+            return new LoginCounter.LocalCache(new LocalCacheClient(url), rules);
         }
         return new LoginCounter.InProcess(rules, () -> System.nanoTime() / 1_000_000);
     }

@@ -72,7 +72,8 @@ def _java_services() -> list[dict]:
     jwt = {"JWT_SECRET": os.environ.get("JWT_SECRET") or secrets.token_hex(32)}
     services[2]["env"] = dict(jwt)  # booking-service: the signed-in customer
     services[3]["env"] = {"LOCAL_CACHE_URL": f"http://localhost:{base + 9}", **jwt}  # user-service: login counter
-    services[-1]["env"] = {"GATEWAY_UPSTREAMS": f"http://localhost:{base + 1},http://localhost:{base + 5}", **jwt}
+    services[-1]["env"] = {"GATEWAY_UPSTREAMS": f"http://localhost:{base + 1},http://localhost:{base + 5}",
+                           "LOCAL_CACHE_URL": f"http://localhost:{base + 9}", **jwt}
     return (services + _graphql_gateways(base, base + 3, base + 4, base + 2)
             + _ui_web(f"http://localhost:{base}"))
 

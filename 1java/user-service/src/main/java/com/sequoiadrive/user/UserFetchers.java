@@ -95,7 +95,7 @@ public class UserFetchers {
             throw invalidCredentials();
         }
         // Every attempt counts, right or wrong; a refused one is not recorded. A hash keeps the key short.
-        if (!logins.allow("login:" + sha256(normal))) {
+        if (!logins.allow(loginKey(normal))) {
             throw new BusinessException("RATE_LIMITED", "Too many login attempts. Try again later.");
         }
         UserRow row = users.findByEmail(normal).orElse(null);
@@ -124,6 +124,11 @@ public class UserFetchers {
             }
         }
         return false;
+    }
+
+    /** A hash keeps the key at 70 characters, so the longest valid email fits local-cache's 256 (Codex Review P3 finding 1). */
+    static String loginKey(String normalEmail) {
+        return "login:" + sha256(normalEmail);
     }
 
     private static String sha256(String text) {

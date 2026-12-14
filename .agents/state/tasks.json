@@ -773,9 +773,9 @@
       ],
       "spec": "docs/Tasks.md#p4-f4-t5",
       "check": "STACK=java python scripts/verify.py phase P3 (2 runs)",
-      "passes": false,
-      "status": "todo",
-      "notes": ""
+      "passes": true,
+      "status": "done",
+      "notes": "2026-12-13 run 3: LocalCacheClient (common; package copy in api-gateway) = 2python's LocalCacheCounterStore: 10 in flight, queue in the store, 1 s budget from send incl. body, fail open, ERROR at most every 10 s, 5 s cool-down, one probe, stale-success rule. Edge: LocalCacheCounterStore, GATEWAY_RL_STORE default local_cache; user-service LoginCounter wraps the common client. Codex Review P3 findings with Java tests: 1 login key 70 chars (EmailsTest), 2 XFF (EdgeBehaviourTest, RateLimitTest, xff probe on the Java edge), 3 sweep (LocalCacheCounterStoreTest + local-cache SlidingWindowLogTest), 4 queued calls / one probe / slot wait (LocalCacheCounterStoreTest), 5 non-ASCII headers (http.json vectors), 6 reused replica and 8 failover recovery (scripts, shared by both stacks; Python unit tests), 7 policy file retry (RateLimitTest). CounterStoreContractTest runs the 2python contract on in_process and on local_cache over HTTP. tests/e2e now runs for STACK=java. Check: STACK=java verify.py phase P3 twice → VERIFY OK (e2e 48+11, P0..P3 api 16/31/56/27, browser 6/11/10/2)."
     },
     {
       "id": "P4-F5-T1",

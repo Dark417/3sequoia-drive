@@ -3,7 +3,8 @@ package com.sequoiadrive.gateway;
 import java.util.List;
 import java.util.function.LongSupplier;
 
-/** Where the counters live. Check and record are one atomic step. local-cache and Redis stores are P4-F4-T5. */
+/** Where the counters live. Check and record are one atomic step. In this process, {@link LocalCacheCounterStore}, and in P8
+ * a Redis store; every store passes CounterStoreContractTest. */
 interface RateLimitCounterStore {
     Decision recordAndAllow(String key, List<Rule> rules);
 

@@ -88,14 +88,9 @@ def main(argv: list[str]) -> None:
     if mode != "logic":
         playwright = HAS_UI and not api_only
         with fresh_databases(), start_stack(os.environ.get("STACK", "python")) as stack:
-            if JAVA:
-                # tests/e2e covers P0 to P3 in one folder, so it stays off until the whole Java stack exists
-                # (turn it on in P4-F4-T5). `phase P<n>` still runs every acceptance test of P0..P<n>: no skip there.
-                print("== e2e tests (skipped for STACK=java until P4-F4-T5)")
-            else:
-                pytest("e2e api tests", "tests/e2e")
-                if playwright:
-                    step("e2e browser tests", npx_playwright("tests/e2e"))
+            pytest("e2e api tests", "tests/e2e")
+            if playwright:
+                step("e2e browser tests", npx_playwright("tests/e2e"))
             if mode == "phase":
                 last = int(args[1].lstrip("Pp"))
                 if last >= 3 and failover.check_owned(stack):  # say so now, not after all the acceptance tests

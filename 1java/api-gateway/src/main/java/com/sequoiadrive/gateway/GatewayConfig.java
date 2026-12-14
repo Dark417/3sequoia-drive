@@ -18,7 +18,7 @@ class GatewayConfig {
     Edge edge(Environment env, UpstreamBalancer balancer, PolicyProvider.InMemory policies) {
         return new Edge(router(env.getProperty("GATEWAY_ROUTER_STRATEGY", "naive_prefix")), balancer, Edge.forwardClient(),
                 tokenVerifier(env.getProperty("JWT_SECRET"), Clock.systemUTC()), Edge.UPSTREAM_TIMEOUT,
-                counterStore(env.getProperty("GATEWAY_RL_STORE", "in_process")), policies);
+                counterStore(env.getProperty("GATEWAY_RL_STORE", "local_cache"), env.getProperty("LOCAL_CACHE_URL", "")), policies);
     }
 
     /** Policies: GATEWAY_RL_POLICY_FILE is read now and re-read every 2 s; unset, the packaged policies.json (no reload).
@@ -48,9 +48,15 @@ class GatewayConfig {
         }
     }
 
-    // [SWITCH: RATE_LIMIT_STORE] GATEWAY_RL_STORE=in_process (local_cache and redis: P4-F4-T5)
-    static RateLimitCounterStore counterStore(String strategy) {
+    // [SWITCH: RATE_LIMIT_STORE] GATEWAY_RL_STORE=local_cache (default, as 2python) | in_process; redis is P8 (dev)
+    static RateLimitCounterStore counterStore(String strategy, String localCacheUrl) {
         return switch (strategy) {
+            case "local_cache" -> {
+                if (localCacheUrl == null || localCacheUrl.isBlank()) {
+                    throw new IllegalStateException("GATEWAY_RL_STORE=local_cache needs LOCAL_CACHE_URL");
+                }
+                yield new LocalCacheCounterStore(new LocalCacheClient(localCacheUrl.strip()));
+            }
             case "in_process" -> new RateLimitCounterStore.InProcess(() -> System.nanoTime() / 1_000_000);
             default -> throw new IllegalStateException("unknown GATEWAY_RL_STORE '" + strategy + "'");
         };

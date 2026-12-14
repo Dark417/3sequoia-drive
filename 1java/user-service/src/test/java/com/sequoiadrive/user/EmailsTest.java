@@ -25,4 +25,12 @@ class EmailsTest {
             assertEquals(c[1], Emails.normalize(c[0]), c[0]);
         }
     }
+
+    /** Codex Review P3 finding 1: the login counter key of the longest valid email fits local-cache's 256 characters. */
+    @Test
+    void theLongestEmailMakesAShortLoginKey() {
+        String longest = Emails.normalize("x".repeat(63) + "@" + ("b".repeat(61) + ".").repeat(3) + "b".repeat(1) + "c".repeat(1) + "om");
+        assertEquals(254, longest == null ? -1 : longest.length());
+        assertEquals(70, UserFetchers.loginKey(longest).length());
+    }
 }

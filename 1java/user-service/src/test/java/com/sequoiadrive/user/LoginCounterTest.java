@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.sequoiadrive.common.LocalCacheClient;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
@@ -58,7 +59,7 @@ class LoginCounterTest {
     }
 
     private LoginCounter.LocalCache store(String url) {
-        return new LoginCounter.LocalCache(url, LOGIN, LoginCounter.LocalCache.defaultClient(), () -> now[0]);
+        return new LoginCounter.LocalCache(new LocalCacheClient(url, LocalCacheClient.defaultClient(), () -> now[0]), LOGIN);
     }
 
     @Test
@@ -85,7 +86,7 @@ class LoginCounterTest {
             now[0] += 0.1;
         }
         assertEquals(1, requests.get());
-        now[0] += LoginCounter.LocalCache.COOL_DOWN_S;
+        now[0] += LocalCacheClient.COOL_DOWN_S;
         assertTrue(c.allow("k"));
         assertEquals(2, requests.get());
     }

@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 01:00 · P4-F4-T5 done (Java phase P3 green twice) · Claude Code cloud session (scheduled continue, Linux container)
+
+- Goal: P4: the Java stack passes the same tests as 2python. Done: the edge counts in local-cache; P0 to P3 acceptance, tests/e2e and both probes green on STACK=java.
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: working tree · `STACK=java python scripts/verify.py phase P3` twice → VERIFY OK (e2e 48 api + 11 browser; acceptance P0..P3; failover; forged XFF); api-gateway 237 unit tests; test guard clean.
+- Review: needs-review (PR #2, round 2 findings being fixed); P4 in progress.
+- Next: P4-F5-T1: scripts/probes/parity.py (same requests to both stacks, compare without ids/times/tokens); recheck the DGS message prefix and errorType on uncoded errors.
+- Blocked: P4-F4-T6 (jjwt vs PyJWT token vectors; decision card in the 23:45 entry)
+- Watch out: Test guard: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. `LocalCacheClient` exists twice (common and api-gateway): change both together. Read headers from `DgsContext.getRequestData(dfe)`. Playwright works here with `UI_PORT=5174`.
+- For the user: decision card P4-F4-T6 (23:45 entry); P3 origin finding (01:35 entry); review and merge PR #2.
+
 ## 2026-12-14 00:40 · Status: in progress P4-F4-T5 · Claude Code cloud session (scheduled continue, Linux container)
 
 - Goal: P4: the Java stack passes the same tests as 2python. This task: the edge counts in local-cache (fail open, cool-down, one probe); the 8 findings of Codex Review P3 each have a Java test; tests/e2e on for STACK=java.

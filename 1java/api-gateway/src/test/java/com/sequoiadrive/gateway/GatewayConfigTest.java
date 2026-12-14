@@ -34,6 +34,7 @@ class GatewayConfigTest {
     static void environment(DynamicPropertyRegistry registry) {
         registry.add("JWT_SECRET", () -> EdgeTestSupport.SECRET);
         registry.add("GATEWAY_UPSTREAMS", () -> " " + stub.url() + "/ , http://localhost:1");
+        registry.add("LOCAL_CACHE_URL", () -> "http://localhost:1"); // the default store; nothing answers, so it fails open
     }
 
     @AfterAll
@@ -58,6 +59,7 @@ class GatewayConfigTest {
         assertEquals(207, r.status());
         assertEquals(stub.url(), r.headers().get("x-upstream"));
         assertInstanceOf(HmacTokenVerifier.class, edge.tokens());
+        assertInstanceOf(LocalCacheCounterStore.class, edge.counters());
         assertEquals(Edge.UPSTREAM_TIMEOUT, edge.upstreamTimeout());
     }
 
