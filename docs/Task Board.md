@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 50 / 56**
+**Done 51 / 56**
 
 - [x] **P0** (4/4)
   - [x] `P0-1` Harness: scripts/verify.py, scripts/dev.py, 2python project, fleet-service with /healthz
@@ -45,17 +45,17 @@
   - [x] `P3-7` Fix playtest F1 (S2): a dead or hanging local-cache must not slow every request (cool-down after a failure)
   - [x] `P3-8` Fix playtest S3: early 413 on declared size, GraphQL-shaped 404 for unknown methods, over-long token sub, login limit for emails that cannot be normalised
   - [x] `P3-9` Fix eval round 1 E1 (S2): one client on 300 connections must not beat the limit or cause 503 for others; fail-open log names the error (E3)
-- [ ] **P4** (14/20)
+- [ ] **P4** (15/20)
   - [x] **P4-F1** (4/4)
     - [x] `P4-F1-T1` Preflight: JDK 21, Gradle wrapper in 1java, Maven Central reachable; findings in notes
     - [x] `P4-F1-T2` Gradle multi-module skeleton: every module and port registered once, version catalog, fleet-service /healthz, dev.py starts STACK=java from built jars
     - [x] `P4-F1-T3` Contracts and common: proto codegen from contracts/proto, DGS schema read from contracts/graphql, DateTime scalar, id and error-code mapping, with vectors taken from 2python
     - [x] `P4-F1-T4` fleet-service (Java): JPA model, idempotent seed, DGS Federation subgraph matching fleet.graphqls
-  - [ ] **P4-F2** (3/4)
+  - [x] **P4-F2** (4/4)
     - [x] `P4-F2-T1` SQLite write path and fleet gRPC holds: IMMEDIATE transactions, busy timeout, small write pool; 20 threads give exactly 1 hold, 20 runs in a row
     - [x] `P4-F2-T2` booking-service (Java) core: reservation table, state machine, quote; vectors from 2python
     - [x] `P4-F2-T3` booking-service GraphQL and gRPC client: deadlines, status to extensions.code mapping, release when the reservation write fails
-    - [ ] `P4-F2-T4` graphql-gateway config for the Java subgraphs on 8081; ui-web reaches it
+    - [x] `P4-F2-T4` graphql-gateway config for the Java subgraphs on 8081; ui-web reaches it
   - [ ] **P4-F3** (2/3)
     - [x] `P4-F3-T1` user-service (Java) crypto: Argon2id and HS256 JWT behind one class each; hashes and tokens verified in both directions against 2python
     - [x] `P4-F3-T2` user-service (Java) GraphQL: register, login, me; login counter through local-cache

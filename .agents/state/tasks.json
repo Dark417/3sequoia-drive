@@ -649,9 +649,9 @@
       ],
       "spec": "docs/Tasks.md#p4-f2-t4",
       "check": "STACK=java python scripts/verify.py phase P1 (3 runs)",
-      "passes": false,
-      "status": "todo",
-      "notes": "Deferred, not blocked: its check (phase P1) cannot pass before P4-F3-T2, because the P1 acceptance fixtures register a customer and the Java user-service has no register yet (seen 2026-12-13: STACK=java phase P1 --api-only → 2 passed, 29 errors, all in fixture setup). Run it right after P4-F3-T2. dev.py needs no new wiring for booking (defaults match: fleet gRPC 50053, booking target localhost:50053)."
+      "passes": true,
+      "status": "done",
+      "notes": "Deferred, not blocked: its check (phase P1) cannot pass before P4-F3-T2, because the P1 acceptance fixtures register a customer and the Java user-service has no register yet (seen 2026-12-13: STACK=java phase P1 --api-only → 2 passed, 29 errors, all in fixture setup). Run it right after P4-F3-T2. dev.py needs no new wiring for booking (defaults match: fleet gRPC 50053, booking target localhost:50053). | 2026-12-13 run 3: no code change needed: dev.py already starts the shared Hive Gateway on 8081/8085 with FLEET_URL 8083, BOOKING_URL 8084, USER_URL 8082 and points ui-web at the Java edge (8080). Check after P4-F3-T2: STACK=java verify.py phase P1 three times → VERIFY OK each (P0 16 api + 6 browser, P1 31 api + 11 browser)."
     },
     {
       "id": "P4-F3-T1",

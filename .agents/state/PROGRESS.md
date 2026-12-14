@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 00:15 · P4-F2-T4 done (Java phase P1 green 3 times) · Claude Code cloud session (scheduled continue, Linux container)
+
+- Goal: P4: the Java stack passes the same tests as 2python. Done: the booking path through the shared graphql-gateway, P0 and P1 acceptance on STACK=java.
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: at b5cef3a (no code change) · `STACK=java python scripts/verify.py phase P1` three times → VERIFY OK each (P0 16 + 6 browser, P1 31 + 11 browser).
+- Review: needs-review (PR #2, round 2 findings being fixed); P4 in progress.
+- Next: P4-F3-T3: booking-service takes the user from the request (only own reservations), Reservation.customer references User; check STACK=java python scripts/verify.py phase P2.
+- Blocked: P4-F4-T6 (jjwt vs PyJWT token vectors; decision card in the 23:45 entry)
+- Watch out: Test guard: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. In DGS fetchers read headers from `DgsContext.getRequestData(dfe)`, never `@RequestHeader`. Maven Central 429s in a fresh container: `./gradlew test --max-workers=1`. Playwright runs in this container with `UI_PORT=5174`.
+- For the user: decision card P4-F4-T6 (23:45 entry); P3 origin finding (01:35 entry); review and merge PR #2.
+
 ## 2026-12-14 00:05 · P4-F3-T2 done · Claude Code cloud session (scheduled continue, Linux container)
 
 - Goal: P4: the Java stack passes the same tests as 2python. Done: Java user-service register / login / me with the login counter in local-cache.
