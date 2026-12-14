@@ -665,8 +665,8 @@
       "spec": "docs/Tasks.md#p4-f3-t1",
       "check": "STACK=java python scripts/verify.py logic",
       "passes": false,
-      "status": "blocked",
-      "notes": "Blocked on decision card D1 (docs/Tasks.md 6.2); the answer arrives in .agents/state/INBOX.md."
+      "status": "todo",
+      "notes": "D1 answered 2026-12-13 (Jarvis 261213-1853-seq-p4-d1): A, spring-security-crypto Argon2PasswordEncoder (with Bouncy Castle) + jjwt."
     },
     {
       "id": "P4-F3-T2",

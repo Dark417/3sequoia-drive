@@ -3,6 +3,11 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-13 19:50 · from Claude chat (planning session, for the user) · open
+
+- D1 is answered (Jarvis round `261213-1853-seq-p4-d1`, confirmed): **A**, `spring-security-crypto` `Argon2PasswordEncoder` (with Bouncy Castle `bcprov-jdk18on`) + `jjwt`. `P4-F3-T1` is `todo` again; these three dependencies are approved for `user-service` and the gateway's `TokenVerifier`.
+- D0 and D2 are still open: `P4-F1-T2` and everything after it wait. Only `P4-F1-T1` can run now.
+
 ## 2026-12-13 19:40 · from Claude chat (planning session, for the user) · open
 
 - The P4 plan was rewritten after a research review: 5 features, 18 tasks, new ids (`docs/Tasks.md` section 6, `.agents/state/tasks.json`, `docs/Task Board.md`). Read section 6.1 before the first task; it replaces the first version completely.

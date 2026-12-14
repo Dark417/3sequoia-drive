@@ -779,7 +779,7 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
 |---|---|---|---|
 | F1 骨架、契约、找车 | `STACK=java python scripts/verify.py phase P0` 通过 | T1 到 T4 | T2 起等 D0、D2 |
 | F2 预订 | `... phase P1` 连过 3 遍 | T1 到 T4 | |
-| F3 账号 | `... phase P2` 通过 | T1 到 T3 | T1 等 D1 |
+| F3 账号 | `... phase P2` 通过 | T1 到 T3 | D1 已定：A |
 | F4 入口 | `... phase P3` 连过 2 遍（含停副本、伪造 `X-Forwarded-For`） | T1 到 T5 | |
 | F5 收尾 | 两个 stack 都通过，响应逐项对过，文档同步 | T1、T2 | |
 
@@ -822,7 +822,7 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
 
 - 能不能反悔：能，但越晚越贵（升大版本要动每个服务的依赖和配置）。
 
-**D1：Java 的密码哈希和 JWT 用哪个库（卡住 `P4-F3-T1`）**
+**D1：Java 的密码哈希和 JWT 用哪个库。已定（2026-12-13）：A**
 
 - 为什么现在定：`user-service` 要验证 `2python` 写的哈希、签出两边互认的 token。
 
@@ -916,7 +916,7 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
 
 ### P4-F3-T1
 
-**`user-service` 的哈希和 token。`tier: hard`。`blocked`：等 D1。**
+**`user-service` 的哈希和 token。`tier: hard`。库按 D1 的 A。**
 
 - Argon2id 和 HS256 各藏在一个类后面；参数按 6.1。
 - 互通测试，两个方向都要：`2python` 生成的哈希和 token 存成测试资源，Java 能验；Java 生成的哈希和 token，用一个小 Python 脚本（`scripts/probes/`）验。

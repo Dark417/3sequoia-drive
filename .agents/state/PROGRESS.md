@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 19:50 · plan · D1 answered (A) · Claude chat (planning session, cloud container)
+
+- Goal: P3 fixes wait for the PC review (PR #2). P4 (the Java stack passes the same acceptance tests) is planned as 5 features and 18 tasks; it starts with the preflight.
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: 89e577a still stands for code (`python scripts/verify.py phase P3` green); this commit changes docs, `tasks.json`, the generated board and the inbox only.
+- Review: needs-review for the P3 fixes (PC). P4 has no code yet.
+- Next: `git pull --ff-only`, the open inbox entries, then `P4-F1-T1` (preflight: JDK 21, Gradle wrapper, Maven Central).
+- Blocked: `P4-F1-T2` onward on D0 (Spring Boot version line) and D2 (two dependencies), `docs/Tasks.md` 6.2; the user has them as Jarvis round `261213-1909-seq-p4-d0-d2-d3`.
+- Watch out: use only section 6 of `docs/Tasks.md` as it is now (plan version 2). The test guard is `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`.
+- For the user: answer D0, D2, D3 in Jarvis. Review and merge PR #2 on the PC.
+
 ## 2026-12-13 19:40 · plan · P4 plan version 2 after the research review · Claude chat (planning session, cloud container)
 
 - Goal: P3 fixes wait for the PC review (PR #2). P4 (the Java stack passes the same acceptance tests) is planned as 5 features and 18 tasks; it starts with the preflight.

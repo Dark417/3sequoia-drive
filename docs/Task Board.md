@@ -57,7 +57,7 @@
     - [ ] `P4-F2-T3` booking-service GraphQL and gRPC client: deadlines, status to extensions.code mapping, release when the reservation write fails
     - [ ] `P4-F2-T4` graphql-gateway config for the Java subgraphs on 8081; ui-web reaches it
   - [ ] **P4-F3** (0/3)
-    - [ ] `P4-F3-T1` user-service (Java) crypto: Argon2id and HS256 JWT behind one class each; hashes and tokens verified in both directions against 2python · blocked
+    - [ ] `P4-F3-T1` user-service (Java) crypto: Argon2id and HS256 JWT behind one class each; hashes and tokens verified in both directions against 2python
     - [ ] `P4-F3-T2` user-service (Java) GraphQL: register, login, me; login counter through local-cache
     - [ ] `P4-F3-T3` booking-service takes the user from the request; gateway config adds the user subgraph
   - [ ] **P4-F4** (0/5)
