@@ -66,7 +66,7 @@
     - [x] `P4-F4-T3` api-gateway routing and balancing: RouteMatcher and UpstreamBalancer strategies, health checks, replica B on 8085, one HTTP client each for forwards, health checks and counter calls
     - [x] `P4-F4-T4` api-gateway rate limit core: PolicyProvider with hot reload, sliding window + burst, keys
     - [ ] `P4-F4-T5` api-gateway counter store: LocalCacheCounterStore, fail-open with 5 s cool-down, login limit per email; the 8 findings of Codex Review P3 each have a test
-    - [ ] `P4-F4-T6` api-gateway: replace the hand-written HmacTokenVerifier with jjwt (D1, already a dependency) behind the same TokenVerifier interface; the 137 token vectors stay and must pass
+    - [ ] `P4-F4-T6` api-gateway: replace the hand-written HmacTokenVerifier with jjwt (D1, already a dependency) behind the same TokenVerifier interface; the 137 token vectors stay and must pass · blocked
   - [ ] **P4-F5** (1/3)
     - [ ] `P4-F5-T1` Parity probe: record 2python responses for a fixed request set, compare the Java responses after normalising; differences fixed in Java
     - [ ] `P4-F5-T2` Phase exit: both stacks green, latency probe on STACK=java, docs and commands synced, playtest and self-check evaluation

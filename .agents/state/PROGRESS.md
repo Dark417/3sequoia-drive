@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-13 23:45 · P4-F4-T6 blocked (jjwt vs the PyJWT vectors) · Claude Code cloud session (scheduled continue, Linux container)
+
+- Goal: P4: the Java stack passes the same tests as 2python; the 23:00 inbox order.
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: n.a. (no code change; the jjwt attempt was reverted) · `./gradlew :api-gateway:test` with jjwt → 25 of 137 token vectors red; list in the task notes.
+- Review: needs-review (PR #2, round 2 findings being fixed); P4 in progress.
+- Next: P4-F3-T2: user-service GraphQL register / login / me, login rate limit; check STACK=java python scripts/verify.py logic.
+- Blocked: none
+- Watch out: Test guard: `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`. The 7 Fix #2 Progress entries of this run carry wrong times (00:10 to 01:35 on 12-14); they were written between 23:20 and 23:40 on 12-13. P4-F4-T5 must copy the Python cool-down rule (a success ends it only if no failure happened after its request left). Maven Central 429s in a fresh container: `./gradlew test --max-workers=1`.
+- For the user: decision card P4-F4-T6: jjwt's parser differs from PyJWT on 25 of 137 vectors (12 accepted that Python refuses, e.g. non-canonical base64 signature, `b64:false`, trailing garbage, string `iat`/`exp`; 12 refused that Python accepts, e.g. duplicate keys, `exp` NaN, `aud: 0`). A: jjwt checks the signature (HS256 only) and the token shape stays our own pre-check (canonical base64, header and claim rules on the raw JSON) so all 137 pass, about 1 h, part of the hand-written parser stays (recommended); B: plain jjwt, rewrite the 25 vectors as accepted Java differences, 30 min, edge and 2python then disagree on odd tokens; C: keep the JDK `Mac` verifier (no crypto is hand-written, `Mac` + `MessageDigest.isEqual`), 0 h. Also: review and merge PR #2.
+
 ## 2026-12-14 01:35 · Fix #2 round 2 done (7 fixed, 1 needs user) · Claude Code cloud session (scheduled continue, Linux container)
 
 - Goal: PR #2 round 2 review findings are handled; next the rest of P4 (23:00 inbox entry).

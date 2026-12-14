@@ -834,8 +834,8 @@
       "spec": "docs/Tasks.md#p4-f4-t6",
       "check": "STACK=java python scripts/verify.py logic",
       "passes": false,
-      "status": "todo",
-      "notes": "User rule 2026-12-13: use a framework or library wherever one exists; do not hand-write security code. The interim JDK Mac verifier was only for before D1."
+      "status": "blocked",
+      "notes": "User rule 2026-12-13: use a framework or library wherever one exists; do not hand-write security code. The interim JDK Mac verifier was only for before D1. | 2026-12-13 run 3: BLOCKED (needs the user). Tried: HmacTokenVerifier rebuilt on Jwts.parser() (verifyWith, HS256-only sig set, clock), then 2python's claim rules on the claims. 25 of 137 vectors differ. jjwt accepts what PyJWT refuses (12): latin-1 letter in token, signature not canonical base64, crit empty, b64 false, payload trailing garbage, lifetime float 86400.5, iat float, iat string, exp string, nbf string empty, nbf null, nbf list, jti null. jjwt refuses what PyJWT accepts (12): alg duplicate last wins, crit b64 with b64 true, exp float just after, exp NaN, aud zero, aud zero float, aud false, nbf string with spaces/underscore, nbf true, iss any, duplicate sub last wins. Reverted; HmacTokenVerifier unchanged. Decision card in PROGRESS 2026-12-13 23:45."
     }
   ]
 }
