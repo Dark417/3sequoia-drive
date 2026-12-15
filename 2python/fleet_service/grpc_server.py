@@ -19,6 +19,22 @@ def _vehicle_id(value: str) -> int:
     return number
 
 
+CLASSES = ("ECONOMY", "COMPACT", "MIDSIZE", "FULLSIZE", "SUV", "LUXURY", "MINIVAN", "TRUCK")  # the GraphQL enum VehicleClass
+
+
+def _class_window(request) -> tuple:
+    """(location_id, vehicle_class, start_at, end_at) of a class request; ValueError when one is malformed."""
+    location_id = parse_id(request.location_id)
+    if location_id is None:
+        raise ValueError(f"malformed location_id {request.location_id!r}")
+    if request.vehicle_class not in CLASSES:
+        raise ValueError(f"unknown vehicle_class {request.vehicle_class!r}")
+    start_at, end_at = parse_datetime(request.start_at), parse_datetime(request.end_at)
+    if end_at <= start_at:
+        raise ValueError("end_at must be after start_at")
+    return location_id, request.vehicle_class, start_at, end_at
+
+
 class FleetServicer(fleet_pb2_grpc.FleetServiceServicer):
     def __init__(self, session_factory: async_sessionmaker[AsyncSession]):
         self._sf = session_factory
@@ -54,6 +70,32 @@ class FleetServicer(fleet_pb2_grpc.FleetServiceServicer):
         except holds.HoldOverlapError as e:
             await context.abort(grpc.StatusCode.ALREADY_EXISTS, str(e))
         return fleet_pb2.CreateHoldResponse()
+
+    async def GetClassOffer(self, request, context):
+        try:
+            wanted = _class_window(request)
+        except ValueError as e:
+            await context.abort(grpc.StatusCode.INVALID_ARGUMENT, str(e))
+        async with self._sf() as session:
+            offer = await holds.class_offer(session, *wanted)
+        if offer is None:
+            await context.abort(grpc.StatusCode.NOT_FOUND, "no vehicle of this class is free")
+        return fleet_pb2.GetClassOfferResponse(vehicle_id=str(offer[0]), daily_rate_cents=offer[1])
+
+    async def CreateClassHold(self, request, context):
+        try:
+            wanted = _class_window(request)
+            if not request.reservation_id:
+                raise ValueError("reservation_id is required")
+        except ValueError as e:
+            await context.abort(grpc.StatusCode.INVALID_ARGUMENT, str(e))
+        try:
+            offer = await holds.create_class_hold(self._sf, *wanted, request.reservation_id, request.confirmation_code)
+        except holds.HoldOverlapError as e:
+            await context.abort(grpc.StatusCode.ALREADY_EXISTS, str(e))
+        if offer is None:
+            await context.abort(grpc.StatusCode.NOT_FOUND, "no vehicle of this class is free")
+        return fleet_pb2.CreateClassHoldResponse(vehicle_id=str(offer[0]), daily_rate_cents=offer[1])
 
     async def ReleaseHold(self, request, context):
         await holds.release_hold(self._sf, request.reservation_id)

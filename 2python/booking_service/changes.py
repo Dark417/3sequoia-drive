@@ -43,7 +43,7 @@ async def replace_hold(sessions: async_sessionmaker[AsyncSession], fleet: FleetC
         async with sessions() as session:
             changed = await session.scalar(update(Reservation).where(
                 Reservation.id == row.id, Reservation.status == "CONFIRMED", holds_with(row.hold),
-            ).values(hold_key=new, **values).returning(Reservation))
+            ).values(hold_key=new, vehicle_id=vehicle_id, **values).returning(Reservation))
             if changed is not None and time.monotonic() >= commit_by:
                 changed = None
                 raise TimeoutError("the database was busy for too long; nothing is changed")

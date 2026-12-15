@@ -377,6 +377,23 @@ async def test_a_hold_without_an_answer_is_released(ctx, monkeypatch):
     assert (await run(ctx, CREATE, v="1", p=P, r=R))["createReservation"]["status"] == "CONFIRMED", "the retry gets the vehicle"
 
 
+async def test_a_class_hold_without_an_answer_is_released(ctx, monkeypatch):
+    """P6. Location 2 has one SUV, so a hold that stays would show."""
+    create = """mutation { createClassReservation(locationId: "2", vehicleClass: SUV, pickupAt: "%s", returnAt: "%s") { bookedClass vehicle { id } } }""" % (P, R)
+    create_class_hold = ctx["fleet"].create_class_hold
+
+    async def written_but_no_answer(*args, **more):
+        await create_class_hold(*args, **more)
+        raise FleetUnreachableError("CreateClassHold failed: DEADLINE_EXCEEDED")
+
+    monkeypatch.setattr(ctx["fleet"], "create_class_hold", written_but_no_answer)
+    result = await schema.execute(create, context_value=ctx)
+    assert "fleet-service is not reachable" in result.errors[0].message
+    monkeypatch.undo()
+    assert (await run(ctx, create))["createClassReservation"] == {"bookedClass": "SUV", "vehicle": {"id": "9"}}
+    assert await error_of(ctx, create) == "CLASS_UNAVAILABLE"
+
+
 async def test_a_database_that_was_busy_for_too_long_books_nothing(ctx, monkeypatch):  # review round 4, finding 1
     monkeypatch.setattr(booking_schema, "CREATE_SECONDS", 0.3)
     other = sqlite3.connect(ctx["session_factory"].kw["bind"].url.database, isolation_level=None, check_same_thread=False)

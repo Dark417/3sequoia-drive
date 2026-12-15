@@ -43,11 +43,6 @@ class VehicleSort(enum.Enum):
     PRICE_DESC = "PRICE_DESC"
 
 
-def _not_implemented(operation: str) -> GraphQLError:
-    """In the contract since P6-F0-T1; each P6 task replaces its own."""
-    return GraphQLError(f"{operation} is not implemented yet")
-
-
 def admin_only(info: Info) -> None:
     """UNAUTHENTICATED, then FORBIDDEN unless the token says ADMIN. Call it before anything else."""
     who = info.context.get("identity")
@@ -255,7 +250,17 @@ class Query:
         "the enum VehicleClass. returnAt <= pickupAt is INVALID_DATES. An unknown location gives an empty list."
     ))
     async def class_offers(self, info: Info, location_id: strawberry.ID, pickup_at: DateTime, return_at: DateTime) -> list[ClassOffer]:
-        raise _not_implemented("classOffers")
+        if return_at <= pickup_at:
+            raise business_error("INVALID_DATES", "returnAt must be after pickupAt")
+        key = parse_id(location_id)
+        if key is None:
+            return []
+        async with info.context["session_factory"]() as session:
+            found = {c: await holds.class_offer(session, key, c.value, pickup_at, return_at) for c in VehicleClass}
+        offers = {c: offer for c, offer in found.items() if offer is not None}
+        examples = {v.id: v for v in await _fetch_vehicles(info, models.Vehicle.id.in_([vehicle_id for vehicle_id, _ in offers.values()]))}
+        return [ClassOffer(vehicle_class=c, location=examples[str(vehicle_id)].location, daily_rate_cents=rate, example=examples[str(vehicle_id)])
+                for c, (vehicle_id, rate) in offers.items()]
 
     @strawberry.field(description="Admin only (P6): every vehicle, retired ones too, ordered by id.")
     async def admin_vehicles(self, info: Info) -> list[Vehicle]:

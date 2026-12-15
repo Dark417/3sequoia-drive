@@ -1,5 +1,7 @@
-"""The one place that says what a vehicle costs per day (P6, card D3): the class rate when one is set, else its own rate."""
+"""The one place that says what a vehicle or a class costs per day (P6, card D3): the class rate when one is set, else the
+vehicle's own rate, or for a class the lowest own rate of its vehicles."""
 from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from fleet_service.models import ClassRate, Vehicle
 
@@ -10,3 +12,9 @@ def daily_rate():
         ClassRate.location_id == Vehicle.location_id, ClassRate.vehicle_class == Vehicle.vehicle_class,
     ).correlate(Vehicle).scalar_subquery()
     return func.coalesce(class_rate, Vehicle.daily_rate_cents)
+
+
+async def class_daily_rate(session: AsyncSession, location_id: int, vehicle_class: str) -> int | None:
+    """None when no vehicle of the class is in use there. Whether a vehicle is free does not matter."""
+    return await session.scalar(select(func.min(daily_rate())).where(
+        Vehicle.location_id == location_id, Vehicle.vehicle_class == vehicle_class, Vehicle.retired_at.is_(None)))

@@ -87,3 +87,36 @@ async def test_release_hold_twice_and_frees_the_window(stub):
     await stub.ReleaseHold(fleet_pb2.ReleaseHoldRequest(reservation_id="r1"))
     await stub.ReleaseHold(fleet_pb2.ReleaseHoldRequest(reservation_id="never-existed"))
     await stub.CreateHold(hold(reservation_id="r2"))
+
+
+# --- P6: by class. Location 1 has two SUVs: 3 (6800) and 4 (11500). ---
+
+def class_hold(reservation_id="c1", **change):
+    return fleet_pb2.CreateClassHoldRequest(**{"location_id": "1", "vehicle_class": "SUV", "start_at": START, "end_at": END,
+                                               "reservation_id": reservation_id, **change})
+
+
+async def test_create_class_hold_picks_retries_and_sells_out(stub):
+    offer = await stub.GetClassOffer(fleet_pb2.GetClassOfferRequest(location_id="1", vehicle_class="SUV", start_at=START, end_at=END))
+    assert (offer.vehicle_id, offer.daily_rate_cents) == ("3", 6800)
+    for _ in range(2):  # the second is a retry of a call whose answer was lost
+        held = await stub.CreateClassHold(class_hold())
+        assert (held.vehicle_id, held.daily_rate_cents) == ("3", 6800)
+    second = await stub.CreateClassHold(class_hold("c2"))
+    assert (second.vehicle_id, second.daily_rate_cents) == ("4", 6800), "the rate of the class, not of vehicle 4"
+    assert await code_of(stub.CreateClassHold(class_hold("c3"))) == grpc.StatusCode.NOT_FOUND
+    assert await code_of(stub.CreateClassHold(class_hold("c1", end_at="2030-06-05T10:00:00Z"))) == grpc.StatusCode.ALREADY_EXISTS
+    await stub.ReleaseHold(fleet_pb2.ReleaseHoldRequest(reservation_id="c1"))
+    assert (await stub.CreateClassHold(class_hold("c3"))).vehicle_id == "3"
+
+
+@pytest.mark.parametrize("change", [
+    {"location_id": "abc"}, {"vehicle_class": "SPACESHIP"}, {"vehicle_class": ""}, {"start_at": "soon"}, {"end_at": START}, {"reservation_id": ""},
+])
+async def test_malformed_class_requests(stub, change):
+    assert await code_of(stub.CreateClassHold(class_hold(**change))) == grpc.StatusCode.INVALID_ARGUMENT
+
+
+async def test_nothing_free_for_an_unknown_location_or_class(stub):
+    assert await code_of(stub.CreateClassHold(class_hold(location_id="999"))) == grpc.StatusCode.NOT_FOUND
+    assert await code_of(stub.CreateClassHold(class_hold(location_id="3", vehicle_class="LUXURY"))) == grpc.StatusCode.NOT_FOUND

@@ -2,11 +2,12 @@
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import delete, exists, select
+from sqlalchemy import delete, exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from fleet_service.db import IMMEDIATE
 from fleet_service.models import Vehicle, VehicleHold
+from fleet_service.rates import class_daily_rate
 
 
 class VehicleNotFoundError(Exception):
@@ -76,6 +77,33 @@ async def create_hold(
         session.add(VehicleHold(vehicle_id=vehicle_id, start_at=start_at, end_at=end_at, reservation_id=reservation_id,
                                 kind="RESERVATION", created_at=datetime.now(timezone.utc), confirmation_code=confirmation_code or None))
         await session.commit()
+
+
+async def class_offer(session: AsyncSession, location_id: int, vehicle_class: str, start_at: datetime, end_at: datetime) -> tuple[int, int] | None:
+    """P6: (the free vehicle with the lowest id, the daily rate of the class); None when no vehicle is free for the whole window.
+    Counting free vehicles per day is not enough (docs/proposals/P6 Plan.md 2.2)."""
+    vehicle_id = await session.scalar(select(func.min(Vehicle.id)).where(
+        Vehicle.location_id == location_id, Vehicle.vehicle_class == vehicle_class, Vehicle.retired_at.is_(None),
+        ~exists().where(VehicleHold.vehicle_id == Vehicle.id, overlaps(start_at, end_at))))
+    return None if vehicle_id is None else (vehicle_id, await class_daily_rate(session, location_id, vehicle_class))
+
+
+async def create_class_hold(session_factory: async_sessionmaker[AsyncSession], location_id: int, vehicle_class: str, start_at: datetime,
+                            end_at: datetime, reservation_id: str, confirmation_code: str = "") -> tuple[int, int] | None:
+    """P6: pick and hold in one write transaction, so twenty at once never get the same vehicle. Answers as class_offer."""
+    async with session_factory() as session:
+        await session.connection(execution_options=IMMEDIATE)
+        same = await session.scalar(select(VehicleHold).where(VehicleHold.reservation_id == reservation_id))
+        if same is not None:
+            if (same.start_at, same.end_at) != (start_at, end_at):
+                raise HoldOverlapError(f"reservation {reservation_id} already holds another window")
+            return same.vehicle_id, await class_daily_rate(session, location_id, vehicle_class)  # idempotent retry
+        offer = await class_offer(session, location_id, vehicle_class, start_at, end_at)
+        if offer is not None:
+            session.add(VehicleHold(vehicle_id=offer[0], start_at=start_at, end_at=end_at, reservation_id=reservation_id,
+                                    kind="RESERVATION", created_at=datetime.now(timezone.utc), confirmation_code=confirmation_code or None))
+            await session.commit()
+        return offer
 
 
 async def release_hold(session_factory: async_sessionmaker[AsyncSession], reservation_id: str) -> None:

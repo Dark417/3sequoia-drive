@@ -22,6 +22,10 @@ class HoldNotAllowedError(VehicleUnavailableError):
     """P6: the vehicle is retired, or cannot take the place of the one held now."""
 
 
+class ClassUnavailableError(Exception):
+    """P6: no vehicle of the class at the location is free for the whole window (also: no such location)."""
+
+
 class FleetError(Exception):
     """fleet is unreachable or answered unexpectedly. Never a business answer such as 'unavailable'."""
 
@@ -55,6 +59,8 @@ class FleetClient:
 
     async def create_hold(self, vehicle_id: str, start_at: datetime, end_at: datetime, reservation_id: str,
                           timeout: float = TIMEOUT_SECONDS, *, confirmation_code: str = "", replaces: str = "") -> None:
+        if not is_unicode(vehicle_id):
+            raise VehicleNotFoundError(vehicle_id)
         request = fleet_pb2.CreateHoldRequest(
             vehicle_id=vehicle_id, start_at=format_datetime(start_at), end_at=format_datetime(end_at),
             reservation_id=reservation_id, confirmation_code=confirmation_code, replaces=replaces,
@@ -66,9 +72,34 @@ class FleetClient:
                 raise VehicleUnavailableError(vehicle_id) from e
             if e.code() == grpc.StatusCode.FAILED_PRECONDITION:
                 raise HoldNotAllowedError(vehicle_id) from e
-            if e.code() == grpc.StatusCode.NOT_FOUND:
+            if e.code() in (grpc.StatusCode.NOT_FOUND, grpc.StatusCode.INVALID_ARGUMENT):  # as in get_daily_rate
                 raise VehicleNotFoundError(vehicle_id) from e
             raise _failure("CreateHold", e) from e
+
+    async def get_class_offer(self, location_id: str, vehicle_class: str, start_at: datetime, end_at: datetime,
+                              timeout: float = TIMEOUT_SECONDS) -> tuple[str, int]:
+        """P6: (the example vehicle, the daily rate)."""
+        return await self._by_class("GetClassOffer", fleet_pb2.GetClassOfferRequest, location_id, vehicle_class, start_at, end_at, timeout)
+
+    async def create_class_hold(self, location_id: str, vehicle_class: str, start_at: datetime, end_at: datetime, reservation_id: str,
+                                timeout: float = TIMEOUT_SECONDS, *, confirmation_code: str = "") -> tuple[str, int]:
+        """P6: (the vehicle that is held now, the daily rate)."""
+        return await self._by_class("CreateClassHold", fleet_pb2.CreateClassHoldRequest, location_id, vehicle_class, start_at, end_at, timeout,
+                                    reservation_id=reservation_id, confirmation_code=confirmation_code)
+
+    async def _by_class(self, call: str, request, location_id: str, vehicle_class: str, start_at: datetime, end_at: datetime,
+                        timeout: float, **more) -> tuple[str, int]:
+        if not is_unicode(location_id):
+            raise ClassUnavailableError(vehicle_class)
+        try:
+            reply = await getattr(self._stub, call)(request(
+                location_id=location_id, vehicle_class=vehicle_class, start_at=format_datetime(start_at), end_at=format_datetime(end_at), **more,
+            ), timeout=timeout)
+        except grpc.aio.AioRpcError as e:
+            if e.code() in (grpc.StatusCode.NOT_FOUND, grpc.StatusCode.INVALID_ARGUMENT):  # a malformed location id is an unknown one
+                raise ClassUnavailableError(vehicle_class) from e
+            raise _failure(call, e) from e
+        return reply.vehicle_id, reply.daily_rate_cents
 
     async def release_hold(self, reservation_id: str, timeout: float = TIMEOUT_SECONDS) -> None:
         try:
