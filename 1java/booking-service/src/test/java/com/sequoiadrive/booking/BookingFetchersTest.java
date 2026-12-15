@@ -666,6 +666,39 @@ class BookingFetchersTest {
         assertEquals(30, FLEET.released().stream().distinct().count());
     }
 
+    // --- review PR #12 (2026-12-15), finding 2: the limit covers the query and the waits for SQLite's lock ---
+
+    @ParameterizedTest
+    @CsvSource({"BEGIN EXCLUSIVE", "BEGIN IMMEDIATE"})
+    void anotherWriterDoesNotStretchTheCall(String lock) throws Exception {
+        backlog(3, 0);
+        String file = jdbc.queryForObject("select file from pragma_database_list where name = 'main'", String.class);
+        try (var other = java.sql.DriverManager.getConnection("jdbc:sqlite:" + file); var statement = other.createStatement()) {
+            statement.execute(lock);
+            long began = System.nanoTime();
+            assertEquals(0, noShows.mark(java.time.Duration.ofHours(24), java.time.Duration.ofMillis(400)));
+            long ms = (System.nanoTime() - began) / 1_000_000;
+            assertTrue(ms < 2000, "SQLite's usual wait is 5 s; took " + ms + " ms");
+            statement.execute("ROLLBACK");
+        }
+        assertEquals(5000, jdbc.queryForObject("pragma busy_timeout", Integer.class), "the pooled connection waits as usual again");
+        assertEquals(3, noShows.mark(java.time.Duration.ofHours(24), NoShows.MARK_TIME));
+    }
+
+    @Test
+    void whatIsMarkedIsReleasedWhenALaterUpdateFails() {
+        backlog(3, 50);
+        jdbc.execute("CREATE TRIGGER fails BEFORE UPDATE ON reservations WHEN old.id = 'late-1' BEGIN SELECT RAISE(ABORT, 'disk'); END");
+        try {
+            org.junit.jupiter.api.Assertions.assertThrows(org.springframework.dao.DataAccessException.class,
+                    () -> noShows.mark(java.time.Duration.ofHours(24), NoShows.MARK_TIME));
+            assertEquals(java.util.List.of("late-0"), FLEET.released());
+            assertEquals(1, FLEET.answered);
+        } finally {
+            jdbc.execute("DROP TRIGGER fails");
+        }
+    }
+
     @Test
     void markNoShowsIsForStaff() {
         assertEquals("FORBIDDEN", counterCode(execute(MARK, Map.of())));

@@ -1,9 +1,12 @@
 package com.sequoiadrive.booking;
 
-import jakarta.persistence.EntityManager;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -14,8 +17,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.SmartLifecycle;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.support.TransactionTemplate;
+import org.sqlite.SQLiteConnection;
+import org.sqlite.SQLiteErrorCode;
 
 /**
  * Nobody came for the vehicle (P5, cards D4 and D5): CONFIRMED to NO_SHOW after the grace period, then release the hold;
@@ -27,19 +32,18 @@ public class NoShows implements SmartLifecycle {
     static final Duration MARK_TIME = Duration.ofSeconds(4); // with RELEASE_TIMEOUT at most about 7 s, below the gateway's 10 s
     static final Duration RELEASE_TIMEOUT = Duration.ofSeconds(3);
     static final int RELEASES_AT_ONCE = 10;
+    static final int MOST_AT_ONCE = 1000; // reservations read by one call, the longest overdue first
 
-    private final EntityManager em;
-    private final TransactionTemplate tx;
+    private final JdbcTemplate jdbc;
     private final FleetClient fleet;
     private final Clock clock;
     private final Duration grace;
     private final long everySeconds;
     private volatile ScheduledExecutorService job;
 
-    NoShows(EntityManager em, TransactionTemplate tx, FleetClient fleet, Clock clock,
+    NoShows(JdbcTemplate jdbc, FleetClient fleet, Clock clock,
             @Value("${NO_SHOW_GRACE_HOURS:}") String graceHours, @Value("${no-show.every-seconds}") long everySeconds) {
-        this.em = em;
-        this.tx = tx;
+        this.jdbc = jdbc;
         this.fleet = fleet;
         this.clock = clock;
         this.grace = grace(graceHours);
@@ -58,31 +62,46 @@ public class NoShows implements SmartLifecycle {
     /**
      * How many this call marked. A pick-up or cancel at the same moment wins or loses on the status in the UPDATE.
      *
-     * <p>Bounded, so that Staff get an answer before the gateway's 10 s are over: after MARK_TIME no further reservation
-     * is marked (the next call or the next minute takes the rest), and everything this call marked is released before it returns.
+     * <p>Bounded, so that Staff get an answer before the gateway's 10 s are over: MARK_TIME from the start of the call no
+     * further reservation is marked, waits for SQLite's lock included (the next call or the next minute takes the rest), and
+     * everything this call marked is released before it returns.
      */
     public int mark() {
         return mark(grace, MARK_TIME);
     }
 
     int mark(Duration after, Duration markTime) {
-        Instant before = clock.instant().minus(after);
-        List<String> late = em.createQuery("select r.id from Reservation r where r.status = :from and r.pickupAt < :before", String.class)
-                .setParameter("from", ReservationStatus.CONFIRMED).setParameter("before", before).getResultList();
-        long started = System.nanoTime();
+        long stopAt = System.nanoTime() + markTime.toNanos();
+        String before = new UtcDateTimeText().convertToDatabaseColumn(clock.instant().minus(after));
+        // Java/Spring-specific: plain JDBC, one connection for the whole round, so that its wait for the lock can be set.
+        return jdbc.execute((Connection connection) -> {
+            SQLiteConnection sqlite = connection.unwrap(SQLiteConnection.class);
+            int usual = sqlite.getBusyTimeout();
+            try {
+                return mark(connection, sqlite, before, stopAt);
+            } finally { // the connection goes back to the pool
+                sqlite.setBusyTimeout(usual);
+            }
+        });
+    }
+
+    /** Each statement is its own transaction and waits for SQLite's lock until `stopAt` at the latest, not for the usual 5 s. */
+    private int mark(Connection connection, SQLiteConnection sqlite, String before, long stopAt) throws SQLException {
         Semaphore slots = new Semaphore(RELEASES_AT_ONCE);
         int marked = 0;
         // close() waits for every release, also when an UPDATE fails: what is marked is released.
-        try (ExecutorService releases = Executors.newVirtualThreadPerTaskExecutor()) {
-            for (String id : late) {
+        try (ExecutorService releases = Executors.newVirtualThreadPerTaskExecutor();
+                PreparedStatement update = connection.prepareStatement("UPDATE reservations SET status = 'NO_SHOW' WHERE id = ? AND status = 'CONFIRMED'")) {
+            sqlite.setBusyTimeout(millisUntil(stopAt));
+            for (String id : late(connection, before)) {
                 slots.acquireUninterruptibly();
-                if (System.nanoTime() - started >= markTime.toNanos()) {
+                int left = millisUntil(stopAt);
+                if (left == 0) {
                     break;
                 }
-                int updated = tx.execute(status -> em.createQuery("update Reservation r set r.status = :to where r.id = :id and r.status = :from")
-                        .setParameter("to", ReservationStatus.NO_SHOW).setParameter("from", ReservationStatus.CONFIRMED)
-                        .setParameter("id", id).executeUpdate());
-                if (updated != 1) {
+                sqlite.setBusyTimeout(left);
+                update.setString(1, id);
+                if (update.executeUpdate() != 1) {
                     slots.release();
                     continue;
                 }
@@ -95,8 +114,31 @@ public class NoShows implements SmartLifecycle {
                     }
                 });
             }
+        } catch (SQLException e) {
+            if (e.getErrorCode() != SQLiteErrorCode.SQLITE_BUSY.code) {
+                throw e;
+            }
+            log.warn("the no-show round stopped early: another writer held the database; marked {}", marked);
         }
         return marked;
+    }
+
+    private static int millisUntil(long stopAt) {
+        return (int) Math.max(0, TimeUnit.NANOSECONDS.toMillis(stopAt - System.nanoTime()));
+    }
+
+    private static List<String> late(Connection connection, String before) throws SQLException {
+        try (PreparedStatement select = connection.prepareStatement(
+                "SELECT id FROM reservations WHERE status = 'CONFIRMED' AND pickup_at < ? ORDER BY pickup_at LIMIT " + MOST_AT_ONCE)) {
+            select.setString(1, before);
+            List<String> ids = new ArrayList<>();
+            try (ResultSet rows = select.executeQuery()) {
+                while (rows.next()) {
+                    ids.add(rows.getString(1));
+                }
+            }
+            return ids;
+        }
     }
 
     /** Design Doc 4.4: the status is committed first, then the hold is released. */

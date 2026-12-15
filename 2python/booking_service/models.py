@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import String
+from sqlalchemy import Index, String
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from sequoia_common.db_types import UtcDateTime
@@ -14,6 +14,7 @@ class Reservation(Base):
     """A customer's booking of one vehicle for [pickup_at, return_at), with the price fixed at booking time."""
 
     __tablename__ = "reservations"
+    __table_args__ = (Index("ix_reservations_status_pickup_at", "status", "pickup_at"),)  # the no-show job's query
 
     id: Mapped[str] = mapped_column(String, primary_key=True)  # UUID, chosen before CreateHold
     confirmation_code: Mapped[str] = mapped_column(String, unique=True)

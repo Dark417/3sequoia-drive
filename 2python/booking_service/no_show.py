@@ -3,10 +3,12 @@ import asyncio
 import contextlib
 import logging
 import os
+import sqlite3
 import time
 from datetime import datetime, timedelta
 
 from sqlalchemy import select, update
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from booking_service.fleet_client import FleetClient, FleetError
@@ -15,7 +17,8 @@ from booking_service.models import Reservation
 log = logging.getLogger(__name__)
 
 EVERY_SECONDS = 60
-MARK_SECONDS = 4  # with RELEASE_TIMEOUT_SECONDS at most about 7 s, below the gateway's 10 s (1java: the same three)
+MARK_SECONDS = 4  # with RELEASE_TIMEOUT_SECONDS at most about 7 s, below the gateway's 10 s (1java: the same four)
+MOST_AT_ONCE = 1000  # reservations read by one call, the longest overdue first
 RELEASE_TIMEOUT_SECONDS = 3
 RELEASES_AT_ONCE = 10
 STOP_SECONDS = 5  # how long a stopping service waits for the round in progress (1java: NoShows.stop)
@@ -29,15 +32,34 @@ def load_grace() -> timedelta:
     return timedelta(hours=int(text))
 
 
+@contextlib.asynccontextmanager
+async def _until(sessions: async_sessionmaker[AsyncSession], stop_at: float):
+    """One connection for the whole round. Each statement is its own transaction and waits for SQLite's lock until
+    `stop_at` at the latest, not for the usual 5 s."""
+    async with sessions.kw["bind"].connect() as conn:
+        usual = (await conn.exec_driver_sql("PRAGMA busy_timeout")).scalar_one()
+
+        async def execute(statement):
+            left = max(0, round((stop_at - time.monotonic()) * 1000))
+            await conn.exec_driver_sql(f"PRAGMA busy_timeout = {left}")
+            result = await conn.execute(statement)
+            await conn.commit()
+            return result
+
+        try:
+            yield execute
+        finally:  # the connection goes back to the pool
+            await conn.rollback()
+            await conn.exec_driver_sql(f"PRAGMA busy_timeout = {usual}")
+
+
 async def mark_no_shows(sessions: async_sessionmaker[AsyncSession], fleet: FleetClient, now: datetime, grace: timedelta) -> int:
     """How many this call marked. A pick-up or cancel at the same moment wins or loses on the status in the UPDATE.
 
-    Bounded, so that Staff get an answer before the gateway's 10 s are over: after MARK_SECONDS no further reservation is
-    marked (the next call or the next minute takes the rest), and everything this call marked is released before it returns.
+    Bounded, so that Staff get an answer before the gateway's 10 s are over: MARK_SECONDS from the start of the call no
+    further reservation is marked, waits for SQLite's lock included (the next call or the next minute takes the rest), and
+    everything this call marked is released before it returns.
     """
-    async with sessions() as session:
-        late = (await session.scalars(select(Reservation.id).where(
-            Reservation.status == "CONFIRMED", Reservation.pickup_at < now - grace))).all()
     stop_at = time.monotonic() + MARK_SECONDS
     slots = asyncio.Semaphore(RELEASES_AT_ONCE)
     releases: list[asyncio.Task] = []
@@ -54,18 +76,28 @@ async def mark_no_shows(sessions: async_sessionmaker[AsyncSession], fleet: Fleet
             slots.release()
 
     try:
-        for reservation_id in late:
-            await slots.acquire()
-            if time.monotonic() >= stop_at:
-                break
-            async with sessions() as session:
-                result = await session.execute(update(Reservation).where(
+        async with _until(sessions, stop_at) as execute:
+            late = (await execute(select(Reservation.id).where(
+                Reservation.status == "CONFIRMED", Reservation.pickup_at < now - grace,
+            ).order_by(Reservation.pickup_at).limit(MOST_AT_ONCE))).scalars().all()
+            for reservation_id in late:
+                await slots.acquire()
+                if time.monotonic() >= stop_at:
+                    break
+                result = await execute(update(Reservation).where(
                     Reservation.id == reservation_id, Reservation.status == "CONFIRMED").values(status="NO_SHOW"))
-                await session.commit()
-            if result.rowcount == 1:
-                releases.append(asyncio.create_task(release(reservation_id)))
-            else:
-                slots.release()
+                if result.rowcount == 1:
+                    releases.append(asyncio.create_task(release(reservation_id)))
+                else:
+                    slots.release()
+    except asyncio.CancelledError:  # the service gave up waiting for this round, wherever it was
+        for task in releases:
+            task.cancel()
+        raise
+    except OperationalError as e:
+        if getattr(e.orig, "sqlite_errorcode", None) != sqlite3.SQLITE_BUSY:
+            raise
+        log.warning("the no-show round stopped early: another writer held the database; marked %d", len(releases))
     finally:  # also when an UPDATE fails: what is marked is released
         await asyncio.gather(*releases)
     return len(releases)

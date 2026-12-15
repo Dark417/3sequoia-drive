@@ -48,7 +48,8 @@ class ReservationsTest {
                     + " odometer_out INTEGER, odometer_in INTEGER, fuel_out INTEGER, fuel_in INTEGER, late_fee_cents INTEGER,"
                     + " final_total_cents INTEGER, PRIMARY KEY (id),"
                     + " UNIQUE (confirmation_code) )",
-            "ix_reservations_customer_id", "CREATE INDEX ix_reservations_customer_id ON reservations (customer_id)");
+            "ix_reservations_customer_id", "CREATE INDEX ix_reservations_customer_id ON reservations (customer_id)",
+            "ix_reservations_status_pickup_at", "CREATE INDEX ix_reservations_status_pickup_at ON reservations (status, pickup_at)");
 
     @Test
     void schemaEqualsWhatPythonCreates() {

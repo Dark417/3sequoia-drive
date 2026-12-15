@@ -27,3 +27,5 @@ CREATE TABLE IF NOT EXISTS reservations (
 );
 
 CREATE INDEX IF NOT EXISTS ix_reservations_customer_id ON reservations (customer_id);
+-- The no-show job's query.
+CREATE INDEX IF NOT EXISTS ix_reservations_status_pickup_at ON reservations (status, pickup_at);

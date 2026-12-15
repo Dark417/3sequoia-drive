@@ -1,12 +1,17 @@
 """P5-F5-T1: the grace period, the order of the writes, the job, with a fixed clock."""
 import asyncio
+import sqlite3
+import time
 from datetime import timedelta
 
 import pytest
+from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 from test_booking_counter import PICK_UP, W1, code, staff  # noqa: F401
 from test_booking_schema import CANCEL, CREATE, ctx, error_of, run  # noqa: F401
 
 from booking_service import no_show
+from booking_service.db import init_db
 from booking_service.fleet_client import FleetUnreachableError
 from booking_service.models import Reservation
 from sequoia_common.scalars import parse_datetime
@@ -176,29 +181,69 @@ async def test_a_call_stops_marking_in_time_and_the_next_one_goes_on(ctx, staff,
 
 async def test_what_is_marked_is_released_when_a_later_update_fails(ctx, staff, monkeypatch):  # noqa: F811
     await backlog(ctx, 3)
-    sessions, opened, released = ctx["session_factory"], [], []
-
-    def failing():
-        opened.append(1)
-        if len(opened) == 3:  # the read, the first UPDATE, then this one
-            raise RuntimeError("database is locked")
-        return sessions()
+    async with ctx["session_factory"]() as session:
+        await session.execute(text("CREATE TRIGGER fails BEFORE UPDATE ON reservations WHEN old.id = 'late-1' BEGIN SELECT RAISE(ABORT, 'disk'); END"))
+        await session.commit()
+    released = []
 
     async def release(reservation_id, _):
         await asyncio.sleep(0.05)
         released.append(reservation_id)
 
     monkeypatch.setattr(ctx["fleet"], "release_hold", release)
-    with pytest.raises(RuntimeError, match="locked"):
-        await no_show.mark_no_shows(failing, ctx["fleet"], PICKUP_AT, timedelta(0))
-    assert len(released) == 1
+    with pytest.raises(IntegrityError, match="disk"):
+        await no_show.mark_no_shows(ctx["session_factory"], ctx["fleet"], PICKUP_AT, timedelta(0))
+    assert released == ["late-0"]
+
+
+# --- review PR #12 (2026-12-15), finding 2: the limit covers the query and the waits for SQLite's lock ---
+
+@pytest.mark.parametrize("held_from", ["BEGIN EXCLUSIVE", "BEGIN IMMEDIATE", "the first release"])
+async def test_another_writer_does_not_stretch_the_call(ctx, staff, monkeypatch, held_from):  # noqa: F811
+    await backlog(ctx, 20)
+    other = sqlite3.connect(ctx["session_factory"].kw["bind"].url.database, isolation_level=None, check_same_thread=False)
+
+    async def release(*_):
+        if not other.in_transaction:
+            other.execute("BEGIN IMMEDIATE")
+
+    monkeypatch.setattr(ctx["fleet"], "release_hold", release)
+    monkeypatch.setattr(no_show, "MARK_SECONDS", 0.4)
+    if held_from.startswith("BEGIN"):
+        other.execute(held_from)
+    began = time.monotonic()
+    marked = (await run(staff, MARK))["markNoShows"]
+    assert time.monotonic() - began < 2, "SQLite's usual wait is 5 s"
+    assert marked == 0 if held_from.startswith("BEGIN") else 1 <= marked < 20
+    other.execute("ROLLBACK")
+    other.close()
+    async with ctx["session_factory"]() as session:
+        assert await session.scalar(text("PRAGMA busy_timeout")) == 5000, "the pooled connection waits as usual again"
+        assert await session.scalar(text("SELECT count(*) FROM reservations WHERE status = 'NO_SHOW'")) == marked
+
+
+async def test_one_call_reads_a_bounded_number(ctx, staff, monkeypatch):  # noqa: F811
+    await backlog(ctx, 3)
+    monkeypatch.setattr(no_show, "MOST_AT_ONCE", 2)
+    assert [(await run(staff, MARK))["markNoShows"] for _ in range(3)] == [2, 1, 0]
+
+
+async def test_the_query_has_an_index_also_in_an_older_database(ctx):  # noqa: F811
+    engine = ctx["session_factory"].kw["bind"]
+    async with engine.begin() as conn:
+        await conn.execute(text("DROP INDEX ix_reservations_status_pickup_at"))
+    await init_db(engine)
+    async with engine.connect() as conn:
+        plan = (await conn.execute(text("EXPLAIN QUERY PLAN SELECT id FROM reservations WHERE status = 'CONFIRMED' AND pickup_at < '2030'"
+                                        " ORDER BY pickup_at LIMIT 9"))).all()
+    assert len(plan) == 1 and "ix_reservations_status_pickup_at (status=? AND pickup_at<?)" in plan[0][-1]
 
 
 def test_the_grace_period_comes_from_the_environment(monkeypatch):
     monkeypatch.delenv("NO_SHOW_GRACE_HOURS", raising=False)
     assert no_show.load_grace() == timedelta(hours=24)
-    for text, hours in (("0", 0), (" 48 ", 48), ("", 24)):
-        monkeypatch.setenv("NO_SHOW_GRACE_HOURS", text)
+    for value, hours in (("0", 0), (" 48 ", 48), ("", 24)):
+        monkeypatch.setenv("NO_SHOW_GRACE_HOURS", value)
         assert no_show.load_grace() == timedelta(hours=hours)
     for bad in ("-1", "1.5", "a day", "٢", "9999999"):
         monkeypatch.setenv("NO_SHOW_GRACE_HOURS", bad)
