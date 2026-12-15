@@ -57,13 +57,16 @@ public class Counter {
 
     private Reservation change(String code, ReservationStatus from, Supplier<Query> update, int odometer, int fuel, Instant now) {
         // Java/Spring-specific: the query is made inside the transaction, or it belongs to an EntityManager without one.
-        int updated = tx.execute(status -> update.get().setParameter("c", code).setParameter("from", from)
-                .setParameter("odometer", odometer).setParameter("fuel", fuel).setParameter("now", now).executeUpdate());
-        Reservation row = find(code).orElseThrow(() -> notFound(code));
-        if (updated != 1) {
-            throw invalidTransition();
-        }
-        return row;
+        return tx.execute(status -> {
+            int updated = update.get().setParameter("c", code).setParameter("from", from)
+                    .setParameter("odometer", odometer).setParameter("fuel", fuel).setParameter("now", now).executeUpdate();
+            // Read before the commit, as 2python's UPDATE ... RETURNING: afterwards another Staff member may have changed it again.
+            Reservation row = find(code).orElseThrow(() -> notFound(code));
+            if (updated != 1) {
+                throw invalidTransition();
+            }
+            return row;
+        });
     }
 
     private static void checkReadings(int odometer, int fuel) {

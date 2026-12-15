@@ -15,6 +15,7 @@ import com.sequoiadrive.user.v1.Customer;
 import graphql.ExecutionResult;
 import graphql.GraphQLError;
 import io.grpc.Status;
+import jakarta.persistence.EntityManager;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -40,6 +41,8 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.transaction.support.TransactionCallback;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * The booking subgraph's resolvers through DGS, with the real FleetClient talking gRPC to FakeFleet on localhost.
@@ -105,6 +108,8 @@ class BookingFetchersTest {
     @Autowired MutableClock clock;
     @Autowired JdbcTemplate jdbc;
     @Autowired NoShows noShows;
+    @Autowired EntityManager em;
+    @Autowired TransactionTemplate transaction;
     @MockitoSpyBean Reservations reservations;
     @MockitoBean UserClient users; // every id is a customer without a licence, unless a test says otherwise
 
@@ -506,6 +511,28 @@ class BookingFetchersTest {
         }).sorted().toList();
         assertEquals(List.of("INVALID_TRANSITION", "INVALID_TRANSITION", "INVALID_TRANSITION", "INVALID_TRANSITION", "INVALID_TRANSITION",
                 "INVALID_TRANSITION", "INVALID_TRANSITION", "won"), answers);
+    }
+
+    /** Review PR #12: the answer is the row this change wrote, also when somebody changes it again right after the commit. */
+    @Test
+    void pickUpAnswersWhatItWroteEvenWhenAReturnFollowsAtOnce() {
+        String c = (String) create("1", P, R).get("confirmationCode");
+        Instant now = Instant.parse(P);
+        Counter other = new Counter(em, transaction);
+        Counter slow = new Counter(em, new TransactionTemplate(transaction.getTransactionManager()) {
+            @Override
+            public <T> T execute(TransactionCallback<T> action) {
+                T result = super.execute(action);
+                other.returnVehicle(c, 20, 1, now.plusSeconds(60));
+                return result;
+            }
+        });
+        Reservation out = slow.pickUp(c, 10, 8, now);
+        assertEquals("COMPLETED", statusOf(c), "the return came in between");
+        assertEquals(ReservationStatus.ACTIVE, out.getStatus());
+        assertEquals(10, out.getOdometerOut());
+        assertNull(out.getReturnedAt());
+        assertNull(out.getFinalTotalCents());
     }
 
     @Test
