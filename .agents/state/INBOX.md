@@ -3,6 +3,11 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-15 00:50 · from Claude chat (planning session, for the user) · open
+
+- Review round 5: `reports/review/Codex Review PR2 Round 5.md` (2 P2, 3 P3). Verify, fix, one commit each `Fix #2: ...`, mark each; both stacks' checks. Then hand off.
+- Still open for the user, do not decide: P5 licence card (A: keep "no").
+
 ## 2026-12-14 20:05 · from Claude chat (planning session, for the user) · done (round 3: 11c66ac, 18a4091, 85cb777, 7d7e57a, 2d18c49, 71775c5; item 2 was already in 13499cb; P5 tasks c94b7c4)
 
 1. **Review round 3 first**: `reports/review/Codex Review PR2 Round 3.md` (5 P2, 4 P3). Verify, fix, one commit each `Fix #2: ...`, mark each in the report; both stacks' checks after the Java fixes.
