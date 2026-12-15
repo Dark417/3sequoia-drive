@@ -124,6 +124,21 @@ public class Holds {
                 .setParameter("v", vehicleId).setParameter("startAt", startAt).setParameter("endAt", endAt).getResultList();
     }
 
+    static final int HOLDS_PER_PAGE = 500;
+
+    /** Hold keys in the order they were created; {@code next}: {@code after} of the next page, null on the last. */
+    record Page(List<String> keys, Long next) {}
+
+    /** P6, for booking's clean-up: one page of the reservation holds created before that time, or of unknown age (from before P6). */
+    @Transactional(readOnly = true)
+    public Page reservationHolds(Instant createdBefore, long after) {
+        List<VehicleHold> rows = em.createQuery("select h from VehicleHold h where h.id > :after and h.kind = 'RESERVATION'"
+                        + " and (h.createdAt is null or h.createdAt < :before) order by h.id", VehicleHold.class)
+                .setParameter("after", after).setParameter("before", createdBefore).setMaxResults(HOLDS_PER_PAGE).getResultList();
+        return new Page(rows.stream().map(VehicleHold::getReservationId).toList(),
+                rows.size() == HOLDS_PER_PAGE ? rows.get(rows.size() - 1).getId() : null);
+    }
+
     /** P6, card D4: the same overlap check and the same lock as {@link #create}. The id of the row. */
     @Transactional
     public long addMaintenance(long vehicleId, Instant startAt, Instant endAt) {

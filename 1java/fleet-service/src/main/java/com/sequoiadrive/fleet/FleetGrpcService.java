@@ -11,6 +11,8 @@ import com.sequoiadrive.fleet.v1.GetClassOfferRequest;
 import com.sequoiadrive.fleet.v1.GetClassOfferResponse;
 import com.sequoiadrive.fleet.v1.GetVehicleRequest;
 import com.sequoiadrive.fleet.v1.GetVehicleResponse;
+import com.sequoiadrive.fleet.v1.ListReservationHoldsRequest;
+import com.sequoiadrive.fleet.v1.ListReservationHoldsResponse;
 import com.sequoiadrive.fleet.v1.ReleaseHoldRequest;
 import com.sequoiadrive.fleet.v1.ReleaseHoldResponse;
 import io.grpc.Status;
@@ -162,6 +164,26 @@ class FleetGrpcService extends FleetServiceGrpc.FleetServiceImplBase {
     public void releaseHold(ReleaseHoldRequest request, StreamObserver<ReleaseHoldResponse> response) {
         holds.release(request.getReservationId());
         response.onNext(ReleaseHoldResponse.getDefaultInstance());
+        response.onCompleted();
+    }
+
+    @Override
+    public void listReservationHolds(ListReservationHoldsRequest request, StreamObserver<ListReservationHoldsResponse> response) {
+        Instant createdBefore;
+        OptionalLong after;
+        try {
+            createdBefore = DateTimes.parse(request.getCreatedBefore());
+            after = Ids.parse(request.getPageToken().isEmpty() ? "0" : request.getPageToken());
+            if (after.isEmpty()) {
+                throw new IllegalArgumentException("malformed page_token '" + request.getPageToken() + "'");
+            }
+        } catch (IllegalArgumentException e) {
+            response.onError(Status.INVALID_ARGUMENT.withDescription(e.getMessage()).asRuntimeException());
+            return;
+        }
+        Holds.Page page = holds.reservationHolds(createdBefore, after.getAsLong());
+        response.onNext(ListReservationHoldsResponse.newBuilder().addAllReservationIds(page.keys())
+                .setNextPageToken(page.next() == null ? "" : Ids.format(page.next())).build());
         response.onCompleted();
     }
 

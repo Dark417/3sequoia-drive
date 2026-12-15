@@ -10,6 +10,7 @@ import com.sequoiadrive.fleet.v1.FleetServiceGrpc;
 import com.sequoiadrive.fleet.v1.GetClassOfferRequest;
 import com.sequoiadrive.fleet.v1.GetVehicleRequest;
 import com.sequoiadrive.fleet.v1.GetVehicleResponse;
+import com.sequoiadrive.fleet.v1.ListReservationHoldsRequest;
 import com.sequoiadrive.fleet.v1.ReleaseHoldRequest;
 import io.grpc.Grpc;
 import io.grpc.InsecureChannelCredentials;
@@ -254,6 +255,43 @@ class FleetGrpcTest {
         } finally {
             pool.shutdownNow();
         }
+    }
+
+    // --- P6-F9: the list for booking's clean-up ---
+
+    static ListReservationHoldsRequest list(String createdBefore, String page) {
+        return ListReservationHoldsRequest.newBuilder().setCreatedBefore(createdBefore).setPageToken(page).build();
+    }
+
+    @Test
+    void listReservationHoldsGivesOldOnesAndNeverMaintenance() {
+        stub.createHold(hold("now"));
+        String row = "insert into vehicle_holds (vehicle_id, start_at, end_at, reservation_id, kind, created_at)"
+                + " values (2, '2040-01-01 00:00:00.000000', '2040-01-02 00:00:00.000000', ?, ?, ?)";
+        jdbc.update(row, "before-p6", "RESERVATION", null);
+        jdbc.update(row, "maintenance:x", "MAINTENANCE", "2020-01-01 00:00:00.000000");
+        jdbc.update(row, "old", "RESERVATION", "2020-01-01 00:00:00.000000");
+        assertEquals(List.of("before-p6", "old"), stub.listReservationHolds(list("2020-01-01T00:00:01Z", "")).getReservationIdsList());
+        assertEquals(List.of("before-p6"), stub.listReservationHolds(list("2020-01-01T00:00:00Z", "")).getReservationIdsList());
+        assertEquals(List.of("now", "before-p6", "old"), stub.listReservationHolds(list("2100-01-01T00:00:00Z", "")).getReservationIdsList());
+        assertEquals(Status.Code.INVALID_ARGUMENT, codeOf(() -> stub.listReservationHolds(list("soon", ""))));
+        assertEquals(Status.Code.INVALID_ARGUMENT, codeOf(() -> stub.listReservationHolds(list("2100-01-01T00:00:00Z", "x"))));
+    }
+
+    @Test
+    void listReservationHoldsHasPagesOf500() {
+        List<Object[]> rows = new ArrayList<>();
+        for (int i = 0; i < 501; i++) {
+            rows.add(new Object[] {"h" + i});
+        }
+        jdbc.batchUpdate("insert into vehicle_holds (vehicle_id, start_at, end_at, reservation_id)"
+                + " values (2, '2040-01-01 00:00:00.000000', '2040-01-02 00:00:00.000000', ?)", rows);
+        var first = stub.listReservationHolds(list("2100-01-01T00:00:00Z", ""));
+        assertEquals(500, first.getReservationIdsCount());
+        stub.releaseHold(ReleaseHoldRequest.newBuilder().setReservationId("h0").build()); // what is released meanwhile shifts nothing
+        var second = stub.listReservationHolds(list("2100-01-01T00:00:00Z", first.getNextPageToken()));
+        assertEquals(List.of("h500"), second.getReservationIdsList());
+        assertEquals("", second.getNextPageToken());
     }
 
     /** Tasks.md P4-F2-T1: 20 threads, same vehicle, same window: exactly 1 OK and 19 ALREADY_EXISTS, 20 runs in a row. */

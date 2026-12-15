@@ -8,8 +8,10 @@ import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.sqlite.SQLiteException;
 import org.springframework.stereotype.Service;
@@ -104,6 +106,14 @@ public class Reservations {
         return em.createQuery("select r from Reservation r where r.customerId = :u order by r.createdAt desc, r.id",
                         Reservation.class)
                 .setParameter("u", customerId).getResultList();
+    }
+
+    /** P6: the holds that those of these reservations (by id) rely on which are live: CONFIRMED or ACTIVE. */
+    public Set<String> liveHolds(Set<String> ids) {
+        // getResultList, not getResultStream: outside a transaction the EntityManager is closed before a stream is read, and it is empty.
+        return em.createQuery("select r from Reservation r where r.id in :ids and r.status in :live", Reservation.class)
+                .setParameter("ids", ids).setParameter("live", List.of(ReservationStatus.CONFIRMED, ReservationStatus.ACTIVE))
+                .getResultList().stream().map(Reservation::getHold).collect(Collectors.toSet());
     }
 
     /**

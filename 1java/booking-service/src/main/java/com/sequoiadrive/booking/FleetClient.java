@@ -8,6 +8,8 @@ import com.sequoiadrive.fleet.v1.FleetServiceGrpc;
 import com.sequoiadrive.fleet.v1.GetClassOfferRequest;
 import com.sequoiadrive.fleet.v1.GetClassOfferResponse;
 import com.sequoiadrive.fleet.v1.GetVehicleRequest;
+import com.sequoiadrive.fleet.v1.ListReservationHoldsRequest;
+import com.sequoiadrive.fleet.v1.ListReservationHoldsResponse;
 import com.sequoiadrive.fleet.v1.ReleaseHoldRequest;
 import io.grpc.Deadline;
 import io.grpc.Grpc;
@@ -17,6 +19,7 @@ import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 import org.springframework.beans.factory.DisposableBean;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -200,6 +203,20 @@ public class FleetClient implements DisposableBean {
             stub.withDeadlineAfter(timeout.toMillis(), TimeUnit.MILLISECONDS).releaseHold(ReleaseHoldRequest.newBuilder().setReservationId(reservationId).build());
         } catch (StatusRuntimeException e) {
             throw failure("ReleaseHold", e);
+        }
+    }
+
+    /** P6: hold keys, and what to pass as {@code page} for the next ones ("" after the last). */
+    public record HoldPage(List<String> holds, String next) {}
+
+    /** P6: one page of the reservation holds created before that time, oldest first; the first page is "". */
+    public HoldPage listReservationHolds(Instant createdBefore, String page, Duration timeout) {
+        try {
+            ListReservationHoldsResponse r = stub.withDeadlineAfter(timeout.toMillis(), TimeUnit.MILLISECONDS).listReservationHolds(
+                    ListReservationHoldsRequest.newBuilder().setCreatedBefore(DateTimes.format(createdBefore)).setPageToken(page).build());
+            return new HoldPage(List.copyOf(r.getReservationIdsList()), r.getNextPageToken());
+        } catch (StatusRuntimeException e) {
+            throw failure("ListReservationHolds", e);
         }
     }
 

@@ -11,6 +11,8 @@ import com.sequoiadrive.fleet.v1.GetClassOfferRequest;
 import com.sequoiadrive.fleet.v1.GetClassOfferResponse;
 import com.sequoiadrive.fleet.v1.GetVehicleRequest;
 import com.sequoiadrive.fleet.v1.GetVehicleResponse;
+import com.sequoiadrive.fleet.v1.ListReservationHoldsRequest;
+import com.sequoiadrive.fleet.v1.ListReservationHoldsResponse;
 import com.sequoiadrive.fleet.v1.ReleaseHoldRequest;
 import com.sequoiadrive.fleet.v1.ReleaseHoldResponse;
 import io.grpc.Server;
@@ -38,6 +40,8 @@ final class FakeFleet extends FleetServiceGrpc.FleetServiceImplBase {
     record Hold(String vehicleId, Instant start, Instant end, String reservationId) {}
 
     final List<Hold> holds = new ArrayList<>();
+    final List<String> everHeld = new ArrayList<>(); // keys in the order they were created; a page token is an index
+    final List<String> listedBefore = new ArrayList<>(); // created_before of every ListReservationHolds
     final List<String> codes = new ArrayList<>(); // CreateHold, in order: "<reservation id> <confirmation code>"
     final List<String> released = new ArrayList<>();
     final Map<String, Status> fail = new HashMap<>();
@@ -63,6 +67,8 @@ final class FakeFleet extends FleetServiceGrpc.FleetServiceImplBase {
 
     synchronized void reset() {
         holds.clear();
+        everHeld.clear();
+        listedBefore.clear();
         codes.clear();
         released.clear();
         fail.clear();
@@ -155,6 +161,7 @@ final class FakeFleet extends FleetServiceGrpc.FleetServiceImplBase {
             }
             if (!repeat) {
                 holds.add(wanted);
+                everHeld.add(wanted.reservationId());
             }
             if (loseAnswer.containsKey("CreateHold")) {
                 response.onError(loseAnswer.get("CreateHold").asRuntimeException());
@@ -186,6 +193,7 @@ final class FakeFleet extends FleetServiceGrpc.FleetServiceImplBase {
                 response.onError(Status.NOT_FOUND.asRuntimeException());
                 return;
             }
+            everHeld.add(request.getReservationId());
             holds.add(new Hold(free, start, end, request.getReservationId()));
             if (loseAnswer.containsKey("CreateClassHold")) {
                 response.onError(loseAnswer.get("CreateClassHold").asRuntimeException());
@@ -207,6 +215,32 @@ final class FakeFleet extends FleetServiceGrpc.FleetServiceImplBase {
             return;
         }
         response.onNext(GetClassOfferResponse.newBuilder().setVehicleId("1").setDailyRateCents(5000).build());
+        response.onCompleted();
+    }
+
+    /** P6. Two keys per page; every hold counts as old (fleet's own tests check the age). */
+    @Override
+    public void listReservationHolds(ListReservationHoldsRequest request, StreamObserver<ListReservationHoldsResponse> response) {
+        synchronized (this) {
+            listedBefore.add(request.getCreatedBefore());
+        }
+        if (failed("ListReservationHolds", response)) {
+            return;
+        }
+        ListReservationHoldsResponse.Builder page = ListReservationHoldsResponse.newBuilder();
+        synchronized (this) {
+            int i = request.getPageToken().isEmpty() ? 0 : Integer.parseInt(request.getPageToken());
+            for (; i < everHeld.size() && page.getReservationIdsCount() < 2; i++) {
+                String key = everHeld.get(i);
+                if (holds.stream().anyMatch(h -> h.reservationId().equals(key))) {
+                    page.addReservationIds(key);
+                }
+            }
+            if (page.getReservationIdsCount() == 2) {
+                page.setNextPageToken(String.valueOf(i));
+            }
+        }
+        response.onNext(page.build());
         response.onCompleted();
     }
 

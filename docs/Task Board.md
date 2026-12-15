@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 89 / 96**
+**Done 90 / 96**
 
 - [x] **P0** (4/4)
   - [x] `P0-1` Harness: scripts/verify.py, scripts/dev.py, 2python project, fleet-service with /healthz
@@ -94,7 +94,7 @@
     - [x] `P5-F6-T2` ui-web: counter page #/staff (find, pick up, return, late fee and final total, mark no-shows); Customer sees staff-forbidden
   - [x] **P5-F7** (1/1)
     - [x] `P5-F7-T1` Phase exit: parity.py P5 steps with 0 differences, concurrent pick-up probe, README / AGENTS / architecture ports and variables
-- [ ] **P6** (18/25)
+- [ ] **P6** (19/25)
   - [x] **P6-F0** (3/3)
     - [x] `P6-F0-T1` Planner: contracts (fleet, booking, fleet.proto), locked tests/acceptance/P6, testids, Admin account in verify.py
     - [x] `P6-F0-T2` 2python fleet base: missing columns at start-up, JWT_SECRET and admin_only, SEED_ADMIN_EMAIL
@@ -126,8 +126,8 @@
   - [ ] **P6-F8** (0/2)
     - [ ] `P6-F8-T1` ui-web: #/admin (vehicles, locations, rates, maintenance)
     - [ ] `P6-F8-T2` ui-web: My trips shows the final total after the return
-  - [ ] **P6-F9** (1/2)
+  - [x] **P6-F9** (2/2)
     - [x] `P6-F9-T1` 2python hourly reconciliation releases orphan holds older than 10 minutes
-    - [ ] `P6-F9-T2` 1java reconciliation: the same
+    - [x] `P6-F9-T2` 1java reconciliation: the same
   - [ ] **P6-F10** (0/1)
     - [ ] `P6-F10-T1` Phase exit: parity P6 steps, two concurrency probes, docs
