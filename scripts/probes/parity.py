@@ -4,12 +4,13 @@
 
 Starts each stack in turn (dev.start_stack, empty SQLite files in a temp folder, no UI needed but started anyway),
 sends one fixed scenario through its edge (finding cars, quotes, booking, cancelling, accounts, every error code,
-bad requests), and keeps status, content-type, Retry-After and the JSON body of each answer. Values that differ by
+bad requests; P5: profile, roles, licence, pick-up, return, late fee, no-show), and keeps status, content-type, Retry-After and the JSON body of each answer. Values that differ by
 nature (user and reservation ids, confirmation codes, createdAt) become placeholders numbered by first appearance,
 so a Java id that points at the wrong row still shows. Tokens are opaque (`<token>`): two tokens issued in the same
 second may be equal, so their behaviour is checked by the next authenticated request instead. A step whose token is
 missing (its register or login failed) is marked not run; the rest is still compared, and the probe fails even if
-both stacks skipped the same step. Refuses SEQUOIA_REUSE=1: it
+both stacks skipped the same step. A `set_time` step moves a
+time of one reservation into the past in booking's temp file, because no API can book there. Refuses SEQUOIA_REUSE=1: it
 must not write into running services' data. Prints every difference; exit 1 if any is not
 in ACCEPTED (each with its reason). The check functions are pure, so unit tests can feed them answers.
 """
@@ -18,8 +19,11 @@ import os
 import pathlib
 import re
 import secrets
+import sqlite3
 import sys
 import tempfile
+from contextlib import closing
+from datetime import datetime, timedelta, timezone
 
 import httpx
 
@@ -27,6 +31,7 @@ REPO = pathlib.Path(__file__).resolve().parents[2]
 PORT_BASE = {"python": 9080, "java": 8080}
 P, R = "2030-06-01T10:00:00Z", "2030-06-04T10:00:00Z"
 PASSWORD = "correct horse battery"
+STAFF_EMAIL = "parity.staff@example.com"  # made STAFF by verify.seed_staff before the scenario
 
 # Differences that are allowed, by step name, with the reason. Empty: the stacks answer alike.
 ACCEPTED: dict[str, str] = {}
@@ -85,7 +90,7 @@ def scenario() -> list[tuple[str, dict]]:
         ("login wrong password", gql(login, {"e": "parity.a@example.com", "p": "wrong password"})),
         ("login unknown", gql(login, {"e": "nobody@example.com", "p": PASSWORD})),
         ("login invalid email", gql(login, {"e": "nope", "p": PASSWORD})),
-        ("login", gql(login, {"e": "PARITY.A@EXAMPLE.COM", "p": PASSWORD})),
+        ("login", {**gql(login, {"e": "PARITY.A@EXAMPLE.COM", "p": PASSWORD}), "save_token": "login"}),
         ("me a", gql("{ me { id email } }", token="a")),
         ("me with the login token", gql("{ me { id email } }", token="login")),
         ("me nobody", gql("{ me { id email } }")),
@@ -93,7 +98,7 @@ def scenario() -> list[tuple[str, dict]]:
         ("me wrong scheme", {**gql("{ me { id } }"), "raw_auth": "Basic abc"}),
         ("reservations nobody", gql("{ reservations { id } }")),
         ("create nobody", gql(create, {"v": "1", "p": P, "r": R})),
-        ("create a", gql(create, {"v": "1", "p": P, "r": R}, "a")),
+        ("create a", {**gql(create, {"v": "1", "p": P, "r": R}, "a"), "save": "code1"}),
         ("create overlap", gql(create, {"v": "1", "p": "2030-06-03T10:00:00Z", "r": "2030-06-05T10:00:00Z"}, "b")),
         ("create back to back", gql(create, {"v": "1", "p": R, "r": "2030-06-05T10:00:00Z"}, "b")),
         ("create unknown vehicle", gql(create, {"v": "99999", "p": P, "r": R}, "a")),
@@ -122,12 +127,112 @@ def scenario() -> list[tuple[str, dict]]:
         ("unknown path", {"method": "GET", "path": "/nope"}),
         ("POST healthz", {"method": "POST", "path": "/healthz"}),
     ]
+    steps += counter_steps(login, create, vehicles)
     steps += [(f"login limit {i + 1}", gql(login, {"e": "parity.b@example.com", "p": "wrong " + str(i)})) for i in range(10)]
     steps.append(("login limit 11 right password", gql(login, {"e": "parity.b@example.com", "p": PASSWORD})))
     return steps
 
 
-VARIABLE_KEYS = {"confirmationCode": "code", "createdAt": "time"}
+def counter_steps(login: str, create: str, vehicles: str) -> list[tuple[str, dict]]:
+    """P5. `save` keeps the confirmation code of a booking as @code<n>; "staff" is the token of STAFF_EMAIL."""
+    profile = "profile { fullName phone licenseNumber licenseExpiresOn }"
+    update = "mutation($i: ProfileInput!) { updateProfile(input: $i) { id email " + profile + " } }"
+    counter = RES + " pickedUpAt returnedAt odometerOut odometerIn fuelOut fuelIn lateFeeCents finalTotalCents"
+    pick_up = "mutation($c: String!, $o: Int!, $f: Int!) { pickUp(confirmationCode: $c, odometer: $o, fuel: $f) { " + counter + " } }"
+    give_back = pick_up.replace("pickUp(", "returnVehicle(")
+    fee = "mutation($c: String!) { returnVehicle(confirmationCode: $c, odometer: 5, fuel: 1) { status lateFeeCents finalTotalCents } }"
+    find = "query($c: String, $e: String) { staffReservations(confirmationCode: $c, email: $e) { " + counter + " customer { email " + profile + " } } }"
+    state = "query($c: String!) { reservation(confirmationCode: $c) { status lateFeeCents finalTotalCents } }"
+    jane = {"fullName": " Jane Roe ", "phone": "+1 214 555 0100", "licenseNumber": "TX-1", "licenseExpiresOn": "2030-05-31"}
+
+    def at(code: str, odometer: int = 100, fuel: int = 8) -> dict:
+        return {"c": code, "o": odometer, "f": fuel}
+
+    steps = [
+        ("login staff", {**gql(login, {"e": STAFF_EMAIL, "p": PASSWORD}), "save_token": "staff"}),
+        ("role customer", gql("{ me { role } }", token="a")),
+        ("role staff", gql("{ me { role } }", token="staff")),
+        ("profile before", gql("{ me { id " + profile + " } }", token="a")),
+        ("profile nobody", gql(update, {"i": jane})),
+        ("profile save", gql(update, {"i": jane}, "a")),
+        ("profile after", gql("{ me { id " + profile + " } }", token="a")),
+        ("profile limits", gql(update, {"i": {"fullName": "\U0001f600" * 100, "phone": "5" * 32, "licenseNumber": "\u00a0"}}, "b")),
+        ("profile missing phone", gql(update, {"i": {"fullName": "x"}}, "b")),
+        ("profile lone surrogate", {"method": "POST", "path": "/graphql", "token": "b", "type": "application/json",
+                                    "content": json.dumps({"query": update, "variables": {"i": {"fullName": "a\ud800", "phone": "1"}}}).encode()}),
+    ]
+    quote = "query($v: ID!, $p: DateTime!, $r: DateTime!) { quote(vehicleId: $v, pickupAt: $p, returnAt: $r) { days } }"
+    one = "query($c: String!) { reservation(confirmationCode: $c) { id } }"
+    cancel = "mutation($c: String!) { cancelReservation(confirmationCode: $c) { id } }"
+    for name, q, v, who in (
+            ("quote", quote, {"v": "1'\ud800", "p": P, "r": R}, None), ("book", create, {"v": "1\ud800", "p": P, "r": R}, "b"),
+            ("reservation", one, {"c": "SQ-'\ud800"}, "a"), ("cancel", cancel, {"c": "SQ-\ud800"}, "a"),
+            ("find", find, {"c": "SQ-'\ud800"}, "staff"), ("pick up", pick_up, at("SQ-\ud800"), "staff"),
+            ("return", give_back, at("SQ-'\ud800"), "staff")):
+        steps.append((f"{name} lone surrogate", {"method": "POST", "path": "/graphql", "token": who, "type": "application/json",
+                                                 "content": json.dumps({"query": q, "variables": v}).encode()}))
+    for name, bad in (("blank name", {"fullName": "  "}), ("name too long", {"fullName": "x" * 101}), ("control character", {"phone": "1\t2"}),
+                      ("c1 control", {"fullName": "a\u0085b"}), ("empty licence", {"licenseNumber": ""}), ("empty date", {"licenseExpiresOn": ""}),
+                      ("no such date", {"licenseExpiresOn": "2031-02-29"}), ("short date", {"licenseExpiresOn": "20310201"}),
+                      ("year 0", {"licenseExpiresOn": "0000-01-01"}), ("date too old", {"licenseExpiresOn": "1899-12-31"})):
+        steps.append((f"profile {name}", gql(update, {"i": {**jane, **bad}}, "a")))
+    steps += [
+        ("licence expired", gql(create, {"v": "3", "p": P, "r": R}, "a")),
+        ("licence expired, times first", gql(create, {"v": "3", "p": R, "r": P}, "a")),
+        ("licence expired, before the vehicle", gql(create, {"v": "99999", "p": P, "r": R}, "a")),
+        ("licence valid on the day", gql(update, {"i": {**jane, "licenseExpiresOn": P[:10]}}, "a")),
+        ("book c2", {**gql(create, {"v": "3", "p": P, "r": R}, "a"), "save": "code2"}),
+        ("book c3", {**gql(create, {"v": "4", "p": P, "r": R}, "a"), "save": "code3"}),
+        ("book c4", {**gql(create, {"v": "5", "p": P, "r": R}, "a"), "save": "code4"}),
+    ]
+    for who in (None, "a"):
+        steps += [(f"{name} as {who or 'nobody'}", gql(q, v, who)) for name, q, v in (
+            ("find", find, {}), ("pick up", pick_up, at("@code2", -1)), ("return", give_back, at("@code2")), ("no-shows", "mutation { markNoShows }", {}))]
+    steps += [
+        ("find by code", gql(find, {"c": "@code2"}, "staff")),
+        ("find by email", gql(find, {"e": "  PARITY.A@example.com "}, "staff")),
+        ("find unknown code", gql(find, {"c": "SQ-ZZZZZZ"}, "staff")),
+        ("find unknown email", gql(find, {"e": "nobody@example.com"}, "staff")),
+        ("find bad email", gql(find, {"e": "nope"}, "staff")),
+        ("find neither", gql(find, {}, "staff")),
+        ("find both", gql(find, {"c": "@code2", "e": "parity.a@example.com"}, "staff")),
+        ("return before pick up", gql(give_back, at("@code2"), "staff")),
+        ("pick up fuel 9", gql(pick_up, at("@code2", 1, 9), "staff")),
+        ("pick up odometer -1", gql(pick_up, at("@code2", -1), "staff")),
+        ("pick up odometer too big for Int", gql(pick_up, at("@code2", 2**31), "staff")),
+        ("pick up unknown", gql(pick_up, at("SQ-ZZZZZZ"), "staff")),
+        ("pick up", gql(pick_up, at("@code2"), "staff")),
+        ("pick up again", gql(pick_up, at("@code2"), "staff")),
+        ("cancel an active one", gql("mutation($c: String!) { cancelReservation(confirmationCode: $c) { id } }", {"c": "@code2"}, "a")),
+        ("return lower odometer", gql(give_back, at("@code2", 99), "staff")),
+        ("return unknown", gql(give_back, at("SQ-ZZZZZZ"), "staff")),
+        ("return", gql(give_back, at("@code2", 100, 0), "staff")),
+        ("return again", gql(give_back, at("@code2", 99), "staff")),
+        ("pick up c3", gql("mutation($c: String!) { pickUp(confirmationCode: $c, odometer: 0, fuel: 0) { status } }", {"c": "@code3"}, "staff")),
+        ("c3 was due 26.5 hours ago", {"set_time": ("code3", "return_at", timedelta(hours=26, minutes=30))}),
+        ("late return", gql(fee, {"c": "@code3"}, "staff")),
+        ("c4 was due for pick-up 25 hours ago", {"set_time": ("code4", "pickup_at", timedelta(hours=25))}),
+        ("mark no-shows", gql("mutation { markNoShows }", token="staff")),
+        ("mark no-shows again", gql("mutation { markNoShows }", token="staff")),
+        ("no-show state", gql(state, {"c": "@code4"}, "a")),
+        ("pick up a no-show", gql(pick_up, at("@code4"), "staff")),
+        ("vehicles free after a no-show", gql(vehicles, {"p": P, "r": R})),
+    ]
+    return steps
+
+
+def set_time(db_file: str, confirmation_code: str, column: str, ago: timedelta) -> None:
+    text = (datetime.now(timezone.utc) - ago).strftime("%Y-%m-%d %H:%M:%S.000000")
+    with closing(sqlite3.connect(db_file, timeout=10)) as db, db:
+        if db.execute(f"UPDATE reservations SET {column} = ? WHERE confirmation_code = ?", (text, confirmation_code)).rowcount != 1:
+            raise RuntimeError(f"no reservation {confirmation_code} in {db_file}")
+
+
+VARIABLE_KEYS = {"confirmationCode": "code", "createdAt": "time", "pickedUpAt": "time", "returnedAt": "time"}
+
+
+USER_PARENTS = ("user", "customer", "me", "updateProfile")
+RESERVATION_PARENTS = ("createReservation", "reservation", "reservations", "cancelReservation", "staffReservations", "pickUp", "returnVehicle")
 
 
 def normalize(body, names: dict) -> object:
@@ -141,11 +246,10 @@ def normalize(body, names: dict) -> object:
                     out[k] = "<token>"
                 elif k in VARIABLE_KEYS and isinstance(x, str):
                     # createdAt with its reservation: two created in the same second on one stack only are no difference
-                    value = f"{v.get('id')} {x}" if k == "createdAt" else x
+                    value = f"{v.get('id')} {k} {x}" if VARIABLE_KEYS[k] == "time" else x
                     out[k] = names.setdefault((VARIABLE_KEYS[k], value), f"<{VARIABLE_KEYS[k]}{sum(1 for n in names if n[0] == VARIABLE_KEYS[k]) + 1}>")
-                elif k == "id" and isinstance(x, str) and parent_key in ("user", "customer", "me", "createReservation",
-                                                                         "reservation", "reservations", "cancelReservation"):
-                    kind_name = "user" if parent_key in ("user", "customer", "me") else "res"
+                elif k == "id" and isinstance(x, str) and parent_key in USER_PARENTS + RESERVATION_PARENTS:
+                    kind_name = "user" if parent_key in USER_PARENTS else "res"
                     out[k] = names.setdefault((kind_name, x), f"<{kind_name}{sum(1 for n in names if n[0] == kind_name) + 1}>")
                 else:
                     out[k] = walk(x, k if not isinstance(x, list) else k, kind)
@@ -170,25 +274,34 @@ def answer_of(r: httpx.Response, names: dict) -> dict:
             "retry-after": r.headers.get("retry-after"), "body": body}
 
 
-def run_scenario(base_url: str) -> dict[str, dict]:
+def run_scenario(base_url: str, booking_db: str | None = None) -> dict[str, dict]:
     tokens, codes, names, answers = {}, {}, {}, {}
     with httpx.Client(base_url=base_url, timeout=30) as client:
         for name, req in scenario():
             headers = {}
+            if "set_time" in req:
+                code, column, ago = req["set_time"]
+                if code in codes:
+                    set_time(booking_db, codes[code], column, ago)
+                answers[name] = {"set": True} if code in codes else {"not run": "no reservation code"}
+                continue
             if req.get("token"):
                 if req["token"] not in tokens:  # its register or login failed: that answer is compared already
                     answers[name] = {"not run": f"no token {req['token']}"}
                     continue
                 headers["Authorization"] = f"Bearer {tokens[req['token']]}"
-            if "@code1" in json.dumps(req.get("json")) and "code1" not in codes:  # create a failed
+            needed = re.findall(r'"@(code\d+)"', json.dumps(req.get("json")))
+            if any(code not in codes for code in needed):  # that booking failed
                 answers[name] = {"not run": "no reservation code"}
                 continue
             if req.get("raw_auth"):
                 headers["Authorization"] = req["raw_auth"]
             kwargs = {"headers": headers}
             if "json" in req:
-                payload = json.loads(json.dumps(req["json"]).replace('"@code1"', json.dumps(codes.get("code1"))))
-                kwargs["json"] = payload
+                text = json.dumps(req["json"])
+                for code in needed:
+                    text = text.replace(f'"@{code}"', json.dumps(codes[code]))
+                kwargs["json"] = json.loads(text)
             elif "content" in req:
                 kwargs["content"] = req["content"]
                 headers["content-type"] = req["type"]
@@ -200,10 +313,10 @@ def run_scenario(base_url: str) -> dict[str, dict]:
             for who in ("a", "b"):
                 if name == f"register {who}" and data.get("register"):
                     tokens[who] = data["register"]["token"]
-            if name == "login" and data.get("login"):
-                tokens["login"] = data["login"]["token"]
-            if name == "create a" and data.get("createReservation"):
-                codes["code1"] = data["createReservation"]["confirmationCode"]
+            if req.get("save_token") and data.get("login"):
+                tokens[req["save_token"]] = data["login"]["token"]
+            if req.get("save") and data.get("createReservation"):
+                codes[req["save"]] = data["createReservation"]["confirmationCode"]
             answers[name] = answer_of(r, names)
     return answers
 
@@ -230,17 +343,19 @@ def not_run(python: dict[str, dict], java: dict[str, dict]) -> list[str]:
 def collect(stack: str) -> dict[str, dict]:
     sys.path.insert(0, str(REPO / "scripts"))
     import dev
+    import verify
 
     with tempfile.TemporaryDirectory(prefix="sequoia-parity-", ignore_cleanup_errors=True) as tmp:
         scheme = "jdbc:sqlite:" if stack == "java" else "sqlite+aiosqlite:///"
         folder = pathlib.Path(tmp).as_posix()
         env = {"USER_DB_URL": f"{scheme}{folder}/user.db", "BOOKING_DB_URL": f"{scheme}{folder}/booking.db",
-               "FLEET_DB_URL": f"{scheme}{folder}/fleet.db", "STACK": stack}
+               "FLEET_DB_URL": f"{scheme}{folder}/fleet.db", "STACK": stack, "SEED_STAFF_EMAIL": ""}
         saved = {k: os.environ.get(k) for k in env}
         os.environ.update(env)
         try:
-            with dev.start_stack(stack):
-                return run_scenario(f"http://localhost:{PORT_BASE[stack]}")
+            with dev.start_stack(stack) as running:
+                verify.seed_staff(running, STAFF_EMAIL)
+                return run_scenario(f"http://localhost:{PORT_BASE[stack]}", f"{folder}/booking.db")
         finally:
             for k, v in saved.items():
                 if v is None:

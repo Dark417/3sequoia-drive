@@ -5,6 +5,7 @@ import com.sequoiadrive.fleet.v1.CreateHoldRequest;
 import com.sequoiadrive.fleet.v1.FleetServiceGrpc;
 import com.sequoiadrive.fleet.v1.GetVehicleRequest;
 import com.sequoiadrive.fleet.v1.ReleaseHoldRequest;
+import io.grpc.Deadline;
 import io.grpc.Grpc;
 import io.grpc.InsecureChannelCredentials;
 import io.grpc.ManagedChannel;
@@ -20,7 +21,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * booking's view of fleet-service's gRPC API (plain grpc-java channel, D0 = B; closed with the Spring context).
- * Every call has a 10 s deadline. Status codes become exceptions, the same table as 2python's fleet_client.py:
+ * Every call has a deadline: 10 s, or the caller's own. Status codes become exceptions, the same table as 2python's fleet_client.py:
  *
  * <pre>
  * call         status                        exception                    GraphQL (BookingFetchers)
@@ -79,8 +80,8 @@ public class FleetClient implements DisposableBean {
         }
     }
 
-    private FleetServiceGrpc.FleetServiceBlockingStub call() {
-        return stub.withDeadlineAfter(timeout.toMillis(), TimeUnit.MILLISECONDS);
+    private Deadline usual() {
+        return Deadline.after(timeout.toMillis(), TimeUnit.MILLISECONDS);
     }
 
     private static FleetException failure(String call, StatusRuntimeException e) {
@@ -90,8 +91,12 @@ public class FleetClient implements DisposableBean {
     }
 
     public long getDailyRate(String vehicleId) {
+        return getDailyRate(vehicleId, usual());
+    }
+
+    public long getDailyRate(String vehicleId, Deadline deadline) {
         try {
-            return call().getVehicle(GetVehicleRequest.newBuilder().setVehicleId(vehicleId).build()).getDailyRateCents();
+            return stub.withDeadline(deadline).getVehicle(GetVehicleRequest.newBuilder().setVehicleId(vehicleId).build()).getDailyRateCents();
         } catch (StatusRuntimeException e) {
             Status.Code code = e.getStatus().getCode();
             // INVALID_ARGUMENT here means a malformed id ("abc", ""): no such vehicle either.
@@ -103,11 +108,15 @@ public class FleetClient implements DisposableBean {
     }
 
     public void createHold(String vehicleId, Instant startAt, Instant endAt, String reservationId) {
+        createHold(vehicleId, startAt, endAt, reservationId, usual());
+    }
+
+    public void createHold(String vehicleId, Instant startAt, Instant endAt, String reservationId, Deadline deadline) {
         CreateHoldRequest request = CreateHoldRequest.newBuilder().setVehicleId(vehicleId)
                 .setStartAt(DateTimes.format(startAt)).setEndAt(DateTimes.format(endAt))
                 .setReservationId(reservationId).build();
         try {
-            call().createHold(request);
+            stub.withDeadline(deadline).createHold(request);
         } catch (StatusRuntimeException e) {
             Status.Code code = e.getStatus().getCode();
             if (code == Status.Code.ALREADY_EXISTS) {
@@ -121,8 +130,12 @@ public class FleetClient implements DisposableBean {
     }
 
     public void releaseHold(String reservationId) {
+        releaseHold(reservationId, timeout);
+    }
+
+    public void releaseHold(String reservationId, Duration timeout) {
         try {
-            call().releaseHold(ReleaseHoldRequest.newBuilder().setReservationId(reservationId).build());
+            stub.withDeadlineAfter(timeout.toMillis(), TimeUnit.MILLISECONDS).releaseHold(ReleaseHoldRequest.newBuilder().setReservationId(reservationId).build());
         } catch (StatusRuntimeException e) {
             throw failure("ReleaseHold", e);
         }

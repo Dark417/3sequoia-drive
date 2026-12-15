@@ -30,6 +30,17 @@ public class Reservation {
     private long totalCents;
     @Convert(converter = UtcDateTimeText.class)
     private Instant createdAt;
+    // P5, the counter: null until pick-up and until return. Fuel is in eighths of a tank.
+    @Convert(converter = UtcDateTimeText.class)
+    private Instant pickedUpAt;
+    @Convert(converter = UtcDateTimeText.class)
+    private Instant returnedAt;
+    private Integer odometerOut;
+    private Integer odometerIn;
+    private Integer fuelOut;
+    private Integer fuelIn;
+    private Long lateFeeCents;
+    private Long finalTotalCents;
 
     protected Reservation() {}
 
@@ -68,6 +79,14 @@ public class Reservation {
     public long getTaxCents() { return taxCents; }
     public long getTotalCents() { return totalCents; }
     public Instant getCreatedAt() { return createdAt; }
+    public Instant getPickedUpAt() { return pickedUpAt; }
+    public Instant getReturnedAt() { return returnedAt; }
+    public Integer getOdometerOut() { return odometerOut; }
+    public Integer getOdometerIn() { return odometerIn; }
+    public Integer getFuelOut() { return fuelOut; }
+    public Integer getFuelIn() { return fuelIn; }
+    public Long getLateFeeCents() { return lateFeeCents; }
+    public Long getFinalTotalCents() { return finalTotalCents; }
 
     void markCancelled() { this.status = ReservationStatus.CANCELLED; }
 }

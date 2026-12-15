@@ -11,3 +11,12 @@ def parse_id(value: str) -> int | None:
         return None
     number = int(value)
     return number if number <= MAX_ID else None
+
+
+def is_unicode(text: str) -> bool:
+    """False for a lone surrogate, which JSON can carry but SQLite and protobuf cannot: such a value names nothing."""
+    try:
+        text.encode()
+    except UnicodeEncodeError:
+        return False
+    return True

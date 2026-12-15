@@ -7,12 +7,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.when;
 
 import com.netflix.graphql.dgs.DgsQueryExecutor;
 import com.sequoiadrive.common.Tokens;
+import com.sequoiadrive.user.v1.Customer;
 import graphql.ExecutionResult;
 import graphql.GraphQLError;
 import io.grpc.Status;
+import jakarta.persistence.EntityManager;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -21,6 +24,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,13 +39,16 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.transaction.support.TransactionCallback;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * The booking subgraph's resolvers through DGS, with the real FleetClient talking gRPC to FakeFleet on localhost.
  * Mirrors 2python/tests/unit/test_booking_schema.py (the P1 paths; customer scoping is P4-F3-T3).
  */
-@SpringBootTest(properties = {BookingTestDb.URL, BookingTestDb.SECRET})
+@SpringBootTest(properties = {BookingTestDb.URL, BookingTestDb.SECRET, "no-show.every-seconds=86400"})
 class BookingFetchersTest {
     static final Instant NOW = Instant.parse("2030-01-01T00:00:00Z");
     static final String P = "2030-06-01T10:00:00Z";
@@ -100,13 +107,23 @@ class BookingFetchersTest {
     @Autowired DgsQueryExecutor graphql;
     @Autowired MutableClock clock;
     @Autowired JdbcTemplate jdbc;
+    @Autowired NoShows noShows;
+    @Autowired EntityManager em;
+    @Autowired TransactionTemplate transaction;
     @MockitoSpyBean Reservations reservations;
+    @MockitoBean UserClient users; // every id is a customer without a licence, unless a test says otherwise
 
     @BeforeEach
     void clean() {
         FLEET.reset();
         jdbc.update("delete from reservations");
         clock.now = NOW;
+        licence("");
+    }
+
+    void licence(String expiresOn) {
+        when(users.getCustomer(anyString(), any())).thenAnswer(call -> Optional.of(
+                Customer.newBuilder().setId(call.getArgument(0)).setLicenseExpiresOn(expiresOn).build()));
     }
 
     static Map<String, Object> vars(String... kv) {
@@ -239,6 +256,7 @@ class BookingFetchersTest {
     void unknownConfirmationCode() {
         assertNull(run("{ reservation(confirmationCode: \"SQ-NOPE00\") { id } }", Map.of()).get("reservation"));
         assertEquals("RESERVATION_NOT_FOUND", codeOf(CANCEL, vars("c", "SQ-NOPE00")));
+        assertEquals("RESERVATION_NOT_FOUND", codeOf(CANCEL, vars("c", "SQ-\uD800")), "a lone surrogate is an unknown code, as in 2python");
         assertTrue(FLEET.released().isEmpty());
     }
 
@@ -313,7 +331,7 @@ class BookingFetchersTest {
     @Test
     void insertFailureReleasesTheHold() {
         doThrow(new IllegalStateException("disk full")).when(reservations)
-                .insert(anyString(), anyString(), anyString(), any(), any(), any(), any());
+                .insert(anyString(), anyString(), anyString(), any(), any(), any(), any(), any());
         GraphQLError e = errorOf(CREATE, vars("v", "2", "p", P, "r", R));
         assertTrue(e.getExtensions() == null || !e.getExtensions().containsKey("code"), String.valueOf(e.getExtensions()));
         assertEquals(1, FLEET.released().size());
@@ -324,7 +342,7 @@ class BookingFetchersTest {
     @Test
     void insertFailureStillFailsWhenTheReleaseFailsToo() {
         doThrow(new IllegalStateException("disk full")).when(reservations)
-                .insert(anyString(), anyString(), anyString(), any(), any(), any(), any());
+                .insert(anyString(), anyString(), anyString(), any(), any(), any(), any(), any());
         FLEET.fail.put("ReleaseHold", Status.UNAVAILABLE);
         GraphQLError e = errorOf(CREATE, vars("v", "2", "p", P, "r", R));
         assertTrue(e.getMessage().contains("disk full"), e.getMessage()); // the insert's error, not the release's
@@ -375,5 +393,362 @@ class BookingFetchersTest {
     static String code(ExecutionResult r) {
         assertFalse(r.getErrors().isEmpty(), String.valueOf((Object) r.getData()));
         return String.valueOf(r.getErrors().get(0).getExtensions().get("code"));
+    }
+
+    // --- P5-F2-T4: the licence check (2python: test_booking_schema.py) ---
+
+    @Test
+    void onlyALicenceDateBeforeThePickupDayBlocks() {
+        licence("2030-05-31");
+        assertEquals("LICENSE_EXPIRED", codeOf(CREATE, vars("v", "1", "p", P, "r", R)));
+        assertEquals("LICENSE_EXPIRED", codeOf(CREATE, vars("v", "999999", "p", P, "r", R)));
+        assertEquals("INVALID_DATES", codeOf(CREATE, vars("v", "1", "p", R, "r", P)));
+        licence("2030-06-01");
+        assertEquals("LICENSE_EXPIRED", codeOf(CREATE, vars("v", "1", "p", "2030-06-01T20:00:00-06:00", "r", R)), "the UTC day");
+        assertEquals(0, FLEET.calls, "fleet is not even asked");
+        assertEquals("CONFIRMED", create("1", P, R).get("status"));
+        licence("");
+        assertEquals("CONFIRMED", create("2", P, R).get("status"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"true, user-service is not reachable: x", "false, user-service gave an unexpected answer: x"})
+    void withoutUserServiceNothingIsBooked(boolean unreachable, String message) {
+        when(users.getCustomer(anyString(), any())).thenThrow(new UserClient.UserServiceException("x", unreachable, null));
+        GraphQLError e = errorOf(CREATE, vars("v", "1", "p", P, "r", R));
+        assertEquals(message, e.getMessage());
+        assertNull(e.getExtensions());
+        assertEquals(0, FLEET.calls);
+    }
+
+    @Test
+    void aTokenThatOutlivedItsAccountCannotBook() {
+        when(users.getCustomer(anyString(), any())).thenReturn(Optional.empty());
+        assertEquals("UNAUTHENTICATED", codeOf(CREATE, vars("v", "1", "p", P, "r", R)));
+    }
+
+    // --- review PR #12 (2026-12-15), finding 1: the gateway gives up after 10 s ---
+
+    @Test
+    void theCallsOfOneBookingShareOneDeadline() {
+        assertTrue(BookingFetchers.CREATE_CALLS.plusSeconds(5).toSeconds() < 10, "SQLite waits up to 5 s for the lock after the calls");
+        when(users.getCustomer(anyString(), any())).thenAnswer(call -> {
+            long left = call.<io.grpc.Deadline>getArgument(1).timeRemaining(java.util.concurrent.TimeUnit.MILLISECONDS);
+            assertTrue(left <= BookingFetchers.CREATE_CALLS.toMillis(), "left: " + left);
+            Thread.sleep(left - 500);
+            return Optional.of(Customer.newBuilder().setId("7").build());
+        });
+        FLEET.delayMillis = 1500; // fine by itself, too long for what is left
+        long began = System.nanoTime();
+        assertEquals("fleet-service is not reachable: GetVehicle failed: DEADLINE_EXCEEDED", errorOf(CREATE, vars("v", "1", "p", P, "r", R)).getMessage());
+        long ms = (System.nanoTime() - began) / 1_000_000;
+        assertTrue(ms < BookingFetchers.CREATE_CALLS.toMillis() + 900, "took " + ms + " ms");
+        assertEquals(0, rows());
+    }
+
+    @Test
+    void nothingIsCommittedAfterTheDeadline() { // review round 4, finding 1
+        org.mockito.Mockito.doAnswer(call -> {
+            Object[] a = call.getArguments();
+            long left = ((io.grpc.Deadline) a[7]).timeRemaining(java.util.concurrent.TimeUnit.MILLISECONDS);
+            assertTrue(left > 0 && left <= BookingFetchers.CREATE.toMillis(), "left: " + left);
+            return new Reservations(em, transaction).insert((String) a[0], (String) a[1], (String) a[2], (Instant) a[3], (Instant) a[4],
+                    (Pricing.Price) a[5], (Instant) a[6], io.grpc.Deadline.after(-1, java.util.concurrent.TimeUnit.SECONDS)); // as if the waits had used it up
+        }).when(reservations).insert(anyString(), anyString(), anyString(), any(), any(), any(), any(), any());
+        assertEquals("the database was busy for too long; nothing is booked", errorOf(CREATE, vars("v", "1", "p", P, "r", R)).getMessage());
+        assertEquals(0, rows());
+        assertEquals(1, FLEET.released().size());
+    }
+
+    @Test
+    void aHoldWithoutAnAnswerIsReleased() {
+        FLEET.fail.put("CreateHold", Status.DEADLINE_EXCEEDED);
+        errorOf(CREATE, vars("v", "1", "p", P, "r", R));
+        assertEquals(1, FLEET.released().size());
+        FLEET.fail.put("CreateHold", Status.INTERNAL);
+        errorOf(CREATE, vars("v", "1", "p", P, "r", R));
+        assertEquals(1, FLEET.released().size(), "an answer: there is no hold");
+    }
+
+    // --- P5-F4-T2: the counter (2python: test_booking_counter.py) ---
+
+    static final String COUNTER_FIELDS = "confirmationCode status pickedUpAt returnedAt odometerOut odometerIn fuelOut fuelIn lateFeeCents finalTotalCents";
+    static final String PICK_UP = "mutation($c: String!, $o: Int!, $f: Int!) { pickUp(confirmationCode: $c, odometer: $o, fuel: $f) { " + COUNTER_FIELDS + " } }";
+    static final String RETURN = PICK_UP.replace("pickUp(", "returnVehicle(");
+    static final String FIND = "query($c: String, $e: String) { staffReservations(confirmationCode: $c, email: $e) { confirmationCode customer { id } } }";
+
+    ExecutionResult staff(String query, Map<String, Object> variables) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.add("Authorization", "Bearer " + TOKENS.issue("99", "STAFF", clock.instant()));
+        return graphql.execute(query, variables, null, headers);
+    }
+
+    static Map<String, Object> reading(String code, int odometer, int fuel) {
+        return Map.of("c", code, "o", odometer, "f", fuel);
+    }
+
+    static String counterCode(ExecutionResult r) {
+        assertFalse(r.getErrors().isEmpty(), String.valueOf((Object) r.getData()));
+        Map<String, Object> ext = r.getErrors().get(0).getExtensions();
+        return ext == null ? null : (String) ext.get("code");
+    }
+
+    @SuppressWarnings("unchecked")
+    static <T> T data(ExecutionResult r, String field) {
+        assertTrue(r.getErrors().isEmpty(), r.getErrors().toString());
+        return (T) ((Map<String, Object>) r.getData()).get(field);
+    }
+
+    @Test
+    void pickUpThenReturnLate() {
+        String c = (String) create("1", P, R).get("confirmationCode"); // 3 days at 5000: 16238 with tax
+        clock.now = Instant.parse("2030-06-01T10:05:00.900Z");
+        Map<String, Object> out = data(staff(PICK_UP, reading(c, 100, 8)), "pickUp");
+        Map<String, Object> expected = new HashMap<>(Map.of("confirmationCode", c, "status", "ACTIVE", "pickedUpAt", "2030-06-01T10:05:00Z",
+                "odometerOut", 100, "fuelOut", 8));
+        for (String later : new String[] {"returnedAt", "odometerIn", "fuelIn", "lateFeeCents", "finalTotalCents"}) {
+            expected.put(later, null);
+        }
+        assertEquals(expected, out);
+        clock.now = Instant.parse("2030-06-04T10:30:00Z");
+        Map<String, Object> back = data(staff(RETURN, reading(c, 250, 3)), "returnVehicle");
+        expected.putAll(Map.of("status", "COMPLETED", "returnedAt", "2030-06-04T10:30:00Z", "odometerIn", 250, "fuelIn", 3,
+                "lateFeeCents", 834, "finalTotalCents", 16238 + 834));
+        assertEquals(expected, back);
+        assertEquals(back, data(execute("query($c: String!) { reservation(confirmationCode: $c) { " + COUNTER_FIELDS + " } }", Map.of("c", c)), "reservation"));
+    }
+
+    @Test
+    void theFeeIsCountedInTheWholeSecondsThatAreShown() {
+        String c = (String) create("1", P, R).get("confirmationCode");
+        data(staff(PICK_UP, reading(c, 1, 1)), "pickUp");
+        clock.now = Instant.parse("2030-06-04T10:29:00.999Z");
+        Map<String, Object> back = data(staff(RETURN, reading(c, 1, 1)), "returnVehicle");
+        assertEquals(0, back.get("lateFeeCents"));
+    }
+
+    @Test
+    void orderOfTheCounterChecks() {
+        String c = (String) create("1", P, R).get("confirmationCode");
+        for (String q : new String[] {PICK_UP, RETURN}) {
+            assertEquals("UNAUTHENTICATED", counterCode(executeAs(null, q, reading(c, -1, 1))));
+            assertEquals("FORBIDDEN", counterCode(execute(q, reading(c, -1, 1))));
+            assertEquals("INVALID_READING", counterCode(staff(q, reading("SQ-NOPE00", -1, 1))));
+            assertEquals("INVALID_READING", counterCode(staff(q, reading("SQ-NOPE00", 1, 9))));
+            assertEquals("RESERVATION_NOT_FOUND", counterCode(staff(q, reading("SQ-NOPE00", 1, 1))));
+            assertEquals("RESERVATION_NOT_FOUND", counterCode(staff(q, reading("SQ-\uD800", 1, 1))), "a lone surrogate");
+        }
+        assertEquals("INVALID_TRANSITION", counterCode(staff(RETURN, reading(c, 1, 1))));
+        data(staff(PICK_UP, reading(c, 100, 8)), "pickUp");
+        assertEquals("INVALID_TRANSITION", counterCode(staff(PICK_UP, reading(c, 100, 8))));
+        assertEquals("INVALID_READING", counterCode(staff(RETURN, reading(c, 99, 8))));
+        data(staff(RETURN, reading(c, 100, 8)), "returnVehicle");
+        assertEquals("INVALID_TRANSITION", counterCode(staff(RETURN, reading(c, 99, 8))), "before the comparison with pick-up");
+    }
+
+    @Test
+    void ofManyReturnsAtOnceOneWins() {
+        String c = (String) create("1", P, R).get("confirmationCode");
+        data(staff(PICK_UP, reading(c, 1, 1)), "pickUp");
+        List<String> answers = java.util.stream.IntStream.range(0, 8).parallel().mapToObj(i -> {
+            ExecutionResult r = staff(RETURN, reading(c, 10 + i, 1));
+            return r.getErrors().isEmpty() ? "won" : counterCode(r);
+        }).sorted().toList();
+        assertEquals(List.of("INVALID_TRANSITION", "INVALID_TRANSITION", "INVALID_TRANSITION", "INVALID_TRANSITION", "INVALID_TRANSITION",
+                "INVALID_TRANSITION", "INVALID_TRANSITION", "won"), answers);
+    }
+
+    /** Review PR #12: the answer is the row this change wrote, also when somebody changes it again right after the commit. */
+    @Test
+    void pickUpAnswersWhatItWroteEvenWhenAReturnFollowsAtOnce() {
+        String c = (String) create("1", P, R).get("confirmationCode");
+        Instant now = Instant.parse(P);
+        Counter other = new Counter(em, transaction);
+        Counter slow = new Counter(em, new TransactionTemplate(transaction.getTransactionManager()) {
+            @Override
+            public <T> T execute(TransactionCallback<T> action) {
+                T result = super.execute(action);
+                other.returnVehicle(c, 20, 1, now.plusSeconds(60));
+                return result;
+            }
+        });
+        Reservation out = slow.pickUp(c, 10, 8, now);
+        assertEquals("COMPLETED", statusOf(c), "the return came in between");
+        assertEquals(ReservationStatus.ACTIVE, out.getStatus());
+        assertEquals(10, out.getOdometerOut());
+        assertNull(out.getReturnedAt());
+        assertNull(out.getFinalTotalCents());
+    }
+
+    @Test
+    void staffFindByCodeOrEmail() {
+        String mine = (String) create("1", P, R).get("confirmationCode");
+        Map<String, Object> row = Map.of("confirmationCode", mine, "customer", Map.of("id", CUSTOMER));
+        when(users.findByEmail(anyString())).thenReturn(Optional.empty());
+        when(users.findByEmail("seven@example.com")).thenReturn(Optional.of(Customer.newBuilder().setId(CUSTOMER).build()));
+        assertEquals(List.of(row), data(staff(FIND, vars("c", mine)), "staffReservations"));
+        assertEquals(List.of(row), data(staff(FIND, vars("e", "seven@example.com")), "staffReservations"));
+        assertEquals(List.of(), data(staff(FIND, vars("e", "who@example.com")), "staffReservations"));
+        assertEquals(List.of(), data(staff(FIND, vars("c", mine.toLowerCase())), "staffReservations"));
+        assertEquals("BAD_USER_INPUT", counterCode(staff(FIND, Map.of())));
+        assertEquals("BAD_USER_INPUT", counterCode(staff(FIND, vars("c", mine, "e", "a@example.com"))));
+        assertEquals("FORBIDDEN", counterCode(execute(FIND, Map.of())));
+        when(users.findByEmail(anyString())).thenThrow(new UserClient.UserServiceException("x", true, null));
+        assertNull(counterCode(staff(FIND, vars("e", "seven@example.com"))), "an error without a code, not an empty list");
+    }
+
+    // --- P5-F5-T2: no-shows (2python: test_no_show.py) ---
+
+    static final String MARK = "mutation { markNoShows }";
+
+    Object statusOf(String code) {
+        Map<String, Object> r = data(execute("query($c: String!) { reservation(confirmationCode: $c) { status } }", Map.of("c", code)), "reservation");
+        return r.get("status");
+    }
+
+    @Test
+    void noShowOnlyAfterTheGracePeriod() {
+        String c = (String) create("1", P, R).get("confirmationCode");
+        clock.now = Instant.parse(P).plus(java.time.Duration.ofHours(24));
+        assertEquals(0, (Integer) data(staff(MARK, Map.of()), "markNoShows"));
+        assertEquals("CONFIRMED", statusOf(c));
+        clock.now = clock.now.plusSeconds(1);
+        assertEquals(1, (Integer) data(staff(MARK, Map.of()), "markNoShows"));
+        assertEquals("NO_SHOW", statusOf(c));
+        assertEquals(0, (Integer) data(staff(MARK, Map.of()), "markNoShows"));
+        assertEquals(1, FLEET.released().size());
+        assertTrue(FLEET.holds().isEmpty());
+        assertEquals("INVALID_TRANSITION", counterCode(staff(PICK_UP, reading(c, 1, 1))));
+    }
+
+    @Test
+    void noShowWithAGraceOfZeroAndOtherStatusesLeftAlone() {
+        String active = (String) create("1", P, R).get("confirmationCode");
+        String cancelled = (String) create("2", P, R).get("confirmationCode");
+        String late = (String) create("3", P, R).get("confirmationCode");
+        data(staff(PICK_UP, reading(active, 1, 1)), "pickUp");
+        run(CANCEL, vars("c", cancelled));
+        clock.now = Instant.parse(P);
+        assertEquals(0, noShows.mark(java.time.Duration.ZERO, NoShows.MARK_TIME));
+        clock.now = clock.now.plusSeconds(1);
+        assertEquals(1, noShows.mark(java.time.Duration.ZERO, NoShows.MARK_TIME));
+        assertEquals(List.of("ACTIVE", "CANCELLED", "NO_SHOW"), List.of(statusOf(active), statusOf(cancelled), statusOf(late)));
+    }
+
+    @Test
+    void aFailedReleaseLeavesTheStatusAndTheJobRoundNeverThrows() {
+        String c = (String) create("1", P, R).get("confirmationCode");
+        FLEET.fail.put("ReleaseHold", Status.UNAVAILABLE);
+        clock.now = Instant.parse(P).plus(java.time.Duration.ofDays(2));
+        noShows.round();
+        assertEquals("NO_SHOW", statusOf(c));
+        assertEquals(1, FLEET.released().size());
+        noShows.round();
+        assertEquals(1, FLEET.released().size(), "not retried");
+        clock.now = null; // the next round fails inside
+        noShows.round();
+        clock.now = NOW;
+    }
+
+    /** `n` CONFIRMED reservations that are due, straight into the table; fleet answers every call after `delayMillis`. */
+    void backlog(int n, long delayMillis) {
+        Instant pickup = Instant.parse(P);
+        for (int i = 0; i < n; i++) {
+            reservations.insert("late-" + i, CUSTOMER, "1", pickup, Instant.parse(R), Pricing.quote(5000, pickup, Instant.parse(R)), NOW,
+                    io.grpc.Deadline.after(60, java.util.concurrent.TimeUnit.SECONDS));
+        }
+        clock.now = pickup.plus(java.time.Duration.ofDays(2));
+        FLEET.delayMillis = delayMillis;
+    }
+
+    @Test
+    void holdsAreReleasedSideBySide() { // review PR #12: one at a time, 100 of them took longer than the gateway waits
+        backlog(2 * NoShows.RELEASES_AT_ONCE, 300);
+        assertEquals(2 * NoShows.RELEASES_AT_ONCE, (Integer) data(staff(MARK, Map.of()), "markNoShows"));
+        assertEquals(2 * NoShows.RELEASES_AT_ONCE, FLEET.released().size());
+        assertTrue(FLEET.mostAtOnce > 1 && FLEET.mostAtOnce <= NoShows.RELEASES_AT_ONCE, "at once: " + FLEET.mostAtOnce);
+    }
+
+    @Test
+    void aCallStopsMarkingInTimeAndTheNextOneGoesOn() {
+        backlog(30, 500);
+        java.time.Duration grace = java.time.Duration.ofHours(24);
+        int first = noShows.mark(grace, java.time.Duration.ofMillis(200)); // over while the first releases still run
+        assertTrue(first >= 1 && first <= NoShows.RELEASES_AT_ONCE, "first: " + first);
+        assertEquals(first, FLEET.answered, "every hold of a marked reservation is released before the answer");
+        FLEET.delayMillis = 0;
+        assertEquals(30 - first, noShows.mark(grace, NoShows.MARK_TIME));
+        assertEquals(30, FLEET.released().stream().distinct().count());
+    }
+
+    // --- review PR #12 (2026-12-15), finding 2: the limit covers the query and the waits for SQLite's lock ---
+
+    @ParameterizedTest
+    @CsvSource({"BEGIN EXCLUSIVE", "BEGIN IMMEDIATE"})
+    void anotherWriterDoesNotStretchTheCall(String lock) throws Exception {
+        backlog(3, 0);
+        String file = jdbc.queryForObject("select file from pragma_database_list where name = 'main'", String.class);
+        try (var other = java.sql.DriverManager.getConnection("jdbc:sqlite:" + file); var statement = other.createStatement()) {
+            statement.execute(lock);
+            long began = System.nanoTime();
+            assertEquals(0, noShows.mark(java.time.Duration.ofHours(24), java.time.Duration.ofMillis(400)));
+            long ms = (System.nanoTime() - began) / 1_000_000;
+            assertTrue(ms < 2000, "SQLite's usual wait is 5 s; took " + ms + " ms");
+            statement.execute("ROLLBACK");
+        }
+        assertEquals(5000, jdbc.queryForObject("pragma busy_timeout", Integer.class), "the pooled connection waits as usual again");
+        assertEquals(3, noShows.mark(java.time.Duration.ofHours(24), NoShows.MARK_TIME));
+    }
+
+    @Test
+    void theWaitForAPooledConnectionCounts() throws Exception { // review round 3, finding 2
+        backlog(3, 0);
+        var pool = (com.zaxxer.hikari.HikariDataSource) jdbc.getDataSource();
+        assertEquals(NoShows.MARK_TIME.toMillis(), pool.getConnectionTimeout());
+        var taken = new java.util.ArrayList<java.sql.Connection>();
+        try {
+            for (int i = 0; i < pool.getMaximumPoolSize(); i++) {
+                taken.add(pool.getConnection());
+            }
+            long began = System.nanoTime();
+            assertEquals(0, noShows.mark());
+            long ms = (System.nanoTime() - began) / 1_000_000;
+            assertTrue(ms < 6000, "took " + ms + " ms");
+        } finally {
+            for (var connection : taken) {
+                connection.close();
+            }
+        }
+        assertEquals(3, noShows.mark());
+    }
+
+    @Test
+    void whatIsMarkedIsReleasedWhenALaterUpdateFails() {
+        backlog(3, 50);
+        jdbc.execute("CREATE TRIGGER fails BEFORE UPDATE ON reservations WHEN old.id = 'late-1' BEGIN SELECT RAISE(ABORT, 'disk'); END");
+        try {
+            org.junit.jupiter.api.Assertions.assertThrows(org.springframework.dao.DataAccessException.class,
+                    () -> noShows.mark(java.time.Duration.ofHours(24), NoShows.MARK_TIME));
+            assertEquals(java.util.List.of("late-0"), FLEET.released());
+            assertEquals(1, FLEET.answered);
+        } finally {
+            jdbc.execute("DROP TRIGGER fails");
+        }
+    }
+
+    @Test
+    void markNoShowsIsForStaff() {
+        assertEquals("FORBIDDEN", counterCode(execute(MARK, Map.of())));
+        assertEquals("UNAUTHENTICATED", counterCode(executeAs(null, MARK, Map.of())));
+    }
+
+    @Test
+    void theGracePeriodIsAWholeNumberOfHours() {
+        assertEquals(java.time.Duration.ofHours(24), NoShows.grace(""));
+        assertEquals(java.time.Duration.ZERO, NoShows.grace("0"));
+        assertEquals(java.time.Duration.ofHours(48), NoShows.grace(" 48 "));
+        for (String bad : List.of("-1", "1.5", "a day", "٢", "9999999")) {
+            org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class, () -> NoShows.grace(bad), bad);
+        }
     }
 }

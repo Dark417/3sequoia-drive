@@ -9,6 +9,31 @@
 > - Next: <next task>
 
 
+## 2026-12-15 · Claude Code cloud session (Linux container, scheduled continue, run 5) · claude/p5-f1-roles
+- Done: PC reviews of 12:26, 13:26 and 14:26 of PR #12. Fixed, each with a test: one deadline for the calls of `createReservation`; `markNoShows` bounded from the wait for a connection to the last release, with an index; the counter page survives a display service that is down and drops the old result on a new search; Java `updateProfile` answers what it wrote; `verify.py` fixes the grace period; no reservation is committed after 9 s; Java checks the staff search email first; test stacks promote Staff whatever `APP_ENV` says; the pick-up probe uses two accounts. The user's review and merge rule is in AGENTS.md. `verify.py phase P5` green on both stacks, parity 148 steps with 0 differences.
+- Decisions: user: who merges (AGENTS.md section 8). Agent: the limits above (docs/decisions.md). Card for the user: a vehicle whose previous rental is not returned.
+- Next: review round 5 on the PC, merge of PR #12, tag p5-done, P6-F0-T1 on a new lane.
+
+## 2026-12-15 · Claude Code cloud session (Linux container, scheduled continue, run 4) · claude/p5-f1-roles
+- Done: the rest of review finding 5: a lone surrogate in a `confirmationCode` or `vehicleId` is an unknown one on 2python, and the not-found messages are the same text as 1java (found by 7 new parity steps). `verify.py phase P5` green on both stacks, parity 148 steps with 0 differences. Proposals for P7, P8, P9 and P10 (no code, no tasks).
+- Decisions: none. The inbox rule "a cloud session merges by itself" was not followed and not written into AGENTS.md: it contradicts the scheduled task; card in the inbox.
+- Next: user: merge rule, PC review and merge of PR #12, finding 4 card, P7 to P10 cards. Then P6-F0-T1 on a new lane from main.
+
+## 2026-12-15 · Claude Code cloud session (Linux container, scheduled continue, run 3) · claude/p5-f1-roles
+- Done: Codex review round 1 of PR #12: findings 1, 2, 3 and 5 fixed, each with a test that was red before; finding 4 is a decision card (locked test). P5-F1-T2 (`enum Role`, `User.role`) on both stacks. P6: 9 decision rows, 25 tasks, no code. `verify.py phase P5` green on both stacks, parity 141 steps with 0 differences, concurrent pick-up 50 of 50 on both.
+- Decisions: user, through the inbox: P6 plan as proposed (D1 to D8 all A), P5-F1-T2 = A. Agent: `markNoShows` is bounded without a batch RPC.
+- Next: user: finding 4 card, PC review and merge of PR #12. Then P6-F0-T1 on a new lane from main.
+
+## 2026-12-15 · Claude Code cloud session (Linux container, scheduled continue, run 2) · claude/p5-f1-roles
+- Done: no approved task was left, so the full check (`verify.py phase P5`, green on python and java, burst test included) and the proposal `docs/proposals/P6 Plan.md` (8 features, 8 decision cards). The first Java run stopped on a Maven Central 429 while downloading; the rerun was green. No code changed.
+- Decisions: none; P6 cards D1 to D8 wait for the user.
+- Next: user: P6 Plan cards, card P5-F1-T2, PC review and merge of PR #12.
+
+## 2026-12-15 · Claude Code cloud session (Linux container, scheduled continue) · claude/p5-f1-roles
+- Done: inbox item 4 (Java edge reused connections Node had just closed: 502 for a bystander; now dropped after 4 s idle). P5 on both stacks: P5-F1-T1, F2-T1 to T4, F3-T1 and T2, F4-T1 and T2, F5-T1 and T2, F6-T1 and T2, F7-T1 (profile, roles, licence check, pick-up, return, late fee, no-show, account and counter pages). `verify.py phase P5` green on both, parity 139 steps with 0 differences, concurrent pick-up 50 of 50 on both. Self-check: READY (self-check), no S1 or S2, its 4 S3 findings fixed.
+- Decisions: see docs/decisions.md (2026-12-15, five agent or planner rows).
+- Next: user: card P5-F1-T2, PC review of this lane and PR #2 round 6. No approved task is left.
+
 ## 2026-12-15 · Claude Code cloud session (Linux container, scheduled continue) · phase/P3
 - Done: Codex review round 5 for PR #2, all 5 fixed: parity probe fails on steps that were not run; SQLite url parsing (memory only from the URI query, drive letters only on Windows); Argon2 limit test with a real hash, sees both calls queue; monotonic clock in the rate limit probe. Two probe mistakes found while running them, also fixed: `createdAt` numbered per reservation (false parity difference), burst clock stopped before waiting for the bystander. Python phase P3 green; Java green except the burst test (client CPU-bound here, measured).
 - Decisions: P5 licence card A by the user (docs/decisions.md, 2026-12-15).

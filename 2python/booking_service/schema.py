@@ -2,8 +2,10 @@ import contextlib
 import enum
 import logging
 import secrets
+import time
 import uuid
-from datetime import datetime
+from collections.abc import Awaitable
+from datetime import datetime, timezone
 from typing import Self
 
 import strawberry
@@ -14,8 +16,9 @@ from strawberry.federation.schema_directives import Key
 from strawberry.schema.config import StrawberryConfig
 from strawberry.types import Info
 
-from booking_service import models, pricing
-from booking_service.fleet_client import FleetError, FleetUnreachableError, VehicleNotFoundError, VehicleUnavailableError
+from booking_service import counter, models, no_show, pricing
+from booking_service.fleet_client import TIMEOUT_SECONDS, FleetError, FleetUnreachableError, VehicleNotFoundError, VehicleUnavailableError
+from booking_service.user_client import UserServiceError, UserServiceUnreachableError
 from sequoia_common.gql import Schema
 from sequoia_common.scalars import SCALAR_MAP, DateTime
 
@@ -23,6 +26,9 @@ log = logging.getLogger(__name__)
 
 CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # no I, L, O, 0, 1
 CODE_ATTEMPTS = 5
+CREATE_CALLS_SECONDS = 4  # all gRPC calls of one createReservation; with SQLite's 5 s wait for the write lock below the gateway's 10 s
+CREATE_SECONDS = 9  # after this no reservation is committed: the gateway has answered 504, or is about to
+UNDO_SECONDS = 1  # ReleaseHold after a CreateHold without an answer
 
 
 def business_error(code: str, message: str) -> GraphQLError:
@@ -37,6 +43,13 @@ def signed_in(info: Info) -> str:
     return customer_id
 
 
+def staff_only(info: Info) -> None:
+    """UNAUTHENTICATED, then FORBIDDEN unless the token says STAFF or ADMIN. Call it before anything else."""
+    signed_in(info)
+    if not info.context.get("is_staff"):
+        raise business_error("FORBIDDEN", "only staff can do this")
+
+
 def new_confirmation_code() -> str:
     return "SQ-" + "".join(secrets.choice(CODE_ALPHABET) for _ in range(6))
 
@@ -45,6 +58,9 @@ def new_confirmation_code() -> str:
 class ReservationStatus(enum.Enum):
     CONFIRMED = "CONFIRMED"
     CANCELLED = "CANCELLED"
+    ACTIVE = "ACTIVE"
+    COMPLETED = "COMPLETED"
+    NO_SHOW = "NO_SHOW"
 
 
 @strawberry.federation.type(keys=[Key(fields="id", resolvable=False)], description="Owned by the fleet subgraph; booking only references it by id.")
@@ -79,7 +95,7 @@ class Reservation:
     id: strawberry.ID
     confirmation_code: str = strawberry.field(description="What the customer quotes at the counter, e.g. SQ-7K3M9P. Unique.")
     status: ReservationStatus
-    customer: User = strawberry.field(description="Who booked it. Always the signed-in customer.")
+    customer: User = strawberry.field(description="Who booked it. The signed-in customer, except in staff operations.")
     vehicle: Vehicle
     pickup_at: DateTime
     return_at: DateTime
@@ -89,6 +105,18 @@ class Reservation:
     tax_cents: int
     total_cents: int
     created_at: DateTime
+    picked_up_at: DateTime | None = strawberry.field(default=None, description="P5: null until pick-up.")
+    odometer_out: int | None = None
+    fuel_out: int | None = strawberry.field(default=None, description="Eighths of a tank, 0 to 8.")
+    returned_at: DateTime | None = strawberry.field(default=None, description="P5: null until return.")
+    odometer_in: int | None = None
+    fuel_in: int | None = strawberry.field(default=None, description="Eighths of a tank, 0 to 8.")
+    late_fee_cents: int | None = strawberry.field(default=None, description=(
+        "Null until return. With late = returnedAt - returnAt: 0 when late <= 29 minutes; otherwise\n"
+        "floor(late / 24h) * dailyRateCents + min(dailyRateCents, ceil(dailyRateCents * h / 6)),\n"
+        "where h = the hours started in the rest of late (ceil; 0 when nothing is left)."
+    ))
+    final_total_cents: int | None = strawberry.field(default=None, description="Null until return. totalCents + lateFeeCents.")
 
     @classmethod
     def from_model(cls, m: models.Reservation) -> Self:
@@ -97,6 +125,9 @@ class Reservation:
             customer=User(id=strawberry.ID(m.customer_id)), vehicle=Vehicle(id=strawberry.ID(m.vehicle_id)), pickup_at=m.pickup_at, return_at=m.return_at,
             days=m.days, daily_rate_cents=m.daily_rate_cents, subtotal_cents=m.subtotal_cents,
             tax_cents=m.tax_cents, total_cents=m.total_cents, created_at=m.created_at,
+            picked_up_at=m.picked_up_at, odometer_out=m.odometer_out, fuel_out=m.fuel_out,
+            returned_at=m.returned_at, odometer_in=m.odometer_in, fuel_in=m.fuel_in,
+            late_fee_cents=m.late_fee_cents, final_total_cents=m.final_total_cents,
         )
 
     @classmethod
@@ -118,15 +149,38 @@ def _fleet_down(e: FleetError) -> GraphQLError:
     return GraphQLError(f"fleet-service gave an unexpected answer: {e}")
 
 
-async def _price(info: Info, vehicle_id: str, pickup_at: datetime, return_at: datetime) -> pricing.Price:
-    """Steps 1 to 3 of Design Doc 4.2, shared by quote and createReservation."""
+def _users_down(e: UserServiceError) -> GraphQLError:
+    """As _fleet_down: no extensions.code. An unknown licence never lets a booking through."""
+    if isinstance(e, UserServiceUnreachableError):
+        return GraphQLError(f"user-service is not reachable: {e}")
+    return GraphQLError(f"user-service gave an unexpected answer: {e}")
+
+
+def _check_times(info: Info, pickup_at: datetime, return_at: datetime) -> None:
     code = pricing.validate_times(pickup_at, return_at, info.context["clock"]())
     if code:
         raise business_error(code, "the rental times are not allowed")
+
+
+async def _check_licence(info: Info, customer_id: str, pickup_at: datetime, timeout: float) -> None:
+    """Only a date on file that is before the pick-up date (UTC) blocks; no date does not (user's card, 2026-12-15)."""
     try:
-        rate = await info.context["fleet"].get_daily_rate(vehicle_id)
+        customer = await info.context["users"].get_customer(customer_id, timeout)
+    except UserServiceError as e:
+        raise _users_down(e) from e
+    if customer is None:  # the token outlived its account
+        raise business_error("UNAUTHENTICATED", "sign in first")
+    if customer.license_expires_on is not None and customer.license_expires_on < pickup_at.astimezone(timezone.utc).date():
+        raise business_error("LICENSE_EXPIRED", "the driving licence on file expires before the pick-up date")
+
+
+async def _price(info: Info, vehicle_id: str, pickup_at: datetime, return_at: datetime,
+                 timeout: float = TIMEOUT_SECONDS) -> pricing.Price:
+    """Steps 2 and 3 of Design Doc 4.2, shared by quote and createReservation; the times are already checked."""
+    try:
+        rate = await info.context["fleet"].get_daily_rate(vehicle_id, timeout)
     except VehicleNotFoundError:
-        raise business_error("VEHICLE_NOT_FOUND", f"vehicle {vehicle_id!r} does not exist") from None
+        raise business_error("VEHICLE_NOT_FOUND", f"vehicle '{vehicle_id}' does not exist") from None
     except FleetError as e:
         raise _fleet_down(e) from e
     return pricing.quote(rate, pickup_at, return_at)
@@ -137,10 +191,28 @@ def _whole_seconds(t: datetime) -> datetime:
     return t.replace(microsecond=0)
 
 
+async def _list(info: Info, condition) -> list[Reservation]:
+    """Newest first: by createdAt, then id."""
+    stmt = select(models.Reservation).where(condition).order_by(models.Reservation.created_at.desc(), models.Reservation.id)
+    async with info.context["session_factory"]() as session:
+        return [Reservation.from_model(r) for r in (await session.scalars(stmt)).all()]
+
+
+async def _at_the_counter(confirmation_code: str, change: Awaitable[models.Reservation]) -> Reservation:
+    try:
+        return Reservation.from_model(await change)
+    except counter.InvalidReadingError:
+        raise business_error("INVALID_READING", "the odometer or fuel reading is not possible") from None
+    except counter.NotFoundError:
+        raise business_error("RESERVATION_NOT_FOUND", f"no reservation '{confirmation_code}'") from None
+    except counter.InvalidTransitionError:
+        raise business_error("INVALID_TRANSITION", "the reservation's status does not allow this") from None
+
+
 async def _find(info: Info, confirmation_code: str, customer_id: str) -> models.Reservation | None:
     async with info.context["session_factory"]() as session:
         return await session.scalar(select(models.Reservation).where(
-            models.Reservation.confirmation_code == confirmation_code, models.Reservation.customer_id == customer_id,
+            counter.has_code(confirmation_code), models.Reservation.customer_id == customer_id,
         ))
 
 
@@ -162,6 +234,7 @@ class Query:
     @strawberry.field(description="Price for renting one vehicle for a time range. Reads only; holds nothing.")
     async def quote(self, info: Info, vehicle_id: strawberry.ID, pickup_at: DateTime, return_at: DateTime) -> Quote:
         pickup_at, return_at = _whole_seconds(pickup_at), _whole_seconds(return_at)
+        _check_times(info, pickup_at, return_at)
         p = await _price(info, vehicle_id, pickup_at, return_at)
         return Quote(
             vehicle=Vehicle(id=vehicle_id), pickup_at=pickup_at, return_at=return_at, days=p.days,
@@ -171,16 +244,28 @@ class Query:
 
     @strawberry.field(description="The signed-in customer's reservations, newest first (by createdAt, then id).")
     async def reservations(self, info: Info) -> list[Reservation]:
-        customer_id = signed_in(info)
-        stmt = (select(models.Reservation).where(models.Reservation.customer_id == customer_id)
-                .order_by(models.Reservation.created_at.desc(), models.Reservation.id))
-        async with info.context["session_factory"]() as session:
-            return [Reservation.from_model(r) for r in (await session.scalars(stmt)).all()]
+        return await _list(info, models.Reservation.customer_id == signed_in(info))
 
     @strawberry.field(description="One of the signed-in customer's reservations, or null when the code is unknown or belongs to somebody else.")
     async def reservation(self, info: Info, confirmation_code: str) -> Reservation | None:
         row = await _find(info, confirmation_code, signed_in(info))
         return Reservation.from_model(row) if row else None
+
+    @strawberry.field(description=(
+        "Staff only (P5): any customer's reservations at every location, newest first (by createdAt, then id). Give exactly one\n"
+        "argument. The email is trimmed and lowercased; an unknown code or email gives an empty list."
+    ))
+    async def staff_reservations(self, info: Info, confirmation_code: str | None = None, email: str | None = None) -> list[Reservation]:
+        staff_only(info)
+        if (confirmation_code is None) == (email is None):
+            raise business_error("BAD_USER_INPUT", "give a confirmation code or an email, not both")
+        if email is None:
+            return await _list(info, counter.has_code(confirmation_code))
+        try:
+            customer = await info.context["users"].find_by_email(email)
+        except UserServiceError as e:
+            raise _users_down(e) from e
+        return await _list(info, models.Reservation.customer_id == customer.id) if customer else []
 
 
 @strawberry.type
@@ -190,19 +275,26 @@ class Mutation:
         customer_id = signed_in(info)  # before any input check or call to fleet
         # Design Doc 4.2 and 4.4: hold first, then the row; a hold may outlive a reservation, never the reverse.
         pickup_at, return_at = _whole_seconds(pickup_at), _whole_seconds(return_at)
-        price = await _price(info, vehicle_id, pickup_at, return_at)  # steps 1-3
+        _check_times(info, pickup_at, return_at)  # step 1
+        began = time.monotonic()
+        stop_at = began + CREATE_CALLS_SECONDS  # shared: a slow call leaves less for the next, never for the commit
+        await _check_licence(info, customer_id, pickup_at, stop_at - time.monotonic())
+        price = await _price(info, vehicle_id, pickup_at, return_at, stop_at - time.monotonic())  # steps 2 and 3
         reservation_id = str(uuid.uuid4())  # step 4: the id exists before the hold, so the hold can be retried
         fleet = info.context["fleet"]
         try:
-            await fleet.create_hold(vehicle_id, pickup_at, return_at, reservation_id)  # step 5
+            await fleet.create_hold(vehicle_id, pickup_at, return_at, reservation_id, stop_at - time.monotonic())  # step 5
         except VehicleUnavailableError:
             raise business_error("VEHICLE_UNAVAILABLE", "the vehicle is booked for an overlapping time") from None
         except VehicleNotFoundError:
-            raise business_error("VEHICLE_NOT_FOUND", f"vehicle {vehicle_id!r} does not exist") from None
+            raise business_error("VEHICLE_NOT_FOUND", f"vehicle '{vehicle_id}' does not exist") from None
         except FleetError as e:
+            if isinstance(e, FleetUnreachableError):  # no answer: fleet may have written the hold all the same
+                with contextlib.suppress(FleetError):
+                    await fleet.release_hold(reservation_id, UNDO_SECONDS)
             raise _fleet_down(e) from e
         try:
-            row = await _insert(info, customer_id, reservation_id, vehicle_id, pickup_at, return_at, price)  # step 6
+            row = await _insert(info, customer_id, reservation_id, vehicle_id, pickup_at, return_at, price, began + CREATE_SECONDS)  # step 6
         except Exception:
             with contextlib.suppress(FleetError):  # then the hold is an orphan (known issue), not a double booking
                 await fleet.release_hold(reservation_id)
@@ -214,7 +306,7 @@ class Mutation:
         customer_id = signed_in(info)
         row = await _find(info, confirmation_code, customer_id)
         if row is None:
-            raise business_error("RESERVATION_NOT_FOUND", f"no reservation {confirmation_code!r}")
+            raise business_error("RESERVATION_NOT_FOUND", f"no reservation '{confirmation_code}'")
         if row.status != ReservationStatus.CONFIRMED.value or info.context["clock"]() >= row.pickup_at:
             raise business_error("CANNOT_CANCEL", "only a confirmed reservation before pickup can be cancelled")
         # Design Doc 4.4: commit CANCELLED first, then release the hold.
@@ -228,10 +320,33 @@ class Mutation:
             log.warning("ReleaseHold failed for cancelled reservation %s", row.id, exc_info=True)
         return Reservation.from_model(row)
 
+    @strawberry.mutation(description="Staff only (P5): CONFIRMED -> ACTIVE. Fuel is in eighths of a tank, 0 to 8. The pick-up time is not checked.")
+    async def pick_up(self, info: Info, confirmation_code: str, odometer: int, fuel: int) -> Reservation:
+        staff_only(info)
+        now = _whole_seconds(info.context["clock"]())
+        return await _at_the_counter(
+            confirmation_code, counter.pick_up(info.context["session_factory"], confirmation_code, odometer, fuel, now))
+
+    @strawberry.mutation(description="Staff only (P5): ACTIVE -> COMPLETED; fixes the late fee and the final total.")
+    async def return_vehicle(self, info: Info, confirmation_code: str, odometer: int, fuel: int) -> Reservation:
+        staff_only(info)
+        now = _whole_seconds(info.context["clock"]())
+        return await _at_the_counter(
+            confirmation_code, counter.return_vehicle(info.context["session_factory"], confirmation_code, odometer, fuel, now))
+
+    @strawberry.mutation(description=(
+        "Staff only (P5): every CONFIRMED reservation whose pickupAt is more than NO_SHOW_GRACE_HOURS (default 24) ago becomes\n"
+        "NO_SHOW and its vehicle is free again. Returns how many this call marked."
+    ))
+    async def mark_no_shows(self, info: Info) -> int:
+        staff_only(info)
+        ctx = info.context
+        return await no_show.mark_no_shows(ctx["session_factory"], ctx["fleet"], ctx["clock"](), ctx["no_show_grace"])
+
 
 async def _insert(info: Info, customer_id: str, reservation_id: str, vehicle_id: str, pickup_at: datetime, return_at: datetime,
-                  price: pricing.Price) -> models.Reservation:
-    """Insert the CONFIRMED row; a confirmation code that is already taken is drawn again."""
+                  price: pricing.Price, stop_at: float) -> models.Reservation:
+    """Insert the CONFIRMED row; a confirmation code that is already taken is drawn again. Nothing is committed after `stop_at`."""
     for attempt in range(1, CODE_ATTEMPTS + 1):
         row = models.Reservation(
             id=reservation_id, confirmation_code=new_confirmation_code(), vehicle_id=vehicle_id,
@@ -243,6 +358,9 @@ async def _insert(info: Info, customer_id: str, reservation_id: str, vehicle_id:
         async with info.context["session_factory"]() as session:
             session.add(row)
             try:
+                await session.flush()  # waits for a connection and for the write lock
+                if time.monotonic() >= stop_at:
+                    raise TimeoutError("the database was busy for too long; nothing is booked")
                 await session.commit()
                 return row
             except IntegrityError:

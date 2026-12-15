@@ -846,9 +846,24 @@
       "depends": [],
       "spec": "docs/Tasks.md#p5-f1-t1",
       "check": "python scripts/verify.py logic; python scripts/verify.py phase P3",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3. Licence card A (user, 2026-12-15): a customer without a licence on file can book; lock that case next to LICENSE_EXPIRED."
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3. Licence card A (user, 2026-12-15): a customer without a licence on file can book; lock that case next to LICENSE_EXPIRED. Done 2026-12-15: contracts, user.proto, tests/acceptance/P5 (locked from this commit), verify.py seeds the staff account for phase P5 on. enum Role / User.role left out, see P5-F1-T2."
+    },
+    {
+      "id": "P5-F1-T2",
+      "phase": "P5",
+      "group": "P5-F1",
+      "title": "User.role in the GraphQL contract (enum Role): needs a change to a locked P2 test, or a String",
+      "tier": "normal",
+      "depends": [
+        "P5-F1-T1"
+      ],
+      "spec": "docs/Tasks.md#p5-f1-t2",
+      "check": "python scripts/verify.py phase P3; STACK=java python scripts/verify.py phase P3",
+      "passes": true,
+      "status": "todo",
+      "notes": "Decision card for the user in docs/Tasks.md P5-F1-T2 (A edit the locked P2 test, recommended; B String; C drop the field). Nothing depends on it. Answered A by the user 2026-12-15 (inbox 08:55, Jarvis 261215-0816-seq-p6-plan). Contract and test branch 818c05d. Done 2026-12-15: all steps of `verify.py phase P5` green on python and java (P2 56 of 56), parity 141 steps 0 different. Earlier runs the same hour were red once on a random date collision (P2 test_customers_see_and_cancel_only_their_own, VEHICLE_UNAVAILABLE) and on the CPU-bound burst test (both stacks); neither touches this change."
     },
     {
       "id": "P5-F2-T1",
@@ -861,9 +876,9 @@
       ],
       "spec": "docs/Tasks.md#p5-f2-t1",
       "check": "python scripts/verify.py phase P3",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3."
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3. Done 2026-12-15: `python scripts/verify.py phase P3` VERIFY OK; P5 acceptance on python: 21 of 38 green (all profile, visibility and role tests), 17 wait for P5-F2-T2, F4, F5"
     },
     {
       "id": "P5-F2-T2",
@@ -876,9 +891,9 @@
       ],
       "spec": "docs/Tasks.md#p5-f2-t2",
       "check": "python scripts/verify.py phase P3",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3. Licence card A (user, 2026-12-15): no licence on file does not block; only an expiry date earlier than the pick-up date does."
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3. Licence card A (user, 2026-12-15): no licence on file does not block; only an expiry date earlier than the pick-up date does. Done 2026-12-15: `python scripts/verify.py phase P3` VERIFY OK; P5 acceptance on python: profile, role and licence tests 22 of 22"
     },
     {
       "id": "P5-F2-T3",
@@ -891,9 +906,9 @@
       ],
       "spec": "docs/Tasks.md#p5-f2-t3",
       "check": "STACK=java python scripts/verify.py phase P3",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3."
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3. Done 2026-12-15: `STACK=java python scripts/verify.py phase P3` VERIFY OK (all steps, the burst test included); P5 acceptance on java: profile and role tests 19 of 19"
     },
     {
       "id": "P5-F2-T4",
@@ -907,9 +922,9 @@
       ],
       "spec": "docs/Tasks.md#p5-f2-t4",
       "check": "STACK=java python scripts/verify.py phase P3",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3. Licence card A (user, 2026-12-15): no licence on file does not block; only an expiry date earlier than the pick-up date does."
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3. Licence card A (user, 2026-12-15): no licence on file does not block; only an expiry date earlier than the pick-up date does. Done 2026-12-15: `STACK=java python scripts/verify.py phase P3`: red twice on the burst test only (no 429 at 5 to 7 s for 400 requests; alone it passes 6 of 6 on this commit and 6 of 6 on the one before, the same speed), every other step green, the steps after it run separately (P3 api 26 of 27, again only the burst test; browser, failover, X-Forwarded-For green); P5 acceptance on java: profile, role and licence 22 of 22 Correction: the Progress entry of this commit says 27 of 27; the burst test was red there too (4 of 4 runs of the whole P3 file, green 6 of 6 alone). Its query is answered by graphql-gateway and never reaches the services changed here. Needs one run on the PC."
     },
     {
       "id": "P5-F3-T1",
@@ -922,9 +937,9 @@
       ],
       "spec": "docs/Tasks.md#p5-f3-t1",
       "check": "python scripts/verify.py logic",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3."
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3. Done 2026-12-15: `python scripts/verify.py logic` VERIFY OK (467 unit tests). Correction to the P5-F2-T4 entry below: there the P3 api file was 26 of 27 on java, not 27 of 27 (the burst test, see the task notes)"
     },
     {
       "id": "P5-F3-T2",
@@ -937,9 +952,9 @@
       ],
       "spec": "docs/Tasks.md#p5-f3-t2",
       "check": "STACK=java python scripts/verify.py logic",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3."
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3. Done 2026-12-15: `STACK=java python scripts/verify.py logic` VERIFY OK; every vector in `late_fee.json` equal"
     },
     {
       "id": "P5-F4-T1",
@@ -953,9 +968,9 @@
       ],
       "spec": "docs/Tasks.md#p5-f4-t1",
       "check": "python scripts/verify.py phase P3",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3."
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3. Done 2026-12-15: `python scripts/verify.py phase P3` VERIFY OK; P5 acceptance on python: 33 of 34 of the tests that do not need NO_SHOW (the one left calls markNoShows, P5-F5-T1)"
     },
     {
       "id": "P5-F4-T2",
@@ -970,9 +985,9 @@
       ],
       "spec": "docs/Tasks.md#p5-f4-t2",
       "check": "STACK=java python scripts/verify.py phase P3",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3."
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3. Done 2026-12-15: `STACK=java python scripts/verify.py phase P3` VERIFY OK (all steps, the burst test included); P5 acceptance on java: 33 of 34 of the tests that do not need NO_SHOW, the same as python"
     },
     {
       "id": "P5-F5-T1",
@@ -985,9 +1000,9 @@
       ],
       "spec": "docs/Tasks.md#p5-f5-t1",
       "check": "python scripts/verify.py phase P3",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3."
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3. Done 2026-12-15: `python scripts/verify.py phase P3` VERIFY OK; all 38 P5 API acceptance tests green on python (the browser tests wait for P5-F6)"
     },
     {
       "id": "P5-F5-T2",
@@ -1001,9 +1016,9 @@
       ],
       "spec": "docs/Tasks.md#p5-f5-t2",
       "check": "STACK=java python scripts/verify.py phase P3",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3."
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3. Done 2026-12-15: `STACK=java python scripts/verify.py phase P3` VERIFY OK; all 38 P5 API acceptance tests green on java, as on python"
     },
     {
       "id": "P5-F6-T1",
@@ -1016,9 +1031,9 @@
       ],
       "spec": "docs/Tasks.md#p5-f6-t1",
       "check": "python scripts/verify.py phase P3",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3."
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3. Done 2026-12-15: `python scripts/verify.py phase P3` VERIFY OK; P5 browser tests on python: profile and expired licence green, the 4 counter tests wait for P5-F6-T2"
     },
     {
       "id": "P5-F6-T2",
@@ -1032,9 +1047,9 @@
       ],
       "spec": "docs/Tasks.md#p5-f6-t2",
       "check": "python scripts/verify.py phase P5; STACK=java python scripts/verify.py phase P5",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3."
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3. Done 2026-12-15: `python scripts/verify.py phase P5` VERIFY OK (second run; the first was red on P3 'the whole product', whose random window hit another test's booking: 800 bookings on separate windows all succeeded) and `STACK=java python scripts/verify.py phase P5` VERIFY OK, every step"
     },
     {
       "id": "P5-F7-T1",
@@ -1047,9 +1062,400 @@
       ],
       "spec": "docs/Tasks.md#p5-f7-t1",
       "check": "python scripts/verify.py phase P5; STACK=java python scripts/verify.py phase P5; python scripts/probes/parity.py",
+      "passes": true,
+      "status": "todo",
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3. Done 2026-12-15: `verify.py phase P5` VERIFY OK on python and on java; `python scripts/probes/parity.py` 139 steps, 0 different, 0 not run; `concurrent_pickup.py` 50 rounds on each stack, exactly one winner every time"
+    },
+    {
+      "id": "P6-F0-T1",
+      "phase": "P6",
+      "group": "P6-F0",
+      "title": "Planner: contracts (fleet, booking, fleet.proto), locked tests/acceptance/P6, testids, Admin account in verify.py",
+      "tier": "hard",
+      "depends": [],
+      "spec": "docs/Tasks.md#p6-f0-t1",
+      "check": "python scripts/verify.py logic; python scripts/verify.py phase P5",
       "passes": false,
       "status": "todo",
-      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3."
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+    },
+    {
+      "id": "P6-F0-T2",
+      "phase": "P6",
+      "group": "P6-F0",
+      "title": "2python fleet base: missing columns at start-up, JWT_SECRET and admin_only, SEED_ADMIN_EMAIL",
+      "tier": "normal",
+      "depends": [
+        "P6-F0-T1"
+      ],
+      "spec": "docs/Tasks.md#p6-f0-t2",
+      "check": "python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F0-T2",
+      "passes": false,
+      "status": "todo",
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+    },
+    {
+      "id": "P6-F0-T3",
+      "phase": "P6",
+      "group": "P6-F0",
+      "title": "1java fleet base: the same",
+      "tier": "normal",
+      "depends": [
+        "P6-F0-T2"
+      ],
+      "spec": "docs/Tasks.md#p6-f0-t3",
+      "check": "STACK=java python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F0-T3",
+      "passes": false,
+      "status": "todo",
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+    },
+    {
+      "id": "P6-F1-T1",
+      "phase": "P6",
+      "group": "P6-F1",
+      "title": "2python search: minSeats, transmission, sort",
+      "tier": "normal",
+      "depends": [
+        "P6-F0-T2"
+      ],
+      "spec": "docs/Tasks.md#p6-f1-t1",
+      "check": "python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F1-T1",
+      "passes": false,
+      "status": "todo",
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+    },
+    {
+      "id": "P6-F1-T2",
+      "phase": "P6",
+      "group": "P6-F1",
+      "title": "1java search: the same",
+      "tier": "normal",
+      "depends": [
+        "P6-F1-T1",
+        "P6-F0-T3"
+      ],
+      "spec": "docs/Tasks.md#p6-f1-t2",
+      "check": "STACK=java python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F1-T2",
+      "passes": false,
+      "status": "todo",
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+    },
+    {
+      "id": "P6-F1-T3",
+      "phase": "P6",
+      "group": "P6-F1",
+      "title": "ui-web: sort and the two filters, kept in the URL",
+      "tier": "normal",
+      "depends": [
+        "P6-F1-T2"
+      ],
+      "spec": "docs/Tasks.md#p6-f1-t3",
+      "check": "python scripts/verify.py phase P5; STACK=java python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F1-T3",
+      "passes": false,
+      "status": "todo",
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+    },
+    {
+      "id": "P6-F2-T1",
+      "phase": "P6",
+      "group": "P6-F2",
+      "title": "2python Admin vehicles: add, update, retire, restore; retired is checked inside CreateHold",
+      "tier": "normal",
+      "depends": [
+        "P6-F0-T2"
+      ],
+      "spec": "docs/Tasks.md#p6-f2-t1",
+      "check": "python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F2-T1",
+      "passes": false,
+      "status": "todo",
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+    },
+    {
+      "id": "P6-F2-T2",
+      "phase": "P6",
+      "group": "P6-F2",
+      "title": "1java Admin vehicles: the same",
+      "tier": "normal",
+      "depends": [
+        "P6-F2-T1",
+        "P6-F0-T3"
+      ],
+      "spec": "docs/Tasks.md#p6-f2-t2",
+      "check": "STACK=java python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F2-T2",
+      "passes": false,
+      "status": "todo",
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+    },
+    {
+      "id": "P6-F3-T1",
+      "phase": "P6",
+      "group": "P6-F3",
+      "title": "2python locations: add, update, opening hours",
+      "tier": "normal",
+      "depends": [
+        "P6-F2-T1"
+      ],
+      "spec": "docs/Tasks.md#p6-f3-t1",
+      "check": "python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F3-T1",
+      "passes": false,
+      "status": "todo",
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+    },
+    {
+      "id": "P6-F3-T2",
+      "phase": "P6",
+      "group": "P6-F3",
+      "title": "1java locations: the same",
+      "tier": "normal",
+      "depends": [
+        "P6-F3-T1",
+        "P6-F2-T2"
+      ],
+      "spec": "docs/Tasks.md#p6-f3-t2",
+      "check": "STACK=java python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F3-T2",
+      "passes": false,
+      "status": "todo",
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+    },
+    {
+      "id": "P6-F4-T1",
+      "phase": "P6",
+      "group": "P6-F4",
+      "title": "2python class rates; one function for the rate in GraphQL and gRPC",
+      "tier": "normal",
+      "depends": [
+        "P6-F2-T1"
+      ],
+      "spec": "docs/Tasks.md#p6-f4-t1",
+      "check": "python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F4-T1",
+      "passes": false,
+      "status": "todo",
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+    },
+    {
+      "id": "P6-F4-T2",
+      "phase": "P6",
+      "group": "P6-F4",
+      "title": "1java class rates: the same",
+      "tier": "normal",
+      "depends": [
+        "P6-F4-T1",
+        "P6-F2-T2"
+      ],
+      "spec": "docs/Tasks.md#p6-f4-t2",
+      "check": "STACK=java python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F4-T2",
+      "passes": false,
+      "status": "todo",
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+    },
+    {
+      "id": "P6-F5-T1",
+      "phase": "P6",
+      "group": "P6-F5",
+      "title": "2python maintenance as a hold; refused over bookings with their codes",
+      "tier": "normal",
+      "depends": [
+        "P6-F2-T1"
+      ],
+      "spec": "docs/Tasks.md#p6-f5-t1",
+      "check": "python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F5-T1",
+      "passes": false,
+      "status": "todo",
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+    },
+    {
+      "id": "P6-F5-T2",
+      "phase": "P6",
+      "group": "P6-F5",
+      "title": "1java maintenance: the same",
+      "tier": "normal",
+      "depends": [
+        "P6-F5-T1",
+        "P6-F2-T2"
+      ],
+      "spec": "docs/Tasks.md#p6-f5-t2",
+      "check": "STACK=java python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F5-T2",
+      "passes": false,
+      "status": "todo",
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+    },
+    {
+      "id": "P6-F6-T1",
+      "phase": "P6",
+      "group": "P6-F6",
+      "title": "2python hold_key and changeReservationDates: new hold, row, old hold",
+      "tier": "hard",
+      "depends": [
+        "P6-F0-T2"
+      ],
+      "spec": "docs/Tasks.md#p6-f6-t1",
+      "check": "python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F6-T1",
+      "passes": false,
+      "status": "todo",
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+    },
+    {
+      "id": "P6-F6-T2",
+      "phase": "P6",
+      "group": "P6-F6",
+      "title": "1java changeReservationDates: the same",
+      "tier": "hard",
+      "depends": [
+        "P6-F6-T1",
+        "P6-F0-T3"
+      ],
+      "spec": "docs/Tasks.md#p6-f6-t2",
+      "check": "STACK=java python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F6-T2",
+      "passes": false,
+      "status": "todo",
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+    },
+    {
+      "id": "P6-F6-T3",
+      "phase": "P6",
+      "group": "P6-F6",
+      "title": "ui-web: change the dates in My trips",
+      "tier": "normal",
+      "depends": [
+        "P6-F6-T2"
+      ],
+      "spec": "docs/Tasks.md#p6-f6-t3",
+      "check": "python scripts/verify.py phase P5; STACK=java python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F6-T3",
+      "passes": false,
+      "status": "todo",
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+    },
+    {
+      "id": "P6-F7-T1",
+      "phase": "P6",
+      "group": "P6-F7",
+      "title": "2python book by class, swap the vehicle at pick-up",
+      "tier": "hard",
+      "depends": [
+        "P6-F4-T1",
+        "P6-F6-T1"
+      ],
+      "spec": "docs/Tasks.md#p6-f7-t1",
+      "check": "python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F7-T1",
+      "passes": false,
+      "status": "todo",
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+    },
+    {
+      "id": "P6-F7-T2",
+      "phase": "P6",
+      "group": "P6-F7",
+      "title": "1java book by class: the same",
+      "tier": "hard",
+      "depends": [
+        "P6-F7-T1",
+        "P6-F4-T2",
+        "P6-F6-T2"
+      ],
+      "spec": "docs/Tasks.md#p6-f7-t2",
+      "check": "STACK=java python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F7-T2",
+      "passes": false,
+      "status": "todo",
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+    },
+    {
+      "id": "P6-F7-T3",
+      "phase": "P6",
+      "group": "P6-F7",
+      "title": "ui-web: book by class, swap at the counter",
+      "tier": "normal",
+      "depends": [
+        "P6-F7-T2"
+      ],
+      "spec": "docs/Tasks.md#p6-f7-t3",
+      "check": "python scripts/verify.py phase P5; STACK=java python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F7-T3",
+      "passes": false,
+      "status": "todo",
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+    },
+    {
+      "id": "P6-F8-T1",
+      "phase": "P6",
+      "group": "P6-F8",
+      "title": "ui-web: #/admin (vehicles, locations, rates, maintenance)",
+      "tier": "normal",
+      "depends": [
+        "P6-F3-T2",
+        "P6-F4-T2",
+        "P6-F5-T2"
+      ],
+      "spec": "docs/Tasks.md#p6-f8-t1",
+      "check": "python scripts/verify.py phase P5; STACK=java python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F8-T1",
+      "passes": false,
+      "status": "todo",
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+    },
+    {
+      "id": "P6-F8-T2",
+      "phase": "P6",
+      "group": "P6-F8",
+      "title": "ui-web: My trips shows the final total after the return",
+      "tier": "normal",
+      "depends": [
+        "P6-F0-T1"
+      ],
+      "spec": "docs/Tasks.md#p6-f8-t2",
+      "check": "python scripts/verify.py phase P5; STACK=java python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F8-T2",
+      "passes": false,
+      "status": "todo",
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+    },
+    {
+      "id": "P6-F9-T1",
+      "phase": "P6",
+      "group": "P6-F9",
+      "title": "2python hourly reconciliation releases orphan holds older than 10 minutes",
+      "tier": "normal",
+      "depends": [
+        "P6-F6-T1"
+      ],
+      "spec": "docs/Tasks.md#p6-f9-t1",
+      "check": "python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F9-T1",
+      "passes": false,
+      "status": "todo",
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+    },
+    {
+      "id": "P6-F9-T2",
+      "phase": "P6",
+      "group": "P6-F9",
+      "title": "1java reconciliation: the same",
+      "tier": "normal",
+      "depends": [
+        "P6-F9-T1",
+        "P6-F6-T2"
+      ],
+      "spec": "docs/Tasks.md#p6-f9-t2",
+      "check": "STACK=java python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F9-T2",
+      "passes": false,
+      "status": "todo",
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+    },
+    {
+      "id": "P6-F10-T1",
+      "phase": "P6",
+      "group": "P6-F10",
+      "title": "Phase exit: parity P6 steps, two concurrency probes, docs",
+      "tier": "normal",
+      "depends": [
+        "P6-F1-T3",
+        "P6-F5-T2",
+        "P6-F6-T3",
+        "P6-F7-T3",
+        "P6-F8-T1",
+        "P6-F8-T2",
+        "P6-F9-T2"
+      ],
+      "spec": "docs/Tasks.md#p6-f10-t1",
+      "check": "python scripts/verify.py phase P6; STACK=java python scripts/verify.py phase P6; python scripts/probes/parity.py",
+      "passes": false,
+      "status": "todo",
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
     }
   ]
 }

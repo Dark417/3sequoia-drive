@@ -1,0 +1,34 @@
+// East-west contract of user-service (P5). booking-service is the only caller.
+// Source of truth for 1java and 2python. Change this file first.
+//
+// Errors use gRPC status codes:
+//   NOT_FOUND            no such account (an id or email that cannot belong to an account included)
+syntax = "proto3";
+
+package user.v1;
+
+option java_package = "com.sequoiadrive.user.v1";
+option java_multiple_files = true;
+
+service UserService {
+  // What booking needs to know about a customer before it holds a vehicle.
+  rpc GetCustomer(GetCustomerRequest) returns (Customer);
+
+  // For the counter: the email is trimmed and lowercased here, as at login.
+  rpc FindCustomerByEmail(FindCustomerByEmailRequest) returns (Customer);
+}
+
+message GetCustomerRequest {
+  string id = 1;
+}
+
+message FindCustomerByEmailRequest {
+  string email = 1;
+}
+
+message Customer {
+  string id = 1;
+  string email = 2;
+  // YYYY-MM-DD; empty when no expiry date is on file.
+  string license_expires_on = 3;
+}

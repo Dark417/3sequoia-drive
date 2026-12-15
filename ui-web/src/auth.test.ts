@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isTokenShape, loginErrorText, loginHash, registerErrorText, safeNext } from './auth';
+import { isStaff, isTokenShape, loginErrorText, loginHash, registerErrorText, safeNext, tokenRole } from './auth';
 
 describe('safeNext', () => {
   it('accepts only values that start with #/', () => {
@@ -55,5 +55,21 @@ describe('error texts', () => {
     expect(registerErrorText('EMAIL_TAKEN')).toBe('This email is already registered.');
     expect(registerErrorText('INVALID_CREDENTIALS')).toBe('Could not create the account. Please try again.');
     expect(registerErrorText(undefined)).toBe('Could not create the account. Please try again.');
+  });
+});
+
+describe('tokenRole', () => {
+  const token = (payload: object) => `h.${btoa(JSON.stringify(payload)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}.s`;
+  it('reads the role, whatever the padding', () => {
+    for (const sub of ['1', '12', '123', '1234']) expect(tokenRole(token({ sub, role: 'STAFF' }))).toBe('STAFF');
+  });
+  it('a token without a role, or one that cannot be read, is a customer', () => {
+    expect(tokenRole(token({ sub: '1' }))).toBe('CUSTOMER');
+    expect(tokenRole('a.b.c')).toBe('CUSTOMER');
+    expect(tokenRole(null)).toBeNull();
+  });
+  it('only STAFF and ADMIN see the counter', () => {
+    expect(['CUSTOMER', 'STAFF', 'ADMIN', 'OWNER'].map((role) => isStaff(token({ role })))).toEqual([false, true, true, false]);
+    expect(isStaff(null)).toBe(false);
   });
 });

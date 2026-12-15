@@ -16,6 +16,553 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 14:52 · handoff: review round 4 (Codex, PR #12) fixed, round 5 asked · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter is done; every finding of rounds 1 to 4 is fixed or is a card for the user. Status: stopped at the 2-hour run limit; waits for the PC review (label `needs-review`), then merge by `AGENTS.md` section 8
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-review since 2026-12-15 14:52 (Central) · Base: main@4d929ab
+- Verified: f74ee44 (only docs after it) · `python scripts/verify.py phase P5` green (run with APP_ENV=dev in the shell) · `STACK=java python scripts/verify.py phase P5` green on the second run; the first was red on `test_a_burst_over_the_limit` only (the container did not reach 100 requests in a second) and stopped before P5 · `parity.py` 148 steps 0 different · `concurrent_pickup.py` 50 of 50 (python) · CI green on all four jobs
+- Review: needs-review (round 5 on the PC: 667e76b to the newest commit). The P2 that stays open in every round (one vehicle with two ACTIVE rentals) is confirmed and waits for the user: a new contract rule and changes to locked tests
+- Next: look at the label of PR #12. `reviewed`, or `needs-review` with no review by 15:52 (Central): `gh api -X POST repos/Dark417/3sequoia-drive/pulls/12/ccr/ready_for_review`, merge on green, tag p5-done, then P6-F0-T1 on a new lane `claude/p6-f1-fleet` from main. `needs-fixes`: fix first
+- Blocked: every P6 task waits for the merge of PR #12
+- Watch out: no P6 code on this lane; `git diff 818c05d -- contracts tests/acceptance` must be empty. a481976 alone does not build 1java (the move of `Emails` is completed in f2b3ccb). Stop a Vite you started yourself before `verify.py` (it allows one dev server per project). `test_a_burst_over_the_limit` is CPU-bound and can be red in the cloud: rerun, because the run stops there. New container: `python scripts/gen_proto.py`, then `pip install -e "2python[dev]"` again; after a Maven 429 wait about 90 s, then `./gradlew testClasses bootJar --max-workers=1`. Windows PC: LF checkout, real JDK 21, `UI_PORT=5174`
+- For the user: cards in `docs/Tasks.md` 7.3: (1) "上一单还没还车，能不能交下一单" (A recommended, part of P6); (2) "P5 锁定测试的偶发失败" (A recommended). (3) Approve P7 to P10 in `docs/proposals/` (30 cards, each with a recommendation)
+
+## 2026-12-15 14:42 · Fix #12: two Staff accounts in the pick-up probe · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: fix the fourth PC review, then merge by `AGENTS.md` section 8. Status: in progress Fix #12 (round 4)
+- Steps: [x] finding 1, no commit of a reservation after its deadline; [x] finding 3, no stale rows after a no-show whose refresh fails; [x] finding 4, Java checks the email before the RPC; [x] finding 5, test stacks use APP_ENV=local; [x] finding 6, two Staff accounts in the pick-up probe; [ ] `verify.py phase P5` on both stacks, parity, `concurrent_pickup.py`; [ ] label `needs-review`
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-fixes · Base: main@4d929ab
+- Verified: this commit · 2python `test_probe_concurrent_pickup.py`; the probe itself runs with the phase checks → green; the phase checks run after finding 6
+- Review: needs-fixes (`reports/review/Codex Review PR12 2026-12-15 Round 4.md`; findings 2, 7 and 8 are the user's)
+- Next: the phase checks, then label needs-review
+- Blocked: every P6 task waits for the merge of PR #12
+- Watch out: no P6 code on this lane; `git diff 818c05d -- contracts tests/acceptance` must be empty
+- For the user: cards in `docs/Tasks.md` 7.3: (1) "上一单还没还车，能不能交下一单" (A recommended, part of P6); (2) "P5 锁定测试的偶发失败" (A recommended). (3) Approve P7 to P10 in `docs/proposals/`
+
+## 2026-12-15 14:42 · Fix #12: test stacks use APP_ENV=local · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: fix the fourth PC review, then merge by `AGENTS.md` section 8. Status: in progress Fix #12 (round 4)
+- Steps: [x] finding 1, no commit of a reservation after its deadline; [x] finding 3, no stale rows after a no-show whose refresh fails; [x] finding 4, Java checks the email before the RPC; [x] finding 5, test stacks use APP_ENV=local; [ ] finding 6, two Staff accounts in the pick-up probe; [ ] `verify.py phase P5` on both stacks, parity, `concurrent_pickup.py`; [ ] label `needs-review`
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-fixes · Base: main@4d929ab
+- Verified: this commit · 2python `test_verify_script.py` → green; the phase checks run after finding 6
+- Review: needs-fixes (`reports/review/Codex Review PR12 2026-12-15 Round 4.md`; findings 2, 7 and 8 are the user's)
+- Next: finding 6
+- Blocked: every P6 task waits for the merge of PR #12
+- Watch out: no P6 code on this lane; `git diff 818c05d -- contracts tests/acceptance` must be empty
+- For the user: cards in `docs/Tasks.md` 7.3: (1) "上一单还没还车，能不能交下一单" (A recommended, part of P6); (2) "P5 锁定测试的偶发失败" (A recommended). (3) Approve P7 to P10 in `docs/proposals/`
+
+## 2026-12-15 14:41 · Fix #12: Java checks the email before the RPC · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: fix the fourth PC review, then merge by `AGENTS.md` section 8. Status: in progress Fix #12 (round 4)
+- Steps: [x] finding 1, no commit of a reservation after its deadline; [x] finding 3, no stale rows after a no-show whose refresh fails; [x] finding 4, Java checks the email before the RPC; [ ] finding 5, test stacks use APP_ENV=local; [ ] finding 6, two Staff accounts in the pick-up probe; [ ] `verify.py phase P5` on both stacks, parity, `concurrent_pickup.py`; [ ] label `needs-review`
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-fixes · Base: main@4d929ab
+- Verified: this commit · `gradlew test` → green; the phase checks run after finding 6
+- Review: needs-fixes (`reports/review/Codex Review PR12 2026-12-15 Round 4.md`; findings 2, 7 and 8 are the user's)
+- Next: finding 5
+- Blocked: every P6 task waits for the merge of PR #12
+- Watch out: no P6 code on this lane; `git diff 818c05d -- contracts tests/acceptance` must be empty
+- For the user: cards in `docs/Tasks.md` 7.3: (1) "上一单还没还车，能不能交下一单" (A recommended, part of P6); (2) "P5 锁定测试的偶发失败" (A recommended). (3) Approve P7 to P10 in `docs/proposals/`
+
+## 2026-12-15 14:41 · Fix #12: no stale rows after a no-show whose refresh fails · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: fix the fourth PC review, then merge by `AGENTS.md` section 8. Status: in progress Fix #12 (round 4)
+- Steps: [x] finding 1, no commit of a reservation after its deadline; [x] finding 3, no stale rows after a no-show whose refresh fails; [ ] finding 4, Java checks the email before the RPC; [ ] finding 5, test stacks use APP_ENV=local; [ ] finding 6, two Staff accounts in the pick-up probe; [ ] `verify.py phase P5` on both stacks, parity, `concurrent_pickup.py`; [ ] label `needs-review`
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-fixes · Base: main@4d929ab
+- Verified: this commit · `npx playwright test tests/e2e/counter.spec.ts` → green; the phase checks run after finding 6
+- Review: needs-fixes (`reports/review/Codex Review PR12 2026-12-15 Round 4.md`; findings 2, 7 and 8 are the user's)
+- Next: finding 4
+- Blocked: every P6 task waits for the merge of PR #12
+- Watch out: no P6 code on this lane; `git diff 818c05d -- contracts tests/acceptance` must be empty
+- For the user: cards in `docs/Tasks.md` 7.3: (1) "上一单还没还车，能不能交下一单" (A recommended, part of P6); (2) "P5 锁定测试的偶发失败" (A recommended). (3) Approve P7 to P10 in `docs/proposals/`
+
+## 2026-12-15 14:40 · Fix #12: no commit of a reservation after its deadline · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: fix the fourth PC review, then merge by `AGENTS.md` section 8. Status: in progress Fix #12 (round 4)
+- Steps: [x] finding 1, no commit of a reservation after its deadline; [ ] finding 3, no stale rows after a no-show whose refresh fails; [ ] finding 4, Java checks the email before the RPC; [ ] finding 5, test stacks use APP_ENV=local; [ ] finding 6, two Staff accounts in the pick-up probe; [ ] `verify.py phase P5` on both stacks, parity, `concurrent_pickup.py`; [ ] label `needs-review`
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-fixes · Base: main@4d929ab
+- Verified: this commit · 2python `test_booking_schema.py` and `gradlew test` → green; the phase checks run after finding 6
+- Review: needs-fixes (`reports/review/Codex Review PR12 2026-12-15 Round 4.md`; findings 2, 7 and 8 are the user's)
+- Next: finding 3
+- Blocked: every P6 task waits for the merge of PR #12
+- Watch out: no P6 code on this lane; `git diff 818c05d -- contracts tests/acceptance` must be empty
+- For the user: cards in `docs/Tasks.md` 7.3: (1) "上一单还没还车，能不能交下一单" (A recommended, part of P6); (2) "P5 锁定测试的偶发失败" (A recommended). (3) Approve P7 to P10 in `docs/proposals/`
+
+## 2026-12-15 14:38 · start: review round 4 (Codex, PR #12), findings 1 and 3 to 6 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: fix the fourth PC review, then merge by `AGENTS.md` section 8. Status: in progress Fix #12 (round 4)
+- Steps: [ ] finding 1, no commit of a reservation after its deadline; [ ] finding 3, no stale rows after a no-show whose refresh fails; [ ] finding 4, Java checks the email before the RPC; [ ] finding 5, test stacks use APP_ENV=local; [ ] finding 6, two Staff accounts in the pick-up probe; [ ] `verify.py phase P5` on both stacks, parity, `concurrent_pickup.py`; [ ] label `needs-review`
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-fixes · Base: main@4d929ab
+- Verified: 31e97ad · `verify.py phase P5` green on both stacks, parity 148 steps 0 different, CI green on all four jobs
+- Review: needs-fixes (`reports/review/Codex Review PR12 2026-12-15 Round 4.md`; findings 2, 7 and 8 are the user's)
+- Next: finding 1
+- Blocked: every P6 task waits for the merge of PR #12
+- Watch out: no P6 code on this lane; `git diff 818c05d -- contracts tests/acceptance` must be empty
+- For the user: cards in `docs/Tasks.md` 7.3: (1) "上一单还没还车，能不能交下一单" (A recommended, part of P6); (2) "P5 锁定测试的偶发失败" (A recommended). (3) Approve P7 to P10 in `docs/proposals/`
+
+## 2026-12-15 13:44 · review round 3 (Codex, PR #12) fixed, round 4 asked · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter is done; every finding of rounds 1 to 3 is fixed or is a card for the user. Status: waits for the PC review (label `needs-review`), then merge by `AGENTS.md` section 8
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-review since 2026-12-15 13:44 (Central) · Base: main@4d929ab
+- Verified: 31e97ad (only docs after it) · `python scripts/verify.py phase P5` and `STACK=java python scripts/verify.py phase P5` green · `parity.py` 148 steps 0 different · CI green on all four jobs
+- Review: needs-review (round 4 on the PC: 729ba1f to the newest commit). Round 3 finding 1 (P2, one vehicle with two ACTIVE rentals) is confirmed but waits for the user: it needs a contract rule and changes to locked tests
+- Next: label `reviewed`, or no review by 14:44 (Central): mark the PR ready, merge on green, tag p5-done, then P6-F0-T1 on a new lane `claude/p6-f1-fleet` from main. Label `needs-fixes`: fix first
+- Blocked: every P6 task waits for the merge of PR #12
+- Watch out: no P6 code on this lane; `git diff 818c05d -- contracts tests/acceptance` must be empty. A draft PR is made ready with `gh api -X POST repos/<owner>/<repo>/pulls/<n>/ccr/ready_for_review`. Stop a Vite you started yourself before `verify.py` (it allows one dev server per project). `test_a_burst_over_the_limit` is CPU-bound and can be red in the cloud. New container: `python scripts/gen_proto.py`, then `pip install -e "2python[dev]"` again; after a Maven 429 wait about 90 s, then `./gradlew testClasses bootJar --max-workers=1`. Windows PC: LF checkout, real JDK 21, `UI_PORT=5174`
+- For the user: cards in `docs/Tasks.md` 7.3: (1) "上一单还没还车，能不能交下一单" (A recommended, part of P6); (2) "P5 锁定测试的偶发失败" (A recommended). (3) Approve P7 to P10 in `docs/proposals/` (30 cards, each with a recommendation)
+
+## 2026-12-15 13:45 · Fix #12: verify.py fixes the grace period at 24 hours · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: fix the third PC review, then merge by `AGENTS.md` section 8 (PC is on: review first). Status: in progress Fix #12 (round 3)
+- Steps: [x] finding 1 decision card; [x] finding 2, the wait for a pooled connection counts; [x] finding 3, a new search clears the old results; [x] finding 4, grace period fixed at 24 h in `verify.py`; [ ] `verify.py phase P5` on both stacks, parity; [ ] label `needs-review`
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-fixes · Base: main@4d929ab
+- Verified: this commit · 2python `test_verify_script.py` → green; the phase checks run after finding 4
+- Review: needs-fixes (`reports/review/Codex Review PR12 2026-12-15 Round 3.md`; findings 1, 5 and 6 are the user's)
+- Next: `verify.py phase P5` on both stacks, parity, then label needs-review
+- Blocked: every P6 task waits for the merge of PR #12
+- Watch out: no P6 code on this lane; `git diff 818c05d -- contracts tests/acceptance` must be empty
+- For the user: cards in `docs/Tasks.md` 7.3: (1) "上一单还没还车，能不能交下一单" (A recommended, part of P6); (2) "P5 锁定测试的偶发失败" (A recommended). (3) Approve P7 to P10 in `docs/proposals/`
+
+## 2026-12-15 13:44 · Fix #12: a new counter search clears the previous reservation · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: fix the third PC review, then merge by `AGENTS.md` section 8 (PC is on: review first). Status: in progress Fix #12 (round 3)
+- Steps: [x] finding 1 decision card; [x] finding 2, the wait for a pooled connection counts; [x] finding 3, a new search clears the old results; [ ] finding 4, grace period fixed at 24 h in `verify.py`; [ ] `verify.py phase P5` on both stacks, parity; [ ] label `needs-review`
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-fixes · Base: main@4d929ab
+- Verified: this commit · `npx playwright test tests/e2e/counter.spec.ts` → green; the phase checks run after finding 4
+- Review: needs-fixes (`reports/review/Codex Review PR12 2026-12-15 Round 3.md`; findings 1, 5 and 6 are the user's)
+- Next: finding 4
+- Blocked: every P6 task waits for the merge of PR #12
+- Watch out: no P6 code on this lane; `git diff 818c05d -- contracts tests/acceptance` must be empty
+- For the user: cards in `docs/Tasks.md` 7.3: (1) "上一单还没还车，能不能交下一单" (A recommended, part of P6); (2) "P5 锁定测试的偶发失败" (A recommended). (3) Approve P7 to P10 in `docs/proposals/`
+
+## 2026-12-15 13:43 · Fix #12: the no-show round counts the wait for a pooled connection · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: fix the third PC review, then merge by `AGENTS.md` section 8 (PC is on: review first). Status: in progress Fix #12 (round 3)
+- Steps: [x] finding 1 decision card; [x] finding 2, the wait for a pooled connection counts; [ ] finding 3, a new search clears the old results; [ ] finding 4, grace period fixed at 24 h in `verify.py`; [ ] `verify.py phase P5` on both stacks, parity; [ ] label `needs-review`
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-fixes · Base: main@4d929ab
+- Verified: this commit · 2python `test_no_show.py` and `:booking-service:test` → green; the phase checks run after finding 4
+- Review: needs-fixes (`reports/review/Codex Review PR12 2026-12-15 Round 3.md`; findings 1, 5 and 6 are the user's)
+- Next: finding 3
+- Blocked: every P6 task waits for the merge of PR #12
+- Watch out: no P6 code on this lane; `git diff 818c05d -- contracts tests/acceptance` must be empty
+- For the user: cards in `docs/Tasks.md` 7.3: (1) "上一单还没还车，能不能交下一单" (A recommended, part of P6); (2) "P5 锁定测试的偶发失败" (A recommended). (3) Approve P7 to P10 in `docs/proposals/`
+
+## 2026-12-15 13:42 · Fix #12: card for two ACTIVE rentals of one vehicle · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: fix the third PC review, then merge by `AGENTS.md` section 8 (PC is on: review first). Status: in progress Fix #12 (round 3)
+- Steps: [x] finding 1 decision card; [ ] finding 2, the wait for a pooled connection counts; [ ] finding 3, a new search clears the old results; [ ] finding 4, grace period fixed at 24 h in `verify.py`; [ ] `verify.py phase P5` on both stacks, parity; [ ] label `needs-review`
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-fixes · Base: main@4d929ab
+- Verified: this commit · docs only → green; the phase checks run after finding 4
+- Review: needs-fixes (`reports/review/Codex Review PR12 2026-12-15 Round 3.md`; findings 1, 5 and 6 are the user's)
+- Next: finding 2
+- Blocked: every P6 task waits for the merge of PR #12
+- Watch out: no P6 code on this lane; `git diff 818c05d -- contracts tests/acceptance` must be empty
+- For the user: cards in `docs/Tasks.md` 7.3: (1) "上一单还没还车，能不能交下一单" (A recommended, part of P6); (2) "P5 锁定测试的偶发失败" (A recommended). (3) Approve P7 to P10 in `docs/proposals/`
+
+## 2026-12-15 13:36 · start: review round 3 (Codex, PR #12), findings 2 to 4 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: fix the third PC review, then merge by `AGENTS.md` section 8 (PC is on: review first). Status: in progress Fix #12 (round 3: findings 2, 3, 4; 1 becomes a decision card)
+- Steps: [ ] finding 1 decision card; [ ] finding 2, the wait for a pooled connection counts; [ ] finding 3, a new search clears the old results; [ ] finding 4, grace period fixed at 24 h in `verify.py`; [ ] `verify.py phase P5` on both stacks, parity; [ ] label `needs-review`
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-fixes · Base: main@4d929ab
+- Verified: 729ba1f · `verify.py phase P5` green on both stacks at 01d46f5, CI green on all four jobs at 729ba1f
+- Review: needs-fixes (`reports/review/Codex Review PR12 2026-12-15 Round 3.md`; findings 5 and 6 are the user's)
+- Next: finding 1 card, then 2
+- Blocked: every P6 task waits for the merge of PR #12
+- Watch out: no P6 code on this lane; `git diff 818c05d -- contracts tests/acceptance` must be empty
+- For the user: (1) card "P5 锁定测试的偶发失败" in `docs/Tasks.md` 7.3 (A recommended); (2) approve P7 to P10 in `docs/proposals/`
+
+## 2026-12-15 13:28 · review of 2026-12-15 (Codex, PR #12) fixed, round 3 asked · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter is done; findings 1 to 4 of the second PC review are fixed. Status: waits for the PC review (label `needs-review`), then merge by `AGENTS.md` section 8
+- Branch: claude/p5-f1-roles · PR: #12, label needs-review since 2026-12-15 13:28 (Central) · Base: main@4d929ab
+- Verified: 01d46f5 (after it only docs and one assertion of a unit test) · `python scripts/verify.py phase P5` and `STACK=java python scripts/verify.py phase P5` green · `parity.py` 148 steps 0 different · CI: one new unit test was red on Windows only (clock steps of 16 ms), corrected in this commit
+- Review: needs-review (round 3 on the PC: 16dd85f to the newest commit)
+- Next: `reviewed`, or no review by 14:28 (Central): merge on green, tag p5-done, then P6-F0-T1 on a new lane `claude/p6-f1-fleet` from main. `needs-fixes`: fix first
+- Blocked: every P6 task waits for the merge of PR #12
+- Watch out: no P6 code on this lane; `git diff 818c05d -- contracts tests/acceptance` must be empty. Stop a Vite you started yourself before `verify.py` (this Vite allows one dev server per project). `test_a_burst_over_the_limit` is CPU-bound and can be red in the cloud. New container: `python scripts/gen_proto.py`, then `pip install -e "2python[dev]"` again; after a Maven 429 wait about 90 s, then `./gradlew testClasses bootJar --max-workers=1`. `gh pr` is refused in the cloud, use `gh api`. Windows PC: LF checkout, real JDK 21, `UI_PORT=5174`
+- For the user: (1) card "P5 锁定测试的偶发失败" in `docs/Tasks.md` 7.3 (A recommended); (2) approve P7 to P10 in `docs/proposals/` (30 cards, each with a recommendation)
+
+## 2026-12-15 13:15 · Fix #12: Java updateProfile answers what it wrote · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: fix the second PC review, then merge by the user's rule (inbox 12:20). Status: in progress Fix #12 (findings 1, 2, 3, 4)
+- Steps: [x] finding 1, one deadline for the calls of createReservation; [x] finding 2, markNoShows bounded from the query to the last release; [x] finding 3, the counter page survives a display service that is down; [x] finding 4, updateProfile answers what it wrote; [ ] `verify.py phase P5` on both stacks, parity; [ ] label `needs-review`
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-fixes · Base: main@4d929ab
+- Verified: this commit · `:user-service:test` → green; the phase checks run after finding 4
+- Review: needs-fixes (`reports/review/Codex Review PR12 2026-12-15.md`; finding 5 is the user's)
+- Next: `verify.py phase P5` on both stacks, parity, then label needs-review
+- Blocked: every P6 task waits for the merge of PR #12
+- Watch out: no P6 code on this lane; `git diff 818c05d -- contracts tests/acceptance` must be empty. New container: `python scripts/gen_proto.py`, then `pip install -e "2python[dev]"` again; after a Maven 429 wait about 90 s, then `./gradlew testClasses bootJar --max-workers=1`
+- For the user: (1) card "P5 锁定测试的偶发失败" in `docs/Tasks.md` 7.3 (A recommended); (2) approve P7 to P10 in `docs/proposals/`
+
+## 2026-12-15 13:14 · Fix #12: the counter page survives a display service that is down · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: fix the second PC review, then merge by the user's rule (inbox 12:20). Status: in progress Fix #12 (findings 1, 2, 3, 4)
+- Steps: [x] finding 1, one deadline for the calls of createReservation; [x] finding 2, markNoShows bounded from the query to the last release; [x] finding 3, the counter page survives a display service that is down; [ ] finding 4, updateProfile answers what it wrote; [ ] `verify.py phase P5` on both stacks, parity; [ ] label `needs-review`
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-fixes · Base: main@4d929ab
+- Verified: this commit · `npx playwright test tests/e2e/counter.spec.ts` → green; the phase checks run after finding 4
+- Review: needs-fixes (`reports/review/Codex Review PR12 2026-12-15.md`; finding 5 is the user's)
+- Next: finding 4
+- Blocked: every P6 task waits for the merge of PR #12
+- Watch out: no P6 code on this lane; `git diff 818c05d -- contracts tests/acceptance` must be empty. New container: `python scripts/gen_proto.py`, then `pip install -e "2python[dev]"` again; after a Maven 429 wait about 90 s, then `./gradlew testClasses bootJar --max-workers=1`
+- For the user: (1) card "P5 锁定测试的偶发失败" in `docs/Tasks.md` 7.3 (A recommended); (2) approve P7 to P10 in `docs/proposals/`
+
+## 2026-12-15 13:13 · Fix #12: markNoShows bounded from the query to the last release · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: fix the second PC review, then merge by the user's rule (inbox 12:20). Status: in progress Fix #12 (findings 1, 2, 3, 4)
+- Steps: [x] finding 1, one deadline for the calls of createReservation; [x] finding 2, markNoShows bounded from the query to the last release; [ ] finding 3, the counter page survives a display service that is down; [ ] finding 4, updateProfile answers what it wrote; [ ] `verify.py phase P5` on both stacks, parity; [ ] label `needs-review`
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-fixes · Base: main@4d929ab
+- Verified: this commit · 2python unit tests and `:booking-service:test` → green; the phase checks run after finding 4
+- Review: needs-fixes (`reports/review/Codex Review PR12 2026-12-15.md`; finding 5 is the user's)
+- Next: finding 3
+- Blocked: every P6 task waits for the merge of PR #12
+- Watch out: no P6 code on this lane; `git diff 818c05d -- contracts tests/acceptance` must be empty. New container: `python scripts/gen_proto.py`, then `pip install -e "2python[dev]"` again; after a Maven 429 wait about 90 s, then `./gradlew testClasses bootJar --max-workers=1`
+- For the user: (1) card "P5 锁定测试的偶发失败" in `docs/Tasks.md` 7.3 (A recommended); (2) approve P7 to P10 in `docs/proposals/`
+
+## 2026-12-15 13:12 · Fix #12: one deadline for the calls of createReservation · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: fix the second PC review, then merge by the user's rule (inbox 12:20). Status: in progress Fix #12 (findings 1, 2, 3, 4)
+- Steps: [x] finding 1, one deadline for the calls of createReservation; [ ] finding 2, markNoShows bounded from the query to the last release; [ ] finding 3, the counter page survives a display service that is down; [ ] finding 4, updateProfile answers what it wrote; [ ] `verify.py phase P5` on both stacks, parity; [ ] label `needs-review`
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-fixes · Base: main@4d929ab
+- Verified: this commit · 2python unit tests and `:booking-service:test` → green; the phase checks run after finding 4
+- Review: needs-fixes (`reports/review/Codex Review PR12 2026-12-15.md`; finding 5 is the user's)
+- Next: finding 2
+- Blocked: every P6 task waits for the merge of PR #12
+- Watch out: no P6 code on this lane; `git diff 818c05d -- contracts tests/acceptance` must be empty. New container: `python scripts/gen_proto.py`, then `pip install -e "2python[dev]"` again; after a Maven 429 wait about 90 s, then `./gradlew testClasses bootJar --max-workers=1`
+- For the user: (1) card "P5 锁定测试的偶发失败" in `docs/Tasks.md` 7.3 (A recommended); (2) approve P7 to P10 in `docs/proposals/`
+
+## 2026-12-15 13:05 · start: review of 2026-12-15 (Codex, PR #12), findings 1 to 4 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: fix the second PC review, then merge by the user's rule (inbox 12:20; the scheduled task's text now tells the cloud session to follow it). Status: in progress Fix #12 (findings 1, 2, 3, 4)
+- Steps: [ ] finding 1, one deadline for the calls of createReservation; [ ] finding 2, markNoShows bounded from the candidate query to the last release; [ ] finding 3, the counter page survives a display service that is down; [ ] finding 4, updateProfile answers what it wrote; [ ] `verify.py phase P5` on both stacks, parity; [ ] label `needs-review`
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-fixes · Base: main@4d929ab
+- Verified: eda00a8 · `verify.py phase P5` green on both stacks (only docs changed since)
+- Review: needs-fixes (`reports/review/Codex Review PR12 2026-12-15.md`; finding 5 is the user's)
+- Next: finding 1
+- Blocked: every P6 task waits for the merge of PR #12
+- Watch out: no P6 code on this lane; `git diff 818c05d -- contracts tests/acceptance` must be empty. New container: `python scripts/gen_proto.py`, then `pip install -e "2python[dev]"` again; after a Maven 429 wait about 90 s, then `./gradlew testClasses bootJar --max-workers=1`
+- For the user: (1) card "P5 锁定测试的偶发失败" in `docs/Tasks.md` 7.3 (A recommended); (2) approve P7 to P10 in `docs/proposals/`
+
+## 2026-12-15 12:22 · handoff: surrogate fix done, P7 to P10 proposals written · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter is done and waits for a second review (READY, self-check); P6 is approved and waits for the merge; P7 to P10 are proposed. Status: stopped, nothing is left that may start before PR #12 is merged
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-review · Base: main@4d929ab
+- Verified: eda00a8 (only docs changed since) · `python scripts/verify.py phase P5` and `STACK=java python scripts/verify.py phase P5` green · `parity.py` 148 steps 0 different, 0 not run
+- Review: needs-review (round 2 on the PC: 67bf258 to the newest commit; round 1 findings 1, 2, 3, 5 fixed, 4 is the user's)
+- Next: after PR #12 is merged: tag p5-done, then P6-F0-T1 (contracts and locked tests) on a new lane `claude/p6-f1-fleet` from main. Before the merge: only review findings and the finding 4 card
+- Blocked: every P6 task waits for the merge of PR #12. Inbox 12:20 items 3, 4 and 7 (cloud merges by itself) wait for the user: they contradict the scheduled task's own text
+- Watch out: no P6 code on this lane; `git diff 818c05d -- contracts tests/acceptance` must be empty. `test_a_burst_over_the_limit` is CPU-bound and can be red in the cloud; the locked tests draw random dates that can collide (`VEHICLE_UNAVAILABLE`). New container: `python scripts/gen_proto.py`, then `pip install -e "2python[dev]"` again; after a Maven 429 wait about 90 s, then `./gradlew testClasses bootJar --max-workers=1`. `gh pr` is refused in the cloud, use `gh api`. Windows PC: LF checkout, real JDK 21, `UI_PORT=5174`
+- For the user: (1) Merge rule: card under the inbox entry of 2026-12-15 12:20. (2) PR #12: PC review and merge; P6 (25 tasks) starts after it. (3) Card "P5 锁定测试的偶发失败" in `docs/Tasks.md` 7.3 (A recommended). (4) Approve P7 to P10 in `docs/proposals/` (30 cards, each with a recommendation)
+
+## 2026-12-15 12:18 · Fix #12: lone surrogate in confirmationCode and vehicleId · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter waits for a second review; its known gap is closed. Status: fix done, next the P7 to P10 proposals (docs only)
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-review · Base: main@4d929ab
+- Verified: this commit · `python scripts/verify.py phase P5` green · `STACK=java python scripts/verify.py phase P5` green (Java tests as committed; only 2python messages and one probe changed after it) · `parity.py` 148 steps 0 different
+- Review: needs-review (round 2 on the PC: 67bf258 to the newest commit)
+- Next: inbox 2026-12-15 12:20 item 6 (proposals for P7 to P10). P6-F0-T1 only after PR #12 is merged, on a new lane from main
+- Blocked: every P6 task waits for the merge of PR #12
+- Watch out: no P6 code on this lane; `git diff 818c05d -- contracts tests/acceptance` must be empty. New container: after a Maven 429 wait about 90 s, then `./gradlew testClasses bootJar --max-workers=1` until it succeeds
+- For the user: (1) card "P5 锁定测试的偶发失败" in `docs/Tasks.md` 7.3 (A recommended); (2) PC review and merge of PR #12
+
+## 2026-12-15 11:57 · start: confirmationCode with a lone surrogate (rest of review round 1, finding 5) · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter waits for a second review; close its one known gap. Status: in progress Fix #12 (surrogate in confirmationCode)
+- Steps: [ ] red unit test for the five lookups on 2python; [ ] one predicate used by all of them; [ ] Java test that pins the same answers; [ ] `verify.py phase P5` on both stacks, parity
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-review · Base: main@4d929ab
+- Verified: 744cc68 · CI logic jobs green on all four; phase checks of afe4293 green on both stacks
+- Review: needs-review (round 2 on the PC: 67bf258 to the newest commit)
+- Next: this fix, then hand off. P6-F0-T1 only after PR #12 is merged, on a new lane from main
+- Blocked: every P6 task waits for the merge of PR #12 (user rule, inbox 2026-12-15 08:55)
+- Watch out: no P6 code on this lane; `git diff 818c05d -- contracts tests/acceptance` must be empty
+- For the user: (1) card "P5 锁定测试的偶发失败" in `docs/Tasks.md` 7.3 (A recommended); (2) PC review and merge of PR #12
+
+## 2026-12-15 09:28 · handoff: review round 1 fixed, User.role done, P6 task list · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter is done and waits for a second review (READY, self-check); P6 is planned. Status: stopped, no approved task is left for this lane
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-review · Base: main@4d929ab
+- Verified: code of afe4293 (only docs changed since) · `python scripts/verify.py phase P5` and `STACK=java python scripts/verify.py phase P5` all steps green (P5 38 of 38 API, 6 of 6 browser on both) · `parity.py` 141 steps 0 different · `concurrent_pickup.py` 50 of 50 on both
+- Review: needs-review (round 2 on the PC: 67bf258 to afe4293; round 1 findings 1, 2, 3, 5 fixed, 4 is the user's)
+- Next: after PR #12 is merged: tag p5-done, then P6-F0-T1 (contracts and locked tests) on a new lane `claude/p6-f1-fleet` from main. Before the merge: only review findings and the finding 4 card
+- Blocked: none (P6 tasks are `todo`, but wait for the merge: see their notes)
+- Watch out: No P6 code on this lane. Test guard: `git diff 818c05d -- contracts tests/acceptance` must be empty. Two kinds of red that are not code faults: `test_a_burst_over_the_limit` is CPU-bound (red in 3 of 5 runs here today), and the locked tests draw random dates that can collide (`VEHICLE_UNAVAILABLE` once in P2). Known gap, not fixed: a lone surrogate in a `confirmationCode` is an error on 2python (SQLite cannot encode it) and "no such reservation" on 1java. New container: `python scripts/gen_proto.py`, then `pip install -e "2python[dev]"` again; after a Maven 429 wait and rerun with `--max-workers=1`. `gh pr` is refused in the cloud, use `gh api`. Windows PC: LF checkout, real JDK 21, `UI_PORT=5174`.
+- For the user: (1) Card "P5 锁定测试的偶发失败" in `docs/Tasks.md` 7.3: A, the test waits up to 5 s for the release and draws a new date on a collision (recommended); B, leave it; C, a switch that turns the job off in tests. (2) Review PR #12 on the PC (skill review-code), then merge. (3) Check that P6 D1 to D8 = A and P5-F1-T2 = A are what you confirmed in Jarvis: this session only saw them in the inbox
+
+## 2026-12-15 09:28 · in progress: review PR #12 round 1, P6 task list · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter; fix the Codex findings of `reports/review/Codex Review P5 Round 1.md`. Status: in progress
+- Steps: findings ✅ 1 2 3 5 fixed, ✅ 4 card · ✅ P5-F1-T2 · ✅ P6 decisions and task list (25 tasks, no code) · ⬜ handoff
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-review · Base: main@4d929ab
+- Verified: docs only since afe4293, where both stacks and parity were green
+- Review: round 1 done on the PC (0 P1, 3 P2, 2 P3); being fixed
+- Next: handoff
+- Blocked: P5-F1-T2 (User.role): decision card in `docs/Tasks.md`
+- Watch out: No P6 work before the user's approval (Jarvis `261215-0816-seq-p6-plan`). Do not edit `tests/acceptance/**` or `contracts/`. Test guard: `git diff 368190a -- contracts tests/acceptance` must be empty. New container: run `pip install -e "2python[dev]"` again after `scripts/gen_proto.py` (else "No module named sequoia_proto"); wait a minute after a Maven 429.
+- For the user: P6 plan cards D1 to D8; card P5-F1-T2
+
+## 2026-12-15 09:28 · in progress: review PR #12 round 1, P5-F1-T2 done · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter; fix the Codex findings of `reports/review/Codex Review P5 Round 1.md`. Status: in progress
+- Steps: findings ✅ 1 2 3 5 fixed, ✅ 4 card · ✅ P5-F1-T2 User.role in both stacks · ⬜ P6 cards and task list (no P6 code) · ⬜ handoff
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-review · Base: main@4d929ab
+- Verified: P5-F1-T2 · `verify.py phase P5` VERIFY OK on python and java (P5 38 of 38 API, 6 of 6 browser on both), `parity.py` 141 steps 0 different, `concurrent_pickup.py` 50 of 50 on both
+- Review: round 1 done on the PC (0 P1, 3 P2, 2 P3); being fixed
+- Next: P6 decisions and task list
+- Blocked: none
+- Watch out: No P6 work before the user's approval (Jarvis `261215-0816-seq-p6-plan`). Do not edit `tests/acceptance/**` or `contracts/`. Test guard: `git diff 818c05d -- contracts tests/acceptance` must be empty. New container: run `pip install -e "2python[dev]"` again after `scripts/gen_proto.py` (else "No module named sequoia_proto"); wait a minute after a Maven 429.
+- For the user: the finding 4 card in `docs/Tasks.md` 7.3
+
+## 2026-12-15 08:58 · in progress: review PR #12 round 1, P5-F1-T2 contract · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter; fix the Codex findings of `reports/review/Codex Review P5 Round 1.md`. Status: in progress
+- Steps: findings ✅ 1 2 3 5 fixed, ✅ 4 card · 🛠️ P5-F1-T2: ✅ contract and the P2 test's enum branch (this commit), ⬜ 2python, ⬜ 1java, ⬜ parity step, ⬜ check · ⬜ P6 cards and task list (no P6 code) · ⬜ phase P5 check on both stacks, handoff
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-review · Base: main@4d929ab
+- Verified: n.a.: the contract is ahead of both stacks in this commit, so the user schema tests are red until the next one
+- Review: round 1 done on the PC (0 P1, 3 P2, 2 P3); being fixed
+- Next: P5-F1-T2 in both stacks
+- Blocked: P5-F1-T2 (User.role): decision card in `docs/Tasks.md`
+- Watch out: No P6 work before the user's approval (Jarvis `261215-0816-seq-p6-plan`). Do not edit `tests/acceptance/**` or `contracts/`. Test guard: `git diff 368190a -- contracts tests/acceptance` must be empty. New container: run `pip install -e "2python[dev]"` again after `scripts/gen_proto.py` (else "No module named sequoia_proto"); wait a minute after a Maven 429.
+- For the user: P6 plan cards D1 to D8; card P5-F1-T2
+
+## 2026-12-15 08:57 · in progress: review PR #12 round 1, finding 4 card · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter; fix the Codex findings of `reports/review/Codex Review P5 Round 1.md`. Status: in progress
+- Steps: ✅ 1 · ✅ 2 · ✅ 3 · ✅ 5 (all fixed, one commit each) · ✅ 4 decision card written · ⬜ inbox 08:55: P5-F1-T2 = A, P6 cards and task list (no P6 code) · ⬜ phase P5 check on both stacks, parity, handoff
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-review · Base: main@4d929ab
+- Verified: docs only since finding 5
+- Review: round 1 done on the PC (0 P1, 3 P2, 2 P3); being fixed
+- Next: P5-F1-T2
+- Blocked: P5-F1-T2 (User.role): decision card in `docs/Tasks.md`
+- Watch out: No P6 work before the user's approval (Jarvis `261215-0816-seq-p6-plan`). Do not edit `tests/acceptance/**` or `contracts/`. Test guard: `git diff 368190a -- contracts tests/acceptance` must be empty. New container: run `pip install -e "2python[dev]"` again after `scripts/gen_proto.py` (else "No module named sequoia_proto"); wait a minute after a Maven 429.
+- For the user: P6 plan cards D1 to D8; card P5-F1-T2
+
+## 2026-12-15 08:57 · in progress: review PR #12 round 1, finding 5 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter; fix the Codex findings of `reports/review/Codex Review P5 Round 1.md`. Status: in progress
+- Steps: ✅ 1 · ✅ 2 · ✅ 3 · ✅ 5 (all fixed, one commit each) · ⬜ 4 decision card only (locked test) · ⬜ inbox 08:55: P5-F1-T2 = A, P6 cards and task list (no P6 code) · ⬜ phase P5 check on both stacks, parity, handoff
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-review · Base: main@4d929ab
+- Verified: finding 5 · `pytest 2python/tests/unit` 488 passed, `./gradlew :booking-service:test` green
+- Review: round 1 done on the PC (0 P1, 3 P2, 2 P3); being fixed
+- Next: finding 4 card, then P5-F1-T2
+- Blocked: P5-F1-T2 (User.role): decision card in `docs/Tasks.md`
+- Watch out: No P6 work before the user's approval (Jarvis `261215-0816-seq-p6-plan`). Do not edit `tests/acceptance/**` or `contracts/`. Test guard: `git diff 368190a -- contracts tests/acceptance` must be empty. New container: run `pip install -e "2python[dev]"` again after `scripts/gen_proto.py` (else "No module named sequoia_proto"); wait a minute after a Maven 429.
+- For the user: P6 plan cards D1 to D8; card P5-F1-T2
+
+## 2026-12-15 08:56 · in progress: review PR #12 round 1, finding 3 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter; fix the Codex findings of `reports/review/Codex Review P5 Round 1.md`. Status: in progress
+- Steps: ✅ 1 seed_staff with a reused user-service · ✅ 2 Java counter reads its row inside the transaction · ✅ 3 markNoShows bounded, releases in parallel, both stacks · ⬜ 5 invalid email is an empty list · ⬜ 4 decision card only (locked test) · ⬜ phase P5 check on both stacks, parity, handoff
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-review · Base: main@4d929ab
+- Verified: finding 3 · `./gradlew :booking-service:test` and `pytest 2python/tests/unit` green
+- Review: round 1 done on the PC (0 P1, 3 P2, 2 P3); being fixed
+- Next: finding 5; then the inbox entry of 08:55 (P6 plan, card P5-F1-T2)
+- Blocked: P5-F1-T2 (User.role): decision card in `docs/Tasks.md`
+- Watch out: No P6 work before the user's approval (Jarvis `261215-0816-seq-p6-plan`). Do not edit `tests/acceptance/**` or `contracts/`. Test guard: `git diff 368190a -- contracts tests/acceptance` must be empty. New container: run `pip install -e "2python[dev]"` again after `scripts/gen_proto.py` (else "No module named sequoia_proto"); wait a minute after a Maven 429.
+- For the user: P6 plan cards D1 to D8; card P5-F1-T2
+
+## 2026-12-15 08:54 · in progress: review PR #12 round 1, finding 2 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter; fix the Codex findings of `reports/review/Codex Review P5 Round 1.md`. Status: in progress
+- Steps: ✅ 1 seed_staff with a reused user-service · ✅ 2 Java counter reads its row inside the transaction · ⬜ 3 markNoShows bounded, releases in parallel, both stacks (written, in the working tree) · ⬜ 5 invalid email is an empty list · ⬜ 4 decision card only (locked test) · ⬜ phase P5 check on both stacks, parity, handoff
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-review · Base: main@4d929ab
+- Verified: finding 2 · `./gradlew :booking-service:test` green (the new test red before the fix)
+- Review: round 1 done on the PC (0 P1, 3 P2, 2 P3); being fixed
+- Next: finding 3
+- Blocked: P5-F1-T2 (User.role): decision card in `docs/Tasks.md`
+- Watch out: No P6 work before the user's approval (Jarvis `261215-0816-seq-p6-plan`). Do not edit `tests/acceptance/**` or `contracts/`. Test guard: `git diff 368190a -- contracts tests/acceptance` must be empty. New container: run `pip install -e "2python[dev]"` again after `scripts/gen_proto.py` (else "No module named sequoia_proto"); wait a minute after a Maven 429.
+- For the user: P6 plan cards D1 to D8; card P5-F1-T2
+
+## 2026-12-15 08:41 · in progress: review PR #12 round 1, finding 1 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter; fix the Codex findings of `reports/review/Codex Review P5 Round 1.md`. Status: in progress
+- Steps: ✅ 1 seed_staff with a reused user-service · ⬜ 2 Java counter reads its row inside the transaction · ⬜ 3 markNoShows bounded, releases in parallel, both stacks · ⬜ 5 invalid email is an empty list · ⬜ 4 decision card only (locked test) · ⬜ phase P5 check on both stacks, parity, handoff
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-review · Base: main@4d929ab
+- Verified: finding 1 · `pytest 2python/tests/unit` 484 passed
+- Review: round 1 done on the PC (0 P1, 3 P2, 2 P3); being fixed
+- Next: finding 2
+- Blocked: P5-F1-T2 (User.role): decision card in `docs/Tasks.md`
+- Watch out: No P6 work before the user's approval (Jarvis `261215-0816-seq-p6-plan`). Do not edit `tests/acceptance/**` or `contracts/`. Test guard: `git diff 368190a -- contracts tests/acceptance` must be empty. New container: run `pip install -e "2python[dev]"` again after `scripts/gen_proto.py` (else "No module named sequoia_proto"); wait a minute after a Maven 429.
+- For the user: P6 plan cards D1 to D8; card P5-F1-T2
+
+## 2026-12-15 08:40 · in progress: review findings PR #12 round 1 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter; fix the Codex findings of `reports/review/Codex Review P5 Round 1.md`. Status: in progress
+- Steps: ⬜ 1 seed_staff with a reused user-service · ⬜ 2 Java counter reads its row inside the transaction · ⬜ 3 markNoShows bounded, releases in parallel, both stacks · ⬜ 5 invalid email is an empty list · ⬜ 4 decision card only (locked test) · ⬜ phase P5 check on both stacks, parity, handoff
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-review · Base: main@4d929ab
+- Verified: code of a69d242 · `python scripts/verify.py phase P5` and `STACK=java ...` green
+- Review: round 1 done on the PC (0 P1, 3 P2, 2 P3); being fixed
+- Next: finding 1
+- Blocked: P5-F1-T2 (User.role): decision card in `docs/Tasks.md`
+- Watch out: No P6 work before the user's approval (Jarvis `261215-0816-seq-p6-plan`). Do not edit `tests/acceptance/**` or `contracts/`. Test guard: `git diff 368190a -- contracts tests/acceptance` must be empty.
+- For the user: P6 plan cards D1 to D8; card P5-F1-T2
+
+## 2026-12-15 06:28 · handoff: full check green on both stacks, P6 proposal · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter is done and waits for review (READY, self-check); the next phase is proposed. Status: stopped, no approved task is left
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-review · Base: main@4d929ab
+- Verified: code of a69d242 (only docs changed since) · `python scripts/verify.py phase P5` green · `STACK=java python scripts/verify.py phase P5` green, the burst test included (P5 38 of 38 API, 6 of 6 browser on both) · CI green at a69d242
+- Review: needs-review (PC, another vendor; PR #2 round 6 is still open too)
+- Next: nothing an agent may do before the user answers. Then, in this order: review findings of PR #12; P5-F1-T2 after its card; after the merge, tag p5-done and, once `docs/proposals/P6 Plan.md` is approved, write the P6 tasks on a new lane from main
+- Blocked: P5-F1-T2 (User.role): decision card in `docs/Tasks.md`
+- Watch out: Do not write P6 tasks or code before the approval. Test guard: `git diff 368190a -- contracts tests/acceptance` must be empty. The burst test `test_a_burst_over_the_limit` is CPU-bound and was red in some cloud runs. A first Java run in a new container can fail with "429 Too Many Requests" from Maven Central: not a code fault, run `./gradlew testClasses bootJar` again after a minute. `gh pr` is refused in the cloud, use `gh api`. Windows PC: LF checkout, real JDK 21, `UI_PORT=5174`.
+- For the user: (1) Approve or change `docs/proposals/P6 Plan.md`, cards D1 to D8; D1 (class booking), D2 (price after a date change) and D4 (maintenance over a booking) matter most; every card has a recommendation. (2) Card P5-F1-T2: A, allow a 3-line enum branch in one locked P2 test (recommended); B, `role: String!`; C, no such field. (3) Review PR #12 on the PC (skill review-code), then merge. (4) Try it: README section 5, 'Try the counter as Staff'
+
+## 2026-12-15 06:20 · in progress: full check and P6 proposal · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 is built and waits for review; no approved task is left, so "What to work on" step 5 applies. Status: in progress (full check, then `docs/proposals/P6 Plan.md`, no code)
+- Steps: [ ] `verify.py phase P5` on python · [ ] same on java · [ ] P6 proposal from Roadmap, Requirements and the current schema · [ ] docs index, history, chat log, hand off
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-review · Base: main@4d929ab
+- Verified: CI `verify` green at a69d242 (python and java, Linux and Windows) · full check not run yet in this session
+- Review: needs-review (PC; PR #2 round 6 is still open too)
+- Next: finish the steps above, then stop
+- Blocked: P5-F1-T2 (User.role): decision card in `docs/Tasks.md`
+- Watch out: Test guard: `git diff 368190a -- contracts tests/acceptance` must be empty. The burst test `test_a_burst_over_the_limit` is CPU-bound and can be red in a cloud container. `gh pr` is refused in the cloud, use `gh api`.
+- For the user: card P5-F1-T2; PC review of PR #12
+
+## 2026-12-15 05:20 · Fix #12: Java edge keep-alive 1 s; two Java tests that failed in CI · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: a reservation goes from booking to return, on both stacks. Status: done, waiting for review. READY (self-check). Two earlier commits of this lane were red in CI (java): a real gap in the first keep-alive fix, and a test whose fake upstream failed the health check on a slow runner; both reproduced, then fixed
+- Branch: claude/p5-f1-roles · PR: #12 draft · Base: main@4d929ab
+- Verified: this commit · `:api-gateway:test` green in 6 random class orders · java phase P5: red on the burst test only (CPU-bound: 5 to 7.5 s for 400 requests, red and green with the old and the new value alike), every other step green, P5 38 of 38 and 6 of 6 · python: VERIFY OK at 5471f33, unchanged since
+- Review: n.a. until the lane is done (PC review of PR #2 round 6 is still open)
+- Next: nothing an agent may do: no approved task is left. After the card: P5-F1-T2. After the review: fixes, merge, tag p5-done, then a P6 proposal
+- Blocked: P5-F1-T2 (User.role): decision card
+- Watch out: Test guard: `git diff 368190a -- contracts tests/acceptance` must be empty (P5 tests are locked since P5-F1-T1). The burst test `test_a_burst_over_the_limit` is CPU-bound: red on a slow cloud container, green on this one (2026-12-15). `gh pr` is refused in the cloud, use `gh api`. Windows PC: LF checkout, real JDK 21, `UI_PORT=5174`.
+- For the user: (1) Decision card P5-F1-T2 (`docs/Tasks.md`): `enum Role` in the user contract breaks a locked P2 test. A: allow a 3-line enum branch in that test (recommended, 10 min). B: `role: String!`. C: no such field in P5. Nothing waits for it. (2) Review PR #12 on the PC (skill review-code, another vendor), with one `STACK=java UI_PORT=5174 python scripts/verify.py phase P5` run there for the burst test; PR #2 round 6 is still open too. (3) Try it: README section 5, 'Try the counter as Staff'. (4) Known gap: 'My trips' shows the booked total, not the final total with the late fee
+
+## 2026-12-15 04:47 · handoff: P5 done on both stacks, needs review · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: a reservation goes from booking to return, on both stacks. Status: done, waiting for review. READY (self-check): 14 P5 tasks built; the self-check found no S1 or S2, its 4 S3 findings are fixed in this commit (Python job finishes its round on stop, two tests tightened, no default fuel reading)
+- Branch: claude/p5-f1-roles · PR: #12 draft · Base: main@4d929ab
+- Verified: this commit · `python scripts/verify.py phase P5` VERIFY OK; java: `STACK=java python scripts/verify.py phase P5` VERIFY OK at e6862ff, after it only Python, docs, probes and the fuel select changed (P5 browser tests rerun on java, green) · `parity.py` 139 steps, 0 different · `concurrent_pickup.py` 50 of 50 on both
+- Review: n.a. until the lane is done (PC review of PR #2 round 6 is still open)
+- Next: nothing an agent may do: no approved task is left. After the card: P5-F1-T2. After the review: fixes, merge, tag p5-done, then a P6 proposal
+- Blocked: P5-F1-T2 (User.role): decision card
+- Watch out: Test guard: `git diff 368190a -- contracts tests/acceptance` must be empty (P5 tests are locked since P5-F1-T1). The burst test `test_a_burst_over_the_limit` is CPU-bound: red on a slow cloud container, green on this one (2026-12-15). `gh pr` is refused in the cloud, use `gh api`. Windows PC: LF checkout, real JDK 21, `UI_PORT=5174`.
+- For the user: (1) Decision card P5-F1-T2 (`docs/Tasks.md`): `enum Role` in the user contract breaks a locked P2 test. A: allow a 3-line enum branch in that test (recommended, 10 min). B: `role: String!`. C: no such field in P5. Nothing waits for it. (2) Review PR #12 on the PC (skill review-code, another vendor); PR #2 round 6 is still open too. (3) Try it: README section 5, 'Try the counter as Staff'. (4) Known gap: 'My trips' shows the booked total, not the final total with the late fee; say if you want it changed
+
+## 2026-12-15 04:40 · P5-F7-T1 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: a reservation goes from booking to return, on both stacks. Status: P5-F7-T1 done
+- Branch: claude/p5-f1-roles · PR: #12 draft · Base: main@4d929ab
+- Verified: this commit · `verify.py phase P5` VERIFY OK on python and on java; `python scripts/probes/parity.py` 139 steps, 0 different, 0 not run; `concurrent_pickup.py` 50 rounds on each stack, exactly one winner every time
+- Review: n.a. until the lane is done (PC review of PR #2 round 6 is still open)
+- Next: phase P5 self-check, then review on the PC
+- Blocked: P5-F1-T2 (User.role): decision card
+- Watch out: Test guard: `git diff 368190a -- contracts tests/acceptance` must be empty (P5 tests are locked since P5-F1-T1). The burst test `test_a_burst_over_the_limit` is CPU-bound: red on a slow cloud container, green on this one (2026-12-15). `gh pr` is refused in the cloud, use `gh api`. Windows PC: LF checkout, real JDK 21, `UI_PORT=5174`.
+- For the user: Decision card P5-F1-T2 (`docs/Tasks.md`): `enum Role` in the user contract breaks a locked P2 test. A: allow a 3-line enum branch in that test (recommended, 10 min). B: `role: String!`. C: no such field in P5. Nothing waits for it.
+
+## 2026-12-15 04:40 · P5-F6-T2 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: a reservation goes from booking to return, on both stacks. Status: P5-F6-T2 done
+- Branch: claude/p5-f1-roles · PR: #12 draft · Base: main@4d929ab
+- Verified: this commit · `python scripts/verify.py phase P5` VERIFY OK (second run; the first was red on P3 'the whole product', whose random window hit another test's booking: 800 bookings on separate windows all succeeded) and `STACK=java python scripts/verify.py phase P5` VERIFY OK, every step
+- Review: n.a. until the lane is done (PC review of PR #2 round 6 is still open)
+- Next: P5-F7-T1 (parity steps, concurrent pick-up probe, docs)
+- Blocked: P5-F1-T2 (User.role): decision card
+- Watch out: Test guard: `git diff 368190a -- contracts tests/acceptance` must be empty (P5 tests are locked since P5-F1-T1). The burst test `test_a_burst_over_the_limit` is CPU-bound: red on a slow cloud container, green on this one (2026-12-15). `gh pr` is refused in the cloud, use `gh api`. Windows PC: LF checkout, real JDK 21, `UI_PORT=5174`.
+- For the user: Decision card P5-F1-T2 (`docs/Tasks.md`): `enum Role` in the user contract breaks a locked P2 test. A: allow a 3-line enum branch in that test (recommended, 10 min). B: `role: String!`. C: no such field in P5. Nothing waits for it.
+
+## 2026-12-15 04:25 · P5-F6-T1 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: a reservation goes from booking to return, on both stacks. Status: P5-F6-T1 done
+- Branch: claude/p5-f1-roles · PR: #12 draft · Base: main@4d929ab
+- Verified: this commit · `python scripts/verify.py phase P3` VERIFY OK; P5 browser tests on python: profile and expired licence green, the 4 counter tests wait for P5-F6-T2
+- Review: n.a. until the lane is done (PC review of PR #2 round 6 is still open)
+- Next: P5-F6-T2 (ui-web: counter page)
+- Blocked: P5-F1-T2 (User.role): decision card
+- Watch out: Test guard: `git diff 368190a -- contracts tests/acceptance` must be empty (P5 tests are locked since P5-F1-T1). The burst test `test_a_burst_over_the_limit` is CPU-bound: red on a slow cloud container, green on this one (2026-12-15). `gh pr` is refused in the cloud, use `gh api`. Windows PC: LF checkout, real JDK 21, `UI_PORT=5174`.
+- For the user: Decision card P5-F1-T2 (`docs/Tasks.md`): `enum Role` in the user contract breaks a locked P2 test. A: allow a 3-line enum branch in that test (recommended, 10 min). B: `role: String!`. C: no such field in P5. Nothing waits for it.
+
+## 2026-12-15 04:21 · P5-F5-T2 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: a reservation goes from booking to return, on both stacks. Status: P5-F5-T2 done
+- Branch: claude/p5-f1-roles · PR: #12 draft · Base: main@4d929ab
+- Verified: this commit · `STACK=java python scripts/verify.py phase P3` VERIFY OK; all 38 P5 API acceptance tests green on java, as on python
+- Review: n.a. until the lane is done (PC review of PR #2 round 6 is still open)
+- Next: P5-F6-T1 (ui-web: profile form)
+- Blocked: P5-F1-T2 (User.role): decision card
+- Watch out: Test guard: `git diff 368190a -- contracts tests/acceptance` must be empty (P5 tests are locked since P5-F1-T1). The burst test `test_a_burst_over_the_limit` is CPU-bound: red on a slow cloud container, green on this one (2026-12-15). `gh pr` is refused in the cloud, use `gh api`. Windows PC: LF checkout, real JDK 21, `UI_PORT=5174`.
+- For the user: Decision card P5-F1-T2 (`docs/Tasks.md`): `enum Role` in the user contract breaks a locked P2 test. A: allow a 3-line enum branch in that test (recommended, 10 min). B: `role: String!`. C: no such field in P5. Nothing waits for it.
+
+## 2026-12-15 04:16 · P5-F5-T1 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: a reservation goes from booking to return, on both stacks. Status: P5-F5-T1 done
+- Branch: claude/p5-f1-roles · PR: #12 draft · Base: main@4d929ab
+- Verified: this commit · `python scripts/verify.py phase P3` VERIFY OK; all 38 P5 API acceptance tests green on python (the browser tests wait for P5-F6)
+- Review: n.a. until the lane is done (PC review of PR #2 round 6 is still open)
+- Next: P5-F5-T2 (1java: the same)
+- Blocked: P5-F1-T2 (User.role): decision card
+- Watch out: Test guard: `git diff 368190a -- contracts tests/acceptance` must be empty (P5 tests are locked since P5-F1-T1). The burst test `test_a_burst_over_the_limit` is CPU-bound: red on a slow cloud container, green on this one (2026-12-15). `gh pr` is refused in the cloud, use `gh api`. Windows PC: LF checkout, real JDK 21, `UI_PORT=5174`.
+- For the user: Decision card P5-F1-T2 (`docs/Tasks.md`): `enum Role` in the user contract breaks a locked P2 test. A: allow a 3-line enum branch in that test (recommended, 10 min). B: `role: String!`. C: no such field in P5. Nothing waits for it.
+
+## 2026-12-15 04:12 · P5-F4-T2 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: a reservation goes from booking to return, on both stacks. Status: P5-F4-T2 done
+- Branch: claude/p5-f1-roles · PR: #12 draft · Base: main@4d929ab
+- Verified: this commit · `STACK=java python scripts/verify.py phase P3` VERIFY OK (all steps, the burst test included); P5 acceptance on java: 33 of 34 of the tests that do not need NO_SHOW, the same as python
+- Review: n.a. until the lane is done (PC review of PR #2 round 6 is still open)
+- Next: P5-F5-T1 (2python: NO_SHOW job and markNoShows)
+- Blocked: P5-F1-T2 (User.role): decision card
+- Watch out: Test guard: `git diff 368190a -- contracts tests/acceptance` must be empty (P5 tests are locked since P5-F1-T1). The burst test `test_a_burst_over_the_limit` is CPU-bound: red on a slow cloud container, green on this one (2026-12-15). `gh pr` is refused in the cloud, use `gh api`. Windows PC: LF checkout, real JDK 21, `UI_PORT=5174`.
+- For the user: Decision card P5-F1-T2 (`docs/Tasks.md`): `enum Role` in the user contract breaks a locked P2 test. A: allow a 3-line enum branch in that test (recommended, 10 min). B: `role: String!`. C: no such field in P5. Nothing waits for it.
+
+## 2026-12-15 04:07 · P5-F4-T1 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: a reservation goes from booking to return, on both stacks. Status: P5-F4-T1 done
+- Branch: claude/p5-f1-roles · PR: #12 draft · Base: main@4d929ab
+- Verified: this commit · `python scripts/verify.py phase P3` VERIFY OK; P5 acceptance on python: 33 of 34 of the tests that do not need NO_SHOW (the one left calls markNoShows, P5-F5-T1)
+- Review: n.a. until the lane is done (PC review of PR #2 round 6 is still open)
+- Next: P5-F4-T2 (1java: the same)
+- Blocked: P5-F1-T2 (User.role): decision card
+- Watch out: Test guard: `git diff 368190a -- contracts tests/acceptance` must be empty (P5 tests are locked since P5-F1-T1). The burst test `test_a_burst_over_the_limit` is CPU-bound: red on a slow cloud container, green on this one (2026-12-15). `gh pr` is refused in the cloud, use `gh api`. Windows PC: LF checkout, real JDK 21, `UI_PORT=5174`.
+- For the user: Decision card P5-F1-T2 (`docs/Tasks.md`): `enum Role` in the user contract breaks a locked P2 test. A: allow a 3-line enum branch in that test (recommended, 10 min). B: `role: String!`. C: no such field in P5. Nothing waits for it.
+
+## 2026-12-15 04:03 · P5-F3-T2 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: a reservation goes from booking to return, on both stacks. Status: P5-F3-T2 done
+- Branch: claude/p5-f1-roles · PR: #12 draft · Base: main@4d929ab
+- Verified: this commit · `STACK=java python scripts/verify.py logic` VERIFY OK; every vector in `late_fee.json` equal
+- Review: n.a. until the lane is done (PC review of PR #2 round 6 is still open)
+- Next: P5-F4-T1 (2python: staffReservations, pickUp, returnVehicle)
+- Blocked: P5-F1-T2 (User.role): decision card
+- Watch out: Test guard: `git diff 368190a -- contracts tests/acceptance` must be empty (P5 tests are locked since P5-F1-T1). The burst test `test_a_burst_over_the_limit` is CPU-bound: red on a slow cloud container, green on this one (2026-12-15). `gh pr` is refused in the cloud, use `gh api`. Windows PC: LF checkout, real JDK 21, `UI_PORT=5174`.
+- For the user: Decision card P5-F1-T2 (`docs/Tasks.md`): `enum Role` in the user contract breaks a locked P2 test. A: allow a 3-line enum branch in that test (recommended, 10 min). B: `role: String!`. C: no such field in P5. Nothing waits for it.
+
+## 2026-12-15 04:02 · P5-F3-T1 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: a reservation goes from booking to return, on both stacks. Status: P5-F3-T1 done
+- Branch: claude/p5-f1-roles · PR: #12 draft · Base: main@4d929ab
+- Verified: this commit · `python scripts/verify.py logic` VERIFY OK (467 unit tests). Correction to the P5-F2-T4 entry below: there the P3 api file was 26 of 27 on java, not 27 of 27 (the burst test, see the task notes)
+- Review: n.a. until the lane is done (PC review of PR #2 round 6 is still open)
+- Next: P5-F3-T2 (1java late fee against the vectors)
+- Blocked: P5-F1-T2 (User.role): decision card
+- Watch out: Test guard: `git diff 368190a -- contracts tests/acceptance` must be empty (P5 tests are locked since P5-F1-T1). The burst test `test_a_burst_over_the_limit` is CPU-bound: red on a slow cloud container, green on this one (2026-12-15). `gh pr` is refused in the cloud, use `gh api`. Windows PC: LF checkout, real JDK 21, `UI_PORT=5174`.
+- For the user: Decision card P5-F1-T2 (`docs/Tasks.md`): `enum Role` in the user contract breaks a locked P2 test. A: allow a 3-line enum branch in that test (recommended, 10 min). B: `role: String!`. C: no such field in P5. Nothing waits for it.
+
+## 2026-12-15 03:58 · P5-F2-T4 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: a reservation goes from booking to return, on both stacks. Status: P5-F2-T4 done
+- Branch: claude/p5-f1-roles · PR: #12 draft · Base: main@4d929ab
+- Verified: this commit · `STACK=java python scripts/verify.py phase P3`: red twice on the burst test only (no 429 at 5 to 7 s for 400 requests; alone it passes 6 of 6 on this commit and 6 of 6 on the one before, the same speed), every other step green, the steps after it run separately (P3 api 27 of 27, browser, failover, X-Forwarded-For); P5 acceptance on java: profile, role and licence 22 of 22
+- Review: n.a. until the lane is done (PC review of PR #2 round 6 is still open)
+- Next: P5-F3-T1 (2python late fee function and table)
+- Blocked: P5-F1-T2 (User.role): decision card
+- Watch out: Test guard: `git diff 368190a -- contracts tests/acceptance` must be empty (P5 tests are locked since P5-F1-T1). The burst test `test_a_burst_over_the_limit` is CPU-bound: red on a slow cloud container, green on this one (2026-12-15). `gh pr` is refused in the cloud, use `gh api`. Windows PC: LF checkout, real JDK 21, `UI_PORT=5174`.
+- For the user: Decision card P5-F1-T2 (`docs/Tasks.md`): `enum Role` in the user contract breaks a locked P2 test. A: allow a 3-line enum branch in that test (recommended, 10 min). B: `role: String!`. C: no such field in P5. Nothing waits for it.
+
+## 2026-12-15 03:44 · P5-F2-T3 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: a reservation goes from booking to return, on both stacks. Status: P5-F2-T3 done
+- Branch: claude/p5-f1-roles · PR: #12 draft · Base: main@4d929ab
+- Verified: this commit · `STACK=java python scripts/verify.py phase P3` VERIFY OK (all steps, the burst test included); P5 acceptance on java: profile and role tests 19 of 19
+- Review: n.a. until the lane is done (PC review of PR #2 round 6 is still open)
+- Next: P5-F2-T4 (1java: user gRPC 50052, LICENSE_EXPIRED)
+- Blocked: P5-F1-T2 (User.role): decision card
+- Watch out: Test guard: `git diff 368190a -- contracts tests/acceptance` must be empty (P5 tests are locked since P5-F1-T1). The burst test `test_a_burst_over_the_limit` is CPU-bound: red on a slow cloud container, green on this one (2026-12-15). `gh pr` is refused in the cloud, use `gh api`. Windows PC: LF checkout, real JDK 21, `UI_PORT=5174`.
+- For the user: Decision card P5-F1-T2 (`docs/Tasks.md`): `enum Role` in the user contract breaks a locked P2 test. A: allow a 3-line enum branch in that test (recommended, 10 min). B: `role: String!`. C: no such field in P5. Nothing waits for it.
+
+## 2026-12-15 03:38 · P5-F2-T2 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: a reservation goes from booking to return, on both stacks. Status: P5-F2-T2 done
+- Branch: claude/p5-f1-roles · PR: #12 draft · Base: main@4d929ab
+- Verified: this commit · `python scripts/verify.py phase P3` VERIFY OK; P5 acceptance on python: profile, role and licence tests 22 of 22
+- Review: n.a. until the lane is done (PC review of PR #2 round 6 is still open)
+- Next: P5-F2-T3 (1java: profile, role in the token, SEED_STAFF_EMAIL)
+- Blocked: P5-F1-T2 (User.role): decision card
+- Watch out: Test guard: `git diff 368190a -- contracts tests/acceptance` must be empty (P5 tests are locked since P5-F1-T1). cloud only: `STACK=java` phase P3 is red on `test_a_burst_over_the_limit` (2 CPUs, the test client cannot pass 100 requests per second). `gh pr` is refused in the cloud, use `gh api`. Windows PC: LF checkout, real JDK 21, `UI_PORT=5174`.
+- For the user: Decision card P5-F1-T2 (`docs/Tasks.md`): `enum Role` in the user contract breaks a locked P2 test. A: allow a 3-line enum branch in that test (recommended, 10 min). B: `role: String!`. C: no such field in P5. Nothing waits for it.
+
+## 2026-12-15 03:34 · P5-F2-T1 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: a reservation goes from booking to return, on both stacks. Status: P5-F2-T1 done
+- Branch: claude/p5-f1-roles · PR: #12 draft · Base: main@4d929ab
+- Verified: this commit · `python scripts/verify.py phase P3` VERIFY OK; P5 acceptance on python: 21 of 38 green (all profile, visibility and role tests), 17 wait for P5-F2-T2, F4, F5
+- Review: n.a. until the lane is done (PC review of PR #2 round 6 is still open)
+- Next: P5-F2-T2 (2python: user gRPC 50062, LICENSE_EXPIRED)
+- Blocked: P5-F1-T2 (User.role): decision card
+- Watch out: Test guard: `git diff 368190a -- contracts tests/acceptance` must be empty (P5 tests are locked since P5-F1-T1). cloud only: `STACK=java` phase P3 is red on `test_a_burst_over_the_limit` (2 CPUs, the test client cannot pass 100 requests per second). `gh pr` is refused in the cloud, use `gh api`. Windows PC: LF checkout, real JDK 21, `UI_PORT=5174`.
+- For the user: Decision card P5-F1-T2 (`docs/Tasks.md`): `enum Role` in the user contract breaks a locked P2 test. A: allow a 3-line enum branch in that test (recommended, 10 min). B: `role: String!`. C: no such field in P5. Nothing waits for it.
+
+## 2026-12-15 03:28 · P5-F1-T1 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: a reservation goes from booking to return, on both stacks. Status: P5-F1-T1 done, P5-F2-T1 next
+- Branch: claude/p5-f1-roles · PR: #12 draft · Base: main@4d929ab
+- Verified: this commit · `python scripts/verify.py phase P3` VERIFY OK (second run; the first was red on the locked P1 browser test 'a booked vehicle is not offered', whose random window hit another test's booking) · `STACK=java python scripts/verify.py logic` VERIFY OK · P5 tests not run (red by design)
+- Review: n.a. until the lane is done (PC review of PR #2 round 6 is still open)
+- Next: P5-F2-T1 (2python: profile, role in the token, SEED_STAFF_EMAIL)
+- Blocked: P5-F1-T2 (User.role): decision card
+- Watch out: cloud only: `STACK=java` phase P3 is red on `test_a_burst_over_the_limit` (2 CPUs, the test client cannot pass 100 requests per second). `gh pr` is refused in the cloud, use `gh api`. Windows PC: LF checkout, real JDK 21, `UI_PORT=5174`.
+- For the user: Decision card P5-F1-T2 (`docs/Tasks.md`): `enum Role` in the user contract breaks a locked P2 test. A: allow a 3-line enum branch in that test (recommended, 10 min). B: `role: String!`. C: no such field in P5. Nothing waits for it.
+
+## 2026-12-15 03:21 · Fix #2: Java edge 502 (inbox item 4) · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: a reservation goes from booking to return, on both stacks. Status: inbox item 4 done, P5-F1-T1 next
+- Branch: claude/p5-f1-roles · PR: #12 draft · Base: main@4d929ab
+- Verified: this commit · `./gradlew test` green (IdleConnectionTest red with a 30 s keep-alive, green with 4 s) · `STACK=java python scripts/verify.py --api-only` VERIFY OK twice in a row
+- Review: n.a. until the lane is done (PC review of PR #2 round 6 is still open)
+- Next: P5-F1-T1 planner: contracts, user.proto, locked tests/acceptance/P5
+- Blocked: none
+- Watch out: cloud only: `STACK=java` phase P3 is red on `test_a_burst_over_the_limit` (2 CPUs, the test client cannot pass 100 requests per second). `gh pr` is refused in the cloud, use `gh api`. Windows PC: LF checkout, real JDK 21, `UI_PORT=5174`.
+- For the user: none
+
+## 2026-12-15 03:12 · session start: P5 lane · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: a reservation goes from booking to return, on both stacks. Status: in progress inbox 2026-12-15 02:54 item 4. Steps: [ ] find the cause of the bystander's 502 on Java [ ] fix with a failing test first [ ] then P5-F1-T1
+- Branch: claude/p5-f1-roles · PR: none yet (opened after the first push) · Base: main@4d929ab
+- Verified: 4d929ab (main) · not run on this lane yet
+- Review: n.a. until the lane is done (PC review of PR #2 round 6 is still open)
+- Next: inbox item 4 (Java edge 502), then P5-F1-T1
+- Blocked: none
+- Watch out: cloud only: `STACK=java` phase P3 is red on `test_a_burst_over_the_limit` (2 CPUs, the test client cannot pass 100 requests per second). `gh pr` is refused in the cloud, use `gh api`. Windows PC: LF checkout, real JDK 21, `UI_PORT=5174`.
+- For the user: none
+
 ## 2026-12-15 01:31 · handoff: review round 5 fixed (5/5), P5 licence card A recorded · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: PR #2 (P3 + P4, both stacks) ready for the PC re-review after Codex round 5. Status: done, waiting for review and merge.
 - Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac

@@ -1,0 +1,2552 @@
+[
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-03T10:00:00Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 0
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T09:59:59Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 0
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:00:00Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 0
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:00:01Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 0
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:28:59Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 0
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:29:00Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 0
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:29:01Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 1000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:29:59Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 1000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:30:00Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 1000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:30:01Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 1000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:59:59Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 1000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T11:00:00Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 1000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T11:00:01Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 2000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T11:59:59Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 2000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T12:00:00Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 2000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T12:00:01Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 3000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T12:59:59Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 3000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T13:00:00Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 3000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T13:00:01Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 4000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T13:59:59Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 4000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T14:00:00Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 4000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T14:00:01Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 5000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T14:59:59Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 5000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T15:00:00Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 5000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T15:00:01Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 6000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T15:59:59Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 6000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T16:00:00Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 6000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T16:00:01Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 6000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T16:59:59Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 6000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T17:00:00Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 6000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T17:00:01Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 6000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T09:59:59Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 6000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T10:00:00Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 6000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T10:00:01Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 7000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T10:28:59Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 7000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T10:29:00Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 7000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T10:29:01Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 7000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T10:59:59Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 7000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T11:00:00Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 7000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T11:00:01Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 8000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T12:59:59Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 9000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T13:00:00Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 9000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T13:00:01Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 10000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T14:59:59Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 11000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T15:00:00Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 11000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T15:00:01Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 12000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T15:59:59Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 12000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T16:00:00Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 12000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T16:00:01Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 12000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T09:59:59Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 12000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T10:00:00Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 12000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T10:00:01Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 13000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T10:28:59Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 13000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T10:29:00Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 13000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T10:29:01Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 13000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T10:59:59Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 13000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T11:00:00Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 13000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T11:00:01Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 14000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T12:59:59Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 15000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T13:00:00Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 15000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T13:00:01Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 16000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T14:59:59Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 17000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T15:00:00Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 17000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T15:00:01Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 18000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T15:59:59Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 18000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T16:00:00Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 18000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T16:00:01Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 18000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T09:59:59Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 180000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T10:00:00Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 180000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T10:00:01Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 181000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T10:28:59Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 181000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T10:29:00Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 181000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T10:29:01Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 181000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T10:59:59Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 181000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T11:00:00Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 181000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T11:00:01Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 182000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T12:59:59Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 183000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T13:00:00Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 183000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T13:00:01Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 184000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T14:59:59Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 185000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T15:00:00Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 185000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T15:00:01Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 186000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T15:59:59Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 186000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T16:00:00Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 186000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T16:00:01Z",
+  "dailyRateCents": 6000,
+  "lateFeeCents": 186000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-03T10:00:00Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 0
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T09:59:59Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 0
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:00:00Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 0
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:00:01Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 0
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:28:59Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 0
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:29:00Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 0
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:29:01Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 834
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:29:59Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 834
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:30:00Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 834
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:30:01Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 834
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:59:59Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 834
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T11:00:00Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 834
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T11:00:01Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 1667
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T11:59:59Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 1667
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T12:00:00Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 1667
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T12:00:01Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 2500
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T12:59:59Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 2500
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T13:00:00Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 2500
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T13:00:01Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 3334
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T13:59:59Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 3334
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T14:00:00Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 3334
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T14:00:01Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 4167
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T14:59:59Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 4167
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T15:00:00Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 4167
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T15:00:01Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 5000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T15:59:59Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 5000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T16:00:00Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 5000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T16:00:01Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 5000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T16:59:59Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 5000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T17:00:00Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 5000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T17:00:01Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 5000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T09:59:59Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 5000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T10:00:00Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 5000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T10:00:01Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 5834
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T10:28:59Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 5834
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T10:29:00Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 5834
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T10:29:01Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 5834
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T10:59:59Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 5834
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T11:00:00Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 5834
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T11:00:01Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 6667
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T12:59:59Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 7500
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T13:00:00Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 7500
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T13:00:01Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 8334
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T14:59:59Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 9167
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T15:00:00Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 9167
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T15:00:01Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 10000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T15:59:59Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 10000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T16:00:00Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 10000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T16:00:01Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 10000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T09:59:59Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 10000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T10:00:00Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 10000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T10:00:01Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 10834
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T10:28:59Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 10834
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T10:29:00Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 10834
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T10:29:01Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 10834
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T10:59:59Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 10834
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T11:00:00Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 10834
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T11:00:01Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 11667
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T12:59:59Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 12500
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T13:00:00Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 12500
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T13:00:01Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 13334
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T14:59:59Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 14167
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T15:00:00Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 14167
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T15:00:01Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 15000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T15:59:59Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 15000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T16:00:00Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 15000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T16:00:01Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 15000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T09:59:59Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 150000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T10:00:00Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 150000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T10:00:01Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 150834
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T10:28:59Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 150834
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T10:29:00Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 150834
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T10:29:01Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 150834
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T10:59:59Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 150834
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T11:00:00Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 150834
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T11:00:01Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 151667
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T12:59:59Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 152500
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T13:00:00Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 152500
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T13:00:01Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 153334
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T14:59:59Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 154167
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T15:00:00Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 154167
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T15:00:01Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 155000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T15:59:59Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 155000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T16:00:00Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 155000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T16:00:01Z",
+  "dailyRateCents": 5000,
+  "lateFeeCents": 155000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-03T10:00:00Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 0
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T09:59:59Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 0
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:00:00Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 0
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:00:01Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 0
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:28:59Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 0
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:29:00Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 0
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:29:01Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 834
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:29:59Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 834
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:30:00Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 834
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:30:01Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 834
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:59:59Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 834
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T11:00:00Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 834
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T11:00:01Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 1667
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T11:59:59Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 1667
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T12:00:00Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 1667
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T12:00:01Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 2500
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T12:59:59Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 2500
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T13:00:00Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 2500
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T13:00:01Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 3333
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T13:59:59Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 3333
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T14:00:00Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 3333
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T14:00:01Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 4166
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T14:59:59Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 4166
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T15:00:00Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 4166
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T15:00:01Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 4999
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T15:59:59Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 4999
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T16:00:00Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 4999
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T16:00:01Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 4999
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T16:59:59Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 4999
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T17:00:00Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 4999
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T17:00:01Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 4999
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T09:59:59Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 4999
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T10:00:00Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 4999
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T10:00:01Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 5833
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T10:28:59Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 5833
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T10:29:00Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 5833
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T10:29:01Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 5833
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T10:59:59Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 5833
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T11:00:00Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 5833
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T11:00:01Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 6666
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T12:59:59Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 7499
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T13:00:00Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 7499
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T13:00:01Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 8332
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T14:59:59Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 9165
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T15:00:00Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 9165
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T15:00:01Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 9998
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T15:59:59Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 9998
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T16:00:00Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 9998
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T16:00:01Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 9998
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T09:59:59Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 9998
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T10:00:00Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 9998
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T10:00:01Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 10832
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T10:28:59Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 10832
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T10:29:00Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 10832
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T10:29:01Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 10832
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T10:59:59Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 10832
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T11:00:00Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 10832
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T11:00:01Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 11665
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T12:59:59Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 12498
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T13:00:00Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 12498
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T13:00:01Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 13331
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T14:59:59Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 14164
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T15:00:00Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 14164
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T15:00:01Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 14997
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T15:59:59Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 14997
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T16:00:00Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 14997
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T16:00:01Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 14997
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T09:59:59Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 149970
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T10:00:00Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 149970
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T10:00:01Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 150804
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T10:28:59Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 150804
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T10:29:00Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 150804
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T10:29:01Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 150804
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T10:59:59Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 150804
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T11:00:00Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 150804
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T11:00:01Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 151637
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T12:59:59Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 152470
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T13:00:00Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 152470
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T13:00:01Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 153303
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T14:59:59Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 154136
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T15:00:00Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 154136
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T15:00:01Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 154969
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T15:59:59Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 154969
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T16:00:00Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 154969
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T16:00:01Z",
+  "dailyRateCents": 4999,
+  "lateFeeCents": 154969
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-03T10:00:00Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 0
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T09:59:59Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 0
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:00:00Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 0
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:00:01Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 0
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:28:59Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 0
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:29:00Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 0
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:29:01Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 1
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:29:59Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 1
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:30:00Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 1
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:30:01Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 1
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:59:59Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 1
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T11:00:00Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 1
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T11:00:01Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 1
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T11:59:59Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 1
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T12:00:00Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 1
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T12:00:01Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 1
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T12:59:59Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 1
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T13:00:00Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 1
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T13:00:01Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 1
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T13:59:59Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 1
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T14:00:00Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 1
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T14:00:01Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 1
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T14:59:59Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 1
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T15:00:00Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 1
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T15:00:01Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 1
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T15:59:59Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 1
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T16:00:00Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 1
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T16:00:01Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 1
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T16:59:59Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 1
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T17:00:00Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 1
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T17:00:01Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 1
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T09:59:59Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 1
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T10:00:00Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 1
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T10:00:01Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 2
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T10:28:59Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 2
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T10:29:00Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 2
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T10:29:01Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 2
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T10:59:59Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 2
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T11:00:00Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 2
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T11:00:01Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 2
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T12:59:59Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 2
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T13:00:00Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 2
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T13:00:01Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 2
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T14:59:59Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 2
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T15:00:00Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 2
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T15:00:01Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 2
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T15:59:59Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 2
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T16:00:00Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 2
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T16:00:01Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 2
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T09:59:59Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 2
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T10:00:00Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 2
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T10:00:01Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 3
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T10:28:59Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 3
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T10:29:00Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 3
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T10:29:01Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 3
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T10:59:59Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 3
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T11:00:00Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 3
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T11:00:01Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 3
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T12:59:59Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 3
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T13:00:00Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 3
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T13:00:01Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 3
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T14:59:59Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 3
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T15:00:00Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 3
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T15:00:01Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 3
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T15:59:59Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 3
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T16:00:00Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 3
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T16:00:01Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 3
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T09:59:59Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 30
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T10:00:00Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 30
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T10:00:01Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 31
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T10:28:59Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 31
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T10:29:00Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 31
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T10:29:01Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 31
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T10:59:59Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 31
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T11:00:00Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 31
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T11:00:01Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 31
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T12:59:59Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 31
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T13:00:00Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 31
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T13:00:01Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 31
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T14:59:59Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 31
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T15:00:00Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 31
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T15:00:01Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 31
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T15:59:59Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 31
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T16:00:00Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 31
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T16:00:01Z",
+  "dailyRateCents": 1,
+  "lateFeeCents": 31
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-03T10:00:00Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 0
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T09:59:59Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 0
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:00:00Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 0
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:00:01Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 0
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:28:59Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 0
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:29:00Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 0
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:29:01Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 166667
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:29:59Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 166667
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:30:00Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 166667
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:30:01Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 166667
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T10:59:59Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 166667
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T11:00:00Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 166667
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T11:00:01Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 333334
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T11:59:59Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 333334
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T12:00:00Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 333334
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T12:00:01Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 500000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T12:59:59Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 500000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T13:00:00Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 500000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T13:00:01Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 666667
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T13:59:59Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 666667
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T14:00:00Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 666667
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T14:00:01Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 833334
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T14:59:59Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 833334
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T15:00:00Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 833334
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T15:00:01Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 1000000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T15:59:59Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 1000000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T16:00:00Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 1000000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T16:00:01Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 1000000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T16:59:59Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 1000000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T17:00:00Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 1000000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-04T17:00:01Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 1000000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T09:59:59Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 1000000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T10:00:00Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 1000000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T10:00:01Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 1166667
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T10:28:59Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 1166667
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T10:29:00Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 1166667
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T10:29:01Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 1166667
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T10:59:59Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 1166667
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T11:00:00Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 1166667
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T11:00:01Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 1333334
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T12:59:59Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 1500000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T13:00:00Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 1500000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T13:00:01Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 1666667
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T14:59:59Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 1833334
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T15:00:00Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 1833334
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T15:00:01Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 2000000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T15:59:59Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 2000000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T16:00:00Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 2000000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-05T16:00:01Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 2000000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T09:59:59Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 2000000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T10:00:00Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 2000000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T10:00:01Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 2166667
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T10:28:59Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 2166667
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T10:29:00Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 2166667
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T10:29:01Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 2166667
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T10:59:59Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 2166667
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T11:00:00Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 2166667
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T11:00:01Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 2333334
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T12:59:59Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 2500000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T13:00:00Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 2500000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T13:00:01Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 2666667
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T14:59:59Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 2833334
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T15:00:00Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 2833334
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T15:00:01Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 3000000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T15:59:59Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 3000000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T16:00:00Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 3000000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-06-06T16:00:01Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 3000000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T09:59:59Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 30000000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T10:00:00Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 30000000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T10:00:01Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 30166667
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T10:28:59Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 30166667
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T10:29:00Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 30166667
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T10:29:01Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 30166667
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T10:59:59Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 30166667
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T11:00:00Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 30166667
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T11:00:01Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 30333334
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T12:59:59Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 30500000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T13:00:00Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 30500000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T13:00:01Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 30666667
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T14:59:59Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 30833334
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T15:00:00Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 30833334
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T15:00:01Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 31000000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T15:59:59Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 31000000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T16:00:00Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 31000000
+ },
+ {
+  "returnAt": "2030-06-04T10:00:00Z",
+  "returnedAt": "2030-07-04T16:00:01Z",
+  "dailyRateCents": 1000000,
+  "lateFeeCents": 31000000
+ }
+]

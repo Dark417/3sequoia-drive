@@ -1,10 +1,10 @@
-package com.sequoiadrive.user;
+package com.sequoiadrive.common;
 
 import java.util.Locale;
 import java.util.regex.Pattern;
 
 /** 2python's sequoia_common.auth.normalize_email: trim, ASCII only, lowercase, at most 254, the rules of user.graphqls. */
-final class Emails {
+public final class Emails {
     private static final String LABEL = "[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?";
     private static final Pattern EMAIL = Pattern.compile(
             "(?!\\.)(?!.*\\.\\.)(?!.*\\.@)[a-z0-9._%+-]{1,64}@" + "(?:" + LABEL + "\\.)+[a-z]{2,}");
@@ -12,7 +12,7 @@ final class Emails {
     private Emails() {}
 
     /** The stored form of an email, or null when it is not a valid address. */
-    static String normalize(String raw) {
+    public static String normalize(String raw) {
         if (raw == null) {
             return null;
         }

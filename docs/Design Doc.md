@@ -83,7 +83,8 @@
 | `Vehicle` | fleet | `make`、`model`、`year`、`vehicleClass`、`seats`、`transmission`、`dailyRateCents`、`location` | P0 |
 | `VehicleHold` | fleet | `vehicleId`、`startAt`、`endAt`、`reservationId`（唯一） | P1 |
 | `Reservation` | booking | `id`（UUID）、`confirmationCode`（唯一）、`vehicleId`、`customerId`、`pickupAt`、`returnAt`、`status`、`days`、`dailyRateCents`、`subtotalCents`、`taxCents`、`totalCents`、`createdAt` | P1 |
-| `User` | user | `email`、`passwordHash`、`role` | P2 |
+| `Reservation`（P5 加的） | booking | `pickedUpAt`、`returnedAt`、`odometerOut`、`odometerIn`、`fuelOut`、`fuelIn`、`lateFeeCents`、`finalTotalCents`（取车、还车之前是空的） | P5 |
+| `User` | user | `email`、`passwordHash`；P5 加 `role`、`fullName`、`phone`、`licenseNumber`、`licenseExpiresOn` | P2、P5 |
 
 - **不重复预订靠 `VehicleHold`，而且只有 `fleet-service` 能写它。**
   - `booking` 订车时通过 gRPC 让 `fleet` 插入一条 hold；`fleet` 在一个事务里检查重叠再插入。
@@ -91,7 +92,7 @@
   - 具体怎么保证原子见 4.3。
 - **订单存的是下单那一刻的价格**（`dailyRateCents` 到 `totalCents` 五个字段）。以后车的日租金变了，老订单不变。
 - **`Reservation.customerId`**：P1 一律是固定值 `demo`；P2 换成登录的人。列现在就有，P2 不用改表。
-- **订单状态机**（P1 只有前两个状态）
+- **订单状态机**（P1 只有前两个状态，P5 起有 `ACTIVE`、`COMPLETED`、`NO_SHOW`；每一步是一条带旧状态条件的 UPDATE，并发只有一个赢）
 
 ```text
               cancel
@@ -130,10 +131,11 @@
 | `graphql-gateway` | `9081` | `8081` | 无 |
 | `fleet-service` | HTTP `9083`、gRPC `50063` | `8083`、`50053` | `fleet.db`：`locations`、`vehicles`、`vehicle_holds` |
 | `booking-service` | HTTP `9084` | `8084` | `booking.db`：`reservations` |
+| `user-service`（gRPC 从 P5 起） | HTTP `9082`、gRPC `50062` | `8082`、`50052` | `user.db`：`users` |
 
 - 一个服务一个进程：`fleet-service` 的 HTTP 和 gRPC 在同一个进程里（gRPC server 在 FastAPI 的 lifespan 里起停）。
 - `booking-service` 在 P1 没有人通过 gRPC 调它，所以不开 gRPC 端口（`50064` 留着）。
-- `booking` 找 `fleet` 的地址来自环境变量 `FLEET_GRPC_TARGET`，默认 `localhost:50063`。
+- `booking` 找 `fleet` 的地址来自环境变量 `FLEET_GRPC_TARGET`，默认 `localhost:50063`。P5 起 `booking` 也找 `user`（`GetCustomer` 查驾照、`FindCustomerByEmail` 按邮箱找单），地址是 `USER_GRPC_TARGET`，默认 `localhost:50062`。
 
 ### 4.2 订一辆车
 
@@ -146,6 +148,9 @@
 5. **`CreateHold`**（gRPC）：`fleet` 原子地检查并插入。有重叠 → `VEHICLE_UNAVAILABLE`。
 6. **插入 `Reservation`**，状态 `CONFIRMED`，带确认号和价格。
    - 这一步失败：调 `ReleaseHold(reservation_id)` 把车放掉，再把错误抛出去。
+
+- **时间预算**：网关等 10 秒。驾照检查（P5）、第 2 步和第 5 步共用一个 4 秒的 deadline，剩下的留给第 6 步（SQLite 等写锁最多 5 秒）。第 6 步等到数据库连接和写锁以后再看一次时间：从开始算超过 9 秒就不提交，走"这一步失败"那条路。否则网关已经回了 504，订单却还能提交成功，顾客拿不到确认号。
+- `CreateHold` 没有回答（连不上或超时）：hold 可能已经写进去了，所以再调一次 `ReleaseHold`（最多 1 秒）。
 
 - **确认号**：`SQ-` 加 6 位，字符集 `ABCDEFGHJKMNPQRSTUVWXYZ23456789`（去掉了容易看错的 `I`、`L`、`O`、`0`、`1`）。随机生成，撞了唯一约束就重新生成。
 - **`quote` query** 走第 1 到 3 步，不占车。所以"报价"和"下单的价格"是同一个函数算的，不会不一致。
@@ -174,9 +179,10 @@
 |---|---|---|
 | 订车 | 先占车（hold），再写订单 | 留下一条没有订单的 hold：这辆车这段时间白白被占。不好，但不是重复预订 |
 | 取消 | 先把订单改成 `CANCELLED`，再放车 | 同上：订单已取消，车还被占着 |
+| 没来取车（P5） | 先把订单改成 `NO_SHOW`，再放车；一次调用最多标记 4 秒（从查询开始算，等 SQLite 的锁也算在内），最多 1000 个，同时放 10 辆，剩下的留给下一次 | 同上；记 ERROR，不重试 |
 
 - 反过来的顺序（先写订单再占车、先放车再改订单）中间崩了，会出现"有效订单没有 hold"，别人就能订走同一辆车。这是 S1，所以不许。
-- 孤儿 hold 怎么清：P1 不清（记为已知问题）。`ReleaseHold` 是幂等的，所以 P5 加一个对账任务按 `reservation_id` 扫一遍就行。
+- 孤儿 hold 怎么清：P1 不清（记为已知问题）。`ReleaseHold` 是幂等的，所以加一个对账任务按 `reservation_id` 扫一遍就行（P5 的计划里没有它，还没做）。
 
 ### 4.5 报价和时间
 
@@ -262,7 +268,7 @@ P2 让订单属于人。新增一个进程 `user-service`（HTTP `9082`），其
   - subgraph 的端口在本机是直接能访问的，`user` subgraph 的 `_entities` 可以按 id 查到邮箱。P3 起只有 `api-gateway` 对外。
   - 登录没有限流，可以被暴力猜密码。限流是 P3。
   - `localStorage` 里的 token 能被页面上的脚本读到（XSS）。界面不渲染任何用户输入的 HTML。
-  - token 的签名有效但 `sub` 指向不存在的用户时，`booking` 仍把它当客户（`booking` 不查 `user` 的库，这是设计）。所以固定 `JWT_SECRET` 时不要只删 `user.db`，三个库一起删（`verify.py` 就是这么做的）。
+  - token 的签名有效但 `sub` 指向不存在的用户时，`booking` 的读操作仍把它当客户；P5 起 `createReservation` 会问 `user`，账号不存在就是 `UNAUTHENTICATED`。所以固定 `JWT_SECRET` 时不要只删 `user.db`，三个库一起删（`verify.py` 就是这么做的）。
 
 ### 4.9 入口 api-gateway（P3）
 

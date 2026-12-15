@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 56 / 70**
+**Done 71 / 96**
 
 - [x] **P0** (4/4)
   - [x] `P0-1` Harness: scripts/verify.py, scripts/dev.py, 2python project, fleet-service with /healthz
@@ -71,25 +71,63 @@
     - [x] `P4-F5-T1` Parity probe: record 2python responses for a fixed request set, compare the Java responses after normalising; differences fixed in Java
     - [x] `P4-F5-T2` Phase exit: both stacks green, latency probe on STACK=java, docs and commands synced, playtest and self-check evaluation
     - [x] `P4-F5-T3` GitHub Actions: verify.py logic for both stacks on ubuntu and windows, on every pull request
-- [ ] **P5** (0/14)
-  - [ ] **P5-F1** (0/1)
-    - [ ] `P5-F1-T1` Planner: contracts (user and booking graphqls, user.proto GetCustomer and FindCustomerByEmail), locked tests/acceptance/P5 (API and browser), testid table
-  - [ ] **P5-F2** (0/4)
-    - [ ] `P5-F2-T1` 2python user-service: role and profile columns, updateProfile (INVALID_PROFILE), role in the token, SEED_STAFF_EMAIL (local only)
-    - [ ] `P5-F2-T2` 2python: user-service gRPC on 50062 (GetCustomer, FindCustomerByEmail); createReservation refuses an expired licence (LICENSE_EXPIRED, no hold)
-    - [ ] `P5-F2-T3` 1java: the same as P5-F2-T1; common Tokens and the gateway's TokenCheck change together
-    - [ ] `P5-F2-T4` 1java: the same as P5-F2-T2; user-service gRPC on 50052 (grpc-java, SmartLifecycle)
-  - [ ] **P5-F3** (0/2)
-    - [ ] `P5-F3-T1` 2python: late fee pure function (D1: 29 min grace, 1/6 day rate per started hour, 6 h = a day) and the table test; vectors file for Java
-    - [ ] `P5-F3-T2` 1java: the same late fee function, checked against the 2python vectors
-  - [ ] **P5-F4** (0/2)
-    - [ ] `P5-F4-T1` 2python booking: staffReservations (code or email, all locations), pickUp and returnVehicle as conditional updates (INVALID_TRANSITION, INVALID_READING, FORBIDDEN), final total with the late fee
-    - [ ] `P5-F4-T2` 1java booking: the same as P5-F4-T1 (updates that return the changed row count)
-  - [ ] **P5-F5** (0/2)
-    - [ ] `P5-F5-T1` 2python: NO_SHOW after NO_SHOW_GRACE_HOURS (default 24): background job every minute in booking-service, then release the hold; markNoShows for Staff
-    - [ ] `P5-F5-T2` 1java: the same as P5-F5-T1 (ScheduledExecutorService under SmartLifecycle)
-  - [ ] **P5-F6** (0/2)
-    - [ ] `P5-F6-T1` ui-web: profile form (profile-* testids); LICENSE_EXPIRED points to it
-    - [ ] `P5-F6-T2` ui-web: counter page #/staff (find, pick up, return, late fee and final total, mark no-shows); Customer sees staff-forbidden
-  - [ ] **P5-F7** (0/1)
-    - [ ] `P5-F7-T1` Phase exit: parity.py P5 steps with 0 differences, concurrent pick-up probe, README / AGENTS / architecture ports and variables
+- [x] **P5** (15/15)
+  - [x] **P5-F1** (2/2)
+    - [x] `P5-F1-T1` Planner: contracts (user and booking graphqls, user.proto GetCustomer and FindCustomerByEmail), locked tests/acceptance/P5 (API and browser), testid table
+    - [x] `P5-F1-T2` User.role in the GraphQL contract (enum Role): needs a change to a locked P2 test, or a String
+  - [x] **P5-F2** (4/4)
+    - [x] `P5-F2-T1` 2python user-service: role and profile columns, updateProfile (INVALID_PROFILE), role in the token, SEED_STAFF_EMAIL (local only)
+    - [x] `P5-F2-T2` 2python: user-service gRPC on 50062 (GetCustomer, FindCustomerByEmail); createReservation refuses an expired licence (LICENSE_EXPIRED, no hold)
+    - [x] `P5-F2-T3` 1java: the same as P5-F2-T1; common Tokens and the gateway's TokenCheck change together
+    - [x] `P5-F2-T4` 1java: the same as P5-F2-T2; user-service gRPC on 50052 (grpc-java, SmartLifecycle)
+  - [x] **P5-F3** (2/2)
+    - [x] `P5-F3-T1` 2python: late fee pure function (D1: 29 min grace, 1/6 day rate per started hour, 6 h = a day) and the table test; vectors file for Java
+    - [x] `P5-F3-T2` 1java: the same late fee function, checked against the 2python vectors
+  - [x] **P5-F4** (2/2)
+    - [x] `P5-F4-T1` 2python booking: staffReservations (code or email, all locations), pickUp and returnVehicle as conditional updates (INVALID_TRANSITION, INVALID_READING, FORBIDDEN), final total with the late fee
+    - [x] `P5-F4-T2` 1java booking: the same as P5-F4-T1 (updates that return the changed row count)
+  - [x] **P5-F5** (2/2)
+    - [x] `P5-F5-T1` 2python: NO_SHOW after NO_SHOW_GRACE_HOURS (default 24): background job every minute in booking-service, then release the hold; markNoShows for Staff
+    - [x] `P5-F5-T2` 1java: the same as P5-F5-T1 (ScheduledExecutorService under SmartLifecycle)
+  - [x] **P5-F6** (2/2)
+    - [x] `P5-F6-T1` ui-web: profile form (profile-* testids); LICENSE_EXPIRED points to it
+    - [x] `P5-F6-T2` ui-web: counter page #/staff (find, pick up, return, late fee and final total, mark no-shows); Customer sees staff-forbidden
+  - [x] **P5-F7** (1/1)
+    - [x] `P5-F7-T1` Phase exit: parity.py P5 steps with 0 differences, concurrent pick-up probe, README / AGENTS / architecture ports and variables
+- [ ] **P6** (0/25)
+  - [ ] **P6-F0** (0/3)
+    - [ ] `P6-F0-T1` Planner: contracts (fleet, booking, fleet.proto), locked tests/acceptance/P6, testids, Admin account in verify.py
+    - [ ] `P6-F0-T2` 2python fleet base: missing columns at start-up, JWT_SECRET and admin_only, SEED_ADMIN_EMAIL
+    - [ ] `P6-F0-T3` 1java fleet base: the same
+  - [ ] **P6-F1** (0/3)
+    - [ ] `P6-F1-T1` 2python search: minSeats, transmission, sort
+    - [ ] `P6-F1-T2` 1java search: the same
+    - [ ] `P6-F1-T3` ui-web: sort and the two filters, kept in the URL
+  - [ ] **P6-F2** (0/2)
+    - [ ] `P6-F2-T1` 2python Admin vehicles: add, update, retire, restore; retired is checked inside CreateHold
+    - [ ] `P6-F2-T2` 1java Admin vehicles: the same
+  - [ ] **P6-F3** (0/2)
+    - [ ] `P6-F3-T1` 2python locations: add, update, opening hours
+    - [ ] `P6-F3-T2` 1java locations: the same
+  - [ ] **P6-F4** (0/2)
+    - [ ] `P6-F4-T1` 2python class rates; one function for the rate in GraphQL and gRPC
+    - [ ] `P6-F4-T2` 1java class rates: the same
+  - [ ] **P6-F5** (0/2)
+    - [ ] `P6-F5-T1` 2python maintenance as a hold; refused over bookings with their codes
+    - [ ] `P6-F5-T2` 1java maintenance: the same
+  - [ ] **P6-F6** (0/3)
+    - [ ] `P6-F6-T1` 2python hold_key and changeReservationDates: new hold, row, old hold
+    - [ ] `P6-F6-T2` 1java changeReservationDates: the same
+    - [ ] `P6-F6-T3` ui-web: change the dates in My trips
+  - [ ] **P6-F7** (0/3)
+    - [ ] `P6-F7-T1` 2python book by class, swap the vehicle at pick-up
+    - [ ] `P6-F7-T2` 1java book by class: the same
+    - [ ] `P6-F7-T3` ui-web: book by class, swap at the counter
+  - [ ] **P6-F8** (0/2)
+    - [ ] `P6-F8-T1` ui-web: #/admin (vehicles, locations, rates, maintenance)
+    - [ ] `P6-F8-T2` ui-web: My trips shows the final total after the return
+  - [ ] **P6-F9** (0/2)
+    - [ ] `P6-F9-T1` 2python hourly reconciliation releases orphan holds older than 10 minutes
+    - [ ] `P6-F9-T2` 1java reconciliation: the same
+  - [ ] **P6-F10** (0/1)
+    - [ ] `P6-F10-T1` Phase exit: parity P6 steps, two concurrency probes, docs

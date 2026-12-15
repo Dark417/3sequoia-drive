@@ -105,6 +105,9 @@ def test_user_schema_matches_contract(users):
             continue
         served = users(TYPE_QUERY, {"n": name})["__type"]
         assert served is not None, f"type {name} is missing"
+        if isinstance(t, GraphQLEnumType):
+            assert {v["name"] for v in served["enumValues"]} == set(t.values), name
+            continue
         got = {f["name"]: f for f in served["fields"] if not f["name"].startswith("_")}
         assert set(got) == set(t.fields), f"fields of {name}"
         for fname, f in t.fields.items():

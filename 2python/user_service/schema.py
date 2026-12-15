@@ -1,3 +1,4 @@
+import enum
 import functools
 import hashlib
 import logging
@@ -6,14 +7,14 @@ from typing import Self
 import anyio.to_thread
 import strawberry
 from graphql import GraphQLError
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from strawberry.types import Info
 
 from sequoia_common import auth
 from sequoia_common.gql import Schema
 from sequoia_common.ids import parse_id
-from user_service import models
+from user_service import models, profile
 
 log = logging.getLogger(__name__)
 
@@ -38,14 +39,49 @@ def invalid_credentials() -> GraphQLError:
     return business_error("INVALID_CREDENTIALS", "Email or password is incorrect.")
 
 
+@strawberry.enum
+class Role(enum.Enum):
+    CUSTOMER = "CUSTOMER"
+    STAFF = "STAFF"
+    ADMIN = "ADMIN"
+
+
+@strawberry.type
+class Profile:
+    full_name: str
+    phone: str
+    license_number: str | None
+    license_expires_on: str | None = strawberry.field(description="YYYY-MM-DD. The licence is valid through this day.")
+
+
+@strawberry.input(description=(
+    "Text fields: spaces (U+0020) at both ends are dropped, then the length is counted in Unicode code points; control\n"
+    "characters (U+0000 to U+001F, U+007F to U+009F) and unpaired surrogates are not allowed."
+))
+class ProfileInput:
+    full_name: str = strawberry.field(description="1 to 100 characters.")
+    phone: str = strawberry.field(description="1 to 32 characters.")
+    license_number: str | None = strawberry.field(default=None, description="1 to 32 characters when given. Not required to book.")
+    license_expires_on: str | None = strawberry.field(
+        default=None, description="A real calendar date, exactly YYYY-MM-DD, from 1900-01-01 on, when given. Not required to book.")
+
+
 @strawberry.federation.type(keys=["id"])
 class User:
     id: strawberry.ID
     email: str = strawberry.field(description="Trimmed and lowercased.")
+    role: Role = strawberry.field(
+        description="The role stored for this account now (P5). Services trust the role in the token, which is the one at the last login.")
+    profile: Profile | None = strawberry.field(
+        default=None, description="Null until it is saved once, and null when the viewer is neither this user nor STAFF or ADMIN.")
 
     @classmethod
-    def from_model(cls, m: models.User) -> Self:
-        return cls(id=strawberry.ID(str(m.id)), email=m.email)
+    def from_model(cls, m: models.User, viewer: auth.Identity | None) -> Self:
+        shown = viewer is not None and (viewer.is_staff or viewer.sub == str(m.id)) and m.full_name is not None
+        return cls(id=strawberry.ID(str(m.id)), email=m.email, role=Role(m.role), profile=Profile(
+            full_name=m.full_name, phone=m.phone, license_number=m.license_number,
+            license_expires_on=m.license_expires_on.isoformat() if m.license_expires_on else None,
+        ) if shown else None)
 
     @classmethod
     async def resolve_reference(cls, info: Info, id: strawberry.ID) -> Self | None:
@@ -54,7 +90,12 @@ class User:
             return None
         async with info.context["session_factory"]() as session:
             row = await session.get(models.User, user_id)
-        return cls.from_model(row) if row else None
+        return cls.from_model(row, _viewer(info)) if row else None
+
+
+def _viewer(info: Info) -> auth.Identity | None:
+    ctx = info.context
+    return auth.verify_identity(auth.bearer(ctx["authorization"]), ctx["secret"], ctx["clock"]())
 
 
 @strawberry.type
@@ -64,22 +105,20 @@ class AuthPayload:
 
 
 def _payload(info: Info, row: models.User) -> AuthPayload:
-    token = auth.issue_token(str(row.id), info.context["secret"], info.context["clock"]())
-    return AuthPayload(token=token, user=User.from_model(row))
+    token = auth.issue_token(str(row.id), info.context["secret"], info.context["clock"](), row.role)
+    return AuthPayload(token=token, user=User.from_model(row, auth.Identity(str(row.id), row.role)))
 
 
 @strawberry.type
 class Query:
     @strawberry.field(description="The signed-in user, or null when nobody is signed in.")
     async def me(self, info: Info) -> User | None:
-        ctx = info.context
-        sub = auth.verify_token(auth.bearer(ctx["authorization"]), ctx["secret"], ctx["clock"]())
-        user_id = parse_id(sub) if sub is not None else None
-        if user_id is None:
+        viewer = _viewer(info)
+        if viewer is None:
             return None
-        async with ctx["session_factory"]() as session:
-            row = await session.get(models.User, user_id)
-        return User.from_model(row) if row else None
+        async with info.context["session_factory"]() as session:
+            row = await session.get(models.User, parse_id(viewer.sub))
+        return User.from_model(row, viewer) if row else None
 
 
 @strawberry.type
@@ -118,6 +157,23 @@ class Mutation:
         if row is None or not ok:
             raise invalid_credentials()
         return _payload(info, row)
+
+    @strawberry.mutation(description="Replaces the signed-in user's whole profile (P5). A field left out or null is cleared.")
+    async def update_profile(self, info: Info, input: ProfileInput) -> User:
+        viewer = _viewer(info)
+        if viewer is None:
+            raise business_error("UNAUTHENTICATED", "sign in first")
+        try:
+            values = profile.columns(input.full_name, input.phone, input.license_number, input.license_expires_on)
+        except ValueError:
+            raise business_error("INVALID_PROFILE", "A profile field is not valid.") from None
+        async with info.context["session_factory"]() as session:
+            row = await session.scalar(
+                update(models.User).where(models.User.id == parse_id(viewer.sub)).values(**values).returning(models.User))
+            await session.commit()
+        if row is None:  # the token outlived its account
+            raise business_error("UNAUTHENTICATED", "sign in first")
+        return User.from_model(row, viewer)
 
 
 schema = Schema(query=Query, mutation=Mutation)

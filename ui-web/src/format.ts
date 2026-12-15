@@ -82,6 +82,12 @@ export function isInstant(text: string | null): boolean {
   return !!text && RFC3339.test(text) && !Number.isNaN(Date.parse(text));
 }
 
+const STATUS: Record<string, string> = { CONFIRMED: 'Confirmed', ACTIVE: 'Active', COMPLETED: 'Completed', CANCELLED: 'Cancelled', NO_SHOW: 'No-show' };
+
+export function formatStatus(status: string): string {
+  return STATUS[status] ?? status;
+}
+
 /** A trip can be cancelled until its pickup time. */
 export function canCancel(pickupIso: string, now: Date): boolean {
   return Date.parse(pickupIso) > now.getTime();
@@ -95,6 +101,17 @@ export function dateErrorText(code: string | undefined, pickupIso: string, retur
   return Date.parse(returnIso) <= Date.parse(pickupIso)
     ? 'Return must be after pickup.'
     : 'These dates are not valid. Go back and choose them again.';
+}
+
+const COUNTER_TEXT: Record<string, string> = {
+  INVALID_READING: 'Check the odometer: it must be a whole number, and not lower than at pickup.',
+  INVALID_TRANSITION: 'This reservation has changed. Search for it again.',
+  RESERVATION_NOT_FOUND: 'This reservation no longer exists.',
+  FORBIDDEN: 'Your account has no access to the counter. Log in again if your role has changed.',
+};
+
+export function counterErrorText(code: string | undefined): string {
+  return (code && COUNTER_TEXT[code]) || 'Something went wrong. Please try again.';
 }
 
 export function cancelErrorText(code: string | undefined): string {

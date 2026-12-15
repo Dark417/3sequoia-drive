@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from fleet_service import holds
 from fleet_service.models import Vehicle
+from sequoia_common.grpc_loopback import start_on_loopback
 from sequoia_common.ids import parse_id
 from sequoia_common.scalars import parse_datetime
 from sequoia_proto.fleet.v1 import fleet_pb2, fleet_pb2_grpc
@@ -56,19 +57,7 @@ class FleetServicer(fleet_pb2_grpc.FleetServiceServicer):
 
 
 async def start_grpc_server(session_factory: async_sessionmaker[AsyncSession], port: int = 0) -> tuple[grpc.aio.Server, int]:
-    """Start serving on 127.0.0.1 and ::1 (port 0 = pick a free one). Returns the server and the port.
-
-    Python/FastAPI-specific: bind both loopback addresses explicitly, because on Windows `localhost`
-    resolves to ::1 first and grpc's own "localhost" bind is not guaranteed to cover both.
-    """
+    """Start serving (port 0 = pick a free one). Returns the server and the port."""
     server = grpc.aio.server()
     fleet_pb2_grpc.add_FleetServiceServicer_to_server(FleetServicer(session_factory), server)
-    port = server.add_insecure_port(f"127.0.0.1:{port}")
-    if port == 0:
-        raise RuntimeError("could not bind the gRPC port on 127.0.0.1")
-    try:
-        server.add_insecure_port(f"[::1]:{port}")
-    except RuntimeError:
-        pass  # no IPv6 loopback on this host; then clients cannot resolve localhost to it either
-    await server.start()
-    return server, port
+    return server, await start_on_loopback(server, port)

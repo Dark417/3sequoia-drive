@@ -2,6 +2,7 @@
 
 import os
 import re
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 import jwt
@@ -12,6 +13,7 @@ from sequoia_common.ids import parse_id
 
 TOKEN_LIFETIME = timedelta(hours=24)
 MIN_SECRET_LENGTH = 32
+ROLES = ("CUSTOMER", "STAFF", "ADMIN")
 IAT_LEEWAY = 60  # seconds a token may be dated ahead of the verifier clock
 _LABEL = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
 _EMAIL = re.compile(
@@ -19,6 +21,18 @@ _EMAIL = re.compile(
     rf"(?:{_LABEL}\.)+[a-z]{{2,}}"  # at least two host labels; the last is 2+ letters
 )
 _hasher = PasswordHasher()
+
+
+@dataclass(frozen=True)
+class Identity:
+    """Who a valid token is from. Services trust `role` as it is in the token (card D2, P5)."""
+
+    sub: str
+    role: str
+
+    @property
+    def is_staff(self) -> bool:
+        return self.role in ("STAFF", "ADMIN")
 
 
 def hash_password(password: str) -> str:
@@ -32,13 +46,26 @@ def verify_password(hash: str, password: str) -> bool:
         return False
 
 
-def issue_token(user_id: str, secret: str, now: datetime) -> str:
+def issue_token(user_id: str, secret: str, now: datetime, role: str = "CUSTOMER") -> str:
     iat = int(now.timestamp())
-    claims = {"sub": user_id, "iat": iat, "exp": iat + int(TOKEN_LIFETIME.total_seconds())}
+    claims = {"sub": user_id, "iat": iat, "exp": iat + int(TOKEN_LIFETIME.total_seconds()), "role": role}
     return jwt.encode(claims, secret, algorithm="HS256")
 
 
 def verify_token(token: str | None, secret: str, now: datetime) -> str | None:
+    """The `sub` of a token with a good signature, times and id. api-gateway stops here: it does not look at the role."""
+    claims = _verified_claims(token, secret, now)
+    return claims["sub"] if claims else None
+
+
+def verify_identity(token: str | None, secret: str, now: datetime) -> Identity | None:
+    """What the services use: verify_token plus the role. No role claim (a token from before P5) is CUSTOMER."""
+    claims = _verified_claims(token, secret, now)
+    role = claims.get("role", "CUSTOMER") if claims else None
+    return Identity(claims["sub"], role) if isinstance(role, str) and role in ROLES else None
+
+
+def _verified_claims(token: str | None, secret: str, now: datetime) -> dict | None:
     if not token:
         return None
     try:
@@ -57,7 +84,7 @@ def verify_token(token: str | None, secret: str, now: datetime) -> str | None:
         return None
     if now.timestamp() >= exp or parse_id(sub) is None:  # sub must be a canonical id
         return None
-    return sub
+    return claims
 
 
 def bearer(header_value: str | None) -> str | None:

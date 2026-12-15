@@ -18,7 +18,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /** register, login and me through DGS, with the rules and error codes of user.graphqls (P4-F3-T2). */
-@SpringBootTest(properties = {UserTestProps.DB, UserTestProps.SECRET})
+@SpringBootTest(properties = {UserTestProps.DB, UserTestProps.SECRET, UserTestProps.GRPC_PORT})
 class UserFetchersTest {
     private static final String REGISTER = "mutation($e: String!, $p: String!) { register(email: $e, password: $p) { token user { id email } } }";
     private static final String LOGIN = "mutation($e: String!, $p: String!) { login(email: $e, password: $p) { token user { id email } } }";
@@ -62,7 +62,8 @@ class UserFetchersTest {
                 rs -> { got.put(rs.getString(1), rs.getString(2).replaceAll("\\s+", " ").trim()); });
         // sqlite_master.sql as SQLAlchemy writes it for 2python/user_service/models.py; only the whitespace is normalised.
         assertEquals(Map.of("users", "CREATE TABLE users ( id INTEGER NOT NULL, email VARCHAR NOT NULL, password_hash VARCHAR"
-                + " NOT NULL, created_at DATETIME NOT NULL, PRIMARY KEY (id), UNIQUE (email) )"), got);
+                + " NOT NULL, created_at DATETIME NOT NULL, role VARCHAR DEFAULT 'CUSTOMER' NOT NULL, full_name VARCHAR, phone VARCHAR,"
+                + " license_number VARCHAR, license_expires_on DATE, PRIMARY KEY (id), UNIQUE (email) )"), got);
     }
 
     @Test

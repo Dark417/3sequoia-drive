@@ -1,0 +1,200 @@
+package com.sequoiadrive.booking;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Clock;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.SmartLifecycle;
+import org.springframework.jdbc.CannotGetJdbcConnectionException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.sqlite.SQLiteConnection;
+import org.sqlite.SQLiteErrorCode;
+
+/**
+ * Nobody came for the vehicle (P5, cards D4 and D5): CONFIRMED to NO_SHOW after the grace period, then release the hold;
+ * the same as 2python's booking_service/no_show.py. Runs by itself every minute, and when Staff ask (markNoShows).
+ */
+@Service
+public class NoShows implements SmartLifecycle {
+    private static final Logger log = LoggerFactory.getLogger(NoShows.class);
+    static final Duration MARK_TIME = Duration.ofSeconds(4); // with RELEASE_TIMEOUT at most about 7 s, below the gateway's 10 s
+    static final Duration RELEASE_TIMEOUT = Duration.ofSeconds(3);
+    static final int RELEASES_AT_ONCE = 10;
+    static final int MOST_AT_ONCE = 1000; // reservations read by one call, the longest overdue first
+
+    private final JdbcTemplate jdbc;
+    private final FleetClient fleet;
+    private final Clock clock;
+    private final Duration grace;
+    private final long everySeconds;
+    private volatile ScheduledExecutorService job;
+
+    NoShows(JdbcTemplate jdbc, FleetClient fleet, Clock clock,
+            @Value("${NO_SHOW_GRACE_HOURS:}") String graceHours, @Value("${no-show.every-seconds}") long everySeconds) {
+        this.jdbc = jdbc;
+        this.fleet = fleet;
+        this.clock = clock;
+        this.grace = grace(graceHours);
+        this.everySeconds = everySeconds;
+    }
+
+    /** NO_SHOW_GRACE_HOURS, default 24: a whole number from 0 on; anything else refuses to start. */
+    static Duration grace(String value) {
+        String text = value.isBlank() ? "24" : value.strip();
+        if (!text.matches("[0-9]{1,6}")) {
+            throw new IllegalStateException("NO_SHOW_GRACE_HOURS must be a whole number of hours from 0 on, not '" + text + "'");
+        }
+        return Duration.ofHours(Long.parseLong(text));
+    }
+
+    /**
+     * How many this call marked. A pick-up or cancel at the same moment wins or loses on the status in the UPDATE.
+     *
+     * <p>Bounded, so that Staff get an answer before the gateway's 10 s are over: MARK_TIME from the start of the call no
+     * further reservation is marked, waits for a pooled connection and for SQLite's lock included (the next call or the next minute takes the rest), and
+     * everything this call marked is released before it returns.
+     */
+    public int mark() {
+        return mark(grace, MARK_TIME);
+    }
+
+    int mark(Duration after, Duration markTime) {
+        long stopAt = System.nanoTime() + markTime.toNanos();
+        String before = new UtcDateTimeText().convertToDatabaseColumn(clock.instant().minus(after));
+        // Java/Spring-specific: plain JDBC, one connection for the whole round, so that its wait for the lock can be set.
+        try {
+            return jdbc.execute((Connection connection) -> {
+                SQLiteConnection sqlite = connection.unwrap(SQLiteConnection.class);
+                int usual = sqlite.getBusyTimeout();
+                try {
+                    return mark(connection, sqlite, before, stopAt);
+                } finally { // the connection goes back to the pool
+                    sqlite.setBusyTimeout(usual);
+                }
+            });
+        } catch (CannotGetJdbcConnectionException e) { // after hikari.connection-timeout, which is MARK_TIME: nothing is marked yet
+            log.warn("the no-show round stopped early: no free database connection");
+            return 0;
+        }
+    }
+
+    /** Each statement is its own transaction and waits for SQLite's lock until `stopAt` at the latest, not for the usual 5 s. */
+    private int mark(Connection connection, SQLiteConnection sqlite, String before, long stopAt) throws SQLException {
+        Semaphore slots = new Semaphore(RELEASES_AT_ONCE);
+        int marked = 0;
+        // close() waits for every release, also when an UPDATE fails: what is marked is released.
+        try (ExecutorService releases = Executors.newVirtualThreadPerTaskExecutor();
+                PreparedStatement update = connection.prepareStatement("UPDATE reservations SET status = 'NO_SHOW' WHERE id = ? AND status = 'CONFIRMED'")) {
+            sqlite.setBusyTimeout(millisUntil(stopAt));
+            for (String id : late(connection, before)) {
+                slots.acquireUninterruptibly();
+                int left = millisUntil(stopAt);
+                if (left == 0) {
+                    break;
+                }
+                sqlite.setBusyTimeout(left);
+                update.setString(1, id);
+                if (update.executeUpdate() != 1) {
+                    slots.release();
+                    continue;
+                }
+                marked++;
+                releases.execute(() -> {
+                    try {
+                        release(id);
+                    } finally {
+                        slots.release();
+                    }
+                });
+            }
+        } catch (SQLException e) {
+            if (e.getErrorCode() != SQLiteErrorCode.SQLITE_BUSY.code) {
+                throw e;
+            }
+            log.warn("the no-show round stopped early: another writer held the database; marked {}", marked);
+        }
+        return marked;
+    }
+
+    private static int millisUntil(long stopAt) {
+        return (int) Math.max(0, TimeUnit.NANOSECONDS.toMillis(stopAt - System.nanoTime()));
+    }
+
+    private static List<String> late(Connection connection, String before) throws SQLException {
+        try (PreparedStatement select = connection.prepareStatement(
+                "SELECT id FROM reservations WHERE status = 'CONFIRMED' AND pickup_at < ? ORDER BY pickup_at LIMIT " + MOST_AT_ONCE)) {
+            select.setString(1, before);
+            List<String> ids = new ArrayList<>();
+            try (ResultSet rows = select.executeQuery()) {
+                while (rows.next()) {
+                    ids.add(rows.getString(1));
+                }
+            }
+            return ids;
+        }
+    }
+
+    /** Design Doc 4.4: the status is committed first, then the hold is released. */
+    private void release(String id) {
+        try {
+            fleet.releaseHold(id, RELEASE_TIMEOUT);
+        } catch (FleetClient.FleetException e) {
+            // Not retried: the reservation is no longer CONFIRMED. The hold is an orphan, never a double booking.
+            log.error("ReleaseHold failed for no-show reservation {}", id, e);
+        }
+    }
+
+    /** One round of the job. It must not throw: a ScheduledExecutorService drops a task that does. */
+    void round() {
+        try {
+            int marked = mark();
+            if (marked > 0) {
+                log.info("marked {} no-show reservation(s)", marked);
+            }
+        } catch (RuntimeException e) {
+            log.error("the no-show job failed; next try in {} s", everySeconds, e);
+        }
+    }
+
+    @Override
+    public void start() {
+        job = Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().name("no-show").daemon().factory());
+        job.scheduleWithFixedDelay(this::round, everySeconds, everySeconds, TimeUnit.SECONDS);
+    }
+
+    @Override
+    public void stop() {
+        ScheduledExecutorService running = job;
+        if (running == null) {
+            return;
+        }
+        running.shutdown();
+        try {
+            if (!running.awaitTermination(5, TimeUnit.SECONDS)) {
+                running.shutdownNow();
+            }
+        } catch (InterruptedException e) {
+            running.shutdownNow();
+            Thread.currentThread().interrupt();
+        }
+        job = null;
+    }
+
+    @Override
+    public boolean isRunning() {
+        return job != null;
+    }
+}

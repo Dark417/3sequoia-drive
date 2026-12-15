@@ -14,12 +14,17 @@
 #                        Every attempt counts, right or wrong; once over the limit even the right password is
 #                        refused. Checked before the password. A refused attempt is not counted.
 #                        An email that is not a valid address is never limited (it cannot belong to an account).
+#   UNAUTHENTICATED      updateProfile with nobody signed in, or the token's account no longer exists (P5)
+#   INVALID_PROFILE      updateProfile (P5): a field breaks its rule, see ProfileInput; nothing is saved
+#   FORBIDDEN            signed in, but the role is not enough (P5; used by booking.graphqls today)
 # Validation order for register: INVALID_EMAIL, WEAK_PASSWORD, EMAIL_TAKEN.
 #
 # Identity: the client sends `Authorization: Bearer <token>`; graphql-gateway passes the header on to every subgraph.
 # A missing, malformed, expired or wrongly signed token means "nobody is signed in": `me` is null,
 # and operations that need a customer (see booking.graphqls) fail with UNAUTHENTICATED.
-# The token is a JWT signed with HS256; claims: sub (the user's id), iat, exp (iat + 24 hours).
+# The token is a JWT signed with HS256; claims: sub (the user's id), iat, exp (iat + 24 hours),
+# role (P5: CUSTOMER, STAFF or ADMIN). A token without role (issued before P5) counts as CUSTOMER; any other value
+# makes the token invalid. Services trust the role in the token, so a changed role works from the next login.
 # Signing out is the client forgetting the token; there is no server-side session.
 
 extend schema @link(url: "https://specs.apollo.dev/federation/v2.3", import: ["@key"])
@@ -35,12 +40,48 @@ type Mutation {
 
   "Signs in with the email (any letter case) and the password."
   login(email: String!, password: String!): AuthPayload!
+
+  "Replaces the signed-in user's whole profile (P5). A field left out or null is cleared."
+  updateProfile(input: ProfileInput!): User!
 }
 
 type User @key(fields: "id") {
   id: ID!
   "Trimmed and lowercased."
   email: String!
+  "The role stored for this account now (P5). Services trust the role in the token, which is the one at the last login."
+  role: Role!
+  "Null until it is saved once, and null when the viewer is neither this user nor STAFF or ADMIN."
+  profile: Profile
+}
+
+enum Role {
+  CUSTOMER
+  STAFF
+  ADMIN
+}
+
+type Profile {
+  fullName: String!
+  phone: String!
+  licenseNumber: String
+  "YYYY-MM-DD. The licence is valid through this day."
+  licenseExpiresOn: String
+}
+
+"""
+Text fields: spaces (U+0020) at both ends are dropped, then the length is counted in Unicode code points; control
+characters (U+0000 to U+001F, U+007F to U+009F) and unpaired surrogates are not allowed.
+"""
+input ProfileInput {
+  "1 to 100 characters."
+  fullName: String!
+  "1 to 32 characters."
+  phone: String!
+  "1 to 32 characters when given. Not required to book."
+  licenseNumber: String
+  "A real calendar date, exactly YYYY-MM-DD, from 1900-01-01 on, when given. Not required to book."
+  licenseExpiresOn: String
 }
 
 type AuthPayload {

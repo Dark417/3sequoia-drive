@@ -35,10 +35,8 @@ final class NaiveRoundRobinBalancer implements UpstreamBalancer {
 
     /** The health-check client: separate from the forward client's pool, HTTP/1.1, no proxy. */
     static HttpClient healthClient() {
-        return HttpClient.newBuilder()
-                .version(HttpClient.Version.HTTP_1_1)
+        return Edge.clientBuilder()
                 .connectTimeout(HEALTH_TIMEOUT)
-                .proxy(HttpClient.Builder.NO_PROXY)
                 .build();
     }
 

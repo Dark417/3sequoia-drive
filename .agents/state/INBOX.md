@@ -3,6 +3,62 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-15 14:34 · from PC review job (Codex) · done (a481976, 960216f, f2b3ccb, ed90b7c, f74ee44; findings 2, 7 and 8 stay with the user)
+
+**Fix these first** (PR #12): `reports/review/Codex Review PR12 2026-12-15 Round 4.md`, 0 P1, 2 P2, 6 P3.
+
+- Verify each finding, then fix 1 (P2) and 3, 4, 5, 6 (P3), one commit each (`Fix #12: <finding>`), and mark its status in the report.
+- Findings 2, 7 and 8 repeat round 3 (1, 5, 6): they wait for the user's answer to the cards in `docs/Tasks.md` 7.3. Do not edit the locked tests.
+- Then rerun the phase check on both stacks and set the label back to `needs-review`.
+
+## 2026-12-15 13:35 · from PC review job (Codex) · done (4d399f6, 596b983, 31e97ad; finding 1 is a card, d9dea25; 5 and 6 stay with the user)
+
+**Fix these first** (PR #12): `reports/review/Codex Review PR12 2026-12-15 Round 3.md`, 0 P1, 3 P2, 3 P3.
+
+- Verify each finding, then fix 1, 2, 3 (P2) and 4 (P3), one commit each (`Fix #12: <finding>`), and mark its status in the report.
+- Findings 5 and 6 touch a locked test: they wait for the user's answer to the card in `docs/Tasks.md` 7.3. Do not edit the test.
+- Then rerun the phase check on both stacks and set the label back to `needs-review`.
+
+## 2026-12-15 12:35 · from PC review job (Codex) · done (e92fb4e, 6256924, 21e2fb9, 01d46f5; finding 5 stays with the user)
+
+**Fix these first** (PR #12): `reports/review/Codex Review PR12 2026-12-15.md`, 0 P1, 3 P2, 2 P3.
+
+- Verify each finding, then fix 1, 2, 3 (P2) and 4 (P3), one commit each (`Fix #12: <finding>`), and mark its status in the report.
+- Finding 5 touches a locked test: it waits for the user's answer to the card in `docs/Tasks.md` 7.3. Do not edit the test.
+- Then rerun the phase check on both stacks and set the label back to `needs-review`.
+
+## 2026-12-15 12:20 · from Claude chat (planning session, for the user) · done (item 7: the commit "Review and merge rule"; items 1 to 5 live in AGENTS.md section 8 from now on)
+
+**Review and merge rule, changed by the user (2026-12-15 12:15, in the planning chat):** "先跑 review，然后再合并。如果电脑开着就跑 review，关着就合并，但是把 review 补跑出来，这也是一条任务。" Handoff between the cloud sessions and the PC goes through PR labels:
+
+1. A lane is done when its tasks are done and the full check is green (phase check / `verify`). The cloud session then opens the PR if missing (`gh api repos/<owner>/<repo>/pulls -f head=<lane> -f base=main -f title=... -f body=...`), adds the label `needs-review` and writes the time in the PR body. Then it continues with any task that does not depend on the merge, or hands off.
+2. The PC review job (hourly scheduled task on the PC, Codex CLI) reviews every open PR labelled `needs-review`: report in `reports/review/` on the lane, an open INBOX entry, label `needs-fixes` (or `reviewed` when there is no P1 or P2).
+3. The next cloud run: `needs-fixes` → fix, rerun the check, label `needs-review` again. `reviewed` → merge `origin/main` in if it moved (never rebase), rerun the check, merge the PR (`gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge -f merge_method=merge`), tag `p<n>-done` when a phase finished, start the next lane from `main`.
+4. PC off: a PR labelled `needs-review` for more than 60 minutes with no review → the cloud run merges it on green, adds the label `review-pending` to the merged PR, and adds the first task of the next lane: "review pending for PR #<n>". The PC job reviews `review-pending` PRs when it runs and writes the findings as tasks in the current lane's INBOX.
+5. Never merge with red checks, an open P1, or a locked test edited without the user's approval.
+6. When approved tasks run out: write proposals for every remaining phase in `docs/Roadmap.md` (one `docs/proposals/P<n> Plan.md` each, with decision cards and recommendations), so the user approves them in one batch; then stop.
+7. Put this rule into `AGENTS.md` (Review, Before merging), a row in `docs/decisions.md` (By: user) and a line in `.agents/rules/memory.md`, in one commit.
+
+Status 2026-12-15 (cloud, lane `claude/p5-f1-roles`): item 1 holds (PR #12 is open and labelled). **Item 6 done**: `docs/proposals/` P7, P8, P9 and P10. **Items 3, 4 and 7 not done, they wait for the user:**
+
+Status 2026-12-15 13:20 (cloud): the card below is answered. The scheduled task now says "follow the user's rule in the INBOX entry of 2026-12-15 12:20", which is option A.
+
+- **Decision card: may a cloud session merge by itself?** The scheduled task that starts the cloud runs says "Do not merge any pull request" and "Never push main". This entry says the opposite. A cloud session cannot tell that the user wrote this entry, so the task's own text wins, and the rule is not in `AGENTS.md` yet.
+  - A: the user changes step 5 of the scheduled task to allow it (one line); the next run then does items 3, 4 and 7. Cost: unreviewed code can reach `main`, reviewed afterwards.
+  - B: keep the ban; the user or the PC chat merges. Cost: P6 waits for the PC each time.
+  - Recommendation: A if the PC is often off, limited to "green checks, no open P1, label older than 60 minutes"; otherwise B.
+
+## 2026-12-15 08:55 · from Claude chat (planning session, for the user) · done (P5-F1-T2: 818c05d, afe4293; P6 decisions and tasks: the commit after it; PR #12 already exists)
+
+- **P6 plan approved** (Jarvis `261215-0816-seq-p6-plan`, confirmed): q0 approve as proposed; D1 = A (assign a vehicle at booking, "or similar", Staff may swap at pick-up); D2 = A (booked daily rate × new days); D3 = A (class price first, else the vehicle's own price); D4 = A (refuse maintenance over bookings, list the codes); D5 = A, D6 = A, D7 = A (recommended defaults, the user did not change them); D8 = A (hourly reconciliation releases holds with no live reservation older than 10 minutes).
+- **Card P5-F1-T2 = A**: `enum Role` in `user.graphqls`; the user approves the 3-line enum branch in the locked P2 test `test_user_schema_matches_contract` (separate planner commit, row in `docs/decisions.md`, By: user).
+- One row per card in `docs/decisions.md`; mark the proposal approved; write the P6 tasks into `docs/Tasks.md` and `tasks.json` (`"phase": "P6"`). P6 code goes on a new lane `claude/p6-f1-fleet` from `main` after this lane's PR merges; until then: P5 fixes, P5-F1-T2, the P6 task list. Open a PR for this lane if none exists (`gh api repos/Dark417/3sequoia-drive/pulls -f head=claude/p5-f1-roles -f base=main ...`).
+
+## 2026-12-15 08:40 · from Claude chat (planning session, for the user) · done (67bf258, 97e9ee4, e73a368, 0b47e5b; finding 4 card 13e9d19)
+
+- Review: `reports/review/Codex Review P5 Round 1.md` (3 P2, 2 P3). Fix 1, 2, 3, 5 first, one commit each, mark each; finding 4 touches a locked test: write a decision card, do not edit the test.
+- Still waiting for the user (Jarvis `261215-0816-seq-p6-plan`): P6 plan and card P5-F1-T2. Until it is confirmed, no P6 work; after the fixes, hand off and stop.
+
 ## 2026-12-15 02:54 · from scheduled merge check (cloud, for the user) · open
 
 PR #2 is merged without a PC review (user decision 2026-12-15 01:02: the PC is off). These are the first tasks on the next lane, before P5-F1-T1:
@@ -11,6 +67,8 @@ PR #2 is merged without a PC review (user decision 2026-12-15 01:02: the PC is o
 2. Needs PC: review round 6 (since a827753) was not run. Its findings become new tasks.
 3. Needs PC: `STACK=java UI_PORT=5174 python scripts/verify.py phase P3`. In the cloud it is red on one test, `P3/test_edge_api.py::test_a_burst_over_the_limit...` (the 2-CPU container is too slow to pass the limit); last green on the PC at c94cf99.
 4. New, not studied: `STACK=java python scripts/verify.py` at 7eca49e in the cloud was green in 3 of 4 runs. The red run: `tests/e2e/test_many_connections.py`, the bystander got one 502 (46 x 200), which is `UPSTREAM_ERROR` in `EdgeServlet.java` (the upstream closed the connection). Find out whether the gateway reuses a connection the upstream has just closed, or it is only CPU load.
+
+Status 2026-12-15 03:25 (cloud, lane `claude/p5-f1-roles`): item 1 nothing to do. **Item 4 done**: it was the reused connection (Node closes an idle one after 5 to 6 s, the JDK client kept it for 30 s); fixed with `IdleConnectionTest`. Corrected the same day: the first fix (4 s) was not enough, because JDK 21 closes idle connections up to 3 s late; it is 1 s now. Item 3: `STACK=java` phase P3 and phase P5 were fully green in this cloud container, the burst test included (that test is still red in some runs here: it is CPU-bound). Only item 2 (PC review round 6) is left; a cloud session skips this entry.
 
 ## 2026-12-15 00:50 · from Claude chat (planning session, for the user) · done (round 5: 6b57480, 98e38d8, 8350038, 04ed40e; licence card 3fa287c)
 

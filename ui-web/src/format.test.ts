@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cancelErrorText, canCancel, dateErrorText, formatAddress, formatSpecs, isInstant, formatClass, formatCount, formatDays, formatLocation, formatInstant, formatMoney, formatRange, formatRate, localToUtcIso, rentalDays, validateDates } from './format';
+import { cancelErrorText, canCancel, dateErrorText, formatAddress, formatSpecs, isInstant, formatClass, formatCount, formatDays, formatLocation, formatInstant, formatMoney, formatRange, formatRate, localToUtcIso, rentalDays, validateDates, formatStatus } from './format';
 
 describe('format', () => {
   it('formats rates', () => {
@@ -102,5 +102,11 @@ describe('format', () => {
     expect(canCancel('2035-01-01T10:00:01Z', now)).toBe(true);
     expect(canCancel('2035-01-01T10:00:00Z', now)).toBe(false);
     expect(canCancel('2034-12-31T10:00:00Z', now)).toBe(false);
+  });
+});
+
+describe('formatStatus', () => {
+  it('names every reservation status', () => {
+    expect(['CONFIRMED', 'ACTIVE', 'COMPLETED', 'CANCELLED', 'NO_SHOW'].map(formatStatus)).toEqual(['Confirmed', 'Active', 'Completed', 'Cancelled', 'No-show']);
   });
 });

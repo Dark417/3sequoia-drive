@@ -81,8 +81,12 @@ These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
 | Validate Terraform | `terraform -chdir=infra/aws validate` |
 | Build & test `1java` | `cd 1java && ./gradlew test` (`gradlew.bat` on Windows) |
 | Compare the two stacks | `python scripts/probes/parity.py` (starts each stack in turn; exit 0 = same answers) |
+| Two Staff, one pick-up | `python scripts/probes/concurrent_pickup.py` (starts its own stack; exit 0 = exactly one won every time) |
 
 - `STACK=python` (default) or `STACK=java` selects which backend the scripts start and test.
+- `SEED_STAFF_EMAIL`: `user-service` makes that registered account `STAFF` when it starts (`APP_ENV=local` only, which `dev.py` sets). `verify.py phase P5` and later set it themselves.
+- `NO_SHOW_GRACE_HOURS` (default `24`, whole hours, `0` allowed): how long after the pick-up time `booking-service` marks a reservation `NO_SHOW`.
+- gRPC ports and targets: `FLEET_GRPC_PORT` / `FLEET_GRPC_TARGET` (50063 python, 50053 java), `USER_GRPC_PORT` / `USER_GRPC_TARGET` (50062 python, 50052 java); `dev.py` sets them.
 
 ## 5. Architecture Guardrails
 
@@ -151,10 +155,13 @@ Plain idea: trunk-based. `main` plus short branches; every change reaches `main`
 - **Git hooks** (`.githooks/`, installed by `scripts/session-start.sh`, active in every tool): `pre-commit` refuses a commit that changes code without a new Progress entry; `post-commit` pushes the lane's branch. Never bypass them with `--no-verify`.
 - **No `gh` (some cloud tools)**: push anyway; write `PR: none (no gh)` in the Progress entry and "open a pull request for <branch>" in its "For the user" line. Never stack a new branch on an unmerged one.
 - **Phase gate** (`.githooks/commit-msg`): a commit whose task id would put a third unmerged phase on the branch is refused. Stop, label `needs-review`, hand off.
-- **Before merging**: `git fetch`; if `origin/main` moved, merge it into your branch (never rebase) and run the check again. Merge only when it is green.
-- **Review**: entry points on the PC (Claude Code, a Claude chat linked to the PC, Codex, Gemini, Antigravity) run skill `review-code` before merging. A cloud session cannot (the reviewers live on the PC): it labels its pull request `needs-review` and does not merge.
-  - A phase evaluation done by the same agent, or the same vendor, is a self-check: write `READY (self-check)`. Only a review by another vendor on the PC counts for merging.
-- **Review findings**: reports go in `reports/review/` (committed). The pull request label is the state: `needs-review` (waiting for review) → `needs-fixes` (findings listed) → `needs-review` → merge.
+- **Before merging**: `git fetch`; if `origin/main` moved, merge it into your branch (never rebase) and run the check again. Merge only when it is green: never with a red check, an open P1 finding, or a locked test edited without the user's approval.
+- **Review**: entry points on the PC (Claude Code, a Claude chat linked to the PC, Codex, Gemini, Antigravity) run skill `review-code` before merging. A cloud session cannot (the reviewers live on the PC): it labels its pull request `needs-review`, with the time in the pull request body.
+  - **Who merges** (user, 2026-12-15): PC on, review first; PC off, merge on green and review afterwards. The PC job reviews every `needs-review` pull request (hourly) and labels it `needs-fixes` or `reviewed`. A cloud session merges (`gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge -f merge_method=merge`) when the label is `reviewed`, or when `needs-review` is older than 60 minutes with no review.
+  - Merged without a review: label it `review-pending`; the first task of the next lane is "review pending for PR #<n>". The PC job reviews it later and writes the findings into the current lane's inbox.
+  - After a merge that ends a phase: tag `p<n>-done`; the next lane starts from `main`.
+  - A phase evaluation done by the same agent, or the same vendor, is a self-check: write `READY (self-check)`. Only a review by another vendor on the PC counts as a review.
+- **Review findings**: reports go in `reports/review/` (committed). The pull request label is the state: `needs-review` (waiting for review) → `needs-fixes` (findings listed) → `needs-review` → `reviewed` → merge; `review-pending` = merged, review still to come.
   - The fixer verifies each finding first (reproduce it or confirm it in the code), fixes the confirmed ones and marks every finding in the report: fixed, rejected with the reason, or needs the user.
   - Fix commits are `Fix #<pr>: <finding>`; they pass the phase gate.
   - GitHub Codex review (if installed) reads the Code Review Rules section below; ask for a re-review after fixes with a `@codex review` comment.

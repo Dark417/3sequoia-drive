@@ -13,6 +13,22 @@ export function isTokenShape(t: string): boolean {
   return t.length <= 4096 && /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(t);
 }
 
+/**
+ * The role the token carries; null without a token. It only decides what the page offers: every staff operation is
+ * checked by the server, which also verifies the token (docs/Tasks.md 7.1, D2).
+ */
+export function tokenRole(token: string | null): string | null {
+  if (!token) return null;
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    return typeof payload.role === 'string' ? payload.role : 'CUSTOMER'; // no role: a token from before P5
+  } catch {
+    return 'CUSTOMER';
+  }
+}
+
+export const isStaff = (token: string | null) => ['STAFF', 'ADMIN'].includes(tokenRole(token) ?? '');
+
 /** `#/login` or `#/register`, carrying `next` when it is safe. */
 export function loginHash(next: string | null, page: 'login' | 'register' = 'login'): string {
   const n = safeNext(next);

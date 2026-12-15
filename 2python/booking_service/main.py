@@ -1,3 +1,5 @@
+import asyncio
+import contextlib
 import os
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
@@ -8,8 +10,10 @@ from strawberry.fastapi import GraphQLRouter
 
 from booking_service.db import init_db, make_engine, make_session_factory
 from booking_service.fleet_client import FleetClient
+from booking_service.no_show import STOP_SECONDS, load_grace, run_every_minute
 from booking_service.schema import schema
-from sequoia_common.auth import bearer, load_secret, verify_token
+from booking_service.user_client import UserClient
+from sequoia_common.auth import bearer, load_secret, verify_identity
 
 
 def utc_now() -> datetime:
@@ -19,13 +23,23 @@ def utc_now() -> datetime:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.secret = load_secret()  # refuses to start without a usable JWT_SECRET
+    app.state.no_show_grace = load_grace()
     engine = make_engine()
     await init_db(engine)
     app.state.session_factory = make_session_factory(engine)
     channel = grpc.aio.insecure_channel(os.environ.get("FLEET_GRPC_TARGET", "localhost:50063"))
     app.state.fleet = FleetClient(channel)
+    user_channel = grpc.aio.insecure_channel(os.environ.get("USER_GRPC_TARGET", "localhost:50062"))
+    app.state.users = UserClient(user_channel)
     app.state.clock = utc_now
+    stop = asyncio.Event()
+    job = asyncio.create_task(
+        run_every_minute(app.state.session_factory, app.state.fleet, app.state.clock, app.state.no_show_grace, stop))
     yield
+    stop.set()
+    with contextlib.suppress(TimeoutError):  # wait_for cancels the job then
+        await asyncio.wait_for(job, STOP_SECONDS)
+    await user_channel.close()
     await channel.close()
     await engine.dispose()
 
@@ -36,9 +50,10 @@ app = FastAPI(title="booking-service", lifespan=lifespan, docs_url=None, redoc_u
 
 def get_context(request: Request) -> dict:
     s = request.app.state
-    # customer_id: the token's sub, or None for a missing, malformed, expired or forged token (Design Doc 4.8).
-    customer_id = verify_token(bearer(request.headers.get("authorization")), s.secret, s.clock())
-    return {"session_factory": s.session_factory, "fleet": s.fleet, "clock": s.clock, "customer_id": customer_id}
+    # None for a missing, malformed, expired or forged token (Design Doc 4.8). customer_id is the token's sub.
+    who = verify_identity(bearer(request.headers.get("authorization")), s.secret, s.clock())
+    return {"session_factory": s.session_factory, "fleet": s.fleet, "users": s.users, "clock": s.clock, "no_show_grace": s.no_show_grace,
+            "customer_id": who.sub if who else None, "is_staff": who is not None and who.is_staff}
 
 
 app.include_router(GraphQLRouter(schema, context_getter=get_context, graphql_ide=None), prefix="/graphql")

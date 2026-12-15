@@ -38,6 +38,9 @@ final class FakeFleet extends FleetServiceGrpc.FleetServiceImplBase {
     final Map<String, Status> fail = new HashMap<>();
     volatile long delayMillis;
     volatile int calls; // GetVehicle and CreateHold
+    int releasing;
+    volatile int mostAtOnce; // ReleaseHold calls that were being answered at the same time
+    volatile int answered; // ReleaseHold calls answered OK
     private final Server server;
 
     FakeFleet() {
@@ -58,6 +61,8 @@ final class FakeFleet extends FleetServiceGrpc.FleetServiceImplBase {
         fail.clear();
         delayMillis = 0;
         calls = 0;
+        mostAtOnce = 0;
+        answered = 0;
     }
 
     synchronized List<Hold> holds() {
@@ -145,12 +150,16 @@ final class FakeFleet extends FleetServiceGrpc.FleetServiceImplBase {
     public void releaseHold(ReleaseHoldRequest request, StreamObserver<ReleaseHoldResponse> response) {
         synchronized (this) {
             released.add(request.getReservationId());
+            mostAtOnce = Math.max(mostAtOnce, ++releasing);
         }
-        if (failed("ReleaseHold", response)) {
-            return;
-        }
+        boolean failed = failed("ReleaseHold", response);
         synchronized (this) {
+            releasing--;
+            if (failed) {
+                return;
+            }
             holds.removeIf(h -> h.reservationId().equals(request.getReservationId()));
+            answered++;
         }
         response.onNext(ReleaseHoldResponse.getDefaultInstance());
         response.onCompleted();
