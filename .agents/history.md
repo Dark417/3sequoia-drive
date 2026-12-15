@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-15 · Claude Code cloud session (Linux container, scheduled continue) · phase/P3
+- Done: Codex review round 5 for PR #2, all 5 fixed: parity probe fails on steps that were not run; SQLite url parsing (memory only from the URI query, drive letters only on Windows); Argon2 limit test with a real hash, sees both calls queue; monotonic clock in the rate limit probe. Two probe mistakes found while running them, also fixed: `createdAt` numbered per reservation (false parity difference), burst clock stopped before waiting for the bystander. Python phase P3 green; Java green except the burst test (client CPU-bound here, measured).
+- Decisions: P5 licence card A by the user (docs/decisions.md, 2026-12-15).
+- Next: user: PC review round 6, one Java phase P3 run on the PC, merge PR #2. Then P5-F1-T1 on a new lane from main.
+
 ## 2026-12-14 · Claude Code on PC (x-voyager, Windows 11) · phase/P3
 - Done: the PC verify run PR #2 needed. `STACK=java UI_PORT=5174 python scripts/verify.py phase P3` → VERIFY OK (burst test included). Two Windows-only failures fixed on the way, both "Fix #2": `ConcurrencyTest` caps HTTP requests in flight at 64 (400 simultaneous connects overflowed the accept backlog, Windows refuses where Linux queues); `.gitattributes` pins `contracts/** text eol=lf` (CRLF checkout put `\r` in the served DateTime description).
 - Decisions: Jarvis Decide `261214-2238-p3-verify-port-8080` → A: the agent stopped `onboarding-desk` on port 8080 and did not restart it.

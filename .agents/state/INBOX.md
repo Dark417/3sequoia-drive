@@ -3,7 +3,7 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
-## 2026-12-15 00:50 · from Claude chat (planning session, for the user) · open
+## 2026-12-15 00:50 · from Claude chat (planning session, for the user) · done (round 5: 6b57480, 98e38d8, 8350038, 04ed40e; licence card 3fa287c)
 
 - Review round 5: `reports/review/Codex Review PR2 Round 5.md` (2 P2, 3 P3). Verify, fix, one commit each `Fix #2: ...`, mark each; both stacks' checks. Then hand off.
 - P5 licence card answered by the user: **A** (keep "no": a licence on file is not required to book; only an expired date blocks). Row in `docs/decisions.md` (By: user); make sure `docs/Tasks.md` 7.2 and the P5 tasks say so.

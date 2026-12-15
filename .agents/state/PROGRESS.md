@@ -16,6 +16,16 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 01:31 · handoff: review round 5 fixed (5/5), P5 licence card A recorded · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: PR #2 (P3 + P4, both stacks) ready for the PC re-review after Codex round 5. Status: done, waiting for review and merge.
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: ac87859 · python: `python3 scripts/verify.py phase P3` VERIFY OK (at 3fa287c; later commits touch only 1java, probes and probe tests). java: `STACK=java python3 scripts/verify.py phase P3` → RED on one test only, `P3/test_edge_api.py::test_a_burst_over_the_limit...` (no 429: the test client reaches 60 to 78 requests per second on this 2-CPU container, the limit is 100 per second; over keep-alive the same stack answers 105 to 200 x 429); every other step green, the steps after it run separately (P3 browser 2/2, failover, forged X-Forwarded-For). `scripts/probes/parity.py` 78 steps, 0 different, 0 not run. CI at ac87859: logic java and python, ubuntu and windows, all green. Test guard `git diff 13499cb -- contracts tests/acceptance tests/e2e` empty
+- Review: PR #2 needs-review (PC, round 6 after this session's fixes)
+- Next: nothing an agent may do on this lane. After PR #2 merges: new lane from main (`claude/p5-f1-counter`), start P5-F1-T1 (planner: contracts, user.proto, locked tests/acceptance/P5, including "no licence on file can book")
+- Blocked: none
+- Watch out: no P5 code on this lane (phase gate). Contracts and locked tests must stay as they are: `git diff 13499cb -- contracts tests/acceptance tests/e2e` is empty. Windows PC only: contracts need an LF checkout, `JAVA_HOME` must point at a real JDK 21, use `UI_PORT=5174`, port 8080 must be free (details in the 2026-12-14 22:55 entry). Cloud only: the burst test `test_many_connections` is CPU-bound on 2 CPUs.
+- For the user: (1) On the PC: review round 6 of PR #2 (since a827753), one `STACK=java UI_PORT=5174 python scripts/verify.py phase P3` run (the burst test needs the faster CPU; it was green there at c94cf99), then merge. (2) No open decision card.
+
 ## 2026-12-15 01:26 · Fix #2: rate limit probe stops the burst clock before waiting for the bystander · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: PR #2 (P3 + P4) ready for the PC re-review after Codex round 5. Status: in progress. Steps: [x] findings 1 to 5 [x] licence row [x] python phase P3 [x] parity [x] burst rate measured [ ] java P3 steps after the burst test [ ] handoff
 - Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
