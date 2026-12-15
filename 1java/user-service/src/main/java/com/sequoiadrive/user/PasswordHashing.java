@@ -27,6 +27,11 @@ public final class PasswordHashing {
         return SLOTS.availablePermits();
     }
 
+    /** Calls queued for a slot (for the test). */
+    static int waiting() {
+        return SLOTS.getQueueLength();
+    }
+
     public static String hash(String password) {
         return limited(() -> ENCODER.encode(password));
     }
@@ -40,7 +45,7 @@ public final class PasswordHashing {
         }
     }
 
-    private static <T> T limited(Supplier<T> argon2) {
+    static <T> T limited(Supplier<T> argon2) {
         SLOTS.acquireUninterruptibly();
         try {
             return argon2.get();

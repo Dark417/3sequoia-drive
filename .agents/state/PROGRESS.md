@@ -16,6 +16,16 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 01:13 · Fix #2: Argon2 limit test uses a real hash and sees both calls queue (round 5 finding 4) · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: PR #2 (P3 + P4) ready for the PC re-review after Codex round 5. Status: in progress. Steps: [x] findings 1 to 5 [x] licence row [x] python phase P3 [ ] java phase P3 + parity + rate limit probe [ ] handoff
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: this commit · `./gradlew :common:test :user-service:test` green; the new test is red when `verify` skips the semaphore; `python3 scripts/verify.py phase P3` (python) VERIFY OK at 3fa287c
+- Review: PR #2 needs-review (PC, round 6 after this session's fixes)
+- Next: `STACK=java python3 scripts/verify.py phase P3`, parity and rate limit probes, handoff
+- Blocked: none
+- Watch out: no P5 code on this lane (phase gate). Contracts and locked tests must stay as they are: `git diff 13499cb -- contracts tests/acceptance tests/e2e` is empty. Windows PC only: contracts need an LF checkout, `JAVA_HOME` must point at a real JDK 21, use `UI_PORT=5174`, port 8080 must be free (details in the 2026-12-14 22:55 entry). Cloud only: the burst test `test_many_connections` is CPU-bound on 2 CPUs.
+- For the user: PC review and merge of PR #2
+
 ## 2026-12-15 01:13 · Fix #2: SQLite url parsing: memory only from the URI query, drive letters only on Windows (round 5 findings 2, 3) · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: PR #2 (P3 + P4) ready for the PC re-review after Codex round 5. Status: in progress. Steps: [x] findings 1, 5, 2, 3 [x] licence row [ ] 4 Argon2 test [x] python phase P3 [ ] java phase P3 + parity + rate limit probe [ ] handoff
 - Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac

@@ -7,6 +7,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.InputStream;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
 import org.junit.jupiter.api.Test;
 
 class PasswordHashingTest {
@@ -39,17 +43,44 @@ class PasswordHashingTest {
     void registerAndLoginShareOneLimitOfHalfTheHeap() throws Exception {
         assertEquals(4, PasswordHashing.slotsFor(512L * 1024 * 1024)); // review PR #2 round 3: 8 at once broke 512 MiB
         assertEquals(1, PasswordHashing.slotsFor(64L * 1024 * 1024));
+        String stored = PasswordHashing.hash("correct horse battery"); // a real hash, so verify runs Argon2
         int free = PasswordHashing.freeSlots();
-        var pool = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor();
-        var calls = new java.util.ArrayList<java.util.concurrent.Future<?>>();
-        for (int i = 0; i < 6; i++) {
-            calls.add(pool.submit(() -> PasswordHashing.hash("correct horse battery")));
-            calls.add(pool.submit(() -> PasswordHashing.verify("not-a-hash", "x")));
+        var release = new CountDownLatch(1);
+        try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
+            try {
+                for (int i = 0; i < free; i++) { // every slot is taken (review PR #2 round 5)
+                    pool.submit(() -> PasswordHashing.limited(() -> hold(release)));
+                }
+                await(() -> PasswordHashing.freeSlots() == 0);
+                var register = pool.submit(() -> PasswordHashing.hash("correct horse battery"));
+                var login = pool.submit(() -> PasswordHashing.verify(stored, "correct horse battery"));
+                await(() -> PasswordHashing.waiting() == 2); // both kinds queue for the same slots
+                assertFalse(register.isDone() || login.isDone());
+                release.countDown();
+                assertTrue(PasswordHashing.verify(register.get(), "correct horse battery"));
+                assertTrue(login.get());
+            } finally {
+                release.countDown();
+            }
         }
-        for (var c : calls) {
-            c.get();
-        }
+        PasswordHashing.verify("not-a-hash", "x");
         assertEquals(free, PasswordHashing.freeSlots()); // every slot came back, also after a failed verify
+    }
+
+    private static boolean hold(CountDownLatch until) {
+        try {
+            return until.await(60, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void await(BooleanSupplier condition) throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
+        while (!condition.getAsBoolean()) {
+            assertTrue(System.nanoTime() < deadline, "waited 20 s; a call that skips the limit never queues");
+            Thread.sleep(5);
+        }
     }
 
     @Test
