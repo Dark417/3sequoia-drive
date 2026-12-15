@@ -10,6 +10,8 @@ import java.util.Map;
 import java.util.OptionalLong;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.sqlite.SQLiteErrorCode;
+import org.sqlite.SQLiteException;
 
 /**
  * What an Admin changes in the catalogue (P6); the same as 2python's catalogue.py. Rules and error codes:
@@ -41,6 +43,24 @@ public class Catalogue {
             }
             return new VehicleValues(make, model, year, (String) input.get("vehicleClass"), seats, (String) input.get("transmission"), rate,
                     (String) input.get("locationId"));
+        }
+    }
+
+    /** A LocationInput whose values keep their rules. */
+    record LocationValues(String code, String name, String city, String state, String openingHours) {
+        static LocationValues of(Map<String, Object> input) {
+            String code = (String) input.get("code");
+            String state = (String) input.get("state");
+            String hours = (String) input.get("openingHours");
+            if (!code.matches("[A-Z0-9]{2,8}") || !state.matches("[A-Z]{2}")) {
+                throw new BusinessException("INVALID_LOCATION", "the code is 2 to 8 of A-Z and 0-9, the state is two letters A-Z");
+            }
+            try {
+                return new LocationValues(code, Texts.clean((String) input.get("name"), 100), Texts.clean((String) input.get("city"), 100), state,
+                        hours == null ? null : Texts.clean(hours, 200));
+            } catch (IllegalArgumentException e) {
+                throw new BusinessException("INVALID_LOCATION", "name and city are 1 to 100 characters, opening hours 1 to 200");
+            }
         }
     }
 
@@ -104,5 +124,35 @@ public class Catalogue {
         if (retiredAt == null || row.getRetiredAt() == null) {
             row.setRetiredAt(retiredAt);
         }
+    }
+
+    /** @param id null: a new one. The unique constraint decides who gets a code. */
+    @Transactional
+    public Location saveLocation(String id, LocationValues values) {
+        Location row = id == null ? new Location(nextId("Location")) : location(id);
+        if (row == null) {
+            throw new BusinessException("LOCATION_NOT_FOUND", "location '" + id + "' does not exist");
+        }
+        row.set(values);
+        try {
+            em.persist(row);
+            em.flush();
+        } catch (RuntimeException e) {
+            if (!isUniqueViolation(e)) {
+                throw e;
+            }
+            throw new BusinessException("LOCATION_CODE_TAKEN", "another location has the code " + values.code());
+        }
+        return row;
+    }
+
+    /** Hibernate's SQLite dialect does not translate a unique violation, so look for SQLite's own result code. */
+    private static boolean isUniqueViolation(Throwable e) {
+        for (; e != null; e = e.getCause()) {
+            if (e instanceof SQLiteException s && s.getResultCode() == SQLiteErrorCode.SQLITE_CONSTRAINT_UNIQUE) {
+                return true;
+            }
+        }
+        return false;
     }
 }

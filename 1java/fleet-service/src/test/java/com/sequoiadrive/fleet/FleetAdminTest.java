@@ -130,4 +130,32 @@ class FleetAdminTest {
         catalogue.setRetired("1", null);
         holds.create(1, day(1), day(2), "r2");
     }
+
+    // --- locations ---
+
+    static Catalogue.LocationValues waco(String code, String name, String hours) {
+        Map<String, Object> input = new HashMap<>(Map.of("code", code, "name", name, "city", "Waco", "state", "TX"));
+        input.put("openingHours", hours);
+        return Catalogue.LocationValues.of(input);
+    }
+
+    @Test
+    void aLocationCodeThatIsTakenChangesNothing() {
+        assertEquals(5, catalogue.saveLocation(null, waco("ACT", "Waco", null)).getId());
+        assertEquals("LOCATION_CODE_TAKEN", codeOf(() -> catalogue.saveLocation(null, waco("ACT", "Waco", null))));
+        assertEquals("LOCATION_CODE_TAKEN", codeOf(() -> catalogue.saveLocation("5", waco("DFW", "X", null))));
+        assertEquals("LOCATION_NOT_FOUND", codeOf(() -> catalogue.saveLocation("6", waco("ACT", "Waco", null))));
+        assertEquals("Waco", data.location("5").getName());
+        assertEquals(5, data.locations().size());
+        catalogue.saveLocation("5", waco("ACT", "Waco", " Daily "));
+        assertEquals("Daily", data.location("5").getOpeningHours(), "its own code is no conflict");
+        catalogue.saveLocation("5", waco("ACT", "Waco", null));
+        assertEquals(null, data.location("5").getOpeningHours());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"A, x, x", "ABCDEFGHI, x, x", "abc, x, x", "AB , '', x", "' AB', x, x", "AB, x, ''", "AB, x, 'a\tb'"})
+    void aLocationKeepsItsRules(String code, String name, String hours) {
+        assertEquals("INVALID_LOCATION", codeOf(() -> waco(code, name, hours)));
+    }
 }

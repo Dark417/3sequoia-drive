@@ -18,12 +18,25 @@ public class Location {
 
     protected Location() {}
 
+    Location(long id) {
+        this.id = id;
+    }
+
     public Location(long id, String code, String name, String city, String state) {
         this.id = id;
         this.code = code;
         this.name = name;
         this.city = city;
         this.state = state;
+    }
+
+    /** Every field an Admin can change (P6). */
+    void set(Catalogue.LocationValues v) {
+        this.code = v.code();
+        this.name = v.name();
+        this.city = v.city();
+        this.state = v.state();
+        this.openingHours = v.openingHours();
     }
 
     public Long getId() { return id; }

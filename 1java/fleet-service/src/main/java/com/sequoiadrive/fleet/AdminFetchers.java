@@ -84,13 +84,15 @@ public class AdminFetchers {
     }
 
     @DgsMutation
-    public Object addLocation(DgsDataFetchingEnvironment dfe) {
-        return notYet(dfe);
+    public Location addLocation(DgsDataFetchingEnvironment dfe) {
+        adminOnly(dfe);
+        return catalogue.saveLocation(null, Catalogue.LocationValues.of(dfe.getArgument("input")));
     }
 
     @DgsMutation
-    public Object updateLocation(DgsDataFetchingEnvironment dfe) {
-        return notYet(dfe);
+    public Location updateLocation(@InputArgument("id") String id, DgsDataFetchingEnvironment dfe) {
+        adminOnly(dfe);
+        return catalogue.saveLocation(id, Catalogue.LocationValues.of(dfe.getArgument("input")));
     }
 
     @DgsQuery
