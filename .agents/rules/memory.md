@@ -22,6 +22,7 @@
 - 2026-12-10: choices that are the user's go through Jarvis Decide (skill `j-propose-options`, "1/14million"), not chat questions.
 
 - 2026-12-13 (user): use a framework or library wherever one exists; never hand-write security code (hashing, tokens, crypto). The hand-written load balancer, router and rate limiter stay hand-written: they are the point of the project.
+- 2026-12-15 (user): PC on = review, then merge; PC off for 60 minutes = a cloud session merges on green, labels `review-pending`, and the review follows as a task (`AGENTS.md` section 8).
 
 ## Gotchas
 

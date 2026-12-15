@@ -3,7 +3,7 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
-## 2026-12-15 12:35 · from PC review job (Codex) · open
+## 2026-12-15 12:35 · from PC review job (Codex) · done (e92fb4e, 6256924, 21e2fb9, 01d46f5; finding 5 stays with the user)
 
 **Fix these first** (PR #12): `reports/review/Codex Review PR12 2026-12-15.md`, 0 P1, 3 P2, 2 P3.
 
@@ -11,7 +11,7 @@
 - Finding 5 touches a locked test: it waits for the user's answer to the card in `docs/Tasks.md` 7.3. Do not edit the test.
 - Then rerun the phase check on both stacks and set the label back to `needs-review`.
 
-## 2026-12-15 12:20 · from Claude chat (planning session, for the user) · open
+## 2026-12-15 12:20 · from Claude chat (planning session, for the user) · done (item 7: the commit "Review and merge rule"; items 1 to 5 live in AGENTS.md section 8 from now on)
 
 **Review and merge rule, changed by the user (2026-12-15 12:15, in the planning chat):** "先跑 review，然后再合并。如果电脑开着就跑 review，关着就合并，但是把 review 补跑出来，这也是一条任务。" Handoff between the cloud sessions and the PC goes through PR labels:
 
@@ -24,6 +24,8 @@
 7. Put this rule into `AGENTS.md` (Review, Before merging), a row in `docs/decisions.md` (By: user) and a line in `.agents/rules/memory.md`, in one commit.
 
 Status 2026-12-15 (cloud, lane `claude/p5-f1-roles`): item 1 holds (PR #12 is open and labelled). **Item 6 done**: `docs/proposals/` P7, P8, P9 and P10. **Items 3, 4 and 7 not done, they wait for the user:**
+
+Status 2026-12-15 13:20 (cloud): the card below is answered. The scheduled task now says "follow the user's rule in the INBOX entry of 2026-12-15 12:20", which is option A.
 
 - **Decision card: may a cloud session merge by itself?** The scheduled task that starts the cloud runs says "Do not merge any pull request" and "Never push main". This entry says the opposite. A cloud session cannot tell that the user wrote this entry, so the task's own text wins, and the rule is not in `AGENTS.md` yet.
   - A: the user changes step 5 of the scheduled task to allow it (one line); the next run then does items 3, 4 and 7. Cost: unreviewed code can reach `main`, reviewed afterwards.
