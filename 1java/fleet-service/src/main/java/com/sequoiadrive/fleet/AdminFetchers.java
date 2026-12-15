@@ -96,18 +96,23 @@ public class AdminFetchers {
     }
 
     @DgsQuery
-    public Object classRates(DgsDataFetchingEnvironment dfe) {
-        return notYet(dfe);
+    public List<ClassRate> classRates(DgsDataFetchingEnvironment dfe) {
+        adminOnly(dfe);
+        return data.classRates();
     }
 
     @DgsMutation
-    public Object setClassRate(DgsDataFetchingEnvironment dfe) {
-        return notYet(dfe);
+    public ClassRate setClassRate(@InputArgument("locationId") String locationId, @InputArgument("vehicleClass") String vehicleClass,
+            @InputArgument("dailyRateCents") int dailyRateCents, DgsDataFetchingEnvironment dfe) {
+        adminOnly(dfe);
+        return catalogue.setRate(locationId, vehicleClass, dailyRateCents);
     }
 
     @DgsMutation
-    public Object clearClassRate(DgsDataFetchingEnvironment dfe) {
-        return notYet(dfe);
+    public boolean clearClassRate(@InputArgument("locationId") String locationId, @InputArgument("vehicleClass") String vehicleClass,
+            DgsDataFetchingEnvironment dfe) {
+        adminOnly(dfe);
+        return catalogue.clearRate(locationId, vehicleClass);
     }
 
     @DgsQuery

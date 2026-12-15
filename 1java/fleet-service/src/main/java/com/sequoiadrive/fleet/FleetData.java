@@ -6,6 +6,7 @@ import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,6 +18,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional(readOnly = true)
 public class FleetData {
+    /** The GraphQL enum VehicleClass, in the order of the contract. */
+    static final List<String> CLASSES = List.of("ECONOMY", "COMPACT", "MIDSIZE", "FULLSIZE", "SUV", "LUXURY", "MINIVAN", "TRUCK");
+
     @PersistenceContext
     private EntityManager em;
 
@@ -72,6 +76,13 @@ public class FleetData {
             values.put("transmission", transmission);
         }
         return find(String.join(" and ", conditions), values, sort);
+    }
+
+    /** The rates that are set, by location code, then in the order of the enum. */
+    public List<ClassRate> classRates() {
+        return em.createQuery("select r from ClassRate r join fetch r.location", ClassRate.class).getResultStream()
+                .sorted(Comparator.comparing((ClassRate r) -> r.getLocation().getCode()).thenComparing(r -> CLASSES.indexOf(r.getVehicleClass())))
+                .toList();
     }
 
     private List<Vehicle> find(String condition, Map<String, Object> values, String sort) {

@@ -146,6 +146,39 @@ public class Catalogue {
         return row;
     }
 
+    private Location rateLocation(String id) {
+        Location location = location(id);
+        if (location == null) {
+            throw new BusinessException("LOCATION_NOT_FOUND", "location '" + id + "' does not exist");
+        }
+        return location;
+    }
+
+    @Transactional
+    public ClassRate setRate(String locationId, String vehicleClass, int dailyRateCents) {
+        if (!isRate(dailyRateCents)) {
+            throw new BusinessException("INVALID_RATE", "the daily rate is out of range");
+        }
+        Location location = rateLocation(locationId);
+        ClassRate row = em.find(ClassRate.class, new ClassRate.Key(location.getId(), vehicleClass));
+        if (row == null) {
+            row = new ClassRate(location, vehicleClass, dailyRateCents);
+            em.persist(row);
+        }
+        row.setDailyRateCents(dailyRateCents);
+        return row;
+    }
+
+    /** False when no rate was set. */
+    @Transactional
+    public boolean clearRate(String locationId, String vehicleClass) {
+        ClassRate row = em.find(ClassRate.class, new ClassRate.Key(rateLocation(locationId).getId(), vehicleClass));
+        if (row != null) {
+            em.remove(row);
+        }
+        return row != null;
+    }
+
     /** Hibernate's SQLite dialect does not translate a unique violation, so look for SQLite's own result code. */
     private static boolean isUniqueViolation(Throwable e) {
         for (; e != null; e = e.getCause()) {

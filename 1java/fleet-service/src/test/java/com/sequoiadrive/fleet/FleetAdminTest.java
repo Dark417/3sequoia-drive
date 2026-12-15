@@ -5,6 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.netflix.graphql.dgs.DgsQueryExecutor;
 import com.sequoiadrive.common.BusinessException;
+import com.sequoiadrive.fleet.v1.GetVehicleRequest;
+import com.sequoiadrive.fleet.v1.GetVehicleResponse;
+import io.grpc.stub.StreamObserver;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
@@ -31,6 +34,7 @@ class FleetAdminTest {
     @Autowired FleetData data;
     @Autowired Catalogue catalogue;
     @Autowired Holds holds;
+    @Autowired FleetGrpcService grpc;
 
     /** Every test starts with the rows of contracts/seed/fleet.json. */
     @BeforeEach
@@ -157,5 +161,47 @@ class FleetAdminTest {
     @CsvSource({"A, x, x", "ABCDEFGHI, x, x", "abc, x, x", "AB , '', x", "' AB', x, x", "AB, x, ''", "AB, x, 'a\tb'"})
     void aLocationKeepsItsRules(String code, String name, String hours) {
         assertEquals("INVALID_LOCATION", codeOf(() -> waco(code, name, hours)));
+    }
+
+    // --- class rates: one place computes the price (card D3). Vehicles 3 and 4 are the SUVs of location 1 ---
+
+    /** What GraphQL shows and what gRPC GetVehicle answers; the test fails when they differ. */
+    int rate(String vehicleId) {
+        int shown = graphql.executeAndExtractJsonPath("{ vehicle(id: \"" + vehicleId + "\") { dailyRateCents } }", "data.vehicle.dailyRateCents");
+        GetVehicleResponse[] reply = new GetVehicleResponse[1];
+        grpc.getVehicle(GetVehicleRequest.newBuilder().setVehicleId(vehicleId).build(), new StreamObserver<>() {
+            @Override
+            public void onNext(GetVehicleResponse value) {
+                reply[0] = value;
+            }
+
+            @Override
+            public void onError(Throwable t) {
+                throw new AssertionError(t);
+            }
+
+            @Override
+            public void onCompleted() {}
+        });
+        assertEquals(shown, reply[0].getDailyRateCents());
+        return shown;
+    }
+
+    @Test
+    void theClassRateGoesBeforeTheOwnRateEverywhere() {
+        catalogue.setRate("1", "SUV", 7000);
+        assertEquals(List.of(7000, 7000, 5200, 7200), List.of(rate("3"), rate("4"), rate("2"), rate("9")));
+        assertEquals(11500, data.vehicle("4").getOwnDailyRateCents());
+        catalogue.setRate("1", "SUV", 100);
+        assertEquals(100, rate("4"));
+        assertEquals(List.of("3", "4"), ids("sort: PRICE_ASC").subList(0, 2), "the sort uses it too");
+        assertEquals("INVALID_RATE", codeOf(() -> catalogue.setRate("999", "SUV", 99)));
+        assertEquals("LOCATION_NOT_FOUND", codeOf(() -> catalogue.setRate("999", "SUV", 100)));
+        catalogue.setRate("1", "ECONOMY", 200);
+        catalogue.setRate("4", "TRUCK", 300);
+        assertEquals(List.of("AUS", "DFW", "DFW"), data.classRates().stream().map(r -> r.getLocation().getCode()).toList());
+        assertEquals(List.of("TRUCK", "ECONOMY", "SUV"), data.classRates().stream().map(ClassRate::getVehicleClass).toList());
+        assertEquals(List.of(true, false), List.of(catalogue.clearRate("1", "SUV"), catalogue.clearRate("1", "SUV")));
+        assertEquals(11500, rate("4"));
     }
 }
