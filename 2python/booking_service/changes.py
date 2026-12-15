@@ -1,0 +1,63 @@
+"""Give a CONFIRMED reservation another hold (P6): other dates, or another vehicle at the counter.
+
+Three steps, so that a live reservation always has a hold (docs/proposals/P6 Plan.md 2.1): take the new hold, change the row,
+release the old hold. Stopping after any step leaves one hold too many, never one too few; the clean-up (P6-F9) takes it away.
+"""
+import logging
+import time
+import uuid
+from datetime import datetime
+
+from sqlalchemy import func, update
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from booking_service.fleet_client import FleetClient, FleetError, FleetUnreachableError
+from booking_service.models import Reservation
+
+log = logging.getLogger(__name__)
+
+UNDO_SECONDS = 1
+
+
+def holds_with(hold: str):
+    """SQL condition: the hold the reservation relies on is still this one."""
+    return func.coalesce(Reservation.hold_key, Reservation.id) == hold
+
+
+async def replace_hold(sessions: async_sessionmaker[AsyncSession], fleet: FleetClient, row: Reservation, vehicle_id: str, start_at: datetime,
+                       end_at: datetime, hold_by: float, commit_by: float, **values) -> Reservation | None:
+    """The changed row; None when the reservation is not CONFIRMED with `row`'s hold any more (nothing is changed then).
+
+    `hold_by` and `commit_by` are time.monotonic() values: the limit of CreateHold, and after which nothing is committed.
+    The errors of FleetClient.create_hold are passed on.
+    """
+    new = f"{row.id}#{uuid.uuid4().hex}"  # new for every attempt: two at the same time must never share a hold
+    try:
+        await fleet.create_hold(vehicle_id, start_at, end_at, new, hold_by - time.monotonic(),
+                                confirmation_code=row.confirmation_code, replaces=row.hold)
+    except FleetUnreachableError:  # no answer: fleet may have written the hold all the same
+        await _release(fleet, new)
+        raise
+    changed = None
+    try:
+        async with sessions() as session:
+            changed = await session.scalar(update(Reservation).where(
+                Reservation.id == row.id, Reservation.status == "CONFIRMED", holds_with(row.hold),
+            ).values(hold_key=new, **values).returning(Reservation))
+            if changed is not None and time.monotonic() >= commit_by:
+                changed = None
+                raise TimeoutError("the database was busy for too long; nothing is changed")
+            await session.commit()
+    finally:
+        if changed is None:  # a commit that failed keeps both holds: the row may be written
+            await _release(fleet, new)
+    if changed is not None:
+        await _release(fleet, row.hold)
+    return changed
+
+
+async def _release(fleet: FleetClient, hold: str) -> None:
+    try:
+        await fleet.release_hold(hold, UNDO_SECONDS)
+    except FleetError:  # an orphan hold, never a double booking
+        log.warning("ReleaseHold failed for %s", hold, exc_info=True)

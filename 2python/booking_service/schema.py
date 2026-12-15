@@ -16,7 +16,7 @@ from strawberry.federation.schema_directives import Key
 from strawberry.schema.config import StrawberryConfig
 from strawberry.types import Info
 
-from booking_service import counter, models, no_show, pricing
+from booking_service import changes, counter, models, no_show, pricing
 from booking_service.fleet_client import TIMEOUT_SECONDS, FleetError, FleetUnreachableError, VehicleNotFoundError, VehicleUnavailableError
 from booking_service.user_client import UserServiceError, UserServiceUnreachableError
 from sequoia_common.gql import Schema
@@ -237,17 +237,34 @@ async def _find(info: Info, confirmation_code: str, customer_id: str) -> models.
         ))
 
 
-async def _cancel_confirmed(session_factory, reservation_id: str, customer_id: str) -> bool:
-    """CONFIRMED -> CANCELLED for this customer's row only; False when no row matched (gone, not theirs, or raced)."""
+async def _cancel_confirmed(session_factory, reservation_id: str, customer_id: str) -> models.Reservation | None:
+    """CONFIRMED -> CANCELLED for this customer's row only, as it is now; None when no row matched (gone, not theirs, or raced)."""
     async with session_factory() as session:
-        result = await session.execute(
+        row = await session.scalar(
             update(models.Reservation)
             .where(models.Reservation.id == reservation_id, models.Reservation.customer_id == customer_id,
                    models.Reservation.status == ReservationStatus.CONFIRMED.value)
-            .values(status=ReservationStatus.CANCELLED.value)
+            .values(status=ReservationStatus.CANCELLED.value).returning(models.Reservation)
         )
         await session.commit()
-    return result.rowcount == 1
+    return row
+
+
+def _cannot_change() -> GraphQLError:
+    return business_error("CANNOT_CHANGE", "only a confirmed reservation before pickup can be changed")
+
+
+async def _changeable(info: Info, confirmation_code: str, pickup_at: datetime, return_at: datetime) -> tuple[models.Reservation, datetime, datetime]:
+    """What quoteChange and changeReservationDates check first, in the contract's order; the times come back in whole seconds."""
+    customer_id = signed_in(info)
+    pickup_at, return_at = _whole_seconds(pickup_at), _whole_seconds(return_at)
+    _check_times(info, pickup_at, return_at)
+    row = await _find(info, confirmation_code, customer_id)
+    if row is None:
+        raise business_error("RESERVATION_NOT_FOUND", f"no reservation '{confirmation_code}'")
+    if row.status != ReservationStatus.CONFIRMED.value or info.context["clock"]() >= row.pickup_at:
+        raise _cannot_change()
+    return row, pickup_at, return_at
 
 
 @strawberry.type
@@ -276,7 +293,12 @@ class Query:
         "Reads only; it does not say whether the vehicle is free."
     ))
     async def quote_change(self, info: Info, confirmation_code: str, pickup_at: DateTime, return_at: DateTime) -> Quote:
-        raise _not_implemented("quoteChange")
+        row, pickup_at, return_at = await _changeable(info, confirmation_code, pickup_at, return_at)
+        p = pricing.quote(row.daily_rate_cents, pickup_at, return_at)
+        return Quote(
+            vehicle=Vehicle(id=strawberry.ID(row.vehicle_id)), pickup_at=pickup_at, return_at=return_at, days=p.days,
+            daily_rate_cents=p.daily_rate_cents, subtotal_cents=p.subtotal_cents, tax_cents=p.tax_cents, total_cents=p.total_cents,
+        )
 
     @strawberry.field(description="The signed-in customer's reservations, newest first (by createdAt, then id).")
     async def reservations(self, info: Info) -> list[Reservation]:
@@ -354,7 +376,23 @@ class Mutation:
         "The new dates may overlap the old ones."
     ))
     async def change_reservation_dates(self, info: Info, confirmation_code: str, pickup_at: DateTime, return_at: DateTime) -> Reservation:
-        raise _not_implemented("changeReservationDates")
+        row, pickup_at, return_at = await _changeable(info, confirmation_code, pickup_at, return_at)
+        began = time.monotonic()
+        stop_at = began + CREATE_CALLS_SECONDS
+        await _check_licence(info, row.customer_id, pickup_at, stop_at - time.monotonic())
+        p = pricing.quote(row.daily_rate_cents, pickup_at, return_at)  # card D2: the rate of the reservation
+        try:
+            changed = await changes.replace_hold(
+                info.context["session_factory"], info.context["fleet"], row, row.vehicle_id, pickup_at, return_at, stop_at, began + CREATE_SECONDS,
+                pickup_at=pickup_at, return_at=return_at, days=p.days, subtotal_cents=p.subtotal_cents, tax_cents=p.tax_cents,
+                total_cents=p.total_cents)
+        except (VehicleUnavailableError, VehicleNotFoundError):
+            raise business_error("VEHICLE_UNAVAILABLE", "the vehicle is not free for the new time") from None
+        except FleetError as e:
+            raise _fleet_down(e) from e
+        if changed is None:  # cancelled, handed over or changed at the same moment
+            raise _cannot_change()
+        return Reservation.from_model(changed)
 
     @strawberry.mutation(description="CONFIRMED -> CANCELLED, and the vehicle is free again for that time range.")
     async def cancel_reservation(self, info: Info, confirmation_code: str) -> Reservation:
@@ -365,11 +403,11 @@ class Mutation:
         if row.status != ReservationStatus.CONFIRMED.value or info.context["clock"]() >= row.pickup_at:
             raise business_error("CANNOT_CANCEL", "only a confirmed reservation before pickup can be cancelled")
         # Design Doc 4.4: commit CANCELLED first, then release the hold.
-        if not await _cancel_confirmed(info.context["session_factory"], row.id, customer_id):  # a concurrent cancel won
+        row = await _cancel_confirmed(info.context["session_factory"], row.id, customer_id)
+        if row is None:  # a concurrent cancel won
             raise business_error("CANNOT_CANCEL", "only a confirmed reservation before pickup can be cancelled")
-        row.status = ReservationStatus.CANCELLED.value
         try:
-            await info.context["fleet"].release_hold(row.id)
+            await info.context["fleet"].release_hold(row.hold)  # the hold as it is now: the dates may have changed meanwhile (P6)
         except FleetError:
             # The cancel is committed and cannot be repeated; the hold stays as an orphan (known issue, Design Doc 4.4).
             log.warning("ReleaseHold failed for cancelled reservation %s", row.id, exc_info=True)

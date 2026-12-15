@@ -7,7 +7,7 @@ import sqlite3
 import time
 from datetime import datetime, timedelta
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -66,12 +66,12 @@ async def mark_no_shows(sessions: async_sessionmaker[AsyncSession], fleet: Fleet
     slots = asyncio.Semaphore(RELEASES_AT_ONCE)
     releases: list[asyncio.Task] = []
 
-    async def release(reservation_id: str) -> None:
+    async def release(hold: str) -> None:
         try:  # Design Doc 4.4: the status is committed first, then the hold is released
-            await fleet.release_hold(reservation_id, RELEASE_TIMEOUT_SECONDS)
+            await fleet.release_hold(hold, RELEASE_TIMEOUT_SECONDS)
         except (FleetError, asyncio.CancelledError) as e:
             # Not retried: the reservation is no longer CONFIRMED. The hold is an orphan, never a double booking.
-            log.error("ReleaseHold failed for no-show reservation %s", reservation_id, exc_info=True)
+            log.error("ReleaseHold failed for no-show reservation %s", hold, exc_info=True)
             if isinstance(e, asyncio.CancelledError):  # the service gave up waiting for this round
                 raise
         finally:
@@ -86,10 +86,11 @@ async def mark_no_shows(sessions: async_sessionmaker[AsyncSession], fleet: Fleet
                 await slots.acquire()
                 if time.monotonic() >= stop_at:
                     break
-                result = await execute(update(Reservation).where(
-                    Reservation.id == reservation_id, Reservation.status == "CONFIRMED").values(status="NO_SHOW"))
-                if result.rowcount == 1:
-                    releases.append(asyncio.create_task(release(reservation_id)))
+                hold = (await execute(update(Reservation).where(
+                    Reservation.id == reservation_id, Reservation.status == "CONFIRMED", Reservation.pickup_at < now - grace,
+                ).values(status="NO_SHOW").returning(func.coalesce(Reservation.hold_key, Reservation.id)))).scalar_one_or_none()
+                if hold is not None:  # the hold as it is now: the customer may have changed the dates meanwhile (P6)
+                    releases.append(asyncio.create_task(release(hold)))
                 else:
                     slots.release()
     except asyncio.CancelledError:  # the service gave up waiting for this round, wherever it was

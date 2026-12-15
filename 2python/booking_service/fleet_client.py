@@ -54,10 +54,10 @@ class FleetClient:
         return reply.daily_rate_cents
 
     async def create_hold(self, vehicle_id: str, start_at: datetime, end_at: datetime, reservation_id: str,
-                          timeout: float = TIMEOUT_SECONDS, *, confirmation_code: str = "") -> None:
+                          timeout: float = TIMEOUT_SECONDS, *, confirmation_code: str = "", replaces: str = "") -> None:
         request = fleet_pb2.CreateHoldRequest(
             vehicle_id=vehicle_id, start_at=format_datetime(start_at), end_at=format_datetime(end_at),
-            reservation_id=reservation_id, confirmation_code=confirmation_code,
+            reservation_id=reservation_id, confirmation_code=confirmation_code, replaces=replaces,
         )
         try:
             await self._stub.CreateHold(request, timeout=timeout)

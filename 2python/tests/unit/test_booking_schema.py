@@ -268,9 +268,9 @@ async def test_cancel_another_customers_reservation_is_not_found(ctx):
 async def test_cancel_update_itself_is_scoped_to_the_customer(ctx):
     """The conditional UPDATE carries customer_id too; it does not rely on the SELECT before it."""
     r = (await run(ctx, CREATE, v="1", p=P, r=R))["createReservation"]
-    assert await booking_schema._cancel_confirmed(ctx["session_factory"], r["id"], BOB) is False
+    assert await booking_schema._cancel_confirmed(ctx["session_factory"], r["id"], BOB) is None
     assert (await run(ctx, ONE, c=r["confirmationCode"]))["reservation"]["status"] == "CONFIRMED"
-    assert await booking_schema._cancel_confirmed(ctx["session_factory"], r["id"], ALICE) is True
+    assert (await booking_schema._cancel_confirmed(ctx["session_factory"], r["id"], ALICE)).status == "CANCELLED"
     assert (await run(ctx, ONE, c=r["confirmationCode"]))["reservation"]["status"] == "CANCELLED"
 
 

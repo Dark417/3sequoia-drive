@@ -169,6 +169,7 @@
 
 - 这段逻辑只在一个函数里：`fleet_service/holds.py` 的 `create_hold(...)`。换数据库只改这一个函数。
 - `vehicle_holds.reservation_id` 有唯一约束。同一个 `reservation_id` 再来一次：参数相同就直接返回成功（幂等），不插第二条。
+- **P8 要注意（P6 起）**：改日期时同一张订单会短暂有新旧两条 hold，而且时间可以重叠（`CreateHold` 的 `replaces`）。上面的 exclusion constraint 会拒绝它：到时加一列订单 id，约束里多写 `reservation WITH <>`（`btree_gist` 支持），同一张订单的两条不算冲突。
 - **查可用**（`vehicles(pickupAt, returnAt)`）是普通的读：`NOT EXISTS` 一条重叠的 hold。读到的结果可能马上过期，没关系：真正的裁决在 `CreateHold`。
 
 ### 4.4 两步写的顺序
@@ -180,6 +181,7 @@
 | 订车 | 先占车（hold），再写订单 | 留下一条没有订单的 hold：这辆车这段时间白白被占。不好，但不是重复预订 |
 | 取消 | 先把订单改成 `CANCELLED`，再放车 | 同上：订单已取消，车还被占着 |
 | 没来取车（P5） | 先把订单改成 `NO_SHOW`，再放车；一次调用最多标记 4 秒（从查询开始算，等 SQLite 的锁也算在内），最多 1000 个，同时放 10 辆，剩下的留给下一次 | 同上；记 ERROR，不重试 |
+| 改日期、柜台换车（P6） | 先占新的，再改订单（条件：还是 `CONFIRMED`，`hold_key` 没变），最后放旧的；第 2 步改到 0 行就放新的。`booking_service/changes.py` | 多一条 hold，不会少一条 |
 
 - 反过来的顺序（先写订单再占车、先放车再改订单）中间崩了，会出现"有效订单没有 hold"，别人就能订走同一辆车。这是 S1，所以不许。
 - 孤儿 hold 怎么清：P1 不清（记为已知问题）。`ReleaseHold` 是幂等的，所以加一个对账任务按 `reservation_id` 扫一遍就行（P5 的计划里没有它，还没做）。

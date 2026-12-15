@@ -46,7 +46,7 @@ class FleetServicer(fleet_pb2_grpc.FleetServiceServicer):
         except ValueError as e:
             await context.abort(grpc.StatusCode.INVALID_ARGUMENT, str(e))
         try:
-            await holds.create_hold(self._sf, vehicle_id, start_at, end_at, request.reservation_id, request.confirmation_code)
+            await holds.create_hold(self._sf, vehicle_id, start_at, end_at, request.reservation_id, request.confirmation_code, request.replaces)
         except holds.VehicleNotFoundError:
             await context.abort(grpc.StatusCode.NOT_FOUND, f"vehicle {request.vehicle_id} not found")
         except holds.NotAllowedError as e:

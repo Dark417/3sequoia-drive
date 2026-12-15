@@ -22,7 +22,7 @@ class MaintenanceConflictError(Exception):
 
 
 class NotAllowedError(Exception):
-    """The vehicle is retired (P6)."""
+    """P6: the vehicle is retired, or it cannot take the place of the hold named in `replaces`."""
 
 
 class HoldOverlapError(Exception):
@@ -41,7 +41,9 @@ async def create_hold(
     end_at: datetime,
     reservation_id: str,
     confirmation_code: str = "",
+    replaces: str = "",
 ) -> None:
+    """`replaces` (P6): the key of the hold the caller will release next; it is no overlap. Same vehicle, or same class and location."""
     if end_at <= start_at:
         raise ValueError("end_at must be after start_at")
     async with session_factory() as session:
@@ -61,8 +63,13 @@ async def create_hold(
             raise VehicleNotFoundError(vehicle_id)
         if vehicle.retired_at is not None:
             raise NotAllowedError(f"vehicle {vehicle_id} is retired")
+        if replaces:
+            old = await session.scalar(select(Vehicle).join(VehicleHold, VehicleHold.vehicle_id == Vehicle.id).where(
+                VehicleHold.reservation_id == replaces, VehicleHold.kind == "RESERVATION"))
+            if old is None or (old.vehicle_class, old.location_id) != (vehicle.vehicle_class, vehicle.location_id):
+                raise NotAllowedError(f"vehicle {vehicle_id} cannot take the place of hold {replaces}")
         taken = await session.scalar(
-            select(exists().where(VehicleHold.vehicle_id == vehicle_id, overlaps(start_at, end_at)))
+            select(exists().where(VehicleHold.vehicle_id == vehicle_id, overlaps(start_at, end_at), VehicleHold.reservation_id != replaces))
         )
         if taken:
             raise HoldOverlapError(f"vehicle {vehicle_id} is held during that window")
