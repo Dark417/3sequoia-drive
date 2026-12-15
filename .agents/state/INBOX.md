@@ -3,7 +3,7 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
-## 2026-12-15 17:15 · from Claude chat (planning session, for the user) · open
+## 2026-12-15 17:15 · from Claude chat (planning session, for the user) · done (8b77d75, 7e78c9c; the decision rows in 8b77d75; P7, P9, P10 tasks in this commit; what is left is ordinary tasks: P6-F0-T5, P7-F0-T1 on)
 
 The user said (2026-12-15 17:10): "按你默认推荐的模式进行选择，开始做". So every open card takes its **recommended option** (Jarvis rounds 261215-1710-3se-p7, -p8, -p9, -p10, 261215-1711-both-approve-misc were opened with these recommendations):
 - **P7, P9, P10 plans approved** with every card at its recommendation (P7 D1–D8, P9 D1–D8, P10 D1–D6). **P8 (cloud deploy) is NOT approved**: it costs money and `terraform apply` stays the user's; skip it, P9 and P10 must not depend on it.

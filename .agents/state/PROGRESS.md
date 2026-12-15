@@ -16,6 +16,16 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 17:21 · tasks for P7, P9 and P10 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P6 fleet. Status: in progress P6-F10-T1 (phase exit); the full checks run on 7e78c9c. This commit is docs only: tasks of the phases the user approved at 17:15
+- Branch: claude/p6-f1-fleet · PR: #13 draft · Base: main@7a6c0cb
+- Verified: 7e78c9c · API tests of P5 and P6 → 113 passed on python, 113 passed on java; `verify.py phase P6`, parity and the probes are running
+- Review: n.a. until P6 is done (PR #12 is merged and waits for its review on the PC)
+- Next: P6-F0-T5 (retry on a date collision), then finish P6-F10-T1, label `needs-review`
+- Blocked: none
+- Watch out: contracts and `tests/acceptance` are locked since 8b77d75 (P6-F0-T5 may change the date helpers of the locked tests, approved by the user). No P7 code on this lane
+- For the user: nothing open. P8 (cloud) is not approved and stays out
+
 ## 2026-12-15 17:20 · P6-F7-T4 · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P6 fleet: Admin manages vehicles, locations, rates and maintenance; customers book by class and change dates. Status: P6-F7-T4 done (no hand-over of a vehicle that is not back, both stacks); 26 of 28 P6 tasks done
 - Branch: claude/p6-f1-fleet · PR: #13 draft · Base: main@7a6c0cb

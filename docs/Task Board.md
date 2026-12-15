@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 97 / 99**
+**Done 97 / 147**
 
 - [x] **P0** (4/4)
   - [x] `P0-1` Harness: scripts/verify.py, scripts/dev.py, 2python project, fleet-service with /healthz
@@ -134,3 +134,77 @@
     - [x] `P6-F9-T2` 1java reconciliation: the same
   - [ ] **P6-F10** (0/1)
     - [ ] `P6-F10-T1` Phase exit: parity P6 steps, two concurrency probes, docs
+- [ ] **P7** (0/20)
+  - [ ] **P7-F0** (0/3)
+    - [ ] `P7-F0-T1` Planner: contracts (booking, fleet, payment.proto), locked tests/acceptance/P7, testids
+    - [ ] `P7-F0-T2` 2python payment-service skeleton: ports, ledger table, /healthz, dev.py
+    - [ ] `P7-F0-T3` 1java payment-service skeleton: the same
+  - [ ] **P7-F1** (0/2)
+    - [ ] `P7-F1-T1` 2python line items and airport fee
+    - [ ] `P7-F1-T2` 1java line items and airport fee: the same
+  - [ ] **P7-F2** (0/2)
+    - [ ] `P7-F2-T1` 2python weekly and monthly discounts, shared vectors
+    - [ ] `P7-F2-T2` 1java discounts: the same vectors
+  - [ ] **P7-F3** (0/2)
+    - [ ] `P7-F3-T1` 2python options
+    - [ ] `P7-F3-T2` 1java options: the same
+  - [ ] **P7-F4** (0/2)
+    - [ ] `P7-F4-T1` 2python one-way rentals
+    - [ ] `P7-F4-T2` 1java one-way rentals: the same
+  - [ ] **P7-F5** (0/6)
+    - [ ] `P7-F5-T1` 2python payment-service: Authorize, Capture, Void, ListEntries
+    - [ ] `P7-F5-T2` 1java payment-service: the same
+    - [ ] `P7-F5-T3` 2python booking: authorize, capture and void along the reservation
+    - [ ] `P7-F5-T4` 1java booking: the same
+    - [ ] `P7-F5-T5` 2python background: late captures within a minute, orphan authorizations voided hourly
+    - [ ] `P7-F5-T6` 1java background: the same
+  - [ ] **P7-F6** (0/2)
+    - [ ] `P7-F6-T1` ui-web: options, drop-off location, line items
+    - [ ] `P7-F6-T2` ui-web: test card at booking, payment steps in My trips
+  - [ ] **P7-F7** (0/1)
+    - [ ] `P7-F7-T1` Phase exit: parity P7 steps, crash probe, ledger invariants, docs
+- [ ] **P9** (0/16)
+  - [ ] **P9-F0** (0/1)
+    - [ ] `P9-F0-T1` Planner: contracts (fleet, booking, user, fleet.proto), locked tests/acceptance/P9, testids
+  - [ ] **P9-F1** (0/2)
+    - [ ] `P9-F1-T1` 2python listing a vehicle: list, update, retire one's own
+    - [ ] `P9-F1-T2` 1java listing a vehicle: the same
+  - [ ] **P9-F2** (0/2)
+    - [ ] `P9-F2-T1` 2python calendar: blockDates, unblockDates
+    - [ ] `P9-F2-T2` 1java calendar: the same
+  - [ ] **P9-F3** (0/2)
+    - [ ] `P9-F3-T1` 2python mixed search: ownerType filter, public display name
+    - [ ] `P9-F3-T2` 1java mixed search: the same
+  - [ ] **P9-F4** (0/4)
+    - [ ] `P9-F4-T1` 2python PENDING requests: hold and authorization at the request
+    - [ ] `P9-F4-T2` 1java PENDING requests: the same
+    - [ ] `P9-F4-T3` 2python accept, decline, expire, host cancels
+    - [ ] `P9-F4-T4` 1java accept, decline, expire, host cancels: the same
+  - [ ] **P9-F5** (0/2)
+    - [ ] `P9-F5-T1` 2python hand-over by the host
+    - [ ] `P9-F5-T2` 1java hand-over by the host: the same
+  - [ ] **P9-F6** (0/2)
+    - [ ] `P9-F6-T1` ui-web: host pages (my vehicles, calendar, requests, hand-over)
+    - [ ] `P9-F6-T2` ui-web: guest side (whose vehicle, waiting for the host)
+  - [ ] **P9-F7** (0/1)
+    - [ ] `P9-F7-T1` Phase exit: parity P9 steps, accept against cancel probe, docs
+- [ ] **P10** (0/12)
+  - [ ] **P10-F0** (0/1)
+    - [ ] `P10-F0-T1` Planner: contracts (booking, payment.proto), locked tests/acceptance/P10, testids
+  - [ ] **P10-F1** (0/2)
+    - [ ] `P10-F1-T1` 2python submitReview, double blind
+    - [ ] `P10-F1-T2` 1java submitReview: the same
+  - [ ] **P10-F2** (0/2)
+    - [ ] `P10-F2-T1` 2python ratings on Vehicle
+    - [ ] `P10-F2-T2` 1java ratings on Vehicle: the same
+  - [ ] **P10-F3** (0/2)
+    - [ ] `P10-F3-T1` 2python guest rating for the host who got the request
+    - [ ] `P10-F3-T2` 1java guest rating: the same
+  - [ ] **P10-F4** (0/2)
+    - [ ] `P10-F4-T1` 2python host earnings in the ledger
+    - [ ] `P10-F4-T2` 1java host earnings: the same
+  - [ ] **P10-F5** (0/2)
+    - [ ] `P10-F5-T1` ui-web: reviews and ratings
+    - [ ] `P10-F5-T2` ui-web: earnings page
+  - [ ] **P10-F6** (0/1)
+    - [ ] `P10-F6-T1` Phase exit: parity P10 steps, ledger invariant, docs
