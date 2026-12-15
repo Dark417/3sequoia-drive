@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 13:36 · start: review round 3 (Codex, PR #12), findings 2 to 4 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: fix the third PC review, then merge by `AGENTS.md` section 8 (PC is on: review first). Status: in progress Fix #12 (round 3: findings 2, 3, 4; 1 becomes a decision card)
+- Steps: [ ] finding 1 decision card; [ ] finding 2, the wait for a pooled connection counts; [ ] finding 3, a new search clears the old results; [ ] finding 4, grace period fixed at 24 h in `verify.py`; [ ] `verify.py phase P5` on both stacks, parity; [ ] label `needs-review`
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-fixes · Base: main@4d929ab
+- Verified: 729ba1f · `verify.py phase P5` green on both stacks at 01d46f5, CI green on all four jobs at 729ba1f
+- Review: needs-fixes (`reports/review/Codex Review PR12 2026-12-15 Round 3.md`; findings 5 and 6 are the user's)
+- Next: finding 1 card, then 2
+- Blocked: every P6 task waits for the merge of PR #12
+- Watch out: no P6 code on this lane; `git diff 818c05d -- contracts tests/acceptance` must be empty
+- For the user: (1) card "P5 锁定测试的偶发失败" in `docs/Tasks.md` 7.3 (A recommended); (2) approve P7 to P10 in `docs/proposals/`
+
 ## 2026-12-15 13:28 · review of 2026-12-15 (Codex, PR #12) fixed, round 3 asked · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P5 counter is done; findings 1 to 4 of the second PC review are fixed. Status: waits for the PC review (label `needs-review`), then merge by `AGENTS.md` section 8
 - Branch: claude/p5-f1-roles · PR: #12, label needs-review since 2026-12-15 13:28 (Central) · Base: main@4d929ab
