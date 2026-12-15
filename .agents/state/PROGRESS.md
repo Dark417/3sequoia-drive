@@ -16,6 +16,16 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 22:55 · Fix #2: contracts check out as LF on every OS; PC verify green · Claude Code on PC (x-voyager, Windows 11)
+- Goal: PR #2 (P3 + P4) needs one green `STACK=java` phase P3 run on the PC (the burst test is CPU-bound in the cloud). Done.
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: a6c69c0 + this commit's `.gitattributes` (contracts re-checked-out as LF) · `STACK=java UI_PORT=5174 python scripts/verify.py phase P3` → VERIFY OK in 3m51s on the PC: java unit green, ui 30/30, e2e api 48/48 (incl. `test_many_connections`, the burst test), e2e browser 11/11, acceptance P0-P3 api 16/31/56/27 and browser 6/11/10/2, upstream failover and forged X-Forwarded-For OK. Test guard `git diff 13499cb -- contracts tests/acceptance tests/e2e` empty.
+- Review: PR #2 needs-review (PC, round 4)
+- Next: nothing an agent may do on this lane. After the user merges PR #2: new lane from main (`claude/p5-f1-counter`), start P5-F1-T1 (planner: contracts, user.proto, locked tests/acceptance/P5).
+- Blocked: none
+- Watch out: Windows only. (1) `core.autocrlf=true` checked `contracts/*.graphqls` out as CRLF; Gradle copies them byte for byte into the jars and the DateTime description was served with `\r` (2 e2e failures in `test_bad_inputs.py`). Now `.gitattributes` pins `contracts/** text eol=lf`; an older checkout needs `git ls-files contracts | xargs rm; git checkout -- contracts` once. (2) `JAVA_HOME` on this PC is a dead JDK 17 folder: use `JAVA_HOME=C:\Users\darks.X-VOYAGER\.gradle\jdks\eclipse_adoptium-21-amd64-windows\jdk-21.0.9+10`, `.venv/Scripts` first on PATH. (3) Ports held by other projects: 8080 (`onboarding-desk`, stopped tonight by the user's choice) and 5173 (chowbus vite): use `UI_PORT=5174`. (4) The first graphql-gateway start once took >30s (cold `npx` while 5 JVMs warm up); a rerun was fine.
+- For the user: (1) PC review of PR #2 (round 4) and merge. (2) `onboarding-desk` (was on 8080) is stopped, not restarted. (3) Your system `JAVA_HOME` points at a removed JDK 17. (4) P5 licence card from 20:23 still open (A: keep "no").
+
 ## 2026-12-14 22:40 · Fix #2: Java ConcurrencyTest on Windows (PC verify run) · Claude Code on PC (x-voyager, Windows 11)
 - Goal: PR #2 (P3 + P4) needs one green `STACK=java` phase P3 run on the PC (the burst test is CPU-bound in the cloud).
 - Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
