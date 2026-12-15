@@ -1,7 +1,11 @@
 import grpc
 import pytest
 
-from sequoia_proto.fleet.v1 import fleet_pb2
+from fleet_service import catalogue
+from fleet_service.db import init_db, make_engine, make_session_factory
+from fleet_service.grpc_server import start_grpc_server
+from fleet_service.schema import schema
+from sequoia_proto.fleet.v1 import fleet_pb2, fleet_pb2_grpc
 
 START, END = "2030-06-01T10:00:00Z", "2030-06-04T10:00:00Z"
 
@@ -20,6 +24,29 @@ async def test_get_vehicle(stub):
     reply = await stub.GetVehicle(fleet_pb2.GetVehicleRequest(vehicle_id="1"))
     assert reply.vehicle_id == "1"
     assert reply.daily_rate_cents > 0
+
+
+async def test_get_vehicle_answers_the_rate_graphql_shows(tmp_path):
+    """P6, card D3: one function for the price. Vehicle 3 and 4 are the SUVs of location 1."""
+    engine = make_engine(f"sqlite+aiosqlite:///{(tmp_path / 'rates.db').as_posix()}")
+    await init_db(engine)
+    sf = make_session_factory(engine)
+    server, port = await start_grpc_server(sf, 0)
+
+    async def both(vehicle_id: str) -> tuple[int, int]:
+        shown = await schema.execute('{ vehicle(id: "%s") { dailyRateCents } }' % vehicle_id, context_value={"session_factory": sf})
+        reply = await fleet_pb2_grpc.FleetServiceStub(channel).GetVehicle(fleet_pb2.GetVehicleRequest(vehicle_id=vehicle_id))
+        return shown.data["vehicle"]["dailyRateCents"], reply.daily_rate_cents
+
+    async with grpc.aio.insecure_channel(f"localhost:{port}") as channel:
+        await catalogue.set_rate(sf, "1", "SUV", 7000)
+        assert [await both(v) for v in ("3", "4", "2", "9")] == [(7000, 7000), (7000, 7000), (5200, 5200), (7200, 7200)]
+        await catalogue.set_rate(sf, "1", "SUV", 7100)
+        assert await both("4") == (7100, 7100)
+        assert await catalogue.clear_rate(sf, "1", "SUV") is True and await catalogue.clear_rate(sf, "1", "SUV") is False
+        assert await both("4") == (11500, 11500)
+    await server.stop(None)
+    await engine.dispose()
 
 
 async def test_get_vehicle_missing_or_malformed(stub):

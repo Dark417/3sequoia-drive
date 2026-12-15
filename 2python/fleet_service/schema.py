@@ -10,6 +10,7 @@ from strawberry.types import Info
 
 from fleet_service import catalogue, models
 from fleet_service.holds import overlaps
+from fleet_service.rates import daily_rate
 from sequoia_common.gql import Schema, business_error
 from sequoia_common.ids import parse_id
 from sequoia_common.scalars import SCALAR_MAP, DateTime
@@ -25,6 +26,9 @@ class VehicleClass(enum.Enum):
     LUXURY = "LUXURY"
     MINIVAN = "MINIVAN"
     TRUCK = "TRUCK"
+
+
+CLASS_ORDER = {c: i for i, c in enumerate(VehicleClass)}  # "the order of the enum" in the contract
 
 
 @strawberry.enum
@@ -55,17 +59,17 @@ def admin_only(info: Info) -> None:
 
 _ORDER = {
     None: [],
-    VehicleSort.PRICE_ASC: [models.Vehicle.daily_rate_cents.asc()],
-    VehicleSort.PRICE_DESC: [models.Vehicle.daily_rate_cents.desc()],
+    VehicleSort.PRICE_ASC: [daily_rate().asc()],
+    VehicleSort.PRICE_DESC: [daily_rate().desc()],
 }
 
 
 async def _fetch_vehicles(info: Info, *conditions, sort: VehicleSort | None = None) -> list["Vehicle"]:
     """Ordered by id; with a sort, by price and then by id."""
-    stmt = (select(models.Vehicle).options(joinedload(models.Vehicle.location)).where(*conditions)
+    stmt = (select(models.Vehicle, daily_rate()).options(joinedload(models.Vehicle.location)).where(*conditions)
             .order_by(*_ORDER[sort], models.Vehicle.id))
     async with info.context["session_factory"]() as session:
-        return [Vehicle.from_model(v) for v in (await session.scalars(stmt)).all()]
+        return [Vehicle.from_model(v, rate) for v, rate in (await session.execute(stmt)).all()]
 
 
 async def _vehicle(info: Info, vehicle_id: int) -> "Vehicle":
@@ -110,11 +114,11 @@ class Vehicle:
     retired_at: DateTime | None = strawberry.field(default=None, description="P6: null while the vehicle is in use.")
 
     @classmethod
-    def from_model(cls, m: models.Vehicle) -> Self:
+    def from_model(cls, m: models.Vehicle, daily_rate_cents: int) -> Self:
         return cls(
             id=strawberry.ID(str(m.id)), make=m.make, model=m.model, year=m.year,
             vehicle_class=VehicleClass(m.vehicle_class), seats=m.seats,
-            transmission=Transmission(m.transmission), daily_rate_cents=m.daily_rate_cents,
+            transmission=Transmission(m.transmission), daily_rate_cents=daily_rate_cents,
             location=Location.from_model(m.location), own_daily_rate_cents=m.daily_rate_cents, retired_at=m.retired_at,
         )
 
@@ -252,7 +256,12 @@ class Query:
     @strawberry.field(description="Admin only (P6): the class rates that are set, ordered by location code, then in the order of the enum VehicleClass.")
     async def class_rates(self, info: Info) -> list[ClassRate]:
         admin_only(info)
-        raise _not_implemented("classRates")
+        stmt = select(models.ClassRate, models.Location).join(models.Location, models.Location.id == models.ClassRate.location_id)
+        async with info.context["session_factory"]() as session:
+            rows = (await session.execute(stmt.order_by(models.Location.code))).all()
+        rates = [ClassRate(location=Location.from_model(place), vehicle_class=VehicleClass(r.vehicle_class), daily_rate_cents=r.daily_rate_cents)
+                 for r, place in rows]
+        return sorted(rates, key=lambda r: (r.location.code, CLASS_ORDER[r.vehicle_class]))
 
     @strawberry.field(description="Admin only (P6): maintenance that is not over yet, ordered by startAt, then id.")
     async def maintenance(self, info: Info) -> list[Maintenance]:
@@ -302,12 +311,13 @@ class Mutation:
     @strawberry.mutation(description="Admin only (P6): sets or replaces the daily rate of a class at a location. Reservations keep their price.")
     async def set_class_rate(self, info: Info, location_id: strawberry.ID, vehicle_class: VehicleClass, daily_rate_cents: int) -> ClassRate:
         admin_only(info)
-        raise _not_implemented("setClassRate")
+        location = await catalogue.set_rate(info.context["session_factory"], location_id, vehicle_class.value, daily_rate_cents)
+        return ClassRate(location=Location.from_model(location), vehicle_class=vehicle_class, daily_rate_cents=daily_rate_cents)
 
     @strawberry.mutation(description="Admin only (P6): each vehicle has its own rate again. False when no rate was set.")
     async def clear_class_rate(self, info: Info, location_id: strawberry.ID, vehicle_class: VehicleClass) -> bool:
         admin_only(info)
-        raise _not_implemented("clearClassRate")
+        return await catalogue.clear_rate(info.context["session_factory"], location_id, vehicle_class.value)
 
     @strawberry.mutation(description=(
         "Admin only (P6): nobody can book the vehicle for [startAt, endAt). Fractions of a second are dropped, then\n"

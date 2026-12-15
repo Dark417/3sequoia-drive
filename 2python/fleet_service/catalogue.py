@@ -1,4 +1,4 @@
-"""What an Admin changes in the catalogue (P6): vehicles and locations. Rules and error codes: contracts/graphql/fleet.graphqls.
+"""What an Admin changes in the catalogue (P6): vehicles, locations and class rates. Rules and error codes: contracts/graphql/fleet.graphqls.
 
 Every change is one BEGIN IMMEDIATE transaction, so it never runs between the check and the insert of a hold (holds.py).
 """
@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import joinedload
 
 from fleet_service.db import IMMEDIATE
-from fleet_service.models import Location, Vehicle, VehicleHold
+from fleet_service.models import ClassRate, Location, Vehicle, VehicleHold
 from sequoia_common.gql import business_error
 from sequoia_common.ids import parse_id
 from sequoia_common.text import clean_text
@@ -116,3 +116,27 @@ async def save_location(session_factory, location_id: str | None, columns: dict)
         except IntegrityError:
             raise business_error("LOCATION_CODE_TAKEN", f"another location has the code {columns['code']}") from None
         return row
+
+
+async def _rate_key(session: AsyncSession, location_id: str, vehicle_class: str) -> tuple[int, str]:
+    location = await _location(session, location_id)
+    if location is None:
+        raise business_error("LOCATION_NOT_FOUND", f"location '{location_id}' does not exist")
+    return location.id, vehicle_class
+
+
+async def set_rate(session_factory, location_id: str, vehicle_class: str, daily_rate_cents: int) -> Location:
+    if daily_rate_cents not in RATES:
+        raise business_error("INVALID_RATE", "the daily rate is out of range")
+    async with _writing(session_factory) as session:
+        key = await _rate_key(session, location_id, vehicle_class)
+        await session.merge(ClassRate(location_id=key[0], vehicle_class=vehicle_class, daily_rate_cents=daily_rate_cents))
+        return await session.get(Location, key[0])
+
+
+async def clear_rate(session_factory, location_id: str, vehicle_class: str) -> bool:
+    async with _writing(session_factory) as session:
+        row = await session.get(ClassRate, await _rate_key(session, location_id, vehicle_class))
+        if row is not None:
+            await session.delete(row)
+        return row is not None

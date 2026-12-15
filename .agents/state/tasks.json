@@ -1228,9 +1228,9 @@
       ],
       "spec": "docs/Tasks.md#p6-f4-t1",
       "check": "python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F4-T1",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles. Done 2026-12-15: unit tests green; fleet_service/rates.py is the one place for the price (GraphQL, gRPC GetVehicle, sort)"
     },
     {
       "id": "P6-F4-T2",

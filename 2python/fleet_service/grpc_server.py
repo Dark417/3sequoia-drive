@@ -1,9 +1,11 @@
 """East-west gRPC API of fleet-service (contracts/proto/fleet/v1/fleet.proto). Status codes follow the proto header."""
 import grpc
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from fleet_service import holds
 from fleet_service.models import Vehicle
+from fleet_service.rates import daily_rate
 from sequoia_common.grpc_loopback import start_on_loopback
 from sequoia_common.ids import parse_id
 from sequoia_common.scalars import parse_datetime
@@ -27,10 +29,10 @@ class FleetServicer(fleet_pb2_grpc.FleetServiceServicer):
         except ValueError as e:
             await context.abort(grpc.StatusCode.INVALID_ARGUMENT, str(e))
         async with self._sf() as session:
-            vehicle = await session.get(Vehicle, vehicle_id)
-        if vehicle is None:
+            rate = await session.scalar(select(daily_rate()).where(Vehicle.id == vehicle_id))
+        if rate is None:
             await context.abort(grpc.StatusCode.NOT_FOUND, f"vehicle {request.vehicle_id} not found")
-        return fleet_pb2.GetVehicleResponse(vehicle_id=str(vehicle.id), daily_rate_cents=vehicle.daily_rate_cents)
+        return fleet_pb2.GetVehicleResponse(vehicle_id=str(vehicle_id), daily_rate_cents=rate)
 
     async def CreateHold(self, request, context):
         try:
