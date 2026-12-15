@@ -36,16 +36,24 @@ public class Changes {
         this.fleet = fleet;
     }
 
+    /** As below, without a further condition. */
+    public Optional<Reservation> replaceHold(Reservation row, String vehicleId, Instant startAt, Instant endAt, Deadline holdBy,
+            Deadline commitBy, Map<String, Object> values) {
+        return replaceHold(row, vehicleId, startAt, endAt, holdBy, commitBy, values, "");
+    }
+
     /**
-     * The changed row; empty when the reservation is not CONFIRMED with `row`'s hold any more (nothing is changed then). The
+     * The changed row; empty when the reservation is not CONFIRMED with `row`'s hold any more, or `onlyIf` does not
+     * hold (nothing is changed then). The
      * exceptions of {@link FleetClient#createHold} are passed on.
      *
      * @param holdBy the limit of CreateHold
      * @param commitBy after this nothing is committed
+     * @param onlyIf JPQL that the UPDATE also needs, e.g. {@code " and ..."}; `:vehicle` and the names in `values` can be used
      * @param values property of {@link Reservation} to its new value, besides the vehicle and the hold
      */
     public Optional<Reservation> replaceHold(Reservation row, String vehicleId, Instant startAt, Instant endAt, Deadline holdBy,
-            Deadline commitBy, Map<String, Object> values) {
+            Deadline commitBy, Map<String, Object> values, String onlyIf) {
         String newHold = row.getId() + "#" + UUID.randomUUID(); // new for every attempt: two at the same time must never share a hold
         try {
             fleet.createHold(vehicleId, startAt, endAt, newHold, row.getConfirmationCode(), row.getHold(), holdBy);
@@ -58,7 +66,7 @@ public class Changes {
         Reservation[] changed = {null};
         try {
             tx.executeWithoutResult(status -> {
-                Reservation now = update(row, newHold, vehicleId, values);
+                Reservation now = update(row, newHold, vehicleId, values, onlyIf);
                 if (now != null && commitBy.isExpired()) {
                     throw new UncodedException("the database was busy for too long; nothing is changed", null);
                 }
@@ -76,10 +84,10 @@ public class Changes {
     }
 
     /** One UPDATE that names the status and the hold it starts from, then the row as it wrote it; null when no row matched. */
-    private Reservation update(Reservation row, String newHold, String vehicleId, Map<String, Object> values) {
+    private Reservation update(Reservation row, String newHold, String vehicleId, Map<String, Object> values, String onlyIf) {
         String sets = values.keySet().stream().map(name -> ", r." + name + " = :" + name).collect(Collectors.joining());
         Query update = em.createQuery("update Reservation r set r.holdKey = :newHold, r.vehicleId = :vehicle" + sets
-                        + " where r.id = :id and r.status = :confirmed and coalesce(r.holdKey, r.id) = :oldHold")
+                        + " where r.id = :id and r.status = :confirmed and coalesce(r.holdKey, r.id) = :oldHold" + onlyIf)
                 .setParameter("newHold", newHold).setParameter("vehicle", vehicleId).setParameter("id", row.getId())
                 .setParameter("confirmed", ReservationStatus.CONFIRMED).setParameter("oldHold", row.getHold());
         values.forEach(update::setParameter);

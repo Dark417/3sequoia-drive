@@ -8,7 +8,7 @@ import time
 import uuid
 from datetime import datetime
 
-from sqlalchemy import func, update
+from sqlalchemy import ColumnElement, func, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from booking_service.fleet_client import FleetClient, FleetError, FleetUnreachableError
@@ -25,8 +25,9 @@ def holds_with(hold: str):
 
 
 async def replace_hold(sessions: async_sessionmaker[AsyncSession], fleet: FleetClient, row: Reservation, vehicle_id: str, start_at: datetime,
-                       end_at: datetime, hold_by: float, commit_by: float, **values) -> Reservation | None:
-    """The changed row; None when the reservation is not CONFIRMED with `row`'s hold any more (nothing is changed then).
+                       end_at: datetime, hold_by: float, commit_by: float, *only_if: ColumnElement[bool], **values) -> Reservation | None:
+    """The changed row; None when the reservation is not CONFIRMED with `row`'s hold any more, or a condition of `only_if` does
+    not hold (nothing is changed then).
 
     `hold_by` and `commit_by` are time.monotonic() values: the limit of CreateHold, and after which nothing is committed.
     The errors of FleetClient.create_hold are passed on.
@@ -42,7 +43,7 @@ async def replace_hold(sessions: async_sessionmaker[AsyncSession], fleet: FleetC
     try:
         async with sessions() as session:
             changed = await session.scalar(update(Reservation).where(
-                Reservation.id == row.id, Reservation.status == "CONFIRMED", holds_with(row.hold),
+                Reservation.id == row.id, Reservation.status == "CONFIRMED", holds_with(row.hold), *only_if,
             ).values(hold_key=new, vehicle_id=vehicle_id, **values).returning(Reservation))
             if changed is not None and time.monotonic() >= commit_by:
                 changed = None

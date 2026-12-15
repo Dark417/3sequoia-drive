@@ -23,6 +23,7 @@ import invariants  # noqa: E402
 LOGIN = "mutation($e: String!, $p: String!) { login(email: $e, password: $p) { token } }"
 CREATE = "mutation($v: ID!, $p: DateTime!, $r: DateTime!) { createReservation(vehicleId: $v, pickupAt: $p, returnAt: $r) { confirmationCode } }"
 PICK_UP = "mutation($c: String!, $o: Int!) { pickUp(confirmationCode: $c, odometer: $o, fuel: 8) { odometerOut } }"
+TAKE_BACK = "mutation($c: String!) { returnVehicle(confirmationCode: $c, odometer: 2000, fuel: 8) { status } }"
 READ = "query($c: String!) { reservation(confirmationCode: $c) { status odometerOut } }"
 
 
@@ -57,6 +58,7 @@ def run(rounds: int, staff_emails: list[str]) -> list[str]:
             wrong = problem(answers, invariants.gql(READ, {"c": code}, customer)["reservation"])
             if wrong:
                 problems.append(f"round {i + 1}: {wrong}")
+            invariants.gql(TAKE_BACK, {"c": code}, staff[0])  # the next round hands over the same vehicle (VEHICLE_NOT_RETURNED)
     return problems
 
 

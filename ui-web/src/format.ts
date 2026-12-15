@@ -114,6 +114,7 @@ const COUNTER_TEXT: Record<string, string> = {
   INVALID_READING: 'Check the odometer: it must be a whole number, and not lower than at pickup.',
   INVALID_TRANSITION: 'This reservation has changed. Search for it again.',
   RESERVATION_NOT_FOUND: 'This reservation no longer exists.',
+  VEHICLE_NOT_RETURNED: 'This vehicle is still out with another customer. Take it back first, or choose another vehicle.',
   INVALID_SWAP: 'That vehicle cannot be handed over for this reservation.',
   VEHICLE_UNAVAILABLE: 'That vehicle is not free until the return. Choose another one.',
   FORBIDDEN: 'Your account has no access to the counter. Log in again if your role has changed.',

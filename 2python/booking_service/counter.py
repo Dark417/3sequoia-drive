@@ -5,8 +5,9 @@ Every status change is one UPDATE that names the status it starts from, so of tw
 import time
 from datetime import datetime
 
-from sqlalchemy import ColumnElement, false, select, update
+from sqlalchemy import ColumnElement, exists, false, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.orm import aliased
 
 from booking_service.changes import replace_hold
 from booking_service.fleet_client import FleetClient, HoldNotAllowedError, VehicleNotFoundError
@@ -34,6 +35,16 @@ class InvalidSwapError(Exception):
     """P6: not booked by class, or the other vehicle is unknown, retired, of another class or at another location."""
 
 
+class NotReturnedError(Exception):
+    """P6: another reservation has the vehicle and is still ACTIVE."""
+
+
+def is_back(vehicle_id) -> ColumnElement[bool]:
+    """No reservation is ACTIVE with this vehicle. Part of the UPDATE that hands it over, so of two at once only one succeeds."""
+    other = aliased(Reservation)
+    return ~exists().where(other.vehicle_id == vehicle_id, other.status == "ACTIVE")
+
+
 def has_code(code: str) -> ColumnElement[bool]:
     return Reservation.confirmation_code == code if is_unicode(code) else false()
 
@@ -57,13 +68,17 @@ async def pick_up(sessions: async_sessionmaker[AsyncSession], code: str, odomete
             began = time.monotonic()
             try:
                 changed = await replace_hold(sessions, fleet, row, vehicle_id, row.pickup_at, row.return_at, began + SWAP_HOLD_SECONDS,
-                                             began + SWAP_SECONDS, **values)
+                                             began + SWAP_SECONDS, is_back(vehicle_id), **values)
             except (HoldNotAllowedError, VehicleNotFoundError):
                 raise InvalidSwapError from None
-            if changed is None:  # cancelled, handed over or given other dates at the same moment
-                raise InvalidTransitionError
+            if changed is None:  # not back; or cancelled, handed over or given other dates at the same moment
+                raise NotReturnedError if not await _holds(sessions, is_back(vehicle_id)) else InvalidTransitionError
             return changed
-    return await _change(sessions, code, "CONFIRMED", **values)
+    try:
+        return await _change(sessions, code, "CONFIRMED", is_back(Reservation.vehicle_id), **values)
+    except InvalidTransitionError:
+        await _read(sessions, code, "CONFIRMED")  # raises when it is the status
+        raise NotReturnedError from None
 
 
 async def return_vehicle(sessions: async_sessionmaker[AsyncSession], code: str, odometer: int, fuel: int, now: datetime) -> Reservation:
@@ -76,6 +91,11 @@ async def return_vehicle(sessions: async_sessionmaker[AsyncSession], code: str, 
                          late_fee_cents=late_fee, final_total_cents=row.total_cents + late_fee)
 
 
+async def _holds(sessions: async_sessionmaker[AsyncSession], condition: ColumnElement[bool]) -> bool:
+    async with sessions() as session:
+        return bool(await session.scalar(select(condition)))
+
+
 async def _read(sessions: async_sessionmaker[AsyncSession], code: str, status: str) -> Reservation:
     async with sessions() as session:
         row = await session.scalar(select(Reservation).where(has_code(code)))
@@ -86,10 +106,10 @@ async def _read(sessions: async_sessionmaker[AsyncSession], code: str, status: s
     return row
 
 
-async def _change(sessions: async_sessionmaker[AsyncSession], code: str, from_status: str, **values) -> Reservation:
+async def _change(sessions: async_sessionmaker[AsyncSession], code: str, from_status: str, *only_if: ColumnElement[bool], **values) -> Reservation:
     async with sessions() as session:
         row = await session.scalar(
-            update(Reservation).where(has_code(code), Reservation.status == from_status)
+            update(Reservation).where(has_code(code), Reservation.status == from_status, *only_if)
             .values(**values).returning(Reservation))
         await session.commit()
         if row is not None:

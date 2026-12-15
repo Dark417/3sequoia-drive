@@ -53,7 +53,8 @@ public class Counter {
             }
         }
         return change(code, ReservationStatus.CONFIRMED, () -> em.createQuery("update Reservation r set r.status = :to, r.pickedUpAt = :now,"
-                        + " r.odometerOut = :odometer, r.fuelOut = :fuel where r.confirmationCode = :c and r.status = :from")
+                        + " r.odometerOut = :odometer, r.fuelOut = :fuel where r.confirmationCode = :c and r.status = :from"
+                        + " and not exists (select 1 from Reservation o where o.vehicleId = r.vehicleId and o.status = :to)") // VEHICLE_NOT_RETURNED
                 .setParameter("to", ReservationStatus.ACTIVE), odometer, fuel, now);
     }
 
@@ -64,11 +65,19 @@ public class Counter {
         Deadline commitBy = Deadline.after(SWAP.toMillis(), TimeUnit.MILLISECONDS);
         try {
             return changes.replaceHold(row, vehicleId, row.getPickupAt(), row.getReturnAt(),
-                            Deadline.after(SWAP_HOLD.toMillis(), TimeUnit.MILLISECONDS), commitBy, values)
-                    .orElseThrow(Counter::invalidTransition); // cancelled, handed over or given other dates at the same moment
+                            Deadline.after(SWAP_HOLD.toMillis(), TimeUnit.MILLISECONDS), commitBy, values,
+                            " and not exists (select 1 from Reservation o where o.vehicleId = :vehicle and o.status = :status)")
+                    // not back; or cancelled, handed over or given other dates at the same moment
+                    .orElseThrow(() -> isOut(vehicleId) ? notReturned() : invalidTransition());
         } catch (FleetClient.HoldNotAllowedException | FleetClient.VehicleNotFoundException e) {
             throw invalidSwap();
         }
+    }
+
+    /** Another reservation has this vehicle and is still ACTIVE. */
+    private boolean isOut(String vehicleId) {
+        return em.createQuery("select count(r) from Reservation r where r.vehicleId = :v and r.status = :active", Long.class)
+                .setParameter("v", vehicleId).setParameter("active", ReservationStatus.ACTIVE).getSingleResult() > 0;
     }
 
     private Reservation read(String code, ReservationStatus status) {
@@ -101,7 +110,7 @@ public class Counter {
             // Read before the commit, as 2python's UPDATE ... RETURNING: afterwards another Staff member may have changed it again.
             Reservation row = find(code).orElseThrow(() -> notFound(code));
             if (updated != 1) {
-                throw invalidTransition();
+                throw row.getStatus() == from ? notReturned() : invalidTransition(); // the status fits, so it is the vehicle (pickUp)
             }
             return row;
         });
@@ -123,6 +132,10 @@ public class Counter {
 
     private static BusinessException notFound(String code) {
         return new BusinessException("RESERVATION_NOT_FOUND", "no reservation '" + code + "'");
+    }
+
+    private static BusinessException notReturned() {
+        return new BusinessException("VEHICLE_NOT_RETURNED", "another reservation still has this vehicle");
     }
 
     private static BusinessException invalidTransition() {

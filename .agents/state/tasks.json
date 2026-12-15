@@ -1412,9 +1412,9 @@
       ],
       "spec": "docs/Tasks.md#p6-f7-t4",
       "check": "python scripts/verify.py phase P6; STACK=java python scripts/verify.py phase P6",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option)."
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Done 2026-12-15: 113 of 113 API tests of P5 and P6 on each stack; the condition is part of the UPDATE that sets ACTIVE"
     },
     {
       "id": "P6-F8-T1",

@@ -226,6 +226,8 @@ async def _at_the_counter(confirmation_code: str, change: Awaitable[models.Reser
         raise business_error("RESERVATION_NOT_FOUND", f"no reservation '{confirmation_code}'") from None
     except counter.InvalidTransitionError:
         raise business_error("INVALID_TRANSITION", "the reservation's status does not allow this") from None
+    except counter.NotReturnedError:
+        raise business_error("VEHICLE_NOT_RETURNED", "another reservation still has this vehicle") from None
     except counter.InvalidSwapError:
         raise business_error("INVALID_SWAP", "this vehicle cannot be handed over for this reservation") from None
     except VehicleUnavailableError:
