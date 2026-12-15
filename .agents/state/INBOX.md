@@ -3,6 +3,15 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-15 02:54 · from scheduled merge check (cloud, for the user) · open
+
+PR #2 is merged without a PC review (user decision 2026-12-15 01:02: the PC is off). These are the first tasks on the next lane, before P5-F1-T1:
+
+1. `reports/review/Codex Review PR2 Round 5.md`: no finding is open or marked `needs PC` (5 of 5 fixed).
+2. Needs PC: review round 6 (since a827753) was not run. Its findings become new tasks.
+3. Needs PC: `STACK=java UI_PORT=5174 python scripts/verify.py phase P3`. In the cloud it is red on one test, `P3/test_edge_api.py::test_a_burst_over_the_limit...` (the 2-CPU container is too slow to pass the limit); last green on the PC at c94cf99.
+4. New, not studied: `STACK=java python scripts/verify.py` at 7eca49e in the cloud was green in 3 of 4 runs. The red run: `tests/e2e/test_many_connections.py`, the bystander got one 502 (46 x 200), which is `UPSTREAM_ERROR` in `EdgeServlet.java` (the upstream closed the connection). Find out whether the gateway reuses a connection the upstream has just closed, or it is only CPU load.
+
 ## 2026-12-15 00:50 · from Claude chat (planning session, for the user) · done (round 5: 6b57480, 98e38d8, 8350038, 04ed40e; licence card 3fa287c)
 
 - Review round 5: `reports/review/Codex Review PR2 Round 5.md` (2 P2, 3 P3). Verify, fix, one commit each `Fix #2: ...`, mark each; both stacks' checks. Then hand off.
