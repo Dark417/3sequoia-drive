@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 63 / 71**
+**Done 64 / 71**
 
 - [x] **P0** (4/4)
   - [x] `P0-1` Harness: scripts/verify.py, scripts/dev.py, 2python project, fleet-service with /healthz
@@ -71,7 +71,7 @@
     - [x] `P4-F5-T1` Parity probe: record 2python responses for a fixed request set, compare the Java responses after normalising; differences fixed in Java
     - [x] `P4-F5-T2` Phase exit: both stacks green, latency probe on STACK=java, docs and commands synced, playtest and self-check evaluation
     - [x] `P4-F5-T3` GitHub Actions: verify.py logic for both stacks on ubuntu and windows, on every pull request
-- [ ] **P5** (7/15)
+- [ ] **P5** (8/15)
   - [ ] **P5-F1** (1/2)
     - [x] `P5-F1-T1` Planner: contracts (user and booking graphqls, user.proto GetCustomer and FindCustomerByEmail), locked tests/acceptance/P5 (API and browser), testid table
     - [ ] `P5-F1-T2` User.role in the GraphQL contract (enum Role): needs a change to a locked P2 test, or a String · blocked
@@ -83,8 +83,8 @@
   - [x] **P5-F3** (2/2)
     - [x] `P5-F3-T1` 2python: late fee pure function (D1: 29 min grace, 1/6 day rate per started hour, 6 h = a day) and the table test; vectors file for Java
     - [x] `P5-F3-T2` 1java: the same late fee function, checked against the 2python vectors
-  - [ ] **P5-F4** (0/2)
-    - [ ] `P5-F4-T1` 2python booking: staffReservations (code or email, all locations), pickUp and returnVehicle as conditional updates (INVALID_TRANSITION, INVALID_READING, FORBIDDEN), final total with the late fee
+  - [ ] **P5-F4** (1/2)
+    - [x] `P5-F4-T1` 2python booking: staffReservations (code or email, all locations), pickUp and returnVehicle as conditional updates (INVALID_TRANSITION, INVALID_READING, FORBIDDEN), final total with the late fee
     - [ ] `P5-F4-T2` 1java booking: the same as P5-F4-T1 (updates that return the changed row count)
   - [ ] **P5-F5** (0/2)
     - [ ] `P5-F5-T1` 2python: NO_SHOW after NO_SHOW_GRACE_HOURS (default 24): background job every minute in booking-service, then release the hold; markNoShows for Staff

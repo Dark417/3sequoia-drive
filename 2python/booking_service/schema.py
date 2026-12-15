@@ -3,6 +3,7 @@ import enum
 import logging
 import secrets
 import uuid
+from collections.abc import Awaitable
 from datetime import datetime, timezone
 from typing import Self
 
@@ -14,7 +15,7 @@ from strawberry.federation.schema_directives import Key
 from strawberry.schema.config import StrawberryConfig
 from strawberry.types import Info
 
-from booking_service import models, pricing
+from booking_service import counter, models, pricing
 from booking_service.fleet_client import FleetError, FleetUnreachableError, VehicleNotFoundError, VehicleUnavailableError
 from booking_service.user_client import UserServiceError, UserServiceUnreachableError
 from sequoia_common.gql import Schema
@@ -36,6 +37,13 @@ def signed_in(info: Info) -> str:
     if not customer_id:
         raise business_error("UNAUTHENTICATED", "sign in first")
     return customer_id
+
+
+def staff_only(info: Info) -> None:
+    """UNAUTHENTICATED, then FORBIDDEN unless the token says STAFF or ADMIN. Call it before anything else."""
+    signed_in(info)
+    if not info.context.get("is_staff"):
+        raise business_error("FORBIDDEN", "only staff can do this")
 
 
 def new_confirmation_code() -> str:
@@ -113,6 +121,9 @@ class Reservation:
             customer=User(id=strawberry.ID(m.customer_id)), vehicle=Vehicle(id=strawberry.ID(m.vehicle_id)), pickup_at=m.pickup_at, return_at=m.return_at,
             days=m.days, daily_rate_cents=m.daily_rate_cents, subtotal_cents=m.subtotal_cents,
             tax_cents=m.tax_cents, total_cents=m.total_cents, created_at=m.created_at,
+            picked_up_at=m.picked_up_at, odometer_out=m.odometer_out, fuel_out=m.fuel_out,
+            returned_at=m.returned_at, odometer_in=m.odometer_in, fuel_in=m.fuel_in,
+            late_fee_cents=m.late_fee_cents, final_total_cents=m.final_total_cents,
         )
 
     @classmethod
@@ -175,6 +186,24 @@ def _whole_seconds(t: datetime) -> datetime:
     return t.replace(microsecond=0)
 
 
+async def _list(info: Info, condition) -> list[Reservation]:
+    """Newest first: by createdAt, then id."""
+    stmt = select(models.Reservation).where(condition).order_by(models.Reservation.created_at.desc(), models.Reservation.id)
+    async with info.context["session_factory"]() as session:
+        return [Reservation.from_model(r) for r in (await session.scalars(stmt)).all()]
+
+
+async def _at_the_counter(confirmation_code: str, change: Awaitable[models.Reservation]) -> Reservation:
+    try:
+        return Reservation.from_model(await change)
+    except counter.InvalidReadingError:
+        raise business_error("INVALID_READING", "the odometer or fuel reading is not possible") from None
+    except counter.NotFoundError:
+        raise business_error("RESERVATION_NOT_FOUND", f"no reservation {confirmation_code!r}") from None
+    except counter.InvalidTransitionError:
+        raise business_error("INVALID_TRANSITION", "the reservation's status does not allow this") from None
+
+
 async def _find(info: Info, confirmation_code: str, customer_id: str) -> models.Reservation | None:
     async with info.context["session_factory"]() as session:
         return await session.scalar(select(models.Reservation).where(
@@ -210,11 +239,7 @@ class Query:
 
     @strawberry.field(description="The signed-in customer's reservations, newest first (by createdAt, then id).")
     async def reservations(self, info: Info) -> list[Reservation]:
-        customer_id = signed_in(info)
-        stmt = (select(models.Reservation).where(models.Reservation.customer_id == customer_id)
-                .order_by(models.Reservation.created_at.desc(), models.Reservation.id))
-        async with info.context["session_factory"]() as session:
-            return [Reservation.from_model(r) for r in (await session.scalars(stmt)).all()]
+        return await _list(info, models.Reservation.customer_id == signed_in(info))
 
     @strawberry.field(description="One of the signed-in customer's reservations, or null when the code is unknown or belongs to somebody else.")
     async def reservation(self, info: Info, confirmation_code: str) -> Reservation | None:
@@ -226,7 +251,16 @@ class Query:
         "argument. The email is trimmed and lowercased; an unknown code or email gives an empty list."
     ))
     async def staff_reservations(self, info: Info, confirmation_code: str | None = None, email: str | None = None) -> list[Reservation]:
-        raise GraphQLError("staffReservations is not implemented yet (P5-F4-T1)")
+        staff_only(info)
+        if (confirmation_code is None) == (email is None):
+            raise business_error("BAD_USER_INPUT", "give a confirmation code or an email, not both")
+        if email is None:
+            return await _list(info, models.Reservation.confirmation_code == confirmation_code)
+        try:
+            customer = await info.context["users"].find_by_email(email)
+        except UserServiceError as e:
+            raise _users_down(e) from e
+        return await _list(info, models.Reservation.customer_id == customer.id) if customer else []
 
 
 @strawberry.type
@@ -278,11 +312,17 @@ class Mutation:
 
     @strawberry.mutation(description="Staff only (P5): CONFIRMED -> ACTIVE. Fuel is in eighths of a tank, 0 to 8. The pick-up time is not checked.")
     async def pick_up(self, info: Info, confirmation_code: str, odometer: int, fuel: int) -> Reservation:
-        raise GraphQLError("pickUp is not implemented yet (P5-F4-T1)")
+        staff_only(info)
+        now = _whole_seconds(info.context["clock"]())
+        return await _at_the_counter(
+            confirmation_code, counter.pick_up(info.context["session_factory"], confirmation_code, odometer, fuel, now))
 
     @strawberry.mutation(description="Staff only (P5): ACTIVE -> COMPLETED; fixes the late fee and the final total.")
     async def return_vehicle(self, info: Info, confirmation_code: str, odometer: int, fuel: int) -> Reservation:
-        raise GraphQLError("returnVehicle is not implemented yet (P5-F4-T1)")
+        staff_only(info)
+        now = _whole_seconds(info.context["clock"]())
+        return await _at_the_counter(
+            confirmation_code, counter.return_vehicle(info.context["session_factory"], confirmation_code, odometer, fuel, now))
 
     @strawberry.mutation(description=(
         "Staff only (P5): every CONFIRMED reservation whose pickupAt is more than NO_SHOW_GRACE_HOURS (default 24) ago becomes\n"

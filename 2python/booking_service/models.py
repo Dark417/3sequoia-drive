@@ -28,3 +28,12 @@ class Reservation(Base):
     tax_cents: Mapped[int]
     total_cents: Mapped[int]
     created_at: Mapped[datetime] = mapped_column(UtcDateTime)
+    # P5, the counter: null until pick-up and until return. Fuel is in eighths of a tank.
+    picked_up_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    returned_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    odometer_out: Mapped[int | None]
+    odometer_in: Mapped[int | None]
+    fuel_out: Mapped[int | None]
+    fuel_in: Mapped[int | None]
+    late_fee_cents: Mapped[int | None]
+    final_total_cents: Mapped[int | None]
