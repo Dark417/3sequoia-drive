@@ -6,7 +6,7 @@
 ## 2026-12-15 00:50 · from Claude chat (planning session, for the user) · open
 
 - Review round 5: `reports/review/Codex Review PR2 Round 5.md` (2 P2, 3 P3). Verify, fix, one commit each `Fix #2: ...`, mark each; both stacks' checks. Then hand off.
-- Still open for the user, do not decide: P5 licence card (A: keep "no").
+- P5 licence card answered by the user: **A** (keep "no": a licence on file is not required to book; only an expired date blocks). Row in `docs/decisions.md` (By: user); make sure `docs/Tasks.md` 7.2 and the P5 tasks say so.
 
 ## 2026-12-14 20:05 · from Claude chat (planning session, for the user) · done (round 3: 11c66ac, 18a4091, 85cb777, 7d7e57a, 2d18c49, 71775c5; item 2 was already in 13499cb; P5 tasks c94b7c4)
 
