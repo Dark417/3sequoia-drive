@@ -72,3 +72,28 @@ def test_reuse_of_running_services_is_refused(monkeypatch):  # review PR #2 roun
     monkeypatch.setenv("SEQUOIA_REUSE", "1")
     monkeypatch.setattr(parity, "collect", lambda stack: (_ for _ in ()).throw(AssertionError("started a stack")))
     assert parity.main() == 2
+
+
+def test_the_same_failure_on_both_stacks_is_not_parity(monkeypatch, capsys):  # review PR #2 round 5
+    broken = {"register a": {"status": 200, "body": {"errors": [{"extensions": {"code": "INTERNAL"}}]}},
+              "me a": {"not run": "no token a"}}
+    monkeypatch.delenv("SEQUOIA_REUSE", raising=False)
+    monkeypatch.setenv("JWT_SECRET", "x" * 32)
+    monkeypatch.setattr(parity, "collect", lambda stack: broken)
+    assert parity.differences(broken, broken) == []
+    assert parity.main() == 1
+    out = capsys.readouterr().out
+    assert "NOT RUN me a: python no token a, java no token a" in out and "PARITY OK" not in out
+
+
+def test_a_step_without_its_reservation_code_is_not_run(monkeypatch):  # review PR #2 round 5
+    def handle(request):
+        if b"register(" in request.content:
+            return parity.httpx.Response(200, json={"data": {"register": {"token": "t"}}})
+        return parity.httpx.Response(200, json={"errors": [{"extensions": {"code": "INTERNAL"}}]})
+
+    real = parity.httpx.Client
+    monkeypatch.setattr(parity.httpx, "Client", lambda **k: real(transport=parity.httpx.MockTransport(handle), **k))
+    answers = parity.run_scenario("http://x")
+    assert answers["create a"]["status"] == 200
+    assert answers["cancel a"] == {"not run": "no reservation code"}

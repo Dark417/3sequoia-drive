@@ -8,7 +8,8 @@ bad requests), and keeps status, content-type, Retry-After and the JSON body of 
 nature (user and reservation ids, confirmation codes, createdAt) become placeholders numbered by first appearance,
 so a Java id that points at the wrong row still shows. Tokens are opaque (`<token>`): two tokens issued in the same
 second may be equal, so their behaviour is checked by the next authenticated request instead. A step whose token is
-missing (its register or login failed) is marked not run; the rest is still compared. Refuses SEQUOIA_REUSE=1: it
+missing (its register or login failed) is marked not run; the rest is still compared, and the probe fails even if
+both stacks skipped the same step. Refuses SEQUOIA_REUSE=1: it
 must not write into running services' data. Prints every difference; exit 1 if any is not
 in ACCEPTED (each with its reason). The check functions are pure, so unit tests can feed them answers.
 """
@@ -177,11 +178,14 @@ def run_scenario(base_url: str) -> dict[str, dict]:
                     answers[name] = {"not run": f"no token {req['token']}"}
                     continue
                 headers["Authorization"] = f"Bearer {tokens[req['token']]}"
+            if "@code1" in json.dumps(req.get("json")) and "code1" not in codes:  # create a failed
+                answers[name] = {"not run": "no reservation code"}
+                continue
             if req.get("raw_auth"):
                 headers["Authorization"] = req["raw_auth"]
             kwargs = {"headers": headers}
             if "json" in req:
-                payload = json.loads(json.dumps(req["json"]).replace('"@code1"', json.dumps(codes.get("code1", ""))))
+                payload = json.loads(json.dumps(req["json"]).replace('"@code1"', json.dumps(codes.get("code1"))))
                 kwargs["json"] = payload
             elif "content" in req:
                 kwargs["content"] = req["content"]
@@ -208,6 +212,16 @@ def differences(python: dict[str, dict], java: dict[str, dict]) -> list[str]:
     for name in python:
         if python[name] != java.get(name) and name not in ACCEPTED:
             out.append(f"{name}:\n    python {json.dumps(python[name], sort_keys=True)}\n    java   {json.dumps(java.get(name), sort_keys=True)}")
+    return out
+
+
+def not_run(python: dict[str, dict], java: dict[str, dict]) -> list[str]:
+    """One line per step a stack skipped: an equal failure on both sides compares nothing, so it is not parity."""
+    out = []
+    for name in python:
+        why = {stack: answers.get(name, {}).get("not run") for stack, answers in (("python", python), ("java", java))}
+        if any(why.values()):
+            out.append(f"{name}: " + ", ".join(f"{stack} {w or 'ran'}" for stack, w in why.items()))
     return out
 
 
@@ -243,10 +257,13 @@ def main() -> int:
     problems = differences(python, java)
     for p in problems:
         print(f"DIFFERENT {p}")
+    skipped = not_run(python, java)
+    for s in skipped:
+        print(f"NOT RUN {s}")
     for name, why in ACCEPTED.items():
         print(f"accepted difference {name}: {why}")
-    print(f"{len(python)} steps, {len(problems)} different" + ("" if problems else ": PARITY OK"))
-    return 1 if problems else 0
+    print(f"{len(python)} steps, {len(problems)} different, {len(skipped)} not run" + ("" if problems or skipped else ": PARITY OK"))
+    return 1 if problems or skipped else 0
 
 
 if __name__ == "__main__":
