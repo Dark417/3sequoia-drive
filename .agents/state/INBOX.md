@@ -3,7 +3,7 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
-## 2026-12-14 20:05 · from Claude chat (planning session, for the user) · open
+## 2026-12-14 20:05 · from Claude chat (planning session, for the user) · done (round 3: 11c66ac, 18a4091, 85cb777, 7d7e57a, 2d18c49, 71775c5; item 2 was already in 13499cb; P5 tasks c94b7c4)
 
 1. **Review round 3 first**: `reports/review/Codex Review PR2 Round 3.md` (5 P2, 4 P3). Verify, fix, one commit each `Fix #2: ...`, mark each in the report; both stacks' checks after the Java fixes.
 2. **P3 origin card = A** (Jarvis `261214-1602-both-small-cards`, confirmed by the user): add the origin check to the locked `tests/acceptance/P3/edge.acceptance.spec.ts` as the card says (`new URL(r.url()).origin === new URL(page.url()).origin` and an assertion that every /graphql call is on the page origin). The user approves this edit; make it a separate planner commit `Fix #2: P3 origin check (user card A)`, row in `docs/decisions.md` (By: user), update the test guard base in the Progress "Watch out" line.

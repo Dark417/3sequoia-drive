@@ -16,6 +16,16 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 20:23 · handoff: review round 3 fixed, P5 tasks written · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: PR #2 (P3 + P4, both stacks) ready for the PC re-review after Codex round 3; P5 is planned and waits for the merge.
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: c94b7c4 · `STACK=java UI_PORT=5174 python scripts/verify.py phase P3` → VERIFY OK; `UI_PORT=5174 python scripts/verify.py phase P3` → VERIFY OK (P3 api 27/27, browser 2/2 on both); `python scripts/probes/parity.py` → 78 steps, 0 different; test guard `git diff 13499cb -- contracts tests/acceptance tests/e2e` empty.
+- Review: PR #2 needs-review (PC); Codex round 3: all 9 findings fixed (3+4+6 and 7+8 share a commit each: same file); ask Codex for round 4.
+- Next: nothing an agent may do on this lane. After the user merges PR #2: new lane from main (`claude/p5-f1-counter`), start P5-F1-T1 (planner: contracts, user.proto, locked tests/acceptance/P5).
+- Blocked: none
+- Watch out: Test guard base for `tests/acceptance` is 13499cb (P5-F1-T1 moves it). Fresh container: `uv venv .venv`, `uv pip install -e "2python[dev]"`, then `python scripts/gen_proto.py` (needs grpc_tools from the install). Maven Central 429s: retry `./gradlew --max-workers=1 compileJava compileTestJava bootJar` every minute (took ~6 min today). `GRADLE_OPTS=-Dorg.gradle.daemon=false` on 2 CPUs. Playwright with `UI_PORT=5174`.
+- For the user: (1) PC review of PR #2 (round 4) and merge. (2) Small card for P5: must a customer have a licence on file to book? Tasks.md 7.2 says no (only an expired date blocks), because yes breaks the locked P1-P3 acceptance tests (they book without a profile). A: keep "no" (recommended, zero cost); B: require it from P5 on and let the P5 planner change the older tests (user-approved edit of locked tests).
+
 ## 2026-12-14 20:14 · Fix #2 round 3 finding 9 · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: PR #2 review round 3 (Codex, 5 P2 + 4 P3): fix each confirmed finding before the PC re-review; then the inbox (P5 tasks).
 - Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac

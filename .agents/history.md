@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-14 · Claude Code cloud session (Linux container, scheduled continue) · phase/P3
+- Done: Codex review round 3 for PR #2, all 9 fixed: Java counter client admission + failure snapshot in one step (both copies); Argon2 hash/verify share one limit of half the heap; `_entities` integer id; SQLite `file:` URIs in all three DataSourceConfigs (`common` `SqliteFiles`); parity probe (opaque tokens + login-token step, refuses SEQUOIA_REUSE, steps without a token not run); rate-limit probe (id from register, judged by send time, latency on its own). Inbox item 2 (origin check) was already in 13499cb. P5 tasks written from the approved plan (Tasks.md section 7, 14 tasks in tasks.json, board 56/70).
+- Decisions: see docs/decisions.md (2026-12-14, review round 3 agent row; P5 cards q0, D1 to D7).
+- Next: user: PC review round 4 and merge of PR #2; licence-on-file card. Then P5-F1-T1 on a new lane from main.
+
 ## 2026-12-14 · Claude Code cloud session (user reply) · phase/P3
 - Done: user chose card A for the P3 origin finding: planner commit adds the origin check to `tests/acceptance/P3/edge.acceptance.spec.ts`; review report marked fixed; python `verify.py phase P3` green.
 - Decisions: see docs/decisions.md (2026-12-14, P3 acceptance, card A).
