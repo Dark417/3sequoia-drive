@@ -1,6 +1,7 @@
 # P6 Plan（提案）：车队
 
-> 状态：**提案，等你批准**（2026-12-15，Claude Code 云端会话写）。没有 P6 代码，也没有写进 `tasks.json`。
+> 状态：**已批准**（2026-12-15，用户在 Jarvis `261215-0816-seq-p6-plan` 确认：按提案；D1 到 D8 全部 A）。任务在 `docs/Tasks.md` 第 8 节和 `tasks.json`。P6 的代码在 PR #12 合并后从 `main` 开新 lane 写。
+> 原状态：提案（2026-12-15，Claude Code 云端会话写）。
 > 来源：`docs/Roadmap.md` 的 P6；`docs/Requirements.md` 的 F1.6、F1.7、F4.3、F6.1 到 F6.4；现在的 `contracts/` 和两个 stack 的 `fleet`、`booking` 代码。
 
 ## Index

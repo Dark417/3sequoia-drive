@@ -1,4 +1,4 @@
-# Sequoia Drive Tasks：P0 到 P5
+# Sequoia Drive Tasks：P0 到 P6
 
 > 把 Roadmap 的 P0（找车）和 P1（预订）拆成一个 task 一个 commit 的清单，给 implementer 照着做。
 > 和 `.agents/state/tasks.json` 一致。P4 起编号是三级（`P4-F1-T1`）。
@@ -24,7 +24,10 @@
 - [7. P5 柜台](#7-p5-柜台)
   - [7.1 用户定下的规则（P5 Plan 的决策卡）](#71-用户定下的规则p5-plan-的决策卡)
   - [7.2 通用约定（P5）](#72-通用约定p5)
-- [8. 给实现者的风险清单](#8-给实现者的风险清单)
+- [8. P6 车队](#8-p6-车队)
+  - [8.1 用户定下的规则（P6 Plan 的决策卡）](#81-用户定下的规则p6-plan-的决策卡)
+  - [8.2 通用约定（P6）](#82-通用约定p6)
+- [9. 给实现者的风险清单](#9-给实现者的风险清单)
 
 ---
 
@@ -1196,7 +1199,218 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
   - **顺带的另一处**：P1、P2、P3、P5 的锁定测试各自在 50 年里随机挑日期，偶尔会撞上同一辆车已有的订单，得到 `VEHICLE_UNAVAILABLE`（2026-12-15 在 P2 见过一次；按最多 9 条 hold 估算，每次全量运行约 1% 到 2%）。选 A 时可以一起改：撞上就换一个日期重试。
 - **还没实现的字段**：F1-T1 让 `2python` 的 schema 先和合同一致（P1、P2 锁定的测试会逐字段对照），还没做的 mutation 返回"未实现"的错误；`1java` 直接读合同文件，不用改。
 
-## 8. 给实现者的风险清单
+## 8. P6 车队
+
+目标见 [Roadmap](Roadmap.md) 的 P6 和 [P6 Plan](proposals/P6%20Plan.md)（2026-12-15 用户批准，Jarvis `261215-0816-seq-p6-plan`）：Admin 自己管车、门店、价格和维修；客户能按级别订、能改日期。**两个 stack 一起做**：先 `2python` 再 `1java`，同一套验收测试。
+
+**什么时候开工**：PR #12 合并后，从 `main` 开新 lane `claude/p6-f1-fleet`。在那之前不写 P6 代码。
+
+| Feature | 做完的标志 | 任务 |
+|---|---|---|
+| F0 契约和底座 | `contracts/` 改完，`tests/acceptance/P6/` 锁定（这时是红的）；fleet 能补列、认得 Admin | T1 到 T3 |
+| F1 排序和筛选（F1.6） | 两个 stack 的 API 一样；筛选写进 URL | T1 到 T3 |
+| F2 Admin 管车（F6.1） | 加车能订；下架搜不到、订不了；旧订单不受影响 | T1、T2 |
+| F3 门店（F6.2） | 新门店出现在筛选里；营业时间显示出来 | T1、T2 |
+| F4 定价（F6.3） | 新价处处一致；旧订单一分不变 | T1、T2 |
+| F5 维修停用（F6.4） | 停用期订不了；和订单抢时间只有一个成功 | T1、T2 |
+| F6 改日期（F4.3） | 改不了时原订单逐字段不变；没有多的和缺的 hold | T1 到 T3 |
+| F7 按级别订（F1.7） | N 辆车并发 20 单恰好 N 单成功；柜台能换车 | T1 到 T3 |
+| F8 页面 | Playwright 走完 加车 → 定价 → 订到 → 下架 → 搜不到 | T1、T2 |
+| F9 清理孤儿 hold（卡 D8） | 没有有效订单、超过 10 分钟的 hold 被放掉 | T1、T2 |
+| F10 收尾 | `verify.py phase P6` 两个 stack 都过；parity 零差异；两个并发 probe | T1 |
+
+### 8.1 用户定下的规则（P6 Plan 的决策卡）
+
+- **D1 = A**：按级别下单时，系统立刻分一辆具体的车并占住；客户只看到"or similar"，交车时 Staff 可以换。
+- **D2 = A**：改日期后的价格 = 下单时的日租金 × 新天数，再按同样的税率算税。
+- **D3 = A**：有级别定价就用它，没有就用车自己的价。按级别订又没有级别定价时，用这家店这个级别里最低的单车价。
+- **D4 = A**：停用期里已有订单就拒绝，错误里列出冲突的确认号。
+- **D5 = A**：营业时间只显示，不限制取车时间。
+- **D6 = A**：`SEED_ADMIN_EMAIL`，和 `SEED_STAFF_EMAIL` 一样，只在 `APP_ENV=local` 生效。
+- **D7 = A**：P6 不做"改别人的角色"。
+- **D8 = A**：每小时对账一次，放掉没有有效订单、而且超过 10 分钟的 hold。
+
+### 8.2 通用约定（P6）
+
+- **interfaces are add-only**，数据库只加列和表；合同、proto、验收测试只在 F0-T1 改，之后要改就写进 `notes` 然后停。字段和接口见 [P6 Plan 第 4 节](proposals/P6%20Plan.md#4-数据模型和-api-的改动)。
+- **hold 的写法**：有效订单的日期在任何时刻都有 hold。改日期和换车都是三步：占新的 → 改订单 → 放旧的；第 2 步改到 0 行就放掉新的（P6 Plan 2.1）。
+- **只有 `fleet-service` 的 `holds` 写 `vehicle_holds`**：订单、停用、按级别占车走同一个重叠检查，都在 `BEGIN IMMEDIATE` 里。
+- **价格只从一处算**：GraphQL 的 `dailyRateCents`、`GetVehicle`、`GetClassOffer` 用同一个函数。
+- **权限**：没登录 `UNAUTHENTICATED`，Customer 和 Staff 都是 `FORBIDDEN`。`fleet-service` 复用 `sequoia_common.auth` 和 Java `common` 的 `Tokens`，不手写。
+- **超过网关 10 秒的风险**：任何逐条处理的 mutation 或后台任务都要有时间上限（P5 评审 finding 3 的教训）。
+- **每个实现任务的 Check** 除了下面写的，还要 `python scripts/verify.py phase P5`（Java 任务加 `STACK=java`）仍然全过。
+
+### P6-F0-T1
+
+**Planner：合同、proto、锁定验收测试。（`tier: hard`）**
+
+- 按 P6 Plan 第 4 节改 `fleet.graphqls`、`booking.graphqls`、`fleet.proto`；错误码：`INVALID_VEHICLE`、`VEHICLE_HAS_BOOKINGS`、`LOCATION_CODE_TAKEN`、`CLASS_UNAVAILABLE`、`CANNOT_CHANGE`，加上停用冲突用的一个。
+- D8 要的：proto 加一个列出旧 hold 的 RPC；`vehicle_holds` 要有创建时间（旧行为空，当作很旧）。哪些状态算"有效订单"写进合同：`CONFIRMED` 和 `ACTIVE`。
+- 定稿页面的 `data-testid` 和门店营业时间的文字规则，写进 8.3。
+- `tests/acceptance/P6/`：Plan 第 3 节每条验收至少一条测试，包括 2.2 的"按车订和按级别订混在一起"。新加的门店要有车（P0 的锁定测试要求每家店至少一辆）；随机日期要避开同一辆车的已有订单（P5 见过一次撞日期的误报）。
+- `verify.py phase P6` 准备 Admin 账号。`docs/decisions.md` 一行；Progress 写新的测试守卫基准。
+- **Check**：`python scripts/verify.py logic`；`python scripts/verify.py phase P5` 仍然全过（P6 的测试红是预期的）。
+
+### P6-F0-T2
+
+**`2python`：fleet 的底座。**
+
+- fleet 启动时补列（已有的 `add_missing_columns`）；用 P5 的旧库做测试。新列见 Plan 第 4 节。
+- fleet 读 `JWT_SECRET`，加 `admin_only`；`dev.py` 传同一个 secret。user-service 加 `SEED_ADMIN_EMAIL`。
+- **Check**：单元测试：旧库能启动、旧行能读；三种身份调 Admin mutation 的结果。
+
+### P6-F0-T3
+
+**`1java`：同 F0-T2。** 用已有的 `SqliteColumns` 和 `common` 的 `Tokens`。
+
+- **Check**：同 F0-T2；两边建出来的表结构逐列一致。
+
+### P6-F1-T1
+
+**`2python`：`vehicles` 的 `minSeats`、`transmission`、`sort`。** 同价按 id；不传排序还是按 id。
+
+- **Check**：P6 的搜索测试通过；P0 的不变。
+
+### P6-F1-T2
+
+**`1java`：同 F1-T1。**
+
+- **Check**：`STACK=java` 下同样的测试通过。
+
+### P6-F1-T3
+
+**`ui-web`：排序和两个新筛选，写进 URL，刷新后还在。**
+
+- **Check**：P6 的浏览器测试里搜索那几条通过，两个 stack 各跑一遍。
+
+### P6-F2-T1
+
+**`2python`：加车、改车、下架、上架。**
+
+- "下架"的检查放在 `CreateHold` 的同一个写事务里；下架不影响已有订单的显示、取车、还车、取消。
+- 有未来订单的车改级别或门店：`VEHICLE_HAS_BOOKINGS`。
+- **Check**：P6 的管车测试通过，包括"先搜到、下架后才订"。
+
+### P6-F2-T2
+
+**`1java`：同 F2-T1。**
+
+- **Check**：`STACK=java` 下同样的测试通过。
+
+### P6-F3-T1
+
+**`2python`：`addLocation`、`updateLocation`、`openingHours`。** `code` 重复由唯一约束裁决，返回 `LOCATION_CODE_TAKEN`。
+
+- **Check**：P6 的门店测试通过。
+
+### P6-F3-T2
+
+**`1java`：同 F3-T1。**
+
+- **Check**：`STACK=java` 下同样的测试通过。
+
+### P6-F4-T1
+
+**`2python`：`class_rates`、`setClassRate`、`clearClassRate`。** 一个函数算出有效日租金，GraphQL 和 gRPC 都用它（8.2）。
+
+- **Check**：P6 的定价测试通过；已有订单的价格不变。
+
+### P6-F4-T2
+
+**`1java`：同 F4-T1。**
+
+- **Check**：`STACK=java` 下同样的测试通过。
+
+### P6-F5-T1
+
+**`2python`：`addMaintenance`、`endMaintenance`。**
+
+- 停用是 `kind = MAINTENANCE` 的一条 hold。冲突时列出确认号：fleet 只有 hold 的 key，怎么换成确认号由 F0-T1 的合同定。
+- **Check**：P6 的停用测试通过；并发测试：停用和订单抢同一段时间，恰好一个成功。
+
+### P6-F5-T2
+
+**`1java`：同 F5-T1。**
+
+- **Check**：`STACK=java` 下同样的测试通过。
+
+### P6-F6-T1
+
+**`2python`：`hold_key` 和 `changeReservationDates`。（`tier: hard`）**
+
+- `CreateHold` 的 `replaces`；booking 的三步（8.2）；取消和 `NO_SHOW` 两处都按 `hold_key` 放车。
+- 日期规则、驾照检查和下单共用同一段代码。`docs/Design Doc.md` 4.3 记一笔：P8 的 exclusion constraint 要允许同一张订单的新旧两条 hold。
+- **Check**：P6 的改日期测试通过；单元测试覆盖每一步之后崩掉，结果都是多一条 hold，不是少一条。
+
+### P6-F6-T2
+
+**`1java`：同 F6-T1。（`tier: hard`）** 返回值在改订单的事务里读（P5 评审 finding 2 的教训）。
+
+- **Check**：`STACK=java` 下同样的测试通过。
+
+### P6-F6-T3
+
+**`ui-web`：My trips 里改日期。** 先显示新旧价格再确认；改不了时说清原因，订单照旧。
+
+- **Check**：P6 的浏览器测试里改日期那几条通过，375 px 宽能用。
+
+### P6-F7-T1
+
+**`2python`：`classOffers`、`quoteClass`、`createClassReservation`，交车换车。（`tier: hard`）**
+
+- `CreateClassHold` 在一个写事务里挑一辆整段有空的车并占住。`pickUp` 的 `vehicleId` 只对按级别订的单有效：同门店、同级别、整段有空；换车走 8.2 的三步。
+- **Check**：P6 的按级别订测试通过，包括 N 辆车并发 20 单恰好 N 单。
+
+### P6-F7-T2
+
+**`1java`：同 F7-T1。（`tier: hard`）**
+
+- **Check**：`STACK=java` 下同样的测试通过。
+
+### P6-F7-T3
+
+**`ui-web`：按级别订的页面，柜台换车。** 交车前显示"级别 + or similar"，交车后显示具体的车。
+
+- **Check**：P6 的浏览器测试里按级别订那几条通过，两个 stack 各跑一遍。
+
+### P6-F8-T1
+
+**`ui-web`：`#/admin`（车、门店、价格、停用）。** Staff 和 Customer 看到"没有权限"，不发 Admin 请求。
+
+- **Check**：P6 的 Admin 浏览器测试通过，375 px 宽能用。
+
+### P6-F8-T2
+
+**`ui-web`：My trips 还车后显示最终金额（含晚还费）。** P5 留下的缺口。
+
+- **Check**：P6 的对应测试通过。
+
+### P6-F9-T1
+
+**`2python`：每小时对账，放掉孤儿 hold（D8）。**
+
+- booking-service 发起：问 fleet 要超过 10 分钟的订单 hold，和自己的有效订单（按 `hold_key`）对比，多出来的放掉。停用的 hold 不碰。一轮有时间上限。
+- **Check**：单元测试：孤儿被放掉；10 分钟以内的、有效订单的、停用的都还在；fleet 不通时这一轮记 ERROR，下一轮再来。
+
+### P6-F9-T2
+
+**`1java`：同 F9-T1。**
+
+- **Check**：同 F9-T1。
+
+### P6-F10-T1
+
+**收尾：parity、两个 probe、文档。**
+
+- `parity.py` 加 P6 的步骤，零差异。新 probe：并发按级别订；改日期和取消同时来（没有缺的 hold，也没有多的）。
+- `README.md`、`AGENTS.md`、`docs/architecture.md` 同步新的环境变量和 RPC。
+- **Check**：`python scripts/verify.py phase P6`、`STACK=java python scripts/verify.py phase P6`、`python scripts/probes/parity.py` 都是 0。
+
+### 8.3 F0-T1 定稿时补的细节
+
+- 还没有。由 P6-F0-T1 填：`data-testid`、营业时间的文字规则、停用冲突的错误码。
+
+## 9. 给实现者的风险清单
 
 - **Strawberry 的字段名**：Python 里写 `daily_rate_cents`，默认会自动变成 `dailyRateCents`；`ID` 类型用 `strawberry.ID`。验收测试会用 introspection 逐字段对照 contract，包括可空性和参数。
 - **Strawberry Federation 的 `@link` 版本**：contract 写的是 v2.3，`strawberry.federation.Schema(enable_federation_2=True)` 生成的版本可能不同。验收测试只要求 SDL 里有 `@key`，不比版本号。
