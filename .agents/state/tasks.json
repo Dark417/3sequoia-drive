@@ -1110,6 +1110,34 @@
       "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles. Done 2026-12-15: gradlew :common:test :user-service:test :fleet-service:test green; live run later"
     },
     {
+      "id": "P6-F0-T4",
+      "phase": "P6",
+      "group": "P6-F0",
+      "title": "Planner: VEHICLE_NOT_RETURNED in the contract and the tests; the no-show test waits for the release",
+      "tier": "normal",
+      "depends": [
+        "P6-F7-T2"
+      ],
+      "spec": "docs/Tasks.md#p6-f0-t4",
+      "check": "python scripts/verify.py logic",
+      "passes": true,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Done 2026-12-15: contract, P5 tests (3 places) and P6 tests (3 new, 1 reordered)"
+    },
+    {
+      "id": "P6-F0-T5",
+      "phase": "P6",
+      "group": "P6-F0",
+      "title": "Planner: the locked P1 to P5 tests retry when a random date hits another booking",
+      "tier": "normal",
+      "depends": [],
+      "spec": "docs/Tasks.md#p6-f0-t5",
+      "check": "python scripts/verify.py phase P5",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option)."
+    },
+    {
       "id": "P6-F1-T1",
       "phase": "P6",
       "group": "P6-F1",
@@ -1372,6 +1400,21 @@
       "passes": true,
       "status": "todo",
       "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles. Done 2026-12-15: three P6 browser tests green on python; java with the phase exit. BookingBox.tsx is the quote and reserve part of DetailPage, now shared"
+    },
+    {
+      "id": "P6-F7-T4",
+      "phase": "P6",
+      "group": "P6-F7",
+      "title": "Both stacks: no hand-over of a vehicle that another reservation still has (VEHICLE_NOT_RETURNED)",
+      "tier": "normal",
+      "depends": [
+        "P6-F0-T4"
+      ],
+      "spec": "docs/Tasks.md#p6-f7-t4",
+      "check": "python scripts/verify.py phase P6; STACK=java python scripts/verify.py phase P6",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option)."
     },
     {
       "id": "P6-F8-T1",

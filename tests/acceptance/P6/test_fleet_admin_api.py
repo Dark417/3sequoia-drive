@@ -493,9 +493,9 @@ def test_only_the_owner_and_only_before_the_pick_up(boss, counter, me, anon_gw, 
     for query in (CHANGE, QUOTE_CHANGE):
         assert anon_gw.error_code(query, {"n": mine, **days(8, 9)}) == "UNAUTHENTICATED"
         assert stranger.error_code(query, {"n": mine, **days(8, 9)}) == "RESERVATION_NOT_FOUND"
-    counter(PICK_UP, {"n": active})
     counter(PICK_UP, {"n": completed})
     counter(RETURN, {"n": completed})
+    counter(PICK_UP, {"n": active})
     me(CANCEL, {"n": cancelled})
     set_time(started, "pickup_at", timedelta(minutes=5))
     for code in (active, completed, cancelled, started):
@@ -704,3 +704,41 @@ def test_two_staff_swap_to_the_same_vehicle_and_one_gets_it(boss, counter, me, b
     held = [x for x in ids if not is_free(me, x, days(0, 3))]
     now = sorted(me(MINE, {"n": n})["reservation"]["vehicle"]["id"] for n in codes)
     assert sorted(held) == now and ids[2] in now
+
+
+# --- a vehicle that is not back yet (user, 2026-12-15: card "previous rental not returned" = A) ------------
+
+def test_a_vehicle_that_is_not_returned_is_not_handed_over_again(boss, counter, me, branch):
+    v = add(boss, branch)
+    late, following = (me(CREATE, {"v": v, **days(n, n + 1)})["createReservation"] for n in (0, 1))
+    counter(PICK_UP, {"n": late["confirmationCode"]})
+    assert counter.error_code(PICK_UP, {"n": following["confirmationCode"]}) == "VEHICLE_NOT_RETURNED"
+    assert counter.error_code(PICK_UP, {"n": following["confirmationCode"], "v": v}) == "VEHICLE_NOT_RETURNED"
+    assert me(MINE, {"n": following["confirmationCode"]})["reservation"] == following
+    counter(RETURN, {"n": late["confirmationCode"]})
+    assert counter(PICK_UP, {"n": following["confirmationCode"]})["pickUp"]["status"] == "ACTIVE"
+
+
+def test_a_class_reservation_gets_another_vehicle_when_its_own_is_not_back(boss, counter, me, branch):
+    v, w, x = (add(boss, branch) for _ in range(3))
+    late = me(CREATE, {"v": v, **days(0, 1)})["createReservation"]
+    late_too = me(CREATE, {"v": w, **days(0, 1)})["createReservation"]
+    r = me(CREATE_CLASS, {"l": branch, "c": "MIDSIZE", **days(1, 3)})["createClassReservation"]
+    assert r["vehicle"] == {"id": v}
+    for out in (late, late_too):
+        counter(PICK_UP, {"n": out["confirmationCode"]})
+    n = r["confirmationCode"]
+    assert counter.error_code(PICK_UP, {"n": n}) == "VEHICLE_NOT_RETURNED"
+    assert counter.error_code(PICK_UP, {"n": n, "v": w}) == "VEHICLE_NOT_RETURNED", "free by its holds, but not back"
+    assert me(MINE, {"n": n})["reservation"] == r
+    assert is_free(me, w, days(1, 3)) and not is_free(me, v, days(1, 3)), "a swap that fails moves no hold"
+    assert counter(PICK_UP, {"n": n, "v": x})["pickUp"]["vehicle"] == {"id": x}
+
+
+def test_two_reservations_of_one_vehicle_handed_over_at_the_same_time_one_wins(boss, counter, me, branch):
+    for _ in range(5):
+        v = add(boss, branch)
+        codes = [me(CREATE, {"v": v, **days(n, n + 1)})["createReservation"]["confirmationCode"] for n in range(4)]
+        with ThreadPoolExecutor(4) as pool:
+            answers = list(pool.map(lambda n: counter.raw(PICK_UP, {"n": n}), codes))
+        assert [a["errors"][0]["extensions"]["code"] for a in answers if a.get("errors")] == ["VEHICLE_NOT_RETURNED"] * 3, answers

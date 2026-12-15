@@ -16,6 +16,16 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 17:14 · P6-F0-T4 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P6 fleet: Admin manages vehicles, locations, rates and maintenance; customers book by class and change dates. Status: P6-F0-T4 done (VEHICLE_NOT_RETURNED in the contract and the tests, approved by the user); 25 of 28 P6 tasks done
+- Branch: claude/p6-f1-fleet · PR: #13 draft · Base: main@7a6c0cb
+- Verified: this commit · `git diff 9e5ef95 -- tests/acceptance contracts` shows only this commit; the new P6 tests are red until P6-F7-T4
+- Review: n.a. until P6 is done (PR #12 is merged and waits for its review on the PC)
+- Next: P6-F7-T4 both stacks, then the rest of P6-F10-T1
+- Blocked: none
+- Watch out: P6 acceptance tests stay red until their tasks are done; contracts and `tests/acceptance` are locked from the P6-F0-T4 commit on. New container: `python scripts/gen_proto.py`, then `pip install -e "2python[dev]"` again; Maven answers 429 often: wait about 95 s and repeat `./gradlew testClasses bootJar --max-workers=1`
+- For the user: nothing open. P8 (cloud) is not approved and stays out
+
 ## 2026-12-15 17:12 · WIP P6-F10-T1 · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P6 fleet. Status: in progress P6-F10-T1 (phase exit); 24 of 25 P6 tasks done
 - Steps: [x] parity steps for P6 (265 in all), probes `concurrent_class.py` and `change_vs_cancel.py`, docs; [ ] `verify.py phase P6` python; [ ] the same with STACK=java; [ ] parity; [ ] both probes on both stacks; [ ] label `needs-review`

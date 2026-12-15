@@ -1271,6 +1271,20 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
 
 - **Check**：同 F0-T2；两边建出来的表结构逐列一致。
 
+### P6-F0-T4
+
+**Planner：`VEHICLE_NOT_RETURNED`（7.3 的卡"上一单还没还车"，用户 2026-12-15 选 A）。**
+
+- 合同加错误码；锁定的 P5 测试改三处（用户批准的）：每个测试结束时还车；状态跳转那条用五辆不同的车；`test_a_no_show_frees_the_vehicle` 最多等 5 秒（卡"偶发失败"，同一天选 A）。P6 的测试加三条，改一处顺序。
+- **Check**：`python scripts/verify.py logic`。
+
+### P6-F0-T5
+
+**Planner：锁定测试撞日期时换一个日期重试（卡"偶发失败"的另一处，用户 2026-12-15 选 A）。**
+
+- P1、P2、P3、P5 的锁定测试在 50 年里随机挑日期；撞上同一辆车已有的订单时得到 `VEHICLE_UNAVAILABLE`。只改"准备数据"的那次下单：撞上就换一个日期再试；测 `VEHICLE_UNAVAILABLE` 本身的断言不动。
+- **Check**：`python scripts/verify.py phase P5`。
+
 ### P6-F1-T1
 
 **`2python`：`vehicles` 的 `minSeats`、`transmission`、`sort`。** 同价按 id；不传排序还是按 id。
@@ -1378,6 +1392,12 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
 **`ui-web`：按级别订的页面，柜台换车。** 交车前显示"级别 + or similar"，交车后显示具体的车。
 
 - **Check**：P6 的浏览器测试里按级别订那几条通过，两个 stack 各跑一遍。
+
+### P6-F7-T4
+
+**两个 stack：同一辆车还在别的 `ACTIVE` 订单手里时不交车。** 条件写进把订单改成 `ACTIVE` 的同一条 UPDATE；换车时看的是换上的那辆。柜台页面显示原因。`concurrent_pickup.py` 每轮之后还车。
+
+- **Check**：P6 的三条新测试和 P5 的全部测试，两个 stack 都过。
 
 ### P6-F8-T1
 

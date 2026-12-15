@@ -50,12 +50,16 @@ def vehicle_ids(gw) -> list[str]:
 
 
 @pytest.fixture
-def me(anon_gw):
-    """A fresh customer's connection to the supergraph, with `.account` ({"token", "user"})."""
+def me(anon_gw, staff):
+    """A fresh customer's connection to the supergraph, with `.account` ({"token", "user"}). Afterwards Staff take back what is
+    still out: a vehicle that is not returned cannot be handed over again (VEHICLE_NOT_RETURNED, P6)."""
     account = new_customer()
     gql = anon_gw.as_user(account["token"])
     gql.account = account
-    return gql
+    yield gql
+    for r in gql("{ reservations { confirmationCode status } }")["reservations"]:
+        if r["status"] == "ACTIVE":
+            anon_gw.as_user(staff["token"])(RETURN, at(r["confirmationCode"], 2_000_000_000))
 
 
 @pytest.fixture
@@ -210,10 +214,10 @@ def test_pick_up_and_return(me, counter, booked):
 
 
 def test_every_other_status_change_is_refused(me, counter, vehicle_ids):
-    def new() -> str:
-        return me(CREATE, {"v": random.choice(vehicle_ids), **window()})["createReservation"]["confirmationCode"]
+    def new(vehicle: str) -> str:
+        return me(CREATE, {"v": vehicle, **window()})["createReservation"]["confirmationCode"]
 
-    confirmed, active, completed, cancelled, no_show = (new() for _ in range(5))
+    confirmed, active, completed, cancelled, no_show = (new(v) for v in random.sample(vehicle_ids, 5))
     counter(PICK_UP, at(active))
     counter(PICK_UP, at(completed))
     counter(RETURN, at(completed))
@@ -294,7 +298,10 @@ def test_a_no_show_frees_the_vehicle(me, counter, booked):
     set_time(booked["confirmationCode"], "pickup_at", 24 * HOUR + timedelta(minutes=1))
     assert counter(NO_SHOWS)["markNoShows"] >= 0  # the job that runs every minute may have marked it first
     assert me(ONE, {"c": booked["confirmationCode"]})["reservation"]["status"] == "NO_SHOW"
-    assert is_free(me, booked)
+    deadline = time.monotonic() + 5  # when that job marked it, it may be releasing the vehicle right now
+    while not is_free(me, booked):
+        assert time.monotonic() < deadline, "NO_SHOW, but the vehicle is still held after 5 s"
+        time.sleep(0.1)
     again = me(CREATE, {"v": booked["vehicle"]["id"], "p": booked["pickupAt"], "r": booked["returnAt"]})["createReservation"]
     assert again["status"] == "CONFIRMED"
 

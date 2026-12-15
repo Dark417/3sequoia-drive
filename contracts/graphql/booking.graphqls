@@ -27,6 +27,8 @@
 #   INVALID_READING        pickUp, returnVehicle (P5): odometer below 0, fuel outside 0 to 8, or a return odometer lower than
 #                          the one at pick-up. The status does not change.
 #   INVALID_TRANSITION     pickUp on a reservation that is not CONFIRMED; returnVehicle on one that is not ACTIVE (P5)
+#   VEHICLE_NOT_RETURNED   pickUp (P6): another reservation has this vehicle and is still ACTIVE. Take it back first, or swap the
+#                          vehicle when the reservation was booked by class. The status does not change.
 # Validation order when several apply (local checks first, then the calls to user and fleet):
 # INVALID_DATES, PICKUP_IN_PAST, RENTAL_TOO_LONG, LICENSE_EXPIRED, VEHICLE_NOT_FOUND, VEHICLE_UNAVAILABLE.
 # P6, by class: the same with CLASS_UNAVAILABLE at the end. P6, quoteChange and changeReservationDates: INVALID_DATES,
@@ -35,7 +37,7 @@
 # createReservation for a token whose account no longer exists: UNAUTHENTICATED, where LICENSE_EXPIRED would be checked.
 # Staff operations: UNAUTHENTICATED, FORBIDDEN, BAD_USER_INPUT or INVALID_READING (the values alone), RESERVATION_NOT_FOUND
 # (any customer's reservation counts), INVALID_TRANSITION, INVALID_READING (a return odometer lower than the one at pick-up),
-# INVALID_SWAP, VEHICLE_UNAVAILABLE (P6).
+# INVALID_SWAP, VEHICLE_UNAVAILABLE, VEHICLE_NOT_RETURNED (P6).
 #
 # Status changes (P5): CONFIRMED -> ACTIVE -> COMPLETED, CONFIRMED -> CANCELLED, CONFIRMED -> NO_SHOW. Nothing else.
 # booking-service also runs markNoShows by itself every minute.
