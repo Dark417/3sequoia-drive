@@ -17,6 +17,7 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.util.HexFormat;
 import java.util.Map;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.sqlite.SQLiteErrorCode;
 import org.sqlite.SQLiteException;
 
@@ -32,12 +33,14 @@ public class UserFetchers {
     private final Tokens tokens;
     private final LoginCounter logins;
     private final Clock clock;
+    private final TransactionTemplate tx;
 
-    UserFetchers(Users users, Tokens tokens, LoginCounter logins, Clock clock) {
+    UserFetchers(Users users, Tokens tokens, LoginCounter logins, Clock clock, TransactionTemplate tx) {
         this.users = users;
         this.tokens = tokens;
         this.logins = logins;
         this.clock = clock;
+        this.tx = tx;
     }
 
     /** User's GraphQL shape: the id is served as a canonical decimal string. */
@@ -91,20 +94,22 @@ public class UserFetchers {
         Map<String, String> input = dfe.getArgument("input");
         String number = input.get("licenseNumber");
         String expires = input.get("licenseExpiresOn");
-        int saved;
+        User saved;
         try {
-            saved = users.saveProfile(Ids.parse(viewer.sub()).getAsLong(),
-                    ProfileRules.cleanText(input.get("fullName"), ProfileRules.NAME_MAX),
-                    ProfileRules.cleanText(input.get("phone"), ProfileRules.PHONE_MAX),
-                    number == null ? null : ProfileRules.cleanText(number, ProfileRules.LICENSE_MAX),
-                    expires == null ? null : ProfileRules.checkDate(expires));
+            long id = Ids.parse(viewer.sub()).getAsLong();
+            String fullName = ProfileRules.cleanText(input.get("fullName"), ProfileRules.NAME_MAX);
+            String phone = ProfileRules.cleanText(input.get("phone"), ProfileRules.PHONE_MAX);
+            String licence = number == null ? null : ProfileRules.cleanText(number, ProfileRules.LICENSE_MAX);
+            String expiresOn = expires == null ? null : ProfileRules.checkDate(expires);
+            // Read before the commit, as 2python's UPDATE ... RETURNING: afterwards another tab may have saved again.
+            saved = tx.execute(status -> users.saveProfile(id, fullName, phone, licence, expiresOn) == 0 ? null : find(viewer.sub(), viewer));
         } catch (IllegalArgumentException e) {
             throw new BusinessException("INVALID_PROFILE", "A profile field is not valid.");
         }
-        if (saved == 0) { // the token outlived its account
+        if (saved == null) { // the token outlived its account
             throw unauthenticated();
         }
-        return find(viewer.sub(), viewer);
+        return saved;
     }
 
     @DgsMutation

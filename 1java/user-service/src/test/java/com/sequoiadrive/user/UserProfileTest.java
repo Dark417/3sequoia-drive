@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.doAnswer;
 
 import com.netflix.graphql.dgs.DgsQueryExecutor;
 import com.sequoiadrive.common.SqliteColumns;
@@ -13,6 +15,8 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.sql.DriverManager;
+import java.sql.SQLException;
 import java.time.Instant;
 import java.util.Date;
 import java.util.HashMap;
@@ -25,7 +29,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.sqlite.SQLiteDataSource;
+import org.sqlite.SQLiteErrorCode;
 
 /** P5-F2-T3: the same cases as 2python's test_user_profile.py and the role tests of test_auth.py. */
 @SpringBootTest(properties = {UserTestProps.DB, UserTestProps.SECRET, UserTestProps.GRPC_PORT})
@@ -38,6 +44,7 @@ class UserProfileTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired Tokens tokens;
     @Autowired UserStartup startup;
+    @MockitoSpyBean Users users;
 
     private ExecutionResult run(String query, Map<String, Object> variables, String token) {
         HttpHeaders headers = new HttpHeaders();
@@ -91,6 +98,25 @@ class UserProfileTest {
         for (String bad : List.of("", "2031-02-29", "20310201", "2031-2-1", "2031-W05-1", "1899-12-31", "0000-01-01", " 2031-02-01", "2031-02-01\n", "٢٠٣١-02-01")) {
             assertThrows(IllegalArgumentException.class, () -> ProfileRules.checkDate(bad), bad);
         }
+    }
+
+    /** Review PR #12 (2026-12-15), finding 4: another tab saves as soon as it can. */
+    @Test
+    void updateAnswersWhatItWroteEvenWhenAnotherSaveFollowsAtOnce() {
+        String email = "w" + email();
+        ExecutionResult made = sign("register", email);
+        String file = jdbc.queryForObject("select file from pragma_database_list where name = 'main'", String.class);
+        doAnswer(read -> { // just before this request reads its answer
+            try (var other = DriverManager.getConnection("jdbc:sqlite:" + file + "?busy_timeout=100");
+                    var save = other.prepareStatement("UPDATE users SET full_name = 'Other tab' WHERE email = ?")) {
+                save.setString(1, email);
+                save.executeUpdate();
+            } catch (SQLException e) { // it has to wait until this request is done, which is the point
+                assertEquals(SQLiteErrorCode.SQLITE_BUSY.code, e.getErrorCode());
+            }
+            return users.findByEmail(email);
+        }).when(users).findById(anyLong());
+        assertEquals(JANE, at(run(UPDATE, Map.of("i", JANE), at(made, "register", "token")), "updateProfile", "profile"));
     }
 
     @Test
