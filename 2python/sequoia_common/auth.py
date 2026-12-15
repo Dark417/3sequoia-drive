@@ -34,6 +34,10 @@ class Identity:
     def is_staff(self) -> bool:
         return self.role in ("STAFF", "ADMIN")
 
+    @property
+    def is_admin(self) -> bool:
+        return self.role == "ADMIN"
+
 
 def hash_password(password: str) -> str:
     return _hasher.hash(password)

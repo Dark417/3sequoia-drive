@@ -10,7 +10,7 @@ from strawberry.types import Info
 
 from fleet_service import models
 from fleet_service.holds import overlaps
-from sequoia_common.gql import Schema
+from sequoia_common.gql import Schema, business_error
 from sequoia_common.ids import parse_id
 from sequoia_common.scalars import SCALAR_MAP, DateTime
 
@@ -42,6 +42,15 @@ class VehicleSort(enum.Enum):
 def _not_implemented(operation: str) -> GraphQLError:
     """In the contract since P6-F0-T1; each P6 task replaces its own."""
     return GraphQLError(f"{operation} is not implemented yet")
+
+
+def admin_only(info: Info) -> None:
+    """UNAUTHENTICATED, then FORBIDDEN unless the token says ADMIN. Call it before anything else."""
+    who = info.context.get("identity")
+    if who is None:
+        raise business_error("UNAUTHENTICATED", "sign in first")
+    if not who.is_admin:
+        raise business_error("FORBIDDEN", "only an admin can do this")
 
 
 async def _fetch_vehicles(info: Info, *conditions) -> list["Vehicle"]:
@@ -213,14 +222,17 @@ class Query:
 
     @strawberry.field(description="Admin only (P6): every vehicle, retired ones too, ordered by id.")
     async def admin_vehicles(self, info: Info) -> list[Vehicle]:
+        admin_only(info)
         raise _not_implemented("adminVehicles")
 
     @strawberry.field(description="Admin only (P6): the class rates that are set, ordered by location code, then in the order of the enum VehicleClass.")
     async def class_rates(self, info: Info) -> list[ClassRate]:
+        admin_only(info)
         raise _not_implemented("classRates")
 
     @strawberry.field(description="Admin only (P6): maintenance that is not over yet, ordered by startAt, then id.")
     async def maintenance(self, info: Info) -> list[Maintenance]:
+        admin_only(info)
         raise _not_implemented("maintenance")
 
 
@@ -228,10 +240,12 @@ class Query:
 class Mutation:
     @strawberry.mutation(description="Admin only (P6): the vehicle can be found and booked at once.")
     async def add_vehicle(self, info: Info, input: VehicleInput) -> Vehicle:
+        admin_only(info)
         raise _not_implemented("addVehicle")
 
     @strawberry.mutation(description="Admin only (P6): replaces every field. Reservations keep their price.")
     async def update_vehicle(self, info: Info, id: strawberry.ID, input: VehicleInput) -> Vehicle:
+        admin_only(info)
         raise _not_implemented("updateVehicle")
 
     @strawberry.mutation(description=(
@@ -239,26 +253,32 @@ class Mutation:
         "its reservations stay as they are (pick-up, return and cancel still work). Retiring it again changes nothing."
     ))
     async def retire_vehicle(self, info: Info, id: strawberry.ID) -> Vehicle:
+        admin_only(info)
         raise _not_implemented("retireVehicle")
 
     @strawberry.mutation(description="Admin only (P6): undoes retireVehicle. Restoring a vehicle that is in use changes nothing.")
     async def restore_vehicle(self, info: Info, id: strawberry.ID) -> Vehicle:
+        admin_only(info)
         raise _not_implemented("restoreVehicle")
 
     @strawberry.mutation(description="Admin only (P6).")
     async def add_location(self, info: Info, input: LocationInput) -> Location:
+        admin_only(info)
         raise _not_implemented("addLocation")
 
     @strawberry.mutation(description="Admin only (P6): replaces every field; openingHours left out or null is cleared.")
     async def update_location(self, info: Info, id: strawberry.ID, input: LocationInput) -> Location:
+        admin_only(info)
         raise _not_implemented("updateLocation")
 
     @strawberry.mutation(description="Admin only (P6): sets or replaces the daily rate of a class at a location. Reservations keep their price.")
     async def set_class_rate(self, info: Info, location_id: strawberry.ID, vehicle_class: VehicleClass, daily_rate_cents: int) -> ClassRate:
+        admin_only(info)
         raise _not_implemented("setClassRate")
 
     @strawberry.mutation(description="Admin only (P6): each vehicle has its own rate again. False when no rate was set.")
     async def clear_class_rate(self, info: Info, location_id: strawberry.ID, vehicle_class: VehicleClass) -> bool:
+        admin_only(info)
         raise _not_implemented("clearClassRate")
 
     @strawberry.mutation(description=(
@@ -266,10 +286,12 @@ class Mutation:
         "endAt <= startAt is INVALID_DATES. Refused when a reservation is in the way (MAINTENANCE_CONFLICT)."
     ))
     async def add_maintenance(self, info: Info, vehicle_id: strawberry.ID, start_at: DateTime, end_at: DateTime) -> Maintenance:
+        admin_only(info)
         raise _not_implemented("addMaintenance")
 
     @strawberry.mutation(description="Admin only (P6): removes the maintenance, so the vehicle is free again at once. False when the id is unknown.")
     async def end_maintenance(self, info: Info, id: strawberry.ID) -> bool:
+        admin_only(info)
         raise _not_implemented("endMaintenance")
 
 

@@ -91,6 +91,24 @@ async def test_seed_staff_creates_nobody_and_keeps_an_admin(db, monkeypatch, cap
     assert me["data"]["me"] == {"role": "ADMIN"}, "the stored role, also while the token still says CUSTOMER"
 
 
+@pytest.mark.parametrize("app_env, expected", [("local", "ADMIN"), ("dev", "CUSTOMER")])
+async def test_seed_admin_promotes_a_customer_and_a_staff_account(db, monkeypatch, app_env, expected):
+    """P6, card D6. The same address in both variables ends as ADMIN, also after another restart."""
+    made, staff = await ask((REGISTER, {"e": "boss@example.com"}, None), (REGISTER, {"e": "desk@example.com"}, None))
+    assert role_of(made["data"]["register"]["token"]) == "CUSTOMER"
+    with sqlite3.connect(db) as c:
+        c.execute("UPDATE users SET role = 'STAFF' WHERE email = 'desk@example.com'")
+    monkeypatch.setenv("APP_ENV", app_env)
+    monkeypatch.setenv("SEED_STAFF_EMAIL", "boss@example.com")
+    monkeypatch.setenv("SEED_ADMIN_EMAIL", " Boss@Example.com ")
+    for _ in range(2):
+        [again] = await ask((LOGIN, {"e": "boss@example.com"}, None))
+        assert role_of(again["data"]["login"]["token"]) == expected
+    monkeypatch.setenv("SEED_ADMIN_EMAIL", "desk@example.com")
+    [desk] = await ask((LOGIN, {"e": "desk@example.com"}, None))
+    assert role_of(desk["data"]["login"]["token"]) == ("ADMIN" if app_env == "local" else "STAFF")
+
+
 async def test_a_database_from_before_p5_gets_the_columns_and_keeps_its_rows(db):
     with sqlite3.connect(db) as c:
         c.execute("CREATE TABLE users (id INTEGER NOT NULL, email VARCHAR NOT NULL, password_hash VARCHAR NOT NULL, "

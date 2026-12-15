@@ -8,6 +8,10 @@ from strawberry.federation import Schema as _FederationSchema
 log = logging.getLogger("sequoia.graphql")
 
 
+def business_error(code: str, message: str, **extensions) -> GraphQLError:
+    return GraphQLError(message, extensions={"code": code, **extensions})
+
+
 class Schema(_FederationSchema):
     def process_errors(self, errors, execution_context=None) -> None:
         unexpected = []

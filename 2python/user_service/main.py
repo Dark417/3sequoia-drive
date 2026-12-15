@@ -38,22 +38,24 @@ def build_login_store(client: httpx.AsyncClient) -> RateLimitCounterStore:
     return InProcessCounterStore(lambda: time.monotonic_ns() // 1_000_000)
 
 
-async def seed_staff(session_factory: async_sessionmaker[AsyncSession]) -> None:
-    """SEED_STAFF_EMAIL (card D7): make that registered account STAFF. APP_ENV=local only; never creates an account."""
-    raw = os.environ.get("SEED_STAFF_EMAIL", "").strip()
+async def seed_role(session_factory: async_sessionmaker[AsyncSession], role: str, from_roles: tuple[str, ...]) -> None:
+    """SEED_STAFF_EMAIL and SEED_ADMIN_EMAIL (cards P5 D7, P6 D6): give that registered account the role when it has one of
+    `from_roles` now. APP_ENV=local only; never creates an account."""
+    name = f"SEED_{role}_EMAIL"
+    raw = os.environ.get(name, "").strip()
     if not raw:
         return
     if os.environ.get("APP_ENV") != "local":
-        log.warning("SEED_STAFF_EMAIL is ignored: it works with APP_ENV=local only")
+        log.warning("%s is ignored: it works with APP_ENV=local only", name)
         return
     email = normalize_email(raw)
     async with session_factory() as session:
-        changed = await session.execute(update(User).where(User.email == email, User.role == "CUSTOMER").values(role="STAFF"))
+        changed = await session.execute(update(User).where(User.email == email, User.role.in_(from_roles)).values(role=role))
         await session.commit()
         if changed.rowcount == 1:
-            log.info("SEED_STAFF_EMAIL: the account is STAFF now")
+            log.info("%s: the account is %s now", name, role)
         elif await session.scalar(select(User.id).where(User.email == email)) is None:
-            log.info("SEED_STAFF_EMAIL: no such account yet; register it, then restart user-service")
+            log.info("%s: no such account yet; register it, then restart user-service", name)
 
 
 @asynccontextmanager
@@ -62,7 +64,8 @@ async def lifespan(app: FastAPI):
     engine = make_engine()
     await init_db(engine)
     app.state.session_factory = make_session_factory(engine)
-    await seed_staff(app.state.session_factory)
+    await seed_role(app.state.session_factory, "STAFF", ("CUSTOMER",))
+    await seed_role(app.state.session_factory, "ADMIN", ("CUSTOMER", "STAFF"))
     app.state.clock = utc_now
     # the same policy file as api-gateway; "login" is read once at start-up (a missing one refuses to start)
     policy_file = os.environ.get("GATEWAY_RL_POLICY_FILE", "").strip() or DEFAULT_POLICY_FILE

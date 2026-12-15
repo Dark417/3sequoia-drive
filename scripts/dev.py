@@ -15,7 +15,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import gen_proto  # noqa: E402
 PORT_BASE = {"python": 9080, "java": 8080}
 STARTUP_SECONDS = 30
-APP_ENV = {"APP_ENV": os.environ.get("APP_ENV", "local")}  # user-service: SEED_STAFF_EMAIL works in local only
+APP_ENV = {"APP_ENV": os.environ.get("APP_ENV", "local")}  # user-service: SEED_STAFF_EMAIL and SEED_ADMIN_EMAIL work in local only
 
 
 def _responds(url: str) -> bool:
@@ -140,7 +140,7 @@ def _services(stack: str) -> list[dict]:
         # and a server on 127.0.0.1 only costs every client a 2 s fallback.
         "cmd": [sys.executable, "-m", "uvicorn", "fleet_service.main:app", "--host", "localhost", "--port", str(fleet_port)],
         "cwd": REPO / "2python",
-        "env": {"FLEET_GRPC_PORT": "50063"},
+        "env": {"FLEET_GRPC_PORT": "50063", **jwt},
     }, {
         "name": "booking-service",
         "url": f"http://localhost:{fleet_port + 1}/healthz",

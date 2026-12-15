@@ -18,6 +18,7 @@ class Location(Base):
     name: Mapped[str]
     city: Mapped[str]
     state: Mapped[str]
+    opening_hours: Mapped[str | None]  # P6; null: not known
 
 
 class Vehicle(Base):
@@ -32,12 +33,23 @@ class Vehicle(Base):
     transmission: Mapped[str]  # Transmission enum name
     daily_rate_cents: Mapped[int]
     location_id: Mapped[int] = mapped_column(ForeignKey("locations.id"))
+    retired_at: Mapped[datetime | None] = mapped_column(UtcDateTime)  # P6; null: in use
 
     location: Mapped[Location] = relationship()
 
 
+class ClassRate(Base):
+    """P6: the daily rate of a class at a location; it goes before the vehicles' own rates (card D3)."""
+
+    __tablename__ = "class_rates"
+
+    location_id: Mapped[int] = mapped_column(ForeignKey("locations.id"), primary_key=True)
+    vehicle_class: Mapped[str] = mapped_column(String, primary_key=True)
+    daily_rate_cents: Mapped[int]
+
+
 class VehicleHold(Base):
-    """A vehicle is taken for [start_at, end_at). Written only by holds.create_hold (Design Doc 4.3)."""
+    """A vehicle is taken for [start_at, end_at). Written only by holds.py (Design Doc 4.3)."""
 
     __tablename__ = "vehicle_holds"
 
@@ -45,4 +57,8 @@ class VehicleHold(Base):
     vehicle_id: Mapped[int] = mapped_column(ForeignKey("vehicles.id"), index=True)
     start_at: Mapped[datetime] = mapped_column(UtcDateTime)
     end_at: Mapped[datetime] = mapped_column(UtcDateTime)
-    reservation_id: Mapped[str] = mapped_column(String, unique=True)
+    reservation_id: Mapped[str] = mapped_column(String, unique=True)  # the hold's key: see fleet.proto, "Holds (P6)"
+    # P6. Older rows: a reservation's, of unknown age, without a code.
+    kind: Mapped[str] = mapped_column(String, server_default="RESERVATION")  # or MAINTENANCE
+    created_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    confirmation_code: Mapped[str | None]
