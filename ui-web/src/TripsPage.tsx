@@ -82,6 +82,8 @@ export default function TripsPage() {
           <div className="trip-side">
             <span className="badge" data-testid="trip-status">{formatStatus(t.status)}</span>
             <strong data-testid="trip-total">{formatMoney(t.totalCents)}</strong>
+            {t.lateFeeCents !== null && <span className="meta">Late fee <span data-testid="trip-late-fee">{formatMoney(t.lateFeeCents)}</span></span>}
+            {t.finalTotalCents !== null && <span>Final total <strong data-testid="trip-final-total">{formatMoney(t.finalTotalCents)}</strong></span>}
             {t.status === 'CONFIRMED' && canCancel(t.pickupAt, now) && (
               <button type="button" className="secondary" data-testid="change-button" onClick={() => setChanging(changing === t.id ? null : t.id)}>
                 {changing === t.id ? 'Keep these dates' : 'Change dates'}
