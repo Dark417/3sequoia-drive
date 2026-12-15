@@ -184,7 +184,7 @@
 | 改日期、柜台换车（P6） | 先占新的，再改订单（条件：还是 `CONFIRMED`，`hold_key` 没变），最后放旧的；第 2 步改到 0 行就放新的。`booking_service/changes.py` | 多一条 hold，不会少一条 |
 
 - 反过来的顺序（先写订单再占车、先放车再改订单）中间崩了，会出现"有效订单没有 hold"，别人就能订走同一辆车。这是 S1，所以不许。
-- 孤儿 hold 怎么清：P1 不清（记为已知问题）。`ReleaseHold` 是幂等的，所以加一个对账任务按 `reservation_id` 扫一遍就行（P5 的计划里没有它，还没做）。
+- 孤儿 hold 怎么清（P6，`booking_service/orphans.py`）：`booking-service` 每小时问 `fleet` 要超过 10 分钟的订单 hold（每页 500 条），没有 `CONFIRMED` 或 `ACTIVE` 的订单在用的就放掉。先问 `fleet` 再查自己的表；一轮最多 60 秒，剩下的等下一小时。停用的 hold 不在这个列表里。
 
 ### 4.5 报价和时间
 

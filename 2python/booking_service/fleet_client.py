@@ -106,3 +106,12 @@ class FleetClient:
             await self._stub.ReleaseHold(fleet_pb2.ReleaseHoldRequest(reservation_id=reservation_id), timeout=timeout)
         except grpc.aio.AioRpcError as e:
             raise _failure("ReleaseHold", e) from e
+
+    async def list_reservation_holds(self, created_before: datetime, page: str, timeout: float = TIMEOUT_SECONDS) -> tuple[list[str], str]:
+        """P6: one page of hold keys, and what to pass as `page` for the next ("" after the last)."""
+        request = fleet_pb2.ListReservationHoldsRequest(created_before=format_datetime(created_before), page_token=page)
+        try:
+            reply = await self._stub.ListReservationHolds(request, timeout=timeout)
+        except grpc.aio.AioRpcError as e:
+            raise _failure("ListReservationHolds", e) from e
+        return list(reply.reservation_ids), reply.next_page_token

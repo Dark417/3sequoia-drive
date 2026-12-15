@@ -2,7 +2,7 @@
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import delete, exists, func, select
+from sqlalchemy import delete, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from fleet_service.db import IMMEDIATE
@@ -111,6 +111,19 @@ async def release_hold(session_factory: async_sessionmaker[AsyncSession], reserv
     async with session_factory() as session:
         await session.execute(delete(VehicleHold).where(VehicleHold.reservation_id == reservation_id, VehicleHold.kind == "RESERVATION"))
         await session.commit()
+
+
+HOLDS_PER_PAGE = 500
+
+
+async def reservation_holds(session_factory: async_sessionmaker[AsyncSession], created_before: datetime, after: int) -> tuple[list[str], int | None]:
+    """P6, for booking's clean-up: the keys of one page in the order they were created, and `after` of the next page (None: last)."""
+    async with session_factory() as session:
+        rows = (await session.execute(select(VehicleHold.id, VehicleHold.reservation_id).where(
+            VehicleHold.id > after, VehicleHold.kind == "RESERVATION",
+            or_(VehicleHold.created_at.is_(None), VehicleHold.created_at < created_before),
+        ).order_by(VehicleHold.id).limit(HOLDS_PER_PAGE))).all()
+    return [key for _, key in rows], rows[-1].id if len(rows) == HOLDS_PER_PAGE else None
 
 
 async def add_maintenance(session_factory: async_sessionmaker[AsyncSession], vehicle_id: int, start_at: datetime, end_at: datetime) -> int:

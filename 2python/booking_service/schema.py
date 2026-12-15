@@ -498,8 +498,11 @@ async def _insert(info: Info, row: models.Reservation, stop_at: float) -> models
                     raise
         make_transient(row)  # the next session inserts it again
         row.confirmation_code = new_confirmation_code()
-        await info.context["fleet"].create_hold(row.vehicle_id, row.pickup_at, row.return_at, row.id, UNDO_SECONDS,
-                                                confirmation_code=row.confirmation_code)
+        try:
+            await info.context["fleet"].create_hold(row.vehicle_id, row.pickup_at, row.return_at, row.id, UNDO_SECONDS,
+                                                    confirmation_code=row.confirmation_code)
+        except FleetError as e:
+            raise _fleet_down(e) from e
     raise AssertionError("unreachable")
 
 

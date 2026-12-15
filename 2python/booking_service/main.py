@@ -11,6 +11,7 @@ from strawberry.fastapi import GraphQLRouter
 from booking_service.db import init_db, make_engine, make_session_factory
 from booking_service.fleet_client import FleetClient
 from booking_service.no_show import STOP_SECONDS, load_grace, run_every_minute
+from booking_service.orphans import run_every_hour
 from booking_service.schema import schema
 from booking_service.user_client import UserClient
 from sequoia_common.auth import bearer, load_secret, verify_identity
@@ -33,12 +34,13 @@ async def lifespan(app: FastAPI):
     app.state.users = UserClient(user_channel)
     app.state.clock = utc_now
     stop = asyncio.Event()
-    job = asyncio.create_task(
-        run_every_minute(app.state.session_factory, app.state.fleet, app.state.clock, app.state.no_show_grace, stop))
+    jobs = asyncio.gather(
+        run_every_minute(app.state.session_factory, app.state.fleet, app.state.clock, app.state.no_show_grace, stop),
+        run_every_hour(app.state.session_factory, app.state.fleet, app.state.clock, stop))
     yield
     stop.set()
-    with contextlib.suppress(TimeoutError):  # wait_for cancels the job then
-        await asyncio.wait_for(job, STOP_SECONDS)
+    with contextlib.suppress(TimeoutError):  # wait_for cancels the jobs then
+        await asyncio.wait_for(jobs, STOP_SECONDS)
     await user_channel.close()
     await channel.close()
     await engine.dispose()

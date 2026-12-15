@@ -101,6 +101,17 @@ class FleetServicer(fleet_pb2_grpc.FleetServiceServicer):
         await holds.release_hold(self._sf, request.reservation_id)
         return fleet_pb2.ReleaseHoldResponse()
 
+    async def ListReservationHolds(self, request, context):
+        try:
+            created_before = parse_datetime(request.created_before)
+            after = parse_id(request.page_token or "0")
+            if after is None:
+                raise ValueError(f"malformed page_token {request.page_token!r}")
+        except ValueError as e:
+            await context.abort(grpc.StatusCode.INVALID_ARGUMENT, str(e))
+        keys, following = await holds.reservation_holds(self._sf, created_before, after)
+        return fleet_pb2.ListReservationHoldsResponse(reservation_ids=keys, next_page_token="" if following is None else str(following))
+
 
 async def start_grpc_server(session_factory: async_sessionmaker[AsyncSession], port: int = 0) -> tuple[grpc.aio.Server, int]:
     """Start serving (port 0 = pick a free one). Returns the server and the port."""
