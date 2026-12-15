@@ -16,6 +16,16 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 14:52 · handoff: review round 4 (Codex, PR #12) fixed, round 5 asked · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter is done; every finding of rounds 1 to 4 is fixed or is a card for the user. Status: stopped at the 2-hour run limit; waits for the PC review (label `needs-review`), then merge by `AGENTS.md` section 8
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-review since 2026-12-15 14:52 (Central) · Base: main@4d929ab
+- Verified: f74ee44 (only docs after it) · `python scripts/verify.py phase P5` green (run with APP_ENV=dev in the shell) · `STACK=java python scripts/verify.py phase P5` green on the second run; the first was red on `test_a_burst_over_the_limit` only (the container did not reach 100 requests in a second) and stopped before P5 · `parity.py` 148 steps 0 different · `concurrent_pickup.py` 50 of 50 (python) · CI green on all four jobs
+- Review: needs-review (round 5 on the PC: 667e76b to the newest commit). The P2 that stays open in every round (one vehicle with two ACTIVE rentals) is confirmed and waits for the user: a new contract rule and changes to locked tests
+- Next: look at the label of PR #12. `reviewed`, or `needs-review` with no review by 15:52 (Central): `gh api -X POST repos/Dark417/3sequoia-drive/pulls/12/ccr/ready_for_review`, merge on green, tag p5-done, then P6-F0-T1 on a new lane `claude/p6-f1-fleet` from main. `needs-fixes`: fix first
+- Blocked: every P6 task waits for the merge of PR #12
+- Watch out: no P6 code on this lane; `git diff 818c05d -- contracts tests/acceptance` must be empty. a481976 alone does not build 1java (the move of `Emails` is completed in f2b3ccb). Stop a Vite you started yourself before `verify.py` (it allows one dev server per project). `test_a_burst_over_the_limit` is CPU-bound and can be red in the cloud: rerun, because the run stops there. New container: `python scripts/gen_proto.py`, then `pip install -e "2python[dev]"` again; after a Maven 429 wait about 90 s, then `./gradlew testClasses bootJar --max-workers=1`. Windows PC: LF checkout, real JDK 21, `UI_PORT=5174`
+- For the user: cards in `docs/Tasks.md` 7.3: (1) "上一单还没还车，能不能交下一单" (A recommended, part of P6); (2) "P5 锁定测试的偶发失败" (A recommended). (3) Approve P7 to P10 in `docs/proposals/` (30 cards, each with a recommendation)
+
 ## 2026-12-15 14:42 · Fix #12: two Staff accounts in the pick-up probe · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P5 counter: fix the fourth PC review, then merge by `AGENTS.md` section 8. Status: in progress Fix #12 (round 4)
 - Steps: [x] finding 1, no commit of a reservation after its deadline; [x] finding 3, no stale rows after a no-show whose refresh fails; [x] finding 4, Java checks the email before the RPC; [x] finding 5, test stacks use APP_ENV=local; [x] finding 6, two Staff accounts in the pick-up probe; [ ] `verify.py phase P5` on both stacks, parity, `concurrent_pickup.py`; [ ] label `needs-review`

@@ -10,9 +10,9 @@
 
 
 ## 2026-12-15 · Claude Code cloud session (Linux container, scheduled continue, run 5) · claude/p5-f1-roles
-- Done: PC reviews of 12:26 and 13:26 of PR #12. Fixed, each with a test: one deadline for the calls of `createReservation`; `markNoShows` bounded from the wait for a connection to the last release, with an index; the counter page survives a display service that is down and drops the old result on a new search; Java `updateProfile` answers what it wrote; `verify.py` fixes the grace period. The user's review and merge rule is in AGENTS.md. `verify.py phase P5` green on both stacks, parity 148 steps with 0 differences.
+- Done: PC reviews of 12:26, 13:26 and 14:26 of PR #12. Fixed, each with a test: one deadline for the calls of `createReservation`; `markNoShows` bounded from the wait for a connection to the last release, with an index; the counter page survives a display service that is down and drops the old result on a new search; Java `updateProfile` answers what it wrote; `verify.py` fixes the grace period; no reservation is committed after 9 s; Java checks the staff search email first; test stacks promote Staff whatever `APP_ENV` says; the pick-up probe uses two accounts. The user's review and merge rule is in AGENTS.md. `verify.py phase P5` green on both stacks, parity 148 steps with 0 differences.
 - Decisions: user: who merges (AGENTS.md section 8). Agent: the limits above (docs/decisions.md). Card for the user: a vehicle whose previous rental is not returned.
-- Next: review round 4 on the PC, merge of PR #12, tag p5-done, P6-F0-T1 on a new lane.
+- Next: review round 5 on the PC, merge of PR #12, tag p5-done, P6-F0-T1 on a new lane.
 
 ## 2026-12-15 · Claude Code cloud session (Linux container, scheduled continue, run 4) · claude/p5-f1-roles
 - Done: the rest of review finding 5: a lone surrogate in a `confirmationCode` or `vehicleId` is an unknown one on 2python, and the not-found messages are the same text as 1java (found by 7 new parity steps). `verify.py phase P5` green on both stacks, parity 148 steps with 0 differences. Proposals for P7, P8, P9 and P10 (no code, no tasks).
