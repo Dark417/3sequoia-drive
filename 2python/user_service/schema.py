@@ -38,10 +38,32 @@ def invalid_credentials() -> GraphQLError:
     return business_error("INVALID_CREDENTIALS", "Email or password is incorrect.")
 
 
+@strawberry.type
+class Profile:
+    full_name: str
+    phone: str
+    license_number: str | None
+    license_expires_on: str | None = strawberry.field(description="YYYY-MM-DD. The licence is valid through this day.")
+
+
+@strawberry.input(description=(
+    "Text fields: spaces (U+0020) at both ends are dropped, then the length is counted in Unicode code points; control\n"
+    "characters (U+0000 to U+001F, U+007F to U+009F) and unpaired surrogates are not allowed."
+))
+class ProfileInput:
+    full_name: str = strawberry.field(description="1 to 100 characters.")
+    phone: str = strawberry.field(description="1 to 32 characters.")
+    license_number: str | None = strawberry.field(default=None, description="1 to 32 characters when given. Not required to book.")
+    license_expires_on: str | None = strawberry.field(
+        default=None, description="A real calendar date, exactly YYYY-MM-DD, from 1900-01-01 on, when given. Not required to book.")
+
+
 @strawberry.federation.type(keys=["id"])
 class User:
     id: strawberry.ID
     email: str = strawberry.field(description="Trimmed and lowercased.")
+    profile: Profile | None = strawberry.field(
+        default=None, description="Null until it is saved once, and null when the viewer is neither this user nor STAFF or ADMIN.")
 
     @classmethod
     def from_model(cls, m: models.User) -> Self:
@@ -118,6 +140,10 @@ class Mutation:
         if row is None or not ok:
             raise invalid_credentials()
         return _payload(info, row)
+
+    @strawberry.mutation(description="Replaces the signed-in user's whole profile (P5). A field left out or null is cleared.")
+    async def update_profile(self, info: Info, input: ProfileInput) -> User:
+        raise GraphQLError("updateProfile is not implemented yet (P5-F2-T1)")
 
 
 schema = Schema(query=Query, mutation=Mutation)

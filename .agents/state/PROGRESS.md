@@ -16,6 +16,16 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 03:28 · P5-F1-T1 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: a reservation goes from booking to return, on both stacks. Status: P5-F1-T1 done, P5-F2-T1 next
+- Branch: claude/p5-f1-roles · PR: #12 draft · Base: main@4d929ab
+- Verified: this commit · `python scripts/verify.py phase P3` VERIFY OK (second run; the first was red on the locked P1 browser test 'a booked vehicle is not offered', whose random window hit another test's booking) · `STACK=java python scripts/verify.py logic` VERIFY OK · P5 tests not run (red by design)
+- Review: n.a. until the lane is done (PC review of PR #2 round 6 is still open)
+- Next: P5-F2-T1 (2python: profile, role in the token, SEED_STAFF_EMAIL)
+- Blocked: P5-F1-T2 (User.role): decision card
+- Watch out: cloud only: `STACK=java` phase P3 is red on `test_a_burst_over_the_limit` (2 CPUs, the test client cannot pass 100 requests per second). `gh pr` is refused in the cloud, use `gh api`. Windows PC: LF checkout, real JDK 21, `UI_PORT=5174`.
+- For the user: Decision card P5-F1-T2 (`docs/Tasks.md`): `enum Role` in the user contract breaks a locked P2 test. A: allow a 3-line enum branch in that test (recommended, 10 min). B: `role: String!`. C: no such field in P5. Nothing waits for it.
+
 ## 2026-12-15 03:21 · Fix #2: Java edge 502 (inbox item 4) · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P5 counter: a reservation goes from booking to return, on both stacks. Status: inbox item 4 done, P5-F1-T1 next
 - Branch: claude/p5-f1-roles · PR: #12 draft · Base: main@4d929ab

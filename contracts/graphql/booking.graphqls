@@ -13,8 +13,21 @@
 #   RESERVATION_NOT_FOUND  the signed-in customer has no reservation with that confirmation code
 #                          (another customer's reservation looks exactly like one that does not exist)
 #   CANNOT_CANCEL          the reservation is not CONFIRMED, or pickupAt has passed
-# Validation order when several apply (local checks first, then the calls to fleet):
-# INVALID_DATES, PICKUP_IN_PAST, RENTAL_TOO_LONG, VEHICLE_NOT_FOUND, VEHICLE_UNAVAILABLE.
+#   LICENSE_EXPIRED        createReservation (P5): the licence on file expires before the pick-up date (the UTC date of
+#                          pickupAt). No licence date on file does not block. No vehicle is held.
+#   FORBIDDEN              a staff operation, signed in, but the token's role is not STAFF or ADMIN (P5)
+#   BAD_USER_INPUT         staffReservations with both arguments or with neither (P5)
+#   INVALID_READING        pickUp, returnVehicle (P5): odometer below 0, fuel outside 0 to 8, or a return odometer lower than
+#                          the one at pick-up. The status does not change.
+#   INVALID_TRANSITION     pickUp on a reservation that is not CONFIRMED; returnVehicle on one that is not ACTIVE (P5)
+# Validation order when several apply (local checks first, then the calls to user and fleet):
+# INVALID_DATES, PICKUP_IN_PAST, RENTAL_TOO_LONG, LICENSE_EXPIRED, VEHICLE_NOT_FOUND, VEHICLE_UNAVAILABLE.
+# createReservation for a token whose account no longer exists: UNAUTHENTICATED, where LICENSE_EXPIRED would be checked.
+# Staff operations: UNAUTHENTICATED, FORBIDDEN, BAD_USER_INPUT or INVALID_READING (the values alone), RESERVATION_NOT_FOUND
+# (any customer's reservation counts), INVALID_TRANSITION, INVALID_READING (a return odometer lower than the one at pick-up).
+#
+# Status changes (P5): CONFIRMED -> ACTIVE -> COMPLETED, CONFIRMED -> CANCELLED, CONFIRMED -> NO_SHOW. Nothing else.
+# booking-service also runs markNoShows by itself every minute.
 
 extend schema @link(url: "https://specs.apollo.dev/federation/v2.3", import: ["@key"])
 
@@ -35,6 +48,12 @@ type Query {
 
   "One of the signed-in customer's reservations, or null when the code is unknown or belongs to somebody else."
   reservation(confirmationCode: String!): Reservation
+
+  """
+  Staff only (P5): any customer's reservations at every location, newest first (by createdAt, then id). Give exactly one
+  argument. The email is trimmed and lowercased; an unknown code or email gives an empty list.
+  """
+  staffReservations(confirmationCode: String, email: String): [Reservation!]!
 }
 
 type Mutation {
@@ -43,6 +62,18 @@ type Mutation {
 
   "CONFIRMED -> CANCELLED, and the vehicle is free again for that time range."
   cancelReservation(confirmationCode: String!): Reservation!
+
+  "Staff only (P5): CONFIRMED -> ACTIVE. Fuel is in eighths of a tank, 0 to 8. The pick-up time is not checked."
+  pickUp(confirmationCode: String!, odometer: Int!, fuel: Int!): Reservation!
+
+  "Staff only (P5): ACTIVE -> COMPLETED; fixes the late fee and the final total."
+  returnVehicle(confirmationCode: String!, odometer: Int!, fuel: Int!): Reservation!
+
+  """
+  Staff only (P5): every CONFIRMED reservation whose pickupAt is more than NO_SHOW_GRACE_HOURS (default 24) ago becomes
+  NO_SHOW and its vehicle is free again. Returns how many this call marked.
+  """
+  markNoShows: Int!
 }
 
 """
@@ -67,7 +98,7 @@ type Reservation @key(fields: "id") {
   "What the customer quotes at the counter, e.g. SQ-7K3M9P. Unique."
   confirmationCode: String!
   status: ReservationStatus!
-  "Who booked it. Always the signed-in customer."
+  "Who booked it. The signed-in customer, except in staff operations."
   customer: User!
   vehicle: Vehicle!
   pickupAt: DateTime!
@@ -79,11 +110,32 @@ type Reservation @key(fields: "id") {
   taxCents: Int!
   totalCents: Int!
   createdAt: DateTime!
+  "P5: null until pick-up."
+  pickedUpAt: DateTime
+  odometerOut: Int
+  "Eighths of a tank, 0 to 8."
+  fuelOut: Int
+  "P5: null until return."
+  returnedAt: DateTime
+  odometerIn: Int
+  "Eighths of a tank, 0 to 8."
+  fuelIn: Int
+  """
+  Null until return. With late = returnedAt - returnAt: 0 when late <= 29 minutes; otherwise
+  floor(late / 24h) * dailyRateCents + min(dailyRateCents, ceil(dailyRateCents * h / 6)),
+  where h = the hours started in the rest of late (ceil; 0 when nothing is left).
+  """
+  lateFeeCents: Int
+  "Null until return. totalCents + lateFeeCents."
+  finalTotalCents: Int
 }
 
 enum ReservationStatus {
   CONFIRMED
   CANCELLED
+  ACTIVE
+  COMPLETED
+  NO_SHOW
 }
 
 "Owned by the fleet subgraph; booking only references it by id."

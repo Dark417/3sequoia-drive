@@ -5,7 +5,10 @@ so the same files check both backends.
 """
 import os
 import pathlib
+import sqlite3
 import uuid
+from contextlib import closing
+from datetime import datetime, timedelta, timezone
 
 import httpx
 import pytest
@@ -104,3 +107,35 @@ LOCAL_CACHE = f"http://localhost:{HTTP_BASE + 9}"
 def edge() -> Gql:
     """api-gateway with nobody signed in; use `.as_user(token)` to act as somebody."""
     return Gql(EDGE)
+
+
+# --- P5: the counter. `verify.py phase P5` registers the account, then restarts user-service with SEED_STAFF_EMAIL. ---
+LOGIN = "mutation($e: String!, $p: String!) { login(email: $e, password: $p) { token user { id email } } }"
+
+
+@pytest.fixture(scope="session")
+def staff() -> dict:
+    """The seeded STAFF account, signed in: {"token", "user": {"id", "email"}}."""
+    email = os.environ.get("SEED_STAFF_EMAIL")
+    assert email, "SEED_STAFF_EMAIL is not set: run `python scripts/verify.py phase P5`"
+    return Gql(USER)(LOGIN, {"e": email, "p": PASSWORD})["login"]
+
+
+def _booking_db() -> str:
+    url = os.environ.get("BOOKING_DB_URL")
+    if url:
+        return url.removeprefix("sqlite+aiosqlite:///").removeprefix("jdbc:sqlite:")
+    return str(REPO / {"python": "2python", "java": "1java"}[os.environ.get("STACK", "python")] / ".data" / "booking.db")
+
+
+def set_time(confirmation_code: str, column: str, ago: timedelta) -> None:
+    """Moves one reservation's pickup_at or return_at to `ago` before now, in booking's own database.
+
+    The only step that is not black box: no API can book in the past, and the late fee and the no-show rule are about
+    the past. Both stacks keep the same table and the same text format (compared by the unit tests of 1java).
+    """
+    assert column in ("pickup_at", "return_at")
+    text = (datetime.now(timezone.utc) - ago).strftime("%Y-%m-%d %H:%M:%S.000000")
+    with closing(sqlite3.connect(f"file:{_booking_db()}?mode=rw", uri=True, timeout=10)) as db, db:
+        done = db.execute(f"UPDATE reservations SET {column} = ? WHERE confirmation_code = ?", (text, confirmation_code))
+        assert done.rowcount == 1, f"no reservation {confirmation_code} in {_booking_db()}"

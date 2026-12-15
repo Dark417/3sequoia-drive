@@ -1055,7 +1055,7 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
 - **写的顺序**：`NO_SHOW` 和取消一样，先改状态再放车（Design Doc 4.4）；放车失败只留孤儿 hold，记 ERROR，下一轮后台任务不重试（订单已不是 `CONFIRMED`）。
 - **错误码**（加到 `booking.graphqls` / `user.graphqls` 头部的清单）：`FORBIDDEN`（登录了但角色不够）、`INVALID_PROFILE`、`LICENSE_EXPIRED`（只看填了的到期日；没填驾照照样能订，用户 2026-12-15 定的 A；也不用改 P1 到 P3 锁定的验收测试）、`INVALID_TRANSITION`、`INVALID_READING`（里程不是非负整数或还车小于交车；油量不是 0 到 8 的整数）。
 - **每个实现任务**：两边行为一样，`scripts/probes/parity.py` 在 F7 加步骤；Java 任务跑 `STACK=java`。
-- **界面的 data-testid（P5 新增，F1-T1 定稿）**：`profile-name`、`profile-phone`、`profile-license-number`、`profile-license-expires`、`profile-save`、`profile-error`、`staff-search-code`、`staff-search-email`、`staff-search`、`staff-result`、`staff-status`、`staff-odometer`、`staff-fuel`、`staff-pickup`、`staff-return`、`staff-late-fee`、`staff-final-total`、`staff-error`、`staff-no-show`、`staff-forbidden`。
+- **界面的 data-testid（P5 新增，F1-T1 定稿）**：`profile-name`、`profile-phone`、`profile-license-number`、`profile-license-expires`、`profile-save`、`profile-error`、`staff-search-code`、`staff-search-email`、`staff-search`、`staff-result`、`staff-status`、`staff-odometer`、`staff-fuel`、`staff-pickup`、`staff-return`、`staff-late-fee`、`staff-final-total`、`staff-error`、`staff-no-show`、`staff-forbidden`；定稿时加的：`nav-account`（到 `#/account`，登录后才有）、`nav-staff`（只有 Staff 和 Admin 有）、`profile-saved`、`reserve-license-link`、`staff-empty`（没找到）、`staff-no-show-result`（"N …"，这次标了几单）。状态的文字：`Confirmed`、`Active`、`Completed`、`Cancelled`、`No-show`（`staff-status` 和 `trip-status` 一样）。`staff-status` 到 `staff-final-total` 在每个 `staff-result` 里面；`staff-fuel` 是 `<select>`。
 
 ### P5-F1-T1
 
@@ -1067,6 +1067,16 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
 - `tests/acceptance/P5/`：API 测试（每条 7.1、7.2 的规则一条以上，包括并发交车只有一个成功、晚还费表格里的 3 个点、`NO_SHOW` 后车能再订——宽限期用 `NO_SHOW_GRACE_HOURS=0` 的启动参数）和浏览器测试（订 → 交 → 收；Customer 打开 `#/staff` 看到 `staff-forbidden`）。逐行对照 Requirements F3.4、F3.5、F5.1 到 F5.5 和上面的 testid 表。
 - `docs/decisions.md` 一行；Progress 的 "Watch out" 写新的测试守卫基准。
 - **Check**：`python scripts/verify.py logic`（supergraph 能组出来）；`python scripts/verify.py phase P3` 仍然全过（P5 的测试红是预期的）。
+
+### P5-F1-T2
+
+**`User.role` 进 GraphQL 合同（blocked：等用户选）。**
+
+- **问题**：`enum Role` 加进 `user.graphqls` 以后，锁定的 P2 测试 `test_user_schema_matches_contract` 必然报错。
+- **A（推荐）**：批准改这一个锁定的测试：照 P1 的同名测试加 3 行 enum 分支。成本：约 10 分钟，两个 stack 各加一个字段。
+- **B**：`role: String!`，不用 enum。不动锁定的测试；代价是合同不说明有哪些值，和其他枚举不一致。
+- **C**：P5 不要这个字段，页面一直从 token 读。零成本；P6 的 Admin 页面要列出别人的角色时还得再决定。
+- **Check**：`python scripts/verify.py phase P3` 和 `STACK=java python scripts/verify.py phase P3`。
 
 ### P5-F2-T1
 
@@ -1167,6 +1177,16 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
 - 新 probe `scripts/probes/concurrent_pickup.py`：两个 Staff 同时交同一单 50 次，每次恰好一个成功。
 - `README.md`、`AGENTS.md`、`docs/architecture.md` 的端口表（user gRPC 50052 / 50062）和环境变量同步。
 - **Check**：`python scripts/verify.py phase P5`、`STACK=java python scripts/verify.py phase P5`、`python scripts/probes/parity.py` 都是 0。
+
+### 7.3 F1-T1 定稿时补的细节
+
+- **取车日**：`pickupAt` 的 UTC 日期（门店没有时区字段）。到期日当天还能取车。
+- **资料的可见性**：`User.profile` 只给本人和 Staff / Admin，其他人是 `null`（里面有驾照号）。姓名和电话必填；驾照号和到期日可以不填，各管各的；`updateProfile` 整份替换。
+- **交车不看时间**：提前交车由 Staff 判断；合同里写明。
+- **过去的时间怎么测**：没有 API 能订过去的时间，所以 P5 的验收测试用 `conftest.set_time` 直接改 booking 的 SQLite 里的 `pickup_at` / `return_at`；这样宽限期用默认的 24 小时就能测，不需要 `NO_SHOW_GRACE_HOURS=0` 另起一套（那会把别的测试里快到时间的订单也标掉）。`NO_SHOW_GRACE_HOURS` 本身由单元测试覆盖。
+- **Staff 账号**：`verify.py phase P5` 先注册一个账号，再带着 `SEED_STAFF_EMAIL` 重启 user-service。
+- **`enum Role` 和 `User.role` 先不进合同**（等用户，任务 P5-F1-T2）：锁定的 P2 测试 `test_user_schema_matches_contract` 没有 enum 的分支（P1 的同名测试有），`user.graphqls` 里一有 enum 它就报 `TypeError`。权限只看 token 里的 `role`（D2），页面也从 token 读 `role`，所以其他任务都不等它。
+- **还没实现的字段**：F1-T1 让 `2python` 的 schema 先和合同一致（P1、P2 锁定的测试会逐字段对照），还没做的 mutation 返回"未实现"的错误；`1java` 直接读合同文件，不用改。
 
 ## 8. 给实现者的风险清单
 

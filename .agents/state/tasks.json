@@ -846,9 +846,24 @@
       "depends": [],
       "spec": "docs/Tasks.md#p5-f1-t1",
       "check": "python scripts/verify.py logic; python scripts/verify.py phase P3",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3. Licence card A (user, 2026-12-15): a customer without a licence on file can book; lock that case next to LICENSE_EXPIRED."
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3. Licence card A (user, 2026-12-15): a customer without a licence on file can book; lock that case next to LICENSE_EXPIRED. Done 2026-12-15: contracts, user.proto, tests/acceptance/P5 (locked from this commit), verify.py seeds the staff account for phase P5 on. enum Role / User.role left out, see P5-F1-T2."
+    },
+    {
+      "id": "P5-F1-T2",
+      "phase": "P5",
+      "group": "P5-F1",
+      "title": "User.role in the GraphQL contract (enum Role): needs a change to a locked P2 test, or a String",
+      "tier": "normal",
+      "depends": [
+        "P5-F1-T1"
+      ],
+      "spec": "docs/Tasks.md#p5-f1-t2",
+      "check": "python scripts/verify.py phase P3; STACK=java python scripts/verify.py phase P3",
+      "passes": false,
+      "status": "blocked",
+      "notes": "Decision card for the user in docs/Tasks.md P5-F1-T2 (A edit the locked P2 test, recommended; B String; C drop the field). Nothing depends on it."
     },
     {
       "id": "P5-F2-T1",

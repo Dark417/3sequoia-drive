@@ -1,16 +1,19 @@
 """Check commands: `verify.py [logic | phase P<n>] [--api-only]`. STACK=python|java (default python)."""
 import contextlib
+import json
 import os
 import pathlib
 import shutil
 import subprocess
 import sys
 import tempfile
+import urllib.request
+import uuid
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import gen_proto  # noqa: E402
-from dev import start_stack  # noqa: E402
+from dev import PORT_BASE, start_stack  # noqa: E402
 from probes import failover, xff_spoof  # noqa: E402
 
 UI = REPO / "ui-web"
@@ -77,6 +80,26 @@ def fresh_databases():
                     os.environ[k] = v
 
 
+STAFF_PASSWORD = "correct horse battery"  # the P5 acceptance tests sign in with it (tests/acceptance/conftest.py PASSWORD)
+
+
+def seed_staff(stack) -> None:
+    """P5: register an account, then restart user-service with SEED_STAFF_EMAIL, which makes it STAFF (card D7)."""
+    email = f"staff-{uuid.uuid4().hex[:12]}@example.com"
+    base = PORT_BASE[os.environ.get("STACK", "python")]
+    query = "mutation($e: String!, $p: String!) { register(email: $e, password: $p) { user { id } } }"
+    request = urllib.request.Request(f"http://localhost:{base + 2}/graphql", headers={"content-type": "application/json"},
+                                     data=json.dumps({"query": query, "variables": {"e": email, "p": STAFF_PASSWORD}}).encode())
+    with urllib.request.urlopen(request, timeout=20) as r:
+        body = json.load(r)
+    if body.get("errors"):
+        sys.exit(f"could not register the staff account: {body}")
+    os.environ["SEED_STAFF_EMAIL"] = email  # also read by the acceptance tests
+    print("== seed the staff account (restart user-service)", flush=True)
+    stack.stop("user-service")
+    stack.start("user-service")
+
+
 def main(argv: list[str]) -> None:
     api_only = "--api-only" in argv
     args = [a for a in argv if a != "--api-only"]
@@ -88,6 +111,8 @@ def main(argv: list[str]) -> None:
     if mode != "logic":
         playwright = HAS_UI and not api_only
         with fresh_databases(), start_stack(os.environ.get("STACK", "python")) as stack:
+            if mode == "phase" and int(args[1].lstrip("Pp")) >= 5:
+                seed_staff(stack)
             pytest("e2e api tests", "tests/e2e")
             if playwright:
                 step("e2e browser tests", npx_playwright("tests/e2e"))

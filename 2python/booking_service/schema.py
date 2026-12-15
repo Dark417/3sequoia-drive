@@ -45,6 +45,9 @@ def new_confirmation_code() -> str:
 class ReservationStatus(enum.Enum):
     CONFIRMED = "CONFIRMED"
     CANCELLED = "CANCELLED"
+    ACTIVE = "ACTIVE"
+    COMPLETED = "COMPLETED"
+    NO_SHOW = "NO_SHOW"
 
 
 @strawberry.federation.type(keys=[Key(fields="id", resolvable=False)], description="Owned by the fleet subgraph; booking only references it by id.")
@@ -79,7 +82,7 @@ class Reservation:
     id: strawberry.ID
     confirmation_code: str = strawberry.field(description="What the customer quotes at the counter, e.g. SQ-7K3M9P. Unique.")
     status: ReservationStatus
-    customer: User = strawberry.field(description="Who booked it. Always the signed-in customer.")
+    customer: User = strawberry.field(description="Who booked it. The signed-in customer, except in staff operations.")
     vehicle: Vehicle
     pickup_at: DateTime
     return_at: DateTime
@@ -89,6 +92,18 @@ class Reservation:
     tax_cents: int
     total_cents: int
     created_at: DateTime
+    picked_up_at: DateTime | None = strawberry.field(default=None, description="P5: null until pick-up.")
+    odometer_out: int | None = None
+    fuel_out: int | None = strawberry.field(default=None, description="Eighths of a tank, 0 to 8.")
+    returned_at: DateTime | None = strawberry.field(default=None, description="P5: null until return.")
+    odometer_in: int | None = None
+    fuel_in: int | None = strawberry.field(default=None, description="Eighths of a tank, 0 to 8.")
+    late_fee_cents: int | None = strawberry.field(default=None, description=(
+        "Null until return. With late = returnedAt - returnAt: 0 when late <= 29 minutes; otherwise\n"
+        "floor(late / 24h) * dailyRateCents + min(dailyRateCents, ceil(dailyRateCents * h / 6)),\n"
+        "where h = the hours started in the rest of late (ceil; 0 when nothing is left)."
+    ))
+    final_total_cents: int | None = strawberry.field(default=None, description="Null until return. totalCents + lateFeeCents.")
 
     @classmethod
     def from_model(cls, m: models.Reservation) -> Self:
@@ -182,6 +197,13 @@ class Query:
         row = await _find(info, confirmation_code, signed_in(info))
         return Reservation.from_model(row) if row else None
 
+    @strawberry.field(description=(
+        "Staff only (P5): any customer's reservations at every location, newest first (by createdAt, then id). Give exactly one\n"
+        "argument. The email is trimmed and lowercased; an unknown code or email gives an empty list."
+    ))
+    async def staff_reservations(self, info: Info, confirmation_code: str | None = None, email: str | None = None) -> list[Reservation]:
+        raise GraphQLError("staffReservations is not implemented yet (P5-F4-T1)")
+
 
 @strawberry.type
 class Mutation:
@@ -227,6 +249,21 @@ class Mutation:
             # The cancel is committed and cannot be repeated; the hold stays as an orphan (known issue, Design Doc 4.4).
             log.warning("ReleaseHold failed for cancelled reservation %s", row.id, exc_info=True)
         return Reservation.from_model(row)
+
+    @strawberry.mutation(description="Staff only (P5): CONFIRMED -> ACTIVE. Fuel is in eighths of a tank, 0 to 8. The pick-up time is not checked.")
+    async def pick_up(self, info: Info, confirmation_code: str, odometer: int, fuel: int) -> Reservation:
+        raise GraphQLError("pickUp is not implemented yet (P5-F4-T1)")
+
+    @strawberry.mutation(description="Staff only (P5): ACTIVE -> COMPLETED; fixes the late fee and the final total.")
+    async def return_vehicle(self, info: Info, confirmation_code: str, odometer: int, fuel: int) -> Reservation:
+        raise GraphQLError("returnVehicle is not implemented yet (P5-F4-T1)")
+
+    @strawberry.mutation(description=(
+        "Staff only (P5): every CONFIRMED reservation whose pickupAt is more than NO_SHOW_GRACE_HOURS (default 24) ago becomes\n"
+        "NO_SHOW and its vehicle is free again. Returns how many this call marked."
+    ))
+    async def mark_no_shows(self, info: Info) -> int:
+        raise GraphQLError("markNoShows is not implemented yet (P5-F5-T1)")
 
 
 async def _insert(info: Info, customer_id: str, reservation_id: str, vehicle_id: str, pickup_at: datetime, return_at: datetime,
