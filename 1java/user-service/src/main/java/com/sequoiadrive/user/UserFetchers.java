@@ -108,7 +108,12 @@ public class UserFetchers {
 
     @DgsEntityFetcher(name = "User")
     public User userEntity(Map<String, Object> representation) {
-        return representation.get("id") instanceof String s ? find(s) : null;
+        // As 2python's str(id): a JSON integer is read as its decimal text, then the same canonical check (review PR #2 round 3)
+        Object id = representation.get("id");
+        if (id instanceof Integer || id instanceof Long || id instanceof java.math.BigInteger) {
+            id = id.toString();
+        }
+        return id instanceof String s ? find(s) : null;
     }
 
     private User find(String id) {
