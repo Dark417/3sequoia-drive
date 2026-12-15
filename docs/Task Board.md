@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 90 / 96**
+**Done 91 / 96**
 
 - [x] **P0** (4/4)
   - [x] `P0-1` Harness: scripts/verify.py, scripts/dev.py, 2python project, fleet-service with /healthz
@@ -94,15 +94,15 @@
     - [x] `P5-F6-T2` ui-web: counter page #/staff (find, pick up, return, late fee and final total, mark no-shows); Customer sees staff-forbidden
   - [x] **P5-F7** (1/1)
     - [x] `P5-F7-T1` Phase exit: parity.py P5 steps with 0 differences, concurrent pick-up probe, README / AGENTS / architecture ports and variables
-- [ ] **P6** (19/25)
+- [ ] **P6** (20/25)
   - [x] **P6-F0** (3/3)
     - [x] `P6-F0-T1` Planner: contracts (fleet, booking, fleet.proto), locked tests/acceptance/P6, testids, Admin account in verify.py
     - [x] `P6-F0-T2` 2python fleet base: missing columns at start-up, JWT_SECRET and admin_only, SEED_ADMIN_EMAIL
     - [x] `P6-F0-T3` 1java fleet base: the same
-  - [ ] **P6-F1** (2/3)
+  - [x] **P6-F1** (3/3)
     - [x] `P6-F1-T1` 2python search: minSeats, transmission, sort
     - [x] `P6-F1-T2` 1java search: the same
-    - [ ] `P6-F1-T3` ui-web: sort and the two filters, kept in the URL
+    - [x] `P6-F1-T3` ui-web: sort and the two filters, kept in the URL
   - [x] **P6-F2** (2/2)
     - [x] `P6-F2-T1` 2python Admin vehicles: add, update, retire, restore; retired is checked inside CreateHold
     - [x] `P6-F2-T2` 1java Admin vehicles: the same

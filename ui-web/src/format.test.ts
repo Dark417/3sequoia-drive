@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cancelErrorText, canCancel, dateErrorText, formatAddress, formatSpecs, isInstant, formatClass, formatCount, formatDays, formatLocation, formatInstant, formatMoney, formatRange, formatRate, localToUtcIso, rentalDays, validateDates, formatStatus } from './format';
+import { cancelErrorText, canCancel, dateErrorText, formatAddress, formatSpecs, isInstant, formatClass, formatCount, formatDays, formatLocation, formatInstant, formatMoney, formatRange, formatRate, localToUtcIso, rentalDays, validateDates, formatStatus, utcIsoToLocal } from './format';
 
 describe('format', () => {
   it('formats rates', () => {
@@ -109,4 +109,10 @@ describe('formatStatus', () => {
   it('names every reservation status', () => {
     expect(['CONFIRMED', 'ACTIVE', 'COMPLETED', 'CANCELLED', 'NO_SHOW'].map(formatStatus)).toEqual(['Confirmed', 'Active', 'Completed', 'Cancelled', 'No-show']);
   });
+});
+
+it('utcIsoToLocal undoes localToUtcIso in any time zone', () => {
+  for (const local of ['2040-03-04T10:00', '2040-07-31T23:59', '2041-01-01T00:00']) {
+    expect(utcIsoToLocal(localToUtcIso(local)!)).toBe(local);
+  }
 });

@@ -75,6 +75,13 @@ export function localToUtcIso(local: string): string | null {
   return new Date(t).toISOString().replace(/\.\d{3}Z$/, 'Z');
 }
 
+/** The other way: an ISO-8601 instant to a `datetime-local` value in the browser time zone, to the minute. */
+export function utcIsoToLocal(iso: string): string {
+  const d = new Date(iso);
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${String(d.getFullYear()).padStart(4, '0')}-${two(d.getMonth() + 1)}-${two(d.getDate())}T${two(d.getHours())}:${two(d.getMinutes())}`;
+}
+
 const RFC3339 = /^(?!0000)\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?(Z|[+-]\d{2}:\d{2})$/;
 
 /** True when the text is an ISO-8601 instant with a time zone that the browser can read. */

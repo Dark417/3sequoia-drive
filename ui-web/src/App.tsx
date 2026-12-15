@@ -106,7 +106,7 @@ export default function App() {
           ) : path === '/staff' ? (
             isStaff(token) ? <StaffPage key={token} /> : <p className="notice error" data-testid="staff-forbidden" role="alert">Only staff can open this page.</p>
           ) : (
-            <BrowsePage />
+            <BrowsePage params={params} />
           )}
         </ErrorBoundary>
       </main>
