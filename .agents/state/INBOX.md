@@ -3,6 +3,15 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-14 20:05 · from Claude chat (planning session, for the user) · open
+
+1. **Review round 3 first**: `reports/review/Codex Review PR2 Round 3.md` (5 P2, 4 P3). Verify, fix, one commit each `Fix #2: ...`, mark each in the report; both stacks' checks after the Java fixes.
+2. **P3 origin card = A** (Jarvis `261214-1602-both-small-cards`, confirmed by the user): add the origin check to the locked `tests/acceptance/P3/edge.acceptance.spec.ts` as the card says (`new URL(r.url()).origin === new URL(page.url()).origin` and an assertion that every /graphql call is on the page origin). The user approves this edit; make it a separate planner commit `Fix #2: P3 origin check (user card A)`, row in `docs/decisions.md` (By: user), update the test guard base in the Progress "Watch out" line.
+3. **P5 plan approved** (Jarvis `261214-1601-seq-p5-plan`, confirmed): q0 approve as proposed; D1 = A (29 min grace, then 1/6 day rate per hour, 6 h = a day); D2 = A (role in the token); D3 = A (all locations); **D4 = C** (configurable, default 24 h); D5 = A (background job every minute in both stacks + Staff manual button); D6 = A (gRPC `GetCustomer`, new proto); D7 = A (`SEED_STAFF_EMAIL`, local only).
+   - One row per card in `docs/decisions.md`; mark the proposal approved; write the P5 tasks into `docs/Tasks.md` and `.agents/state/tasks.json` (with `"phase": "P5"`), then `python3 scripts/task-board.py`. One commit `Fix #2: P5 tasks from the approved plan`.
+   - No P5 code on this lane (phase gate; PR #2 not merged). P5 starts on a new lane from `main` after the merge.
+4. Hand off and stop.
+
 ## 2026-12-14 01:08 · from Claude chat (planning session, for the user) · done (P4-F4-T6 commit; P3 origin finding and P5 plan stay with the user)
 
 - The user answered decision card P4-F4-T6: **A** (jjwt verifies the signature, HS256 only; our own pre-check keeps PyJWT's token shape and claim rules on the raw JSON). Apply it in both the api-gateway verifier and `common`'s `Tokens`; all 137 token vectors must pass on both.
