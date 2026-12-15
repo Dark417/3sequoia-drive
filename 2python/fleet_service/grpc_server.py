@@ -47,6 +47,8 @@ class FleetServicer(fleet_pb2_grpc.FleetServiceServicer):
             await holds.create_hold(self._sf, vehicle_id, start_at, end_at, request.reservation_id)
         except holds.VehicleNotFoundError:
             await context.abort(grpc.StatusCode.NOT_FOUND, f"vehicle {request.vehicle_id} not found")
+        except holds.NotAllowedError as e:
+            await context.abort(grpc.StatusCode.FAILED_PRECONDITION, str(e))
         except holds.HoldOverlapError as e:
             await context.abort(grpc.StatusCode.ALREADY_EXISTS, str(e))
         return fleet_pb2.CreateHoldResponse()

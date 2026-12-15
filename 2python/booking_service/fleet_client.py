@@ -18,6 +18,10 @@ class VehicleUnavailableError(Exception):
     """Another hold overlaps the window."""
 
 
+class HoldNotAllowedError(VehicleUnavailableError):
+    """P6: the vehicle is retired, or cannot take the place of the one held now."""
+
+
 class FleetError(Exception):
     """fleet is unreachable or answered unexpectedly. Never a business answer such as 'unavailable'."""
 
@@ -60,6 +64,8 @@ class FleetClient:
         except grpc.aio.AioRpcError as e:
             if e.code() == grpc.StatusCode.ALREADY_EXISTS:
                 raise VehicleUnavailableError(vehicle_id) from e
+            if e.code() == grpc.StatusCode.FAILED_PRECONDITION:
+                raise HoldNotAllowedError(vehicle_id) from e
             if e.code() == grpc.StatusCode.NOT_FOUND:
                 raise VehicleNotFoundError(vehicle_id) from e
             raise _failure("CreateHold", e) from e

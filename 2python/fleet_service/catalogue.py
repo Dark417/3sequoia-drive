@@ -1,0 +1,89 @@
+"""What an Admin changes in the catalogue (P6): vehicles. Rules and error codes: contracts/graphql/fleet.graphqls.
+
+Every change is one BEGIN IMMEDIATE transaction, so it never runs between the check and the insert of a hold (holds.py).
+"""
+from contextlib import asynccontextmanager
+from datetime import datetime
+
+from sqlalchemy import exists, select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.orm import joinedload
+
+from fleet_service.db import IMMEDIATE
+from fleet_service.models import Location, Vehicle, VehicleHold
+from sequoia_common.gql import business_error
+from sequoia_common.ids import parse_id
+from sequoia_common.text import clean_text
+
+YEARS, SEATS, RATES = range(1990, 2101), range(1, 16), range(100, 1_000_001)
+
+
+@asynccontextmanager
+async def _writing(session_factory: async_sessionmaker[AsyncSession]):
+    """A transaction that has the write lock from the start; committed unless the block raises."""
+    async with session_factory() as session:
+        await session.connection(execution_options=IMMEDIATE)
+        yield session
+        await session.commit()
+
+
+def vehicle_columns(make: str, model: str, year: int, seats: int, daily_rate_cents: int) -> dict:
+    try:
+        values = {"make": clean_text(make, 50), "model": clean_text(model, 50)}
+    except ValueError:
+        raise business_error("INVALID_VEHICLE", "make and model are 1 to 50 characters") from None
+    if year not in YEARS or seats not in SEATS or daily_rate_cents not in RATES:
+        raise business_error("INVALID_VEHICLE", "the year, the number of seats or the daily rate is out of range")
+    return {**values, "year": year, "seats": seats, "daily_rate_cents": daily_rate_cents}
+
+
+async def _location(session: AsyncSession, location_id: str) -> Location | None:
+    key = parse_id(location_id)
+    return await session.get(Location, key) if key is not None else None
+
+
+async def _vehicle(session: AsyncSession, vehicle_id: str) -> Vehicle:
+    key = parse_id(vehicle_id)
+    row = key is not None and await session.get(Vehicle, key, options=[joinedload(Vehicle.location)])
+    if not row:
+        raise business_error("VEHICLE_NOT_FOUND", f"vehicle '{vehicle_id}' does not exist")
+    return row
+
+
+async def _known_location(session: AsyncSession, location_id: str) -> Location:
+    location = await _location(session, location_id)
+    if location is None:
+        raise business_error("INVALID_VEHICLE", f"location '{location_id}' does not exist")
+    return location
+
+
+async def add_vehicle(session_factory, columns: dict, vehicle_class: str, transmission: str, location_id: str) -> int:
+    async with _writing(session_factory) as session:
+        location = await _known_location(session, location_id)
+        row = Vehicle(**columns, vehicle_class=vehicle_class, transmission=transmission, location=location)
+        session.add(row)
+        await session.flush()
+        return row.id
+
+
+async def update_vehicle(session_factory, vehicle_id: str, columns: dict, vehicle_class: str, transmission: str, location_id: str,
+                         now: datetime) -> int:
+    async with _writing(session_factory) as session:
+        row = await _vehicle(session, vehicle_id)
+        location = await _known_location(session, location_id)
+        if (row.vehicle_class, row.location_id) != (vehicle_class, location.id) and await session.scalar(select(exists().where(
+                VehicleHold.vehicle_id == row.id, VehicleHold.kind == "RESERVATION", VehicleHold.end_at > now))):
+            raise business_error("VEHICLE_HAS_BOOKINGS", "the class and the location are fixed while a reservation holds the vehicle")
+        for name, value in columns.items():
+            setattr(row, name, value)
+        row.vehicle_class, row.transmission, row.location = vehicle_class, transmission, location
+        return row.id
+
+
+async def set_retired(session_factory, vehicle_id: str, retired_at: datetime | None) -> int:
+    """`retired_at` None: in use again. A vehicle that is retired already keeps its time."""
+    async with _writing(session_factory) as session:
+        row = await _vehicle(session, vehicle_id)
+        if retired_at is None or row.retired_at is None:
+            row.retired_at = retired_at
+        return row.id

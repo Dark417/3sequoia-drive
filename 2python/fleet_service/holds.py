@@ -12,6 +12,10 @@ class VehicleNotFoundError(Exception):
     pass
 
 
+class NotAllowedError(Exception):
+    """The vehicle is retired (P6)."""
+
+
 class HoldOverlapError(Exception):
     """Another hold overlaps the window, or the reservation_id already holds a different window."""
 
@@ -39,8 +43,11 @@ async def create_hold(
             if (same.vehicle_id, same.start_at, same.end_at) == (vehicle_id, start_at, end_at):
                 return  # idempotent retry
             raise HoldOverlapError(f"reservation {reservation_id} already holds another window")
-        if await session.get(Vehicle, vehicle_id) is None:
+        vehicle = await session.get(Vehicle, vehicle_id)
+        if vehicle is None:
             raise VehicleNotFoundError(vehicle_id)
+        if vehicle.retired_at is not None:
+            raise NotAllowedError(f"vehicle {vehicle_id} is retired")
         taken = await session.scalar(
             select(exists().where(VehicleHold.vehicle_id == vehicle_id, overlaps(start_at, end_at)))
         )

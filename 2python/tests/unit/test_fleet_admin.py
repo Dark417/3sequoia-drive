@@ -1,0 +1,61 @@
+"""P6: what an Admin changes, below the API. The API rules are in tests/acceptance/P6."""
+from datetime import datetime, timedelta, timezone
+
+import pytest
+from graphql import GraphQLError
+
+from fleet_service import catalogue, holds
+from fleet_service.db import init_db, make_engine, make_session_factory
+from fleet_service.models import Vehicle
+
+NOW = datetime(2030, 6, 1, 10, tzinfo=timezone.utc)
+DAY = timedelta(days=1)
+VALUES = {"make": "Toyota", "model": "Camry", "year": 2024, "seats": 5, "daily_rate_cents": 5200}
+
+
+@pytest.fixture
+async def sf(tmp_path):
+    engine = make_engine(f"sqlite+aiosqlite:///{(tmp_path / 'fleet.db').as_posix()}")
+    await init_db(engine)
+    yield make_session_factory(engine)
+    await engine.dispose()
+
+
+async def stored(sf, vehicle_id: int) -> Vehicle:
+    async with sf() as session:
+        return await session.get(Vehicle, vehicle_id)
+
+
+async def code_of(call) -> str:
+    with pytest.raises(GraphQLError) as e:
+        await call
+    return e.value.extensions["code"]
+
+
+async def test_a_new_vehicle_gets_the_next_id(sf):
+    assert await catalogue.add_vehicle(sf, VALUES, "SUV", "MANUAL", "4") == 21
+    row = await stored(sf, 21)
+    assert (row.vehicle_class, row.transmission, row.location_id, row.retired_at) == ("SUV", "MANUAL", 4, None)
+
+
+async def test_only_a_reservation_that_is_not_over_fixes_class_and_location(sf):
+    await holds.create_hold(sf, 2, NOW - 3 * DAY, NOW, "over")
+    move = lambda: catalogue.update_vehicle(sf, "2", VALUES, "SUV", "AUTOMATIC", "3", NOW)  # noqa: E731
+    await holds.create_hold(sf, 2, NOW, NOW + DAY, "running")
+    assert await code_of(move()) == "VEHICLE_HAS_BOOKINGS"
+    assert (await stored(sf, 2)).location_id == 1
+    await holds.release_hold(sf, "running")
+    assert await move() == 2
+    assert ((await stored(sf, 2)).vehicle_class, (await stored(sf, 2)).location_id) == ("SUV", 3)
+
+
+async def test_a_retired_vehicle_takes_no_new_hold_but_a_retry_is_answered(sf):
+    await holds.create_hold(sf, 1, NOW, NOW + DAY, "r1")
+    await catalogue.set_retired(sf, "1", NOW)
+    await holds.create_hold(sf, 1, NOW, NOW + DAY, "r1")  # booking repeats a call whose answer was lost
+    with pytest.raises(holds.NotAllowedError):
+        await holds.create_hold(sf, 1, NOW + DAY, NOW + 2 * DAY, "r2")
+    await catalogue.set_retired(sf, "1", NOW + DAY)
+    assert (await stored(sf, 1)).retired_at == NOW, "the first time is kept"
+    await catalogue.set_retired(sf, "1", None)
+    await holds.create_hold(sf, 1, NOW + DAY, NOW + 2 * DAY, "r2")

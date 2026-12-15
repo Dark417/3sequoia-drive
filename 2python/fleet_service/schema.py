@@ -8,7 +8,7 @@ from sqlalchemy.orm import joinedload
 from strawberry.schema.config import StrawberryConfig
 from strawberry.types import Info
 
-from fleet_service import models
+from fleet_service import catalogue, models
 from fleet_service.holds import overlaps
 from sequoia_common.gql import Schema, business_error
 from sequoia_common.ids import parse_id
@@ -68,6 +68,11 @@ async def _fetch_vehicles(info: Info, *conditions, sort: VehicleSort | None = No
         return [Vehicle.from_model(v) for v in (await session.scalars(stmt)).all()]
 
 
+async def _vehicle(info: Info, vehicle_id: int) -> "Vehicle":
+    """What a mutation answers: the vehicle as it is stored now."""
+    return (await _fetch_vehicles(info, models.Vehicle.id == vehicle_id))[0]
+
+
 @strawberry.federation.type(keys=["id"])
 class Location:
     id: strawberry.ID
@@ -110,7 +115,7 @@ class Vehicle:
             id=strawberry.ID(str(m.id)), make=m.make, model=m.model, year=m.year,
             vehicle_class=VehicleClass(m.vehicle_class), seats=m.seats,
             transmission=Transmission(m.transmission), daily_rate_cents=m.daily_rate_cents,
-            location=Location.from_model(m.location), own_daily_rate_cents=m.daily_rate_cents,
+            location=Location.from_model(m.location), own_daily_rate_cents=m.daily_rate_cents, retired_at=m.retired_at,
         )
 
     @classmethod
@@ -160,6 +165,10 @@ class VehicleInput:
     daily_rate_cents: int = strawberry.field(description="The vehicle's own rate: 100 to 1000000.")
     location_id: strawberry.ID
 
+    def columns(self) -> dict:
+        """The plain values; INVALID_VEHICLE when one breaks its rule."""
+        return catalogue.vehicle_columns(self.make, self.model, self.year, self.seats, self.daily_rate_cents)
+
 
 @strawberry.input(description="P6")
 class LocationInput:
@@ -199,7 +208,7 @@ class Query:
         transmission: Transmission | None = None,
         sort: VehicleSort | None = None,
     ) -> list[Vehicle]:
-        conditions = []
+        conditions = [models.Vehicle.retired_at.is_(None)]
         if (pickup_at is None) != (return_at is None) or (pickup_at is not None and return_at <= pickup_at):
             raise GraphQLError("pickupAt and returnAt go together, and returnAt must be after pickupAt",
                                extensions={"code": "INVALID_DATES"})
@@ -234,7 +243,7 @@ class Query:
     @strawberry.field(description="Admin only (P6): every vehicle, retired ones too, ordered by id.")
     async def admin_vehicles(self, info: Info) -> list[Vehicle]:
         admin_only(info)
-        raise _not_implemented("adminVehicles")
+        return await _fetch_vehicles(info)
 
     @strawberry.field(description="Admin only (P6): the class rates that are set, ordered by location code, then in the order of the enum VehicleClass.")
     async def class_rates(self, info: Info) -> list[ClassRate]:
@@ -252,12 +261,15 @@ class Mutation:
     @strawberry.mutation(description="Admin only (P6): the vehicle can be found and booked at once.")
     async def add_vehicle(self, info: Info, input: VehicleInput) -> Vehicle:
         admin_only(info)
-        raise _not_implemented("addVehicle")
+        return await _vehicle(info, await catalogue.add_vehicle(
+            info.context["session_factory"], input.columns(), input.vehicle_class.value, input.transmission.value, input.location_id))
 
     @strawberry.mutation(description="Admin only (P6): replaces every field. Reservations keep their price.")
     async def update_vehicle(self, info: Info, id: strawberry.ID, input: VehicleInput) -> Vehicle:
         admin_only(info)
-        raise _not_implemented("updateVehicle")
+        return await _vehicle(info, await catalogue.update_vehicle(
+            info.context["session_factory"], id, input.columns(), input.vehicle_class.value, input.transmission.value, input.location_id,
+            info.context["clock"]()))
 
     @strawberry.mutation(description=(
         "Admin only (P6): takes the vehicle out of the catalogue. It cannot be searched, booked or given new dates any more;\n"
@@ -265,12 +277,13 @@ class Mutation:
     ))
     async def retire_vehicle(self, info: Info, id: strawberry.ID) -> Vehicle:
         admin_only(info)
-        raise _not_implemented("retireVehicle")
+        now = info.context["clock"]().replace(microsecond=0)
+        return await _vehicle(info, await catalogue.set_retired(info.context["session_factory"], id, now))
 
     @strawberry.mutation(description="Admin only (P6): undoes retireVehicle. Restoring a vehicle that is in use changes nothing.")
     async def restore_vehicle(self, info: Info, id: strawberry.ID) -> Vehicle:
         admin_only(info)
-        raise _not_implemented("restoreVehicle")
+        return await _vehicle(info, await catalogue.set_retired(info.context["session_factory"], id, None))
 
     @strawberry.mutation(description="Admin only (P6).")
     async def add_location(self, info: Info, input: LocationInput) -> Location:
