@@ -1,8 +1,8 @@
-"""Two Staff hand over the same reservation at the same moment, 50 times: each time exactly one may succeed (P5-F7-T1).
+"""Two Staff (two accounts) hand over the same reservation at the same moment, 50 times: each time exactly one may succeed (P5-F7-T1).
 
     python scripts/probes/concurrent_pickup.py [--rounds 50]        (STACK=python|java, default python)
 
-Starts its own stack on empty SQLite files (dev.start_stack) with a Staff account, so it refuses SEQUOIA_REUSE=1.
+Starts its own stack on empty SQLite files (dev.start_stack) with two Staff accounts, so it refuses SEQUOIA_REUSE=1.
 Exit 1 when a round has not exactly one success and one INVALID_TRANSITION, or the odometer kept is not the winner's.
 """
 import argparse
@@ -37,9 +37,9 @@ def problem(answers: list[dict], kept: dict) -> str | None:
     return None
 
 
-def run(rounds: int) -> list[str]:
+def run(rounds: int, staff_emails: list[str]) -> list[str]:
     customer = invariants.register_account()
-    staff = [invariants.gql(LOGIN, {"e": os.environ["SEED_STAFF_EMAIL"], "p": verify.STAFF_PASSWORD})["login"]["token"] for _ in range(2)]
+    staff = [invariants.gql(LOGIN, {"e": e, "p": verify.STAFF_PASSWORD})["login"]["token"] for e in staff_emails]
     problems = []
     with httpx.Client(timeout=30) as client, ThreadPoolExecutor(2) as pool:
         for i in range(rounds):
@@ -68,8 +68,11 @@ def main() -> int:
         print("concurrent_pickup.py starts its own stack; unset SEQUOIA_REUSE and stop the running services.")
         return 2
     with verify.fresh_databases(), verify.start_stack(os.environ.get("STACK", "python")) as stack:
-        verify.seed_staff(stack)
-        problems = run(rounds)
+        emails = []
+        for _ in range(2):  # two people: the same account twice would hide a lock per operator
+            verify.seed_staff(stack)
+            emails.append(os.environ["SEED_STAFF_EMAIL"])
+        problems = run(rounds, emails)
     for p in problems:
         print(f"PROBLEM {p}")
     print(f"{rounds} rounds of 2 concurrent pick-ups, {len(problems)} wrong" + ("" if problems else ": exactly one won every time"))
