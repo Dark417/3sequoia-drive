@@ -82,6 +82,12 @@ export function isInstant(text: string | null): boolean {
   return !!text && RFC3339.test(text) && !Number.isNaN(Date.parse(text));
 }
 
+const STATUS: Record<string, string> = { CONFIRMED: 'Confirmed', ACTIVE: 'Active', COMPLETED: 'Completed', CANCELLED: 'Cancelled', NO_SHOW: 'No-show' };
+
+export function formatStatus(status: string): string {
+  return STATUS[status] ?? status;
+}
+
 /** A trip can be cancelled until its pickup time. */
 export function canCancel(pickupIso: string, now: Date): boolean {
   return Date.parse(pickupIso) > now.getTime();

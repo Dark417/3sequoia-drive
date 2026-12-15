@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { formatAddress, dateErrorText, formatClass, formatDays, formatLocation, formatMoney, formatRange, formatRate, formatSpecs, isInstant } from './format';
+import { formatAddress, dateErrorText, formatClass, formatDays, formatLocation, formatMoney, formatRange, formatRate, formatSpecs, formatStatus, isInstant } from './format';
 import { getToken, loginHash, useSession } from './auth';
 import { ApiError, failureText, gql } from './graphql';
 
@@ -51,6 +51,7 @@ export default function DetailPage({ id, pickupAt, returnAt }: { id: string; pic
   const [problem, setProblem] = useState<string | null>(null);
   const [reserving, setReserving] = useState(false);
   const [reserveError, setReserveError] = useState<string | null>(null);
+  const [licenseExpired, setLicenseExpired] = useState(false);
   const [done, setDone] = useState<Reservation | null>(null);
 
   useEffect(() => {
@@ -87,15 +88,19 @@ export default function DetailPage({ id, pickupAt, returnAt }: { id: string; pic
     }
     setReserving(true);
     setReserveError(null);
+    setLicenseExpired(false);
     try {
       const d = await gql<{ createReservation: Reservation }>(RESERVE, { id, p: pickupAt, r: returnAt });
       setDone(d.createReservation);
     } catch (e) {
       const code = (e as ApiError).code;
+      setLicenseExpired(code === 'LICENSE_EXPIRED');
       setReserveError(
         failureText(e, '') ||
           (code === 'VEHICLE_UNAVAILABLE'
             ? 'This vehicle was just booked for these dates.'
+            : code === 'LICENSE_EXPIRED'
+            ? 'Your driving license expires before the pickup date.'
             : dateErrorText(code, pickupAt!, returnAt!) ?? 'Could not complete the reservation. Please try again.'),
       );
     } finally {
@@ -140,7 +145,7 @@ export default function DetailPage({ id, pickupAt, returnAt }: { id: string; pic
             </p>
             {range && <p data-testid="confirmation-dates">{range}</p>}
             <p>
-              Status: <span data-testid="confirmation-status">{done.status === 'CONFIRMED' ? 'Confirmed' : 'Cancelled'}</span>
+              Status: <span data-testid="confirmation-status">{formatStatus(done.status)}</span>
             </p>
             <p>
               Total: <strong data-testid="confirmation-total">{formatMoney(done.totalCents)}</strong>
@@ -162,7 +167,12 @@ export default function DetailPage({ id, pickupAt, returnAt }: { id: string; pic
               <dd data-testid="quote-total">{formatMoney(quote.totalCents)}</dd>
             </dl>
             {reserveError && (
-              <p className="notice error" data-testid="reserve-error" role="alert">{reserveError}</p>
+              <p className="notice error" data-testid="reserve-error" role="alert">
+                {reserveError}
+                {licenseExpired && (
+                  <> <a href="#/account" data-testid="reserve-license-link">Update your license</a></>
+                )}
+              </p>
             )}
             <button type="button" className="primary" data-testid="reserve-button" disabled={reserving || identityUnknown} onClick={reserve}>
               Reserve

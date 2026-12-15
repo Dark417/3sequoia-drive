@@ -1,4 +1,5 @@
 import { Component, useEffect, useState, type ReactNode } from 'react';
+import AccountPage from './AccountPage';
 import AuthPage from './AuthPage';
 import { clearSession, getToken, loginHash, safeNext, setEmail, setIdentityFailed, useSession } from './auth';
 import { gql } from './graphql';
@@ -57,12 +58,12 @@ export default function App() {
     if (token && (path === '/login' || path === '/register')) window.location.replace(safeNext(params.get('next')) ?? '#/');
   }, [token, path, params]);
 
-  // My trips needs an account: send a signed-out customer to log in and come back.
-  const needsLogin = path === '/trips' && !token;
+  // My trips and My account need an account: send a signed-out customer to log in and come back.
+  const needsLogin = (path === '/trips' || path === '/account') && !token;
   useEffect(() => {
     // getToken(): a login that finished after this render but before this effect must not be sent back to Log in.
-    if (needsLogin && !getToken() && window.location.hash.startsWith('#/trips')) window.location.replace(loginHash('#/trips'));
-  }, [needsLogin]);
+    if (needsLogin && !getToken() && window.location.hash.startsWith(`#${path}`)) window.location.replace(loginHash(`#${path}`));
+  }, [needsLogin, path]);
 
   const detail = path.match(/^\/vehicles\/([^/]+)$/);
   return (
@@ -74,6 +75,7 @@ export default function App() {
           <nav className="nav">
             <a href="#/" data-testid="nav-browse">Browse</a>
             <a href="#/trips" data-testid="nav-trips">My trips</a>
+            {token && <a href="#/account" data-testid="nav-account">My account</a>}
             <span className="nav-session">
               {token ? (
                 <>
@@ -97,6 +99,8 @@ export default function App() {
             <AuthPage key={path} mode={path === '/login' ? 'login' : 'register'} next={params.get('next')} />
           ) : path === '/trips' ? (
             needsLogin ? null : <TripsPage key={token} />
+          ) : path === '/account' ? (
+            needsLogin ? null : <AccountPage key={token} />
           ) : (
             <BrowsePage />
           )}

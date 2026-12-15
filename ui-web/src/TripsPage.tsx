@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { cancelErrorText, canCancel, formatLocation, formatMoney, formatRange } from './format';
+import { cancelErrorText, canCancel, formatLocation, formatMoney, formatRange, formatStatus } from './format';
 import { ApiError, failureText, gql } from './graphql';
 
 interface Trip {
@@ -65,7 +65,7 @@ export default function TripsPage() {
             <p className="meta" data-testid="trip-dates">{formatRange(t.pickupAt, t.returnAt)}</p>
           </div>
           <div className="trip-side">
-            <span className="badge" data-testid="trip-status">{t.status === 'CONFIRMED' ? 'Confirmed' : 'Cancelled'}</span>
+            <span className="badge" data-testid="trip-status">{formatStatus(t.status)}</span>
             <strong data-testid="trip-total">{formatMoney(t.totalCents)}</strong>
             {t.status === 'CONFIRMED' && canCancel(t.pickupAt, now) && failed.get(t.confirmationCode) !== cancelErrorText('CANNOT_CANCEL') && (
               <button type="button" className="secondary" data-testid="cancel-button" disabled={busy === t.confirmationCode} onClick={() => cancel(t.confirmationCode)}>
