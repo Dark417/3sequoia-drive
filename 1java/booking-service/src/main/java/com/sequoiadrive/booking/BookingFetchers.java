@@ -28,13 +28,15 @@ public class BookingFetchers {
     private static final Logger log = LoggerFactory.getLogger(BookingFetchers.class);
 
     private final Reservations reservations;
+    private final Counter counter;
     private final FleetClient fleet;
     private final UserClient users;
     private final Clock clock;
     private final Tokens tokens;
 
-    BookingFetchers(Reservations reservations, FleetClient fleet, UserClient users, Clock clock, Tokens tokens) {
+    BookingFetchers(Reservations reservations, Counter counter, FleetClient fleet, UserClient users, Clock clock, Tokens tokens) {
         this.reservations = reservations;
+        this.counter = counter;
         this.fleet = fleet;
         this.users = users;
         this.clock = clock;
@@ -62,6 +64,17 @@ public class BookingFetchers {
             throw unauthenticated();
         }
         return customerId;
+    }
+
+    /** UNAUTHENTICATED, then FORBIDDEN unless the token says STAFF or ADMIN. Called before anything else. */
+    private void staffOnly(DgsDataFetchingEnvironment dfe) {
+        Tokens.Identity who = identity(dfe);
+        if (who == null) {
+            throw unauthenticated();
+        }
+        if (!who.isStaff()) {
+            throw new BusinessException("FORBIDDEN", "only staff can do this");
+        }
     }
 
     private static BusinessException unauthenticated() {
@@ -188,6 +201,37 @@ public class BookingFetchers {
             log.warn("ReleaseHold failed for cancelled reservation {}", row.getId(), e);
         }
         return row;
+    }
+
+    @DgsQuery
+    public List<Reservation> staffReservations(@InputArgument("confirmationCode") String confirmationCode,
+            @InputArgument("email") String email, DgsDataFetchingEnvironment dfe) {
+        staffOnly(dfe);
+        if ((confirmationCode == null) == (email == null)) {
+            throw new BusinessException("BAD_USER_INPUT", "give a confirmation code or an email, not both");
+        }
+        if (email == null) {
+            return counter.find(confirmationCode).stream().toList();
+        }
+        try {
+            return users.findByEmail(email).map(customer -> reservations.list(customer.getId())).orElse(List.of());
+        } catch (UserClient.UserServiceException e) {
+            throw usersDown(e);
+        }
+    }
+
+    @DgsMutation
+    public Reservation pickUp(@InputArgument("confirmationCode") String confirmationCode, @InputArgument("odometer") int odometer,
+            @InputArgument("fuel") int fuel, DgsDataFetchingEnvironment dfe) {
+        staffOnly(dfe);
+        return counter.pickUp(confirmationCode, odometer, fuel, Pricing.wholeSeconds(clock.instant()));
+    }
+
+    @DgsMutation
+    public Reservation returnVehicle(@InputArgument("confirmationCode") String confirmationCode, @InputArgument("odometer") int odometer,
+            @InputArgument("fuel") int fuel, DgsDataFetchingEnvironment dfe) {
+        staffOnly(dfe);
+        return counter.returnVehicle(confirmationCode, odometer, fuel, Pricing.wholeSeconds(clock.instant()));
     }
 
     @DgsData(parentType = "Reservation", field = "vehicle")

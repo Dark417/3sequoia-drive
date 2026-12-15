@@ -1,3 +1,4 @@
+-- A new column goes here and in BookingStartup.ADDED_COLUMNS (older databases).
 -- Same table, columns, constraints and index as 2python/booking_service (compared with sqlite_master in ReservationsTest).
 CREATE TABLE IF NOT EXISTS reservations (
 	id VARCHAR NOT NULL, 
@@ -13,6 +14,14 @@ CREATE TABLE IF NOT EXISTS reservations (
 	tax_cents INTEGER NOT NULL, 
 	total_cents INTEGER NOT NULL, 
 	created_at DATETIME NOT NULL, 
+	picked_up_at DATETIME, 
+	returned_at DATETIME, 
+	odometer_out INTEGER, 
+	odometer_in INTEGER, 
+	fuel_out INTEGER, 
+	fuel_in INTEGER, 
+	late_fee_cents INTEGER, 
+	final_total_cents INTEGER, 
 	PRIMARY KEY (id), 
 	UNIQUE (confirmation_code)
 );

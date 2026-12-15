@@ -1,7 +1,13 @@
 package com.sequoiadrive.booking;
 
-/** The only transition is CONFIRMED to CANCELLED, and only before pickup (see {@link Reservation#canCancel}). */
+/**
+ * CONFIRMED to ACTIVE to COMPLETED ({@link Counter}), CONFIRMED to CANCELLED before pickup ({@link Reservation#canCancel}),
+ * CONFIRMED to NO_SHOW. Nothing else.
+ */
 public enum ReservationStatus {
     CONFIRMED,
-    CANCELLED
+    CANCELLED,
+    ACTIVE,
+    COMPLETED,
+    NO_SHOW
 }

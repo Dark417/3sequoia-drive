@@ -419,4 +419,108 @@ class BookingFetchersTest {
         when(users.getCustomer(anyString())).thenReturn(Optional.empty());
         assertEquals("UNAUTHENTICATED", codeOf(CREATE, vars("v", "1", "p", P, "r", R)));
     }
+
+    // --- P5-F4-T2: the counter (2python: test_booking_counter.py) ---
+
+    static final String COUNTER_FIELDS = "confirmationCode status pickedUpAt returnedAt odometerOut odometerIn fuelOut fuelIn lateFeeCents finalTotalCents";
+    static final String PICK_UP = "mutation($c: String!, $o: Int!, $f: Int!) { pickUp(confirmationCode: $c, odometer: $o, fuel: $f) { " + COUNTER_FIELDS + " } }";
+    static final String RETURN = PICK_UP.replace("pickUp(", "returnVehicle(");
+    static final String FIND = "query($c: String, $e: String) { staffReservations(confirmationCode: $c, email: $e) { confirmationCode customer { id } } }";
+
+    ExecutionResult staff(String query, Map<String, Object> variables) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.add("Authorization", "Bearer " + TOKENS.issue("99", "STAFF", clock.instant()));
+        return graphql.execute(query, variables, null, headers);
+    }
+
+    static Map<String, Object> reading(String code, int odometer, int fuel) {
+        return Map.of("c", code, "o", odometer, "f", fuel);
+    }
+
+    static String counterCode(ExecutionResult r) {
+        assertFalse(r.getErrors().isEmpty(), String.valueOf((Object) r.getData()));
+        Map<String, Object> ext = r.getErrors().get(0).getExtensions();
+        return ext == null ? null : (String) ext.get("code");
+    }
+
+    @SuppressWarnings("unchecked")
+    static <T> T data(ExecutionResult r, String field) {
+        assertTrue(r.getErrors().isEmpty(), r.getErrors().toString());
+        return (T) ((Map<String, Object>) r.getData()).get(field);
+    }
+
+    @Test
+    void pickUpThenReturnLate() {
+        String c = (String) create("1", P, R).get("confirmationCode"); // 3 days at 5000: 16238 with tax
+        clock.now = Instant.parse("2030-06-01T10:05:00.900Z");
+        Map<String, Object> out = data(staff(PICK_UP, reading(c, 100, 8)), "pickUp");
+        Map<String, Object> expected = new HashMap<>(Map.of("confirmationCode", c, "status", "ACTIVE", "pickedUpAt", "2030-06-01T10:05:00Z",
+                "odometerOut", 100, "fuelOut", 8));
+        for (String later : new String[] {"returnedAt", "odometerIn", "fuelIn", "lateFeeCents", "finalTotalCents"}) {
+            expected.put(later, null);
+        }
+        assertEquals(expected, out);
+        clock.now = Instant.parse("2030-06-04T10:30:00Z");
+        Map<String, Object> back = data(staff(RETURN, reading(c, 250, 3)), "returnVehicle");
+        expected.putAll(Map.of("status", "COMPLETED", "returnedAt", "2030-06-04T10:30:00Z", "odometerIn", 250, "fuelIn", 3,
+                "lateFeeCents", 834, "finalTotalCents", 16238 + 834));
+        assertEquals(expected, back);
+        assertEquals(back, data(execute("query($c: String!) { reservation(confirmationCode: $c) { " + COUNTER_FIELDS + " } }", Map.of("c", c)), "reservation"));
+    }
+
+    @Test
+    void theFeeIsCountedInTheWholeSecondsThatAreShown() {
+        String c = (String) create("1", P, R).get("confirmationCode");
+        data(staff(PICK_UP, reading(c, 1, 1)), "pickUp");
+        clock.now = Instant.parse("2030-06-04T10:29:00.999Z");
+        Map<String, Object> back = data(staff(RETURN, reading(c, 1, 1)), "returnVehicle");
+        assertEquals(0, back.get("lateFeeCents"));
+    }
+
+    @Test
+    void orderOfTheCounterChecks() {
+        String c = (String) create("1", P, R).get("confirmationCode");
+        for (String q : new String[] {PICK_UP, RETURN}) {
+            assertEquals("UNAUTHENTICATED", counterCode(executeAs(null, q, reading(c, -1, 1))));
+            assertEquals("FORBIDDEN", counterCode(execute(q, reading(c, -1, 1))));
+            assertEquals("INVALID_READING", counterCode(staff(q, reading("SQ-NOPE00", -1, 1))));
+            assertEquals("INVALID_READING", counterCode(staff(q, reading("SQ-NOPE00", 1, 9))));
+            assertEquals("RESERVATION_NOT_FOUND", counterCode(staff(q, reading("SQ-NOPE00", 1, 1))));
+        }
+        assertEquals("INVALID_TRANSITION", counterCode(staff(RETURN, reading(c, 1, 1))));
+        data(staff(PICK_UP, reading(c, 100, 8)), "pickUp");
+        assertEquals("INVALID_TRANSITION", counterCode(staff(PICK_UP, reading(c, 100, 8))));
+        assertEquals("INVALID_READING", counterCode(staff(RETURN, reading(c, 99, 8))));
+        data(staff(RETURN, reading(c, 100, 8)), "returnVehicle");
+        assertEquals("INVALID_TRANSITION", counterCode(staff(RETURN, reading(c, 99, 8))), "before the comparison with pick-up");
+    }
+
+    @Test
+    void ofManyReturnsAtOnceOneWins() {
+        String c = (String) create("1", P, R).get("confirmationCode");
+        data(staff(PICK_UP, reading(c, 1, 1)), "pickUp");
+        List<String> answers = java.util.stream.IntStream.range(0, 8).parallel().mapToObj(i -> {
+            ExecutionResult r = staff(RETURN, reading(c, 10 + i, 1));
+            return r.getErrors().isEmpty() ? "won" : counterCode(r);
+        }).sorted().toList();
+        assertEquals(List.of("INVALID_TRANSITION", "INVALID_TRANSITION", "INVALID_TRANSITION", "INVALID_TRANSITION", "INVALID_TRANSITION",
+                "INVALID_TRANSITION", "INVALID_TRANSITION", "won"), answers);
+    }
+
+    @Test
+    void staffFindByCodeOrEmail() {
+        String mine = (String) create("1", P, R).get("confirmationCode");
+        Map<String, Object> row = Map.of("confirmationCode", mine, "customer", Map.of("id", CUSTOMER));
+        when(users.findByEmail(anyString())).thenReturn(Optional.empty());
+        when(users.findByEmail("seven@example.com")).thenReturn(Optional.of(Customer.newBuilder().setId(CUSTOMER).build()));
+        assertEquals(List.of(row), data(staff(FIND, vars("c", mine)), "staffReservations"));
+        assertEquals(List.of(row), data(staff(FIND, vars("e", "seven@example.com")), "staffReservations"));
+        assertEquals(List.of(), data(staff(FIND, vars("e", "who@example.com")), "staffReservations"));
+        assertEquals(List.of(), data(staff(FIND, vars("c", mine.toLowerCase())), "staffReservations"));
+        assertEquals("BAD_USER_INPUT", counterCode(staff(FIND, Map.of())));
+        assertEquals("BAD_USER_INPUT", counterCode(staff(FIND, vars("c", mine, "e", "a@example.com"))));
+        assertEquals("FORBIDDEN", counterCode(execute(FIND, Map.of())));
+        when(users.findByEmail(anyString())).thenThrow(new UserClient.UserServiceException("x", true, null));
+        assertNull(counterCode(staff(FIND, vars("e", "seven@example.com"))), "an error without a code, not an empty list");
+    }
 }
