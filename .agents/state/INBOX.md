@@ -3,6 +3,11 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-15 08:40 · from Claude chat (planning session, for the user) · open
+
+- Review: `reports/review/Codex Review P5 Round 1.md` (3 P2, 2 P3). Fix 1, 2, 3, 5 first, one commit each, mark each; finding 4 touches a locked test: write a decision card, do not edit the test.
+- Still waiting for the user (Jarvis `261215-0816-seq-p6-plan`): P6 plan and card P5-F1-T2. Until it is confirmed, no P6 work; after the fixes, hand off and stop.
+
 ## 2026-12-15 02:54 · from scheduled merge check (cloud, for the user) · open
 
 PR #2 is merged without a PC review (user decision 2026-12-15 01:02: the PC is off). These are the first tasks on the next lane, before P5-F1-T1:
