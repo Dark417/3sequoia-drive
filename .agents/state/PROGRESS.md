@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 06:20 · in progress: full check and P6 proposal · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 is built and waits for review; no approved task is left, so "What to work on" step 5 applies. Status: in progress (full check, then `docs/proposals/P6 Plan.md`, no code)
+- Steps: [ ] `verify.py phase P5` on python · [ ] same on java · [ ] P6 proposal from Roadmap, Requirements and the current schema · [ ] docs index, history, chat log, hand off
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-review · Base: main@4d929ab
+- Verified: CI `verify` green at a69d242 (python and java, Linux and Windows) · full check not run yet in this session
+- Review: needs-review (PC; PR #2 round 6 is still open too)
+- Next: finish the steps above, then stop
+- Blocked: P5-F1-T2 (User.role): decision card in `docs/Tasks.md`
+- Watch out: Test guard: `git diff 368190a -- contracts tests/acceptance` must be empty. The burst test `test_a_burst_over_the_limit` is CPU-bound and can be red in a cloud container. `gh pr` is refused in the cloud, use `gh api`.
+- For the user: card P5-F1-T2; PC review of PR #12
+
 ## 2026-12-15 05:20 · Fix #12: Java edge keep-alive 1 s; two Java tests that failed in CI · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P5 counter: a reservation goes from booking to return, on both stacks. Status: done, waiting for review. READY (self-check). Two earlier commits of this lane were red in CI (java): a real gap in the first keep-alive fix, and a test whose fake upstream failed the health check on a slow runner; both reproduced, then fixed
 - Branch: claude/p5-f1-roles · PR: #12 draft · Base: main@4d929ab
