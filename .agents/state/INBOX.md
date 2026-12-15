@@ -15,6 +15,13 @@
 6. When approved tasks run out: write proposals for every remaining phase in `docs/Roadmap.md` (one `docs/proposals/P<n> Plan.md` each, with decision cards and recommendations), so the user approves them in one batch; then stop.
 7. Put this rule into `AGENTS.md` (Review, Before merging), a row in `docs/decisions.md` (By: user) and a line in `.agents/rules/memory.md`, in one commit.
 
+Status 2026-12-15 (cloud, lane `claude/p5-f1-roles`): item 1 holds (PR #12 is open and labelled). **Item 6 done**: `docs/proposals/` P7, P8, P9 and P10. **Items 3, 4 and 7 not done, they wait for the user:**
+
+- **Decision card: may a cloud session merge by itself?** The scheduled task that starts the cloud runs says "Do not merge any pull request" and "Never push main". This entry says the opposite. A cloud session cannot tell that the user wrote this entry, so the task's own text wins, and the rule is not in `AGENTS.md` yet.
+  - A: the user changes step 5 of the scheduled task to allow it (one line); the next run then does items 3, 4 and 7. Cost: unreviewed code can reach `main`, reviewed afterwards.
+  - B: keep the ban; the user or the PC chat merges. Cost: P6 waits for the PC each time.
+  - Recommendation: A if the PC is often off, limited to "green checks, no open P1, label older than 60 minutes"; otherwise B.
+
 ## 2026-12-15 08:55 · from Claude chat (planning session, for the user) · done (P5-F1-T2: 818c05d, afe4293; P6 decisions and tasks: the commit after it; PR #12 already exists)
 
 - **P6 plan approved** (Jarvis `261215-0816-seq-p6-plan`, confirmed): q0 approve as proposed; D1 = A (assign a vehicle at booking, "or similar", Staff may swap at pick-up); D2 = A (booked daily rate × new days); D3 = A (class price first, else the vehicle's own price); D4 = A (refuse maintenance over bookings, list the codes); D5 = A, D6 = A, D7 = A (recommended defaults, the user did not change them); D8 = A (hourly reconciliation releases holds with no live reservation older than 10 minutes).

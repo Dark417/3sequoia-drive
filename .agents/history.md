@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-15 · Claude Code cloud session (Linux container, scheduled continue, run 4) · claude/p5-f1-roles
+- Done: the rest of review finding 5: a lone surrogate in a `confirmationCode` or `vehicleId` is an unknown one on 2python, and the not-found messages are the same text as 1java (found by 7 new parity steps). `verify.py phase P5` green on both stacks, parity 148 steps with 0 differences. Proposals for P7, P8, P9 and P10 (no code, no tasks).
+- Decisions: none. The inbox rule "a cloud session merges by itself" was not followed and not written into AGENTS.md: it contradicts the scheduled task; card in the inbox.
+- Next: user: merge rule, PC review and merge of PR #12, finding 4 card, P7 to P10 cards. Then P6-F0-T1 on a new lane from main.
+
 ## 2026-12-15 · Claude Code cloud session (Linux container, scheduled continue, run 3) · claude/p5-f1-roles
 - Done: Codex review round 1 of PR #12: findings 1, 2, 3 and 5 fixed, each with a test that was red before; finding 4 is a decision card (locked test). P5-F1-T2 (`enum Role`, `User.role`) on both stacks. P6: 9 decision rows, 25 tasks, no code. `verify.py phase P5` green on both stacks, parity 141 steps with 0 differences, concurrent pick-up 50 of 50 on both.
 - Decisions: user, through the inbox: P6 plan as proposed (D1 to D8 all A), P5-F1-T2 = A. Agent: `markNoShows` is bounded without a batch RPC.

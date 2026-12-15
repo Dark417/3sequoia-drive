@@ -16,6 +16,16 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 12:22 · handoff: surrogate fix done, P7 to P10 proposals written · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter is done and waits for a second review (READY, self-check); P6 is approved and waits for the merge; P7 to P10 are proposed. Status: stopped, nothing is left that may start before PR #12 is merged
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-review · Base: main@4d929ab
+- Verified: eda00a8 (only docs changed since) · `python scripts/verify.py phase P5` and `STACK=java python scripts/verify.py phase P5` green · `parity.py` 148 steps 0 different, 0 not run
+- Review: needs-review (round 2 on the PC: 67bf258 to the newest commit; round 1 findings 1, 2, 3, 5 fixed, 4 is the user's)
+- Next: after PR #12 is merged: tag p5-done, then P6-F0-T1 (contracts and locked tests) on a new lane `claude/p6-f1-fleet` from main. Before the merge: only review findings and the finding 4 card
+- Blocked: every P6 task waits for the merge of PR #12. Inbox 12:20 items 3, 4 and 7 (cloud merges by itself) wait for the user: they contradict the scheduled task's own text
+- Watch out: no P6 code on this lane; `git diff 818c05d -- contracts tests/acceptance` must be empty. `test_a_burst_over_the_limit` is CPU-bound and can be red in the cloud; the locked tests draw random dates that can collide (`VEHICLE_UNAVAILABLE`). New container: `python scripts/gen_proto.py`, then `pip install -e "2python[dev]"` again; after a Maven 429 wait about 90 s, then `./gradlew testClasses bootJar --max-workers=1`. `gh pr` is refused in the cloud, use `gh api`. Windows PC: LF checkout, real JDK 21, `UI_PORT=5174`
+- For the user: (1) Merge rule: card under the inbox entry of 2026-12-15 12:20. (2) PR #12: PC review and merge; P6 (25 tasks) starts after it. (3) Card "P5 锁定测试的偶发失败" in `docs/Tasks.md` 7.3 (A recommended). (4) Approve P7 to P10 in `docs/proposals/` (30 cards, each with a recommendation)
+
 ## 2026-12-15 12:18 · Fix #12: lone surrogate in confirmationCode and vehicleId · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P5 counter waits for a second review; its known gap is closed. Status: fix done, next the P7 to P10 proposals (docs only)
 - Branch: claude/p5-f1-roles · PR: #12 draft, label needs-review · Base: main@4d929ab

@@ -17,3 +17,7 @@
 | [Dev Loop](Dev%20Loop.md) | Starting or resuming a phase (`开工 P<n>`): roles, steps 0 to 6, task order, stop conditions, when to ask the user |
 | [P5 Plan](proposals/P5%20Plan.md) | Approved 2026-12-14 (tasks in Tasks section 7): P5 counter (roles, profile, pick-up, return, late fee, no-show): features, acceptance, data model and API changes, decision cards D1 to D7 |
 | [P6 Plan](proposals/P6%20Plan.md) | Approved by the user (2026-12-15): P6 fleet (Admin vehicles, locations, rates, maintenance; search sort; change dates; book by class): features, acceptance, data model and API changes, decision cards D1 to D8 |
+| [P7 Plan](proposals/P7%20Plan.md) | Proposed, not approved: price line items, discounts, options, one-way, `payment-service` (authorize, capture, void); decision cards D1 to D8 |
+| [P8 Plan](proposals/P8%20Plan.md) | Proposed, not approved: cloud (Postgres, Redis, images, AWS, GCP), what is wrong in today's Terraform, cost; decision cards D1 to D8 |
+| [P9 Plan](proposals/P9%20Plan.md) | Proposed, not approved: host vehicles, calendar, `PENDING` requests; decision cards D1 to D8 |
+| [P10 Plan](proposals/P10%20Plan.md) | Proposed, not approved: reviews, ratings, host earnings; decision cards D1 to D6 |
