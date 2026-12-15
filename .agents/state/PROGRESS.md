@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 16:02 · session start, P6-F0-T1 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P6 fleet: Admin manages vehicles, locations, rates and maintenance; customers book by class and change dates. Status: in progress P6-F0-T1
+- Steps: [x] merge PR #12 by the user's rule (label older than 60 minutes, no review, CI green), label `review-pending`; [ ] contracts and proto; [ ] 2python schema matches the contract, unbuilt operations answer "not implemented"; [ ] locked `tests/acceptance/P6`; [ ] Admin account in `verify.py`; [ ] `docs/Tasks.md` 8.3
+- Branch: claude/p6-f1-fleet · PR: opened with this push · Base: main@7a6c0cb
+- Verified: nothing yet on this lane · CI of PR #12 was green on 2a239c7
+- Review: n.a. (PR #12 is merged and waits for its review on the PC)
+- Next: P6-F0-T1
+- Blocked: none
+- Watch out: the tag `p5-done` could not be pushed from the cloud (403, only branches are allowed). New container: `python scripts/gen_proto.py`, then `pip install -e "2python[dev]"` again
+- For the user: (1) push the tag: `git tag p5-done 7a6c0cb && git push origin p5-done`. (2) Cards in `docs/Tasks.md` 7.3. (3) Approve P7 to P10 in `docs/proposals/`
+
 ## 2026-12-15 14:52 · handoff: review round 4 (Codex, PR #12) fixed, round 5 asked · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P5 counter is done; every finding of rounds 1 to 4 is fixed or is a card for the user. Status: stopped at the 2-hour run limit; waits for the PC review (label `needs-review`), then merge by `AGENTS.md` section 8
 - Branch: claude/p5-f1-roles · PR: #12 draft, label needs-review since 2026-12-15 14:52 (Central) · Base: main@4d929ab

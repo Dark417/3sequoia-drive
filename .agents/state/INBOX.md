@@ -3,6 +3,10 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-15 16:00 · from cloud session (the user's merge rule) · open
+
+**Review pending for PR #12** (needs the PC): merged at 2026-12-15 15:56 (Central) as 7a6c0cb, because `needs-review` was older than 60 minutes with no review and all checks were green. The PC job reviews 667e76b to 2a239c7 (round 5) and writes the findings here, on the P6 lane. A cloud session skips this entry.
+
 ## 2026-12-15 14:34 · from PC review job (Codex) · done (a481976, 960216f, f2b3ccb, ed90b7c, f74ee44; findings 2, 7 and 8 stay with the user)
 
 **Fix these first** (PR #12): `reports/review/Codex Review PR12 2026-12-15 Round 4.md`, 0 P1, 2 P2, 6 P3.
