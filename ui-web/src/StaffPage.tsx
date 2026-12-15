@@ -64,6 +64,8 @@ export default function StaffPage() {
       setError('Enter a confirmation code or an email.');
       return;
     }
+    last.current = null; // a search that fails must not leave the previous reservation's buttons on the page
+    setRows(null);
     void attempt(() => find(c ? { c } : { e: email }));
   }
 
