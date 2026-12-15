@@ -84,7 +84,7 @@ class Location:
 
     @classmethod
     def from_model(cls, m: models.Location) -> Self:
-        return cls(id=strawberry.ID(str(m.id)), code=m.code, name=m.name, city=m.city, state=m.state)
+        return cls(id=strawberry.ID(str(m.id)), code=m.code, name=m.name, city=m.city, state=m.state, opening_hours=m.opening_hours)
 
     @classmethod
     async def resolve_reference(cls, info: Info, id: strawberry.ID) -> Self | None:
@@ -177,6 +177,10 @@ class LocationInput:
     city: str = strawberry.field(description="1 to 100 characters.")
     state: str = strawberry.field(description="Two letters A-Z, exactly as given.")
     opening_hours: str | None = strawberry.field(default=None, description="1 to 200 characters when given, e.g. Mon-Fri 08:00-18:00.")
+
+    def columns(self) -> dict:
+        """The plain values; INVALID_LOCATION when one breaks its rule."""
+        return catalogue.location_columns(self.code, self.name, self.city, self.state, self.opening_hours)
 
 
 @strawberry.type
@@ -288,12 +292,12 @@ class Mutation:
     @strawberry.mutation(description="Admin only (P6).")
     async def add_location(self, info: Info, input: LocationInput) -> Location:
         admin_only(info)
-        raise _not_implemented("addLocation")
+        return Location.from_model(await catalogue.save_location(info.context["session_factory"], None, input.columns()))
 
     @strawberry.mutation(description="Admin only (P6): replaces every field; openingHours left out or null is cleared.")
     async def update_location(self, info: Info, id: strawberry.ID, input: LocationInput) -> Location:
         admin_only(info)
-        raise _not_implemented("updateLocation")
+        return Location.from_model(await catalogue.save_location(info.context["session_factory"], id, input.columns()))
 
     @strawberry.mutation(description="Admin only (P6): sets or replaces the daily rate of a class at a location. Reservations keep their price.")
     async def set_class_rate(self, info: Info, location_id: strawberry.ID, vehicle_class: VehicleClass, daily_rate_cents: int) -> ClassRate:

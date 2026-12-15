@@ -6,7 +6,7 @@ from graphql import GraphQLError
 
 from fleet_service import catalogue, holds
 from fleet_service.db import init_db, make_engine, make_session_factory
-from fleet_service.models import Vehicle
+from fleet_service.models import Location, Vehicle
 
 NOW = datetime(2030, 6, 1, 10, tzinfo=timezone.utc)
 DAY = timedelta(days=1)
@@ -59,3 +59,15 @@ async def test_a_retired_vehicle_takes_no_new_hold_but_a_retry_is_answered(sf):
     assert (await stored(sf, 1)).retired_at == NOW, "the first time is kept"
     await catalogue.set_retired(sf, "1", None)
     await holds.create_hold(sf, 1, NOW + DAY, NOW + 2 * DAY, "r2")
+
+
+async def test_a_location_code_that_is_taken_changes_nothing(sf):
+    waco = {"code": "ACT", "name": "Waco", "city": "Waco", "state": "TX", "opening_hours": None}
+    new = await catalogue.save_location(sf, None, waco)
+    assert new.id == 5
+    assert await code_of(catalogue.save_location(sf, None, waco)) == "LOCATION_CODE_TAKEN"
+    assert await code_of(catalogue.save_location(sf, "5", {**waco, "code": "DFW", "name": "X"})) == "LOCATION_CODE_TAKEN"
+    assert await code_of(catalogue.save_location(sf, "6", waco)) == "LOCATION_NOT_FOUND"
+    async with sf() as session:
+        assert (await session.get(Location, 5)).name == "Waco" and await session.get(Location, 6) is None
+    assert (await catalogue.save_location(sf, "5", {**waco, "opening_hours": "Daily"})).opening_hours == "Daily", "its own code is no conflict"

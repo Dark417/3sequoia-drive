@@ -1,11 +1,13 @@
-"""What an Admin changes in the catalogue (P6): vehicles. Rules and error codes: contracts/graphql/fleet.graphqls.
+"""What an Admin changes in the catalogue (P6): vehicles and locations. Rules and error codes: contracts/graphql/fleet.graphqls.
 
 Every change is one BEGIN IMMEDIATE transaction, so it never runs between the check and the insert of a hold (holds.py).
 """
+import re
 from contextlib import asynccontextmanager
 from datetime import datetime
 
 from sqlalchemy import exists, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import joinedload
 
@@ -15,6 +17,7 @@ from sequoia_common.gql import business_error
 from sequoia_common.ids import parse_id
 from sequoia_common.text import clean_text
 
+_CODE, _STATE = re.compile("[A-Z0-9]{2,8}"), re.compile("[A-Z]{2}")
 YEARS, SEATS, RATES = range(1990, 2101), range(1, 16), range(100, 1_000_001)
 
 
@@ -87,3 +90,29 @@ async def set_retired(session_factory, vehicle_id: str, retired_at: datetime | N
         if retired_at is None or row.retired_at is None:
             row.retired_at = retired_at
         return row.id
+
+
+def location_columns(code: str, name: str, city: str, state: str, opening_hours: str | None) -> dict:
+    if not _CODE.fullmatch(code) or not _STATE.fullmatch(state):
+        raise business_error("INVALID_LOCATION", "the code is 2 to 8 of A-Z and 0-9, the state is two letters A-Z")
+    try:
+        return {"code": code, "name": clean_text(name, 100), "city": clean_text(city, 100), "state": state,
+                "opening_hours": None if opening_hours is None else clean_text(opening_hours, 200)}
+    except ValueError:
+        raise business_error("INVALID_LOCATION", "name and city are 1 to 100 characters, opening hours 1 to 200") from None
+
+
+async def save_location(session_factory, location_id: str | None, columns: dict) -> Location:
+    """`location_id` None: a new one. The unique constraint decides who gets a code."""
+    async with _writing(session_factory) as session:
+        row = Location() if location_id is None else await _location(session, location_id)
+        if row is None:
+            raise business_error("LOCATION_NOT_FOUND", f"location '{location_id}' does not exist")
+        for name, value in columns.items():
+            setattr(row, name, value)
+        session.add(row)
+        try:
+            await session.flush()
+        except IntegrityError:
+            raise business_error("LOCATION_CODE_TAKEN", f"another location has the code {columns['code']}") from None
+        return row
