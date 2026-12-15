@@ -16,6 +16,16 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 20:09 · Fix #2 round 3 finding 3 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: PR #2 review round 3 (Codex, 5 P2 + 4 P3): fix each confirmed finding before the PC re-review; then the inbox (P5 tasks).
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: working tree · `python scripts/verify.py logic` → VERIFY OK (test_probe_parity 5/5)
+- Review: PR #2 needs-review (PC); round 3 finding 3 fixed: parity probe: opaque tokens, refuse SEQUOIA_REUSE, steps without a token not run (round 3 findings 3, 4, 6)
+- Next: the remaining open rows of `reports/review/Codex Review PR2 Round 3.md`, then inbox item 3 (P5 tasks into docs/Tasks.md and tasks.json).
+- Blocked: none
+- Watch out: Test guard base for `tests/acceptance` is 13499cb. Fresh container: `uv venv .venv`, `python scripts/gen_proto.py` (after the install, it needs grpc_tools), `uv pip install -e "2python[dev]"`. Maven Central 429s: retry `./gradlew --max-workers=1 compileJava compileTestJava bootJar` every minute. `GRADLE_OPTS=-Dorg.gradle.daemon=false` on 2 CPUs. Playwright with `UI_PORT=5174`.
+- For the user: review and merge PR #2 on the PC after the round 3 fixes.
+
 ## 2026-12-14 08:50 · phase check both stacks after the P3 origin fix · Claude Code cloud session (user reply, Linux container)
 - Goal: P3 + P4 done on both stacks; PR #2 is ready for the PC review; P5 waits for the user's approval of docs/proposals/P5 Plan.md.
 - Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac

@@ -5,8 +5,11 @@
 Starts each stack in turn (dev.start_stack, empty SQLite files in a temp folder, no UI needed but started anyway),
 sends one fixed scenario through its edge (finding cars, quotes, booking, cancelling, accounts, every error code,
 bad requests), and keeps status, content-type, Retry-After and the JSON body of each answer. Values that differ by
-nature (tokens, user and reservation ids, confirmation codes, createdAt) become placeholders numbered by first
-appearance, so a Java id that points at the wrong row still shows. Prints every difference; exit 1 if any is not
+nature (user and reservation ids, confirmation codes, createdAt) become placeholders numbered by first appearance,
+so a Java id that points at the wrong row still shows. Tokens are opaque (`<token>`): two tokens issued in the same
+second may be equal, so their behaviour is checked by the next authenticated request instead. A step whose token is
+missing (its register or login failed) is marked not run; the rest is still compared. Refuses SEQUOIA_REUSE=1: it
+must not write into running services' data. Prints every difference; exit 1 if any is not
 in ACCEPTED (each with its reason). The check functions are pure, so unit tests can feed them answers.
 """
 import json
@@ -83,6 +86,7 @@ def scenario() -> list[tuple[str, dict]]:
         ("login invalid email", gql(login, {"e": "nope", "p": PASSWORD})),
         ("login", gql(login, {"e": "PARITY.A@EXAMPLE.COM", "p": PASSWORD})),
         ("me a", gql("{ me { id email } }", token="a")),
+        ("me with the login token", gql("{ me { id email } }", token="login")),
         ("me nobody", gql("{ me { id email } }")),
         ("me bad token", {**gql("{ me { id } }"), "raw_auth": "Bearer not.a.token"}),
         ("me wrong scheme", {**gql("{ me { id } }"), "raw_auth": "Basic abc"}),
@@ -122,7 +126,7 @@ def scenario() -> list[tuple[str, dict]]:
     return steps
 
 
-VARIABLE_KEYS = {"token": "token", "confirmationCode": "code", "createdAt": "time"}
+VARIABLE_KEYS = {"confirmationCode": "code", "createdAt": "time"}
 
 
 def normalize(body, names: dict) -> object:
@@ -132,7 +136,9 @@ def normalize(body, names: dict) -> object:
             kind = v.get("__typename") or typename
             out = {}
             for k, x in v.items():
-                if k in VARIABLE_KEYS and isinstance(x, str):
+                if k == "token" and isinstance(x, str):  # opaque: equal or not depends on the second it was issued
+                    out[k] = "<token>"
+                elif k in VARIABLE_KEYS and isinstance(x, str):
                     out[k] = names.setdefault((VARIABLE_KEYS[k], x), f"<{VARIABLE_KEYS[k]}{sum(1 for n in names if n[0] == VARIABLE_KEYS[k]) + 1}>")
                 elif k == "id" and isinstance(x, str) and parent_key in ("user", "customer", "me", "createReservation",
                                                                          "reservation", "reservations", "cancelReservation"):
@@ -167,6 +173,9 @@ def run_scenario(base_url: str) -> dict[str, dict]:
         for name, req in scenario():
             headers = {}
             if req.get("token"):
+                if req["token"] not in tokens:  # its register or login failed: that answer is compared already
+                    answers[name] = {"not run": f"no token {req['token']}"}
+                    continue
                 headers["Authorization"] = f"Bearer {tokens[req['token']]}"
             if req.get("raw_auth"):
                 headers["Authorization"] = req["raw_auth"]
@@ -185,6 +194,8 @@ def run_scenario(base_url: str) -> dict[str, dict]:
             for who in ("a", "b"):
                 if name == f"register {who}" and data.get("register"):
                     tokens[who] = data["register"]["token"]
+            if name == "login" and data.get("login"):
+                tokens["login"] = data["login"]["token"]
             if name == "create a" and data.get("createReservation"):
                 codes["code1"] = data["createReservation"]["confirmationCode"]
             answers[name] = answer_of(r, names)
@@ -223,6 +234,9 @@ def collect(stack: str) -> dict[str, dict]:
 
 
 def main() -> int:
+    if os.environ.get("SEQUOIA_REUSE") == "1":  # running services: the scenario would write into their data
+        print("parity.py starts its own stacks on empty SQLite files; unset SEQUOIA_REUSE and stop the running services.")
+        return 2
     os.environ.setdefault("JWT_SECRET", secrets.token_hex(32))
     python = collect("python")
     java = collect("java")
