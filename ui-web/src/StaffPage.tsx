@@ -16,11 +16,14 @@ interface Row {
   vehicle: { make: string; model: string; year: number; location: { code: string; name: string } };
 }
 
-const ROW = `id confirmationCode status pickupAt returnAt totalCents odometerOut lateFeeCents finalTotalCents
+// What booking-service owns. The mutations ask for nothing else: a pick-up that is committed must not look failed
+// because user-service or fleet-service cannot fill in the customer or the vehicle.
+const OWN = 'id confirmationCode status pickupAt returnAt totalCents odometerOut lateFeeCents finalTotalCents';
+const ROW = `${OWN}
   customer { email profile { fullName phone } } vehicle { make model year location { code name } }`;
 const FIND = `query Find($c: String, $e: String) { staffReservations(confirmationCode: $c, email: $e) { ${ROW} } }`;
-const PICK_UP = `mutation PickUp($c: String!, $o: Int!, $f: Int!) { pickUp(confirmationCode: $c, odometer: $o, fuel: $f) { ${ROW} } }`;
-const RETURN = `mutation Return($c: String!, $o: Int!, $f: Int!) { returnVehicle(confirmationCode: $c, odometer: $o, fuel: $f) { ${ROW} } }`;
+const PICK_UP = `mutation PickUp($c: String!, $o: Int!, $f: Int!) { pickUp(confirmationCode: $c, odometer: $o, fuel: $f) { ${OWN} } }`;
+const RETURN = `mutation Return($c: String!, $o: Int!, $f: Int!) { returnVehicle(confirmationCode: $c, odometer: $o, fuel: $f) { ${OWN} } }`;
 const NO_SHOWS = `mutation NoShows { markNoShows }`;
 
 type Search = { c: string } | { e: string };
@@ -66,8 +69,8 @@ export default function StaffPage() {
 
   function move(row: Row, operation: 'pickUp' | 'returnVehicle', odometer: number, fuel: number) {
     void attempt(async () => {
-      const d = await gql<Record<string, Row>>(operation === 'pickUp' ? PICK_UP : RETURN, { c: row.confirmationCode, o: odometer, f: fuel });
-      setRows((rs) => rs && rs.map((r) => (r.id === row.id ? d[operation] : r)));
+      const d = await gql<Record<string, Omit<Row, 'customer' | 'vehicle'>>>(operation === 'pickUp' ? PICK_UP : RETURN, { c: row.confirmationCode, o: odometer, f: fuel });
+      setRows((rs) => rs && rs.map((r) => (r.id === row.id ? { ...r, ...d[operation] } : r)));
     });
   }
 

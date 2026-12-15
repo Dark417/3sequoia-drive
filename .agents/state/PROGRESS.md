@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 13:14 · Fix #12: the counter page survives a display service that is down · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: fix the second PC review, then merge by the user's rule (inbox 12:20). Status: in progress Fix #12 (findings 1, 2, 3, 4)
+- Steps: [x] finding 1, one deadline for the calls of createReservation; [x] finding 2, markNoShows bounded from the query to the last release; [x] finding 3, the counter page survives a display service that is down; [ ] finding 4, updateProfile answers what it wrote; [ ] `verify.py phase P5` on both stacks, parity; [ ] label `needs-review`
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-fixes · Base: main@4d929ab
+- Verified: this commit · `npx playwright test tests/e2e/counter.spec.ts` → green; the phase checks run after finding 4
+- Review: needs-fixes (`reports/review/Codex Review PR12 2026-12-15.md`; finding 5 is the user's)
+- Next: finding 4
+- Blocked: every P6 task waits for the merge of PR #12
+- Watch out: no P6 code on this lane; `git diff 818c05d -- contracts tests/acceptance` must be empty. New container: `python scripts/gen_proto.py`, then `pip install -e "2python[dev]"` again; after a Maven 429 wait about 90 s, then `./gradlew testClasses bootJar --max-workers=1`
+- For the user: (1) card "P5 锁定测试的偶发失败" in `docs/Tasks.md` 7.3 (A recommended); (2) approve P7 to P10 in `docs/proposals/`
+
 ## 2026-12-15 13:13 · Fix #12: markNoShows bounded from the query to the last release · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P5 counter: fix the second PC review, then merge by the user's rule (inbox 12:20). Status: in progress Fix #12 (findings 1, 2, 3, 4)
 - Steps: [x] finding 1, one deadline for the calls of createReservation; [x] finding 2, markNoShows bounded from the query to the last release; [ ] finding 3, the counter page survives a display service that is down; [ ] finding 4, updateProfile answers what it wrote; [ ] `verify.py phase P5` on both stacks, parity; [ ] label `needs-review`
