@@ -3,6 +3,14 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-15 13:35 · from PC review job (Codex) · open
+
+**Fix these first** (PR #12): `reports/review/Codex Review PR12 2026-12-15 Round 3.md`, 0 P1, 3 P2, 3 P3.
+
+- Verify each finding, then fix 1, 2, 3 (P2) and 4 (P3), one commit each (`Fix #12: <finding>`), and mark its status in the report.
+- Findings 5 and 6 touch a locked test: they wait for the user's answer to the card in `docs/Tasks.md` 7.3. Do not edit the test.
+- Then rerun the phase check on both stacks and set the label back to `needs-review`.
+
 ## 2026-12-15 12:35 · from PC review job (Codex) · done (e92fb4e, 6256924, 21e2fb9, 01d46f5; finding 5 stays with the user)
 
 **Fix these first** (PR #12): `reports/review/Codex Review PR12 2026-12-15.md`, 0 P1, 3 P2, 2 P3.
