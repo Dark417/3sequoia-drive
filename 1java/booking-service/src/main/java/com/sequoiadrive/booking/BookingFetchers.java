@@ -187,7 +187,7 @@ public class BookingFetchers {
         try {
             fleet.createHold(vehicleId, pickupAt, returnAt, reservationId, deadline); // step 5
         } catch (FleetClient.VehicleUnavailableException e) {
-            throw new BusinessException("VEHICLE_UNAVAILABLE", "the vehicle is booked for an overlapping time");
+            throw new BusinessException("VEHICLE_UNAVAILABLE", "the vehicle is not free for that time");
         } catch (FleetClient.VehicleNotFoundException e) {
             throw vehicleNotFound(vehicleId);
         } catch (FleetClient.FleetException e) {

@@ -27,6 +27,7 @@ import org.springframework.stereotype.Component;
  * call         status                        exception                    GraphQL (BookingFetchers)
  * GetVehicle   NOT_FOUND, INVALID_ARGUMENT   VehicleNotFoundException     VEHICLE_NOT_FOUND
  * CreateHold   ALREADY_EXISTS                VehicleUnavailableException  VEHICLE_UNAVAILABLE
+ * CreateHold   FAILED_PRECONDITION           HoldNotAllowedException      VEHICLE_UNAVAILABLE
  * CreateHold   NOT_FOUND                     VehicleNotFoundException     VEHICLE_NOT_FOUND
  * any          UNAVAILABLE, DEADLINE_EXCEEDED FleetException(unreachable) error without a code, "not reachable"
  * any          any other                     FleetException               error without a code, "unexpected answer"
@@ -61,6 +62,13 @@ public class FleetClient implements DisposableBean {
     /** Another hold overlaps the window. */
     public static class VehicleUnavailableException extends RuntimeException {
         VehicleUnavailableException(String vehicleId) {
+            super(vehicleId);
+        }
+    }
+
+    /** P6: the vehicle is retired, or cannot take the place of the one held now. */
+    public static class HoldNotAllowedException extends VehicleUnavailableException {
+        HoldNotAllowedException(String vehicleId) {
             super(vehicleId);
         }
     }
@@ -121,6 +129,9 @@ public class FleetClient implements DisposableBean {
             Status.Code code = e.getStatus().getCode();
             if (code == Status.Code.ALREADY_EXISTS) {
                 throw new VehicleUnavailableException(vehicleId);
+            }
+            if (code == Status.Code.FAILED_PRECONDITION) {
+                throw new HoldNotAllowedException(vehicleId);
             }
             if (code == Status.Code.NOT_FOUND) {
                 throw new VehicleNotFoundException(vehicleId);

@@ -26,7 +26,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.sqlite.SQLiteDataSource;
 
 /** P6-F0: who may call the Admin operations, and a fleet database from before P6 (2python: test_fleet_base.py). */
-@SpringBootTest(properties = {FleetTestDb.URL, FleetTestDb.GRPC_PORT, FleetTestDb.SECRET})
+@SpringBootTest(properties = {FleetTestDb.URL, FleetTestDb.GRPC_PORT, FleetTestDb.SECRET, "test.database-of=FleetBaseTest"})
 class FleetBaseTest {
     static final String SECRET = FleetTestDb.SECRET.substring("JWT_SECRET=".length());
 

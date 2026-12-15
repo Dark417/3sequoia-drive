@@ -76,6 +76,9 @@ class FleetGrpcService extends FleetServiceGrpc.FleetServiceImplBase {
         } catch (Holds.VehicleNotFoundException e) {
             response.onError(notFound(request.getVehicleId()));
             return;
+        } catch (Holds.NotAllowedException e) {
+            response.onError(Status.FAILED_PRECONDITION.withDescription(e.getMessage()).asRuntimeException());
+            return;
         } catch (Holds.HoldOverlapException e) {
             response.onError(Status.ALREADY_EXISTS.withDescription(e.getMessage()).asRuntimeException());
             return;

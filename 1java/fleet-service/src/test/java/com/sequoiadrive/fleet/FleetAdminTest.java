@@ -1,11 +1,18 @@
 package com.sequoiadrive.fleet;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.netflix.graphql.dgs.DgsQueryExecutor;
+import com.sequoiadrive.common.BusinessException;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +28,9 @@ class FleetAdminTest {
     @Autowired DgsQueryExecutor graphql;
     @Autowired JdbcTemplate jdbc;
     @Autowired SeedLoader seed;
+    @Autowired FleetData data;
+    @Autowired Catalogue catalogue;
+    @Autowired Holds holds;
 
     /** Every test starts with the rows of contracts/seed/fleet.json. */
     @BeforeEach
@@ -54,5 +64,70 @@ class FleetAdminTest {
         jdbc.update("update vehicles set daily_rate_cents = 100 where id in (2, 9, 14)");
         assertEquals(List.of("2", "9", "14"), ids("sort: PRICE_ASC").subList(0, 3));
         assertEquals(List.of("2", "9", "14"), ids("sort: PRICE_DESC").subList(17, 20));
+    }
+
+    // --- vehicles ---
+
+    static final Instant NOW = Instant.parse("2030-06-01T10:00:00Z");
+    static final Map<String, Object> CAMRY = Map.of("make", " Toyota ", "model", "Camry", "year", 2024, "seats", 5, "dailyRateCents", 5200,
+            "vehicleClass", "SUV", "transmission", "MANUAL", "locationId", "4");
+
+    static Instant day(int n) {
+        return NOW.plus(n, ChronoUnit.DAYS);
+    }
+
+    static Catalogue.VehicleValues camry(String field, Object value) {
+        Map<String, Object> input = new HashMap<>(CAMRY);
+        input.put(field, value);
+        return Catalogue.VehicleValues.of(input);
+    }
+
+    static String codeOf(Executable call) {
+        return assertThrows(BusinessException.class, call).getCode();
+    }
+
+    @Test
+    void aNewVehicleGetsTheNextId() {
+        assertEquals("21", catalogue.addVehicle(camry("seats", 5)));
+        Vehicle row = data.vehicle("21");
+        assertEquals("Toyota SUV MANUAL 4 null", row.getMake() + " " + row.getVehicleClass() + " " + row.getTransmission() + " "
+                + row.getLocation().getId() + " " + row.getRetiredAt());
+        assertEquals("INVALID_VEHICLE", codeOf(() -> catalogue.addVehicle(camry("locationId", "99"))));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"year, 1989, 1990", "year, 2101, 2100", "seats, 0, 1", "seats, 16, 15", "dailyRateCents, 99, 100",
+        "dailyRateCents, 1000001, 1000000"})
+    void theNumbersHaveLimits(String field, int bad, int good) {
+        assertEquals("INVALID_VEHICLE", codeOf(() -> camry(field, bad)));
+        camry(field, good);
+    }
+
+    @Test
+    void onlyAReservationThatIsNotOverFixesClassAndLocation() {
+        holds.create(2, day(-3), NOW, "over");
+        holds.create(2, NOW, day(1), "running");
+        assertEquals("VEHICLE_HAS_BOOKINGS", codeOf(() -> catalogue.updateVehicle("2", camry("seats", 5), NOW)));
+        assertEquals("VEHICLE_NOT_FOUND", codeOf(() -> catalogue.updateVehicle("999", camry("locationId", "99"), NOW)));
+        assertEquals("INVALID_VEHICLE", codeOf(() -> catalogue.updateVehicle("2", camry("locationId", "99"), NOW)));
+        assertEquals(1, data.vehicle("2").getLocation().getId());
+        holds.release("running");
+        catalogue.updateVehicle("2", camry("seats", 5), NOW);
+        assertEquals("SUV", data.vehicle("2").getVehicleClass());
+        assertEquals(4, data.vehicle("2").getLocation().getId());
+    }
+
+    @Test
+    void aRetiredVehicleTakesNoNewHoldButARetryIsAnswered() {
+        holds.create(1, NOW, day(1), "r1");
+        catalogue.setRetired("1", NOW);
+        holds.create(1, NOW, day(1), "r1"); // booking repeats a call whose answer was lost
+        assertThrows(Holds.NotAllowedException.class, () -> holds.create(1, day(1), day(2), "r2"));
+        catalogue.setRetired("1", day(1));
+        assertEquals(NOW, data.vehicle("1").getRetiredAt(), "the first time is kept");
+        assertEquals(19, data.vehicles(null, null, null, null, null, null, null).size());
+        assertEquals(20, data.allVehicles().size());
+        catalogue.setRetired("1", null);
+        holds.create(1, day(1), day(2), "r2");
     }
 }

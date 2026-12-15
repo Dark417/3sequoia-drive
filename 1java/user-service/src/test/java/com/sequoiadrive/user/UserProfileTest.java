@@ -9,6 +9,7 @@ import static org.mockito.Mockito.doAnswer;
 
 import com.netflix.graphql.dgs.DgsQueryExecutor;
 import com.sequoiadrive.common.SqliteColumns;
+import com.sequoiadrive.common.Texts;
 import com.sequoiadrive.common.Tokens;
 import graphql.ExecutionResult;
 import io.jsonwebtoken.Jwts;
@@ -82,11 +83,11 @@ class UserProfileTest {
 
     @Test
     void textIsTrimmedOfSpacesOnlyAndCountedInCodePoints() {
-        assertEquals("a b", ProfileRules.cleanText("  a b ", 10));
-        assertEquals("😀".repeat(5), ProfileRules.cleanText("😀".repeat(5), 5));
-        assertEquals("\u00a0a", ProfileRules.cleanText("\u00a0a", 5));
+        assertEquals("a b", Texts.clean("  a b ", 10));
+        assertEquals("😀".repeat(5), Texts.clean("😀".repeat(5), 5));
+        assertEquals("\u00a0a", Texts.clean("\u00a0a", 5));
         for (String bad : List.of("", "   ", "abcdef", "a\tb", "a\u007f", "a\u0085", "a\ud800")) {
-            assertThrows(IllegalArgumentException.class, () -> ProfileRules.cleanText(bad, 5), bad);
+            assertThrows(IllegalArgumentException.class, () -> Texts.clean(bad, 5), bad);
         }
     }
 

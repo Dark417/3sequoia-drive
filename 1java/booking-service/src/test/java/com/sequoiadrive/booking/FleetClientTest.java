@@ -64,6 +64,13 @@ class FleetClientTest {
         assertThrows(FleetClient.VehicleNotFoundException.class, () -> client.createHold("999", START, END, "r3"));
     }
 
+    @Test
+    void aRetiredVehicleIsUnavailableToo() { // P6
+        fake.fail.put("CreateHold", Status.FAILED_PRECONDITION);
+        assertThrows(FleetClient.HoldNotAllowedException.class, () -> client.createHold("1", START, END, "r1"));
+        assertTrue(FleetClient.VehicleUnavailableException.class.isAssignableFrom(FleetClient.HoldNotAllowedException.class));
+    }
+
     static void assertFleetError(Executable call, boolean unreachable, String message) {
         FleetClient.FleetException e = assertThrows(FleetClient.FleetException.class, call);
         assertEquals(unreachable, e.isUnreachable());

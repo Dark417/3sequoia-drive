@@ -14,26 +14,6 @@ final class ProfileRules {
 
     private ProfileRules() {}
 
-    /** Trimmed (spaces only); IllegalArgumentException when empty, too long or with a character that is not allowed. */
-    static String cleanText(String value, int maxLength) {
-        int from = 0;
-        int to = value.length();
-        while (from < to && value.charAt(from) == ' ') {
-            from++;
-        }
-        while (to > from && value.charAt(to - 1) == ' ') {
-            to--;
-        }
-        String text = value.substring(from, to);
-        int length = text.codePointCount(0, text.length());
-        // control characters and unpaired surrogates (codePoints() returns a paired one as its single code point)
-        if (length < 1 || length > maxLength
-                || text.codePoints().anyMatch(c -> c < 0x20 || (c >= 0x7f && c <= 0x9f) || (c >= 0xd800 && c <= 0xdfff))) {
-            throw new IllegalArgumentException("text");
-        }
-        return text;
-    }
-
     /** Exactly YYYY-MM-DD, a real date, from 1900-01-01 on; the same text when it is. */
     static String checkDate(String value) {
         try {

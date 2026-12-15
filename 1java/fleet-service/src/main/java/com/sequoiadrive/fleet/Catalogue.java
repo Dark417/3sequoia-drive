@@ -1,0 +1,108 @@
+package com.sequoiadrive.fleet;
+
+import com.sequoiadrive.common.BusinessException;
+import com.sequoiadrive.common.Ids;
+import com.sequoiadrive.common.Texts;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import java.time.Instant;
+import java.util.Map;
+import java.util.OptionalLong;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * What an Admin changes in the catalogue (P6); the same as 2python's catalogue.py. Rules and error codes:
+ * contracts/graphql/fleet.graphqls. Every change is one BEGIN IMMEDIATE transaction (transaction_mode in
+ * application.properties), so it never runs between the check and the insert of a hold ({@link Holds}).
+ */
+@Service
+public class Catalogue {
+    @PersistenceContext
+    private EntityManager em;
+
+    /** A VehicleInput whose values keep their rules; only whether the location exists is not known yet. */
+    record VehicleValues(String make, String model, int year, String vehicleClass, int seats, String transmission, int dailyRateCents,
+            String locationId) {
+        static VehicleValues of(Map<String, Object> input) {
+            String make;
+            String model;
+            try {
+                make = Texts.clean((String) input.get("make"), 50);
+                model = Texts.clean((String) input.get("model"), 50);
+            } catch (IllegalArgumentException e) {
+                throw new BusinessException("INVALID_VEHICLE", "make and model are 1 to 50 characters");
+            }
+            int year = (Integer) input.get("year");
+            int seats = (Integer) input.get("seats");
+            int rate = (Integer) input.get("dailyRateCents");
+            if (year < 1990 || year > 2100 || seats < 1 || seats > 15 || !isRate(rate)) {
+                throw new BusinessException("INVALID_VEHICLE", "the year, the number of seats or the daily rate is out of range");
+            }
+            return new VehicleValues(make, model, year, (String) input.get("vehicleClass"), seats, (String) input.get("transmission"), rate,
+                    (String) input.get("locationId"));
+        }
+    }
+
+    private static boolean isRate(int cents) {
+        return cents >= 100 && cents <= 1_000_000;
+    }
+
+    private Location location(String id) {
+        OptionalLong key = Ids.parse(id);
+        return key.isPresent() ? em.find(Location.class, key.getAsLong()) : null;
+    }
+
+    private Location knownLocation(String id) {
+        Location location = location(id);
+        if (location == null) {
+            throw new BusinessException("INVALID_VEHICLE", "location '" + id + "' does not exist");
+        }
+        return location;
+    }
+
+    private Vehicle vehicle(String id) {
+        OptionalLong key = Ids.parse(id);
+        Vehicle row = key.isPresent() ? em.find(Vehicle.class, key.getAsLong()) : null;
+        if (row == null) {
+            throw new BusinessException("VEHICLE_NOT_FOUND", "vehicle '" + id + "' does not exist");
+        }
+        return row;
+    }
+
+    /** The id SQLite would give a new row; safe, because this transaction has the write lock already. */
+    private long nextId(String entity) {
+        return em.createQuery("select coalesce(max(e.id), 0) + 1 from " + entity + " e", Long.class).getSingleResult();
+    }
+
+    /** The id of the new vehicle. */
+    @Transactional
+    public String addVehicle(VehicleValues values) {
+        Location location = knownLocation(values.locationId());
+        long id = nextId("Vehicle");
+        em.persist(new Vehicle(id, values.make(), values.model(), values.year(), values.vehicleClass(), values.seats(),
+                values.transmission(), values.dailyRateCents(), location));
+        return Ids.format(id);
+    }
+
+    @Transactional
+    public void updateVehicle(String id, VehicleValues values, Instant now) {
+        Vehicle row = vehicle(id);
+        Location location = knownLocation(values.locationId());
+        boolean moves = !row.getVehicleClass().equals(values.vehicleClass()) || !row.getLocation().getId().equals(location.getId());
+        if (moves && !em.createQuery("select h.id from VehicleHold h where h.vehicleId = :v and h.kind = 'RESERVATION' and h.endAt > :now", Long.class)
+                .setParameter("v", row.getId()).setParameter("now", now).setMaxResults(1).getResultList().isEmpty()) {
+            throw new BusinessException("VEHICLE_HAS_BOOKINGS", "the class and the location are fixed while a reservation holds the vehicle");
+        }
+        row.set(values, location);
+    }
+
+    /** @param retiredAt null: in use again. A vehicle that is retired already keeps its time. */
+    @Transactional
+    public void setRetired(String id, Instant retiredAt) {
+        Vehicle row = vehicle(id);
+        if (retiredAt == null || row.getRetiredAt() == null) {
+            row.setRetiredAt(retiredAt);
+        }
+    }
+}

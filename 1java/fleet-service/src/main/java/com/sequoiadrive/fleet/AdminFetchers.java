@@ -4,22 +4,29 @@ import com.netflix.graphql.dgs.DgsComponent;
 import com.netflix.graphql.dgs.DgsDataFetchingEnvironment;
 import com.netflix.graphql.dgs.DgsMutation;
 import com.netflix.graphql.dgs.DgsQuery;
+import com.netflix.graphql.dgs.InputArgument;
 import com.netflix.graphql.dgs.context.DgsContext;
 import com.sequoiadrive.common.Bearer;
 import com.sequoiadrive.common.BusinessException;
 import com.sequoiadrive.common.Tokens;
 import com.sequoiadrive.common.UncodedException;
 import java.time.Clock;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
 
 /** The operations of contracts/graphql/fleet.graphqls marked "Admin only" (P6). Each one calls {@link #adminOnly} first. */
 @DgsComponent
 public class AdminFetchers {
     private final Tokens tokens;
     private final Clock clock;
+    private final FleetData data;
+    private final Catalogue catalogue;
 
-    AdminFetchers(Tokens tokens, Clock clock) {
+    AdminFetchers(Tokens tokens, Clock clock, FleetData data, Catalogue catalogue) {
         this.tokens = tokens;
         this.clock = clock;
+        this.data = data;
+        this.catalogue = catalogue;
     }
 
     /** UNAUTHENTICATED, then FORBIDDEN unless the token says ADMIN. A bad, expired or forged token is nobody. */
@@ -43,28 +50,37 @@ public class AdminFetchers {
     }
 
     @DgsQuery
-    public Object adminVehicles(DgsDataFetchingEnvironment dfe) {
-        return notYet(dfe);
+    public List<Vehicle> adminVehicles(DgsDataFetchingEnvironment dfe) {
+        adminOnly(dfe);
+        return data.allVehicles();
+    }
+
+    // Every mutation answers the row as it is stored after the commit.
+    @DgsMutation
+    public Vehicle addVehicle(DgsDataFetchingEnvironment dfe) {
+        adminOnly(dfe);
+        return data.vehicle(catalogue.addVehicle(Catalogue.VehicleValues.of(dfe.getArgument("input"))));
     }
 
     @DgsMutation
-    public Object addVehicle(DgsDataFetchingEnvironment dfe) {
-        return notYet(dfe);
+    public Vehicle updateVehicle(@InputArgument("id") String id, DgsDataFetchingEnvironment dfe) {
+        adminOnly(dfe);
+        catalogue.updateVehicle(id, Catalogue.VehicleValues.of(dfe.getArgument("input")), clock.instant());
+        return data.vehicle(id);
     }
 
     @DgsMutation
-    public Object updateVehicle(DgsDataFetchingEnvironment dfe) {
-        return notYet(dfe);
+    public Vehicle retireVehicle(@InputArgument("id") String id, DgsDataFetchingEnvironment dfe) {
+        adminOnly(dfe);
+        catalogue.setRetired(id, clock.instant().truncatedTo(ChronoUnit.SECONDS));
+        return data.vehicle(id);
     }
 
     @DgsMutation
-    public Object retireVehicle(DgsDataFetchingEnvironment dfe) {
-        return notYet(dfe);
-    }
-
-    @DgsMutation
-    public Object restoreVehicle(DgsDataFetchingEnvironment dfe) {
-        return notYet(dfe);
+    public Vehicle restoreVehicle(@InputArgument("id") String id, DgsDataFetchingEnvironment dfe) {
+        adminOnly(dfe);
+        catalogue.setRetired(id, null);
+        return data.vehicle(id);
     }
 
     @DgsMutation

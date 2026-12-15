@@ -1,6 +1,7 @@
 package com.sequoiadrive.user;
 
 import com.sequoiadrive.common.Emails;
+import com.sequoiadrive.common.Texts;
 import com.sequoiadrive.common.Tokens;
 import com.netflix.graphql.dgs.DgsComponent;
 import com.netflix.graphql.dgs.DgsDataFetchingEnvironment;
@@ -98,9 +99,9 @@ public class UserFetchers {
         User saved;
         try {
             long id = Ids.parse(viewer.sub()).getAsLong();
-            String fullName = ProfileRules.cleanText(input.get("fullName"), ProfileRules.NAME_MAX);
-            String phone = ProfileRules.cleanText(input.get("phone"), ProfileRules.PHONE_MAX);
-            String licence = number == null ? null : ProfileRules.cleanText(number, ProfileRules.LICENSE_MAX);
+            String fullName = Texts.clean(input.get("fullName"), ProfileRules.NAME_MAX);
+            String phone = Texts.clean(input.get("phone"), ProfileRules.PHONE_MAX);
+            String licence = number == null ? null : Texts.clean(number, ProfileRules.LICENSE_MAX);
             String expiresOn = expires == null ? null : ProfileRules.checkDate(expires);
             // Read before the commit, as 2python's UPDATE ... RETURNING: afterwards another tab may have saved again.
             saved = tx.execute(status -> users.saveProfile(id, fullName, phone, licence, expiresOn) == 0 ? null : find(viewer.sub(), viewer));

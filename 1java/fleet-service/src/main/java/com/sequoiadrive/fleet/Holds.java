@@ -23,6 +23,13 @@ public class Holds {
         }
     }
 
+    /** P6: the vehicle is retired, or it cannot take the place of the hold it should replace. */
+    public static class NotAllowedException extends RuntimeException {
+        NotAllowedException(String message) {
+            super(message);
+        }
+    }
+
     @PersistenceContext
     private EntityManager em;
 
@@ -45,8 +52,12 @@ public class Holds {
             }
             throw new HoldOverlapException("reservation " + reservationId + " already holds another window");
         }
-        if (em.find(Vehicle.class, vehicleId) == null) {
+        Vehicle vehicle = em.find(Vehicle.class, vehicleId);
+        if (vehicle == null) {
             throw new VehicleNotFoundException(vehicleId);
+        }
+        if (vehicle.getRetiredAt() != null) {
+            throw new NotAllowedException("vehicle " + vehicleId + " is retired");
         }
         // half-open windows: back to back is not an overlap
         boolean taken = !em.createQuery("select h.id from VehicleHold h where h.vehicleId = :v"

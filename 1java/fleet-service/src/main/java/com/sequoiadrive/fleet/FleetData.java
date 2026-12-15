@@ -35,13 +35,18 @@ public class FleetData {
                 ? find("v.id = :id", Map.of("id", key.getAsLong()), null).stream().findFirst().orElse(null) : null;
     }
 
+    /** Retired ones too, ordered by id. */
+    public List<Vehicle> allVehicles() {
+        return find("1 = 1", Map.of(), null);
+    }
+
     /**
-     * Every filter may be null; they combine with AND. With {@code pickupAt}/{@code returnAt} a vehicle with an overlapping
+     * The vehicles in use. Every filter may be null; they combine with AND. With {@code pickupAt}/{@code returnAt} a vehicle with an overlapping
      * hold is left out. Ordered by id, or by the price and then the id with {@code sort} (PRICE_ASC, PRICE_DESC).
      */
     public List<Vehicle> vehicles(Long locationId, String vehicleClass, Instant pickupAt, Instant returnAt, Integer minSeats,
             String transmission, String sort) {
-        List<String> conditions = new ArrayList<>(List.of("1 = 1"));
+        List<String> conditions = new ArrayList<>(List.of("v.retiredAt is null"));
         Map<String, Object> values = new HashMap<>();
         if (locationId != null) {
             conditions.add("l.id = :location");

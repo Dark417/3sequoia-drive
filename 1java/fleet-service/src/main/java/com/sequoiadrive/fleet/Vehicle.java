@@ -43,6 +43,20 @@ public class Vehicle {
         this.location = location;
     }
 
+    /** Every field an Admin can change (P6). */
+    void set(Catalogue.VehicleValues v, Location location) {
+        this.make = v.make();
+        this.model = v.model();
+        this.year = v.year();
+        this.vehicleClass = v.vehicleClass();
+        this.seats = v.seats();
+        this.transmission = v.transmission();
+        this.dailyRateCents = v.dailyRateCents();
+        this.location = location;
+    }
+
+    void setRetiredAt(Instant retiredAt) { this.retiredAt = retiredAt; }
+
     public Long getId() { return id; }
     public String getMake() { return make; }
     public String getModel() { return model; }
