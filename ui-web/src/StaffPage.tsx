@@ -81,7 +81,10 @@ export default function StaffPage() {
     void attempt(async () => {
       const d = await gql<{ markNoShows: number }>(NO_SHOWS);
       setMarked(d.markNoShows);
-      if (last.current) await find(last.current); // a row on the page may have changed
+      if (last.current) { // a row on the page may have changed: if the search fails, it must not stay with its old button
+        setRows(null);
+        await find(last.current);
+      }
     });
   }
 

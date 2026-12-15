@@ -43,13 +43,14 @@ test('a pick-up and a return show as done while the services behind the display 
 
 // Review PR #12 round 3, finding 3.
 test('a search that fails takes the previous reservation and its buttons off the page', async ({ page }) => {
+  let searchDown = false;
   const payload = Buffer.from(JSON.stringify({ sub: '1', role: 'STAFF', exp: 4102444800 })).toString('base64url');
   await page.addInitScript((t) => window.localStorage.setItem('sequoia.token', t), `e30.${payload}.x`);
   await page.route('**/graphql', async (route) => {
     const { query, variables } = route.request().postDataJSON();
     if (query.includes('markNoShows')) await route.fulfill({ json: { data: { markNoShows: 0 } } });
     else if (!query.includes('staffReservations')) await route.fulfill({ json: { data: { me: { id: '1', email: 'staff@example.com' } } } });
-    else if (variables.c !== 'SQ-AAAAAA') await route.fulfill({ json: { data: null, errors: [{ message: 'x' }] } });
+    else if (searchDown || variables.c !== 'SQ-AAAAAA') await route.fulfill({ json: { data: null, errors: [{ message: 'x' }] } });
     else {
       await route.fulfill({ json: { data: { staffReservations: [{
         id: 'a', confirmationCode: 'SQ-AAAAAA', status: 'CONFIRMED', pickupAt: '2042-07-10T14:00:00Z', returnAt: '2042-07-12T14:00:00Z',
@@ -62,6 +63,15 @@ test('a search that fails takes the previous reservation and its buttons off the
   await page.getByTestId('staff-search-code').fill('SQ-AAAAAA');
   await page.getByTestId('staff-search').click();
   await expect(page.getByTestId('staff-pickup')).toBeVisible();
+  searchDown = true; // round 4, finding 3: the mutation is done, the refresh after it fails
+  await page.getByTestId('staff-no-show').click();
+  await expect(page.getByTestId('staff-error')).toBeVisible();
+  await expect(page.getByTestId('staff-no-show-result')).toBeVisible();
+  await expect(page.getByTestId('staff-result')).toHaveCount(0);
+  searchDown = false;
+  await page.getByTestId('staff-search').click();
+  await expect(page.getByTestId('staff-pickup')).toBeVisible();
+
   await page.getByTestId('staff-search-code').fill('SQ-BBBBBB');
   await page.getByTestId('staff-search').click();
   await expect(page.getByTestId('staff-error')).toBeVisible();
