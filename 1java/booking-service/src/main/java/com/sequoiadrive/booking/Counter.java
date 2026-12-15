@@ -22,7 +22,7 @@ public class Counter {
     static final int MAX_FUEL = 8;
     // The calls and the commit of a swap (P6), as createReservation: below the gateway's 10 s.
     static final Duration SWAP_HOLD = Duration.ofSeconds(4);
-    static final Duration SWAP = Duration.ofSeconds(9);
+    static final Duration SWAP = Duration.ofSeconds(8); // with the release of the old hold (1 s) below the gateway's 10 s
 
     private final EntityManager em;
     private final TransactionTemplate tx;

@@ -30,6 +30,7 @@ CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # no I, L, O, 0, 1
 CODE_ATTEMPTS = 5
 CREATE_CALLS_SECONDS = 4  # all gRPC calls of one createReservation; with SQLite's 5 s wait for the write lock below the gateway's 10 s
 CREATE_SECONDS = 9  # after this no reservation is committed: the gateway has answered 504, or is about to
+CHANGE_SECONDS = 8  # the same for changeReservationDates, which then still waits up to 1 s for the release of the old hold
 UNDO_SECONDS = 1  # ReleaseHold after a CreateHold without an answer, and CreateHold again with another confirmation code
 
 
@@ -392,10 +393,13 @@ class Mutation:
         p = pricing.quote(row.daily_rate_cents, pickup_at, return_at)  # card D2: the rate of the reservation
         try:
             changed = await changes.replace_hold(
-                info.context["session_factory"], info.context["fleet"], row, row.vehicle_id, pickup_at, return_at, stop_at, began + CREATE_SECONDS,
+                info.context["session_factory"], info.context["fleet"], row, row.vehicle_id, pickup_at, return_at, stop_at, began + CHANGE_SECONDS,
                 pickup_at=pickup_at, return_at=return_at, days=p.days, subtotal_cents=p.subtotal_cents, tax_cents=p.tax_cents,
                 total_cents=p.total_cents)
         except (VehicleUnavailableError, VehicleNotFoundError):
+            now = await _find(info, confirmation_code, row.customer_id)
+            if now is None or now.status != ReservationStatus.CONFIRMED.value:  # cancelled or handed over meanwhile: its old hold is gone
+                raise _cannot_change() from None
             raise business_error("VEHICLE_UNAVAILABLE", "the vehicle is not free for the new time") from None
         except FleetError as e:
             raise _fleet_down(e) from e

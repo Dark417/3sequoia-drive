@@ -22,6 +22,7 @@
 
 | Date | Decision | Why | By |
 |---|---|---|---|
+| 2026-12-15 | `changeReservationDates` and a swap at pick-up commit nothing later than 8 s after they began (createReservation: 9 s). Both stacks | After the commit the old hold is released, which may take 1 s more, and the gateway gives up at 10 s: otherwise a change could be done while the customer sees an error. P6 self-check, finding 3 | agent |
 | 2026-12-15 | Card "previous rental not returned" = A: `pickUp` is refused with `VEHICLE_NOT_RETURNED` while another reservation has the vehicle and is `ACTIVE`. The locked P5 tests that kept vehicles out may be changed for it. In P6 (F0-T4, F7-T4) | Inbox 2026-12-15 17:15, "按你默认推荐的模式进行选择，开始做": every open card takes its recommended option | user (via defaults) |
 | 2026-12-15 | Card "P5 locked test flaky" = A: the no-show test waits up to 5 s for the release; the locked tests with random dates retry on a collision (P6-F0-T4, P6-F0-T5) | Same inbox entry | user (via defaults) |
 | 2026-12-15 | P7, P9 and P10 plans approved, every card at its recommendation. P8 (cloud) is not approved: it costs money; P9 and P10 must not depend on it | Same inbox entry | user (via defaults) |

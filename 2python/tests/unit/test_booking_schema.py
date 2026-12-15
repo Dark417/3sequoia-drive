@@ -394,6 +394,20 @@ async def test_a_class_hold_without_an_answer_is_released(ctx, monkeypatch):
     assert await error_of(ctx, create) == "CLASS_UNAVAILABLE"
 
 
+async def test_a_change_that_meets_a_cancel_says_cannot_change(ctx, monkeypatch):
+    """P6: the cancel released the old hold, so fleet refuses the new one; that is no "vehicle unavailable"."""
+    code = (await run(ctx, CREATE, v="1", p=P, r=R))["createReservation"]["confirmationCode"]
+    change = "mutation($c: String!, $p: DateTime!, $r: DateTime!) { changeReservationDates(confirmationCode: $c, pickupAt: $p, returnAt: $r) { id } }"
+    create_hold = ctx["fleet"].create_hold
+
+    async def cancelled_just_before(*args, **more):
+        await run(ctx, CANCEL, c=code)
+        await create_hold(*args, **more)
+
+    monkeypatch.setattr(ctx["fleet"], "create_hold", cancelled_just_before)
+    assert await error_of(ctx, change, c=code, p="2030-06-02T10:00:00Z", r="2030-06-05T10:00:00Z") == "CANNOT_CHANGE"
+
+
 async def test_a_database_that_was_busy_for_too_long_books_nothing(ctx, monkeypatch):  # review round 4, finding 1
     monkeypatch.setattr(booking_schema, "CREATE_SECONDS", 0.3)
     other = sqlite3.connect(ctx["session_factory"].kw["bind"].url.database, isolation_level=None, check_same_thread=False)

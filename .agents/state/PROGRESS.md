@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 17:30 · WIP P6-F10-T1: self-check findings · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P6 fleet. Status: in progress P6-F10-T1 (phase exit)
+- Steps: [x] `verify.py phase P6` green on python at 7e78c9c; [x] self-check by a separate agent: no S1, two findings fixed here (a late answer, a wrong error code), one left for P8; [ ] P6-F0-T5; [ ] both phase checks, parity and probes once more on the last commit; [ ] label `needs-review`
+- Branch: claude/p6-f1-fleet · PR: #13 draft · Base: main@7a6c0cb
+- Verified: this commit · 2python booking unit tests and `./gradlew :booking-service:test` → green
+- Review: n.a. until P6 is done (PR #12 is merged and waits for its review on the PC)
+- Next: P6-F0-T5, then the full checks
+- Blocked: none
+- Watch out: contracts and `tests/acceptance` are locked since 8b77d75 (P6-F0-T5 may change the date helpers, approved by the user). No P7 code on this lane
+- For the user: nothing open. P8 (cloud) is not approved and stays out
+
 ## 2026-12-15 17:21 · tasks for P7, P9 and P10 · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P6 fleet. Status: in progress P6-F10-T1 (phase exit); the full checks run on 7e78c9c. This commit is docs only: tasks of the phases the user approved at 17:15
 - Branch: claude/p6-f1-fleet · PR: #13 draft · Base: main@7a6c0cb

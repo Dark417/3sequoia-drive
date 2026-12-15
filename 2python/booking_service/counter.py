@@ -16,7 +16,7 @@ from sequoia_common.ids import is_unicode
 from sequoia_common.late_fee import late_fee_cents
 
 MAX_FUEL = 8
-SWAP_HOLD_SECONDS, SWAP_SECONDS = 4, 9  # as createReservation: below the gateway's 10 s
+SWAP_HOLD_SECONDS, SWAP_SECONDS = 4, 8  # as changeReservationDates: with the release of the old hold below the gateway's 10 s
 
 
 class NotFoundError(Exception):

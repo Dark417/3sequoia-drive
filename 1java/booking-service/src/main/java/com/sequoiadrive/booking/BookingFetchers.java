@@ -34,6 +34,7 @@ public class BookingFetchers {
     static final Duration CREATE_CALLS = Duration.ofSeconds(4);
     /** After this no reservation is committed: the gateway has answered 504, or is about to. */
     static final Duration CREATE = Duration.ofSeconds(9);
+    static final Duration CHANGE = Duration.ofSeconds(8); // changeReservationDates still waits up to 1 s for the release of the old hold
     static final Duration UNDO = Duration.ofSeconds(1); // ReleaseHold after a CreateHold without an answer, and CreateHold again with another confirmation code
 
     private final Reservations reservations;
@@ -198,7 +199,7 @@ public class BookingFetchers {
         pickupAt = Pricing.wholeSeconds(pickupAt);
         returnAt = Pricing.wholeSeconds(returnAt);
         Reservation row = changeable(customerId, confirmationCode, pickupAt, returnAt);
-        Deadline commitBy = after(CREATE); // the same two limits as createReservation
+        Deadline commitBy = after(CHANGE);
         Deadline deadline = after(CREATE_CALLS);
         checkLicence(customerId, pickupAt, deadline);
         Pricing.Price p = Pricing.quote(row.getDailyRateCents(), pickupAt, returnAt); // card D2: the rate of the reservation
@@ -207,6 +208,9 @@ public class BookingFetchers {
                     "returnAt", returnAt, "days", p.days(), "subtotalCents", p.subtotalCents(), "taxCents", p.taxCents(), "totalCents", p.totalCents()))
                     .orElseThrow(BookingFetchers::cannotChange); // cancelled, handed over or changed at the same moment
         } catch (FleetClient.VehicleUnavailableException | FleetClient.VehicleNotFoundException e) {
+            if (reservations.find(confirmationCode, customerId).filter(r -> r.getStatus() == ReservationStatus.CONFIRMED).isEmpty()) {
+                throw cannotChange(); // cancelled or handed over meanwhile: its old hold is gone
+            }
             throw new BusinessException("VEHICLE_UNAVAILABLE", "the vehicle is not free for the new time");
         } catch (FleetClient.FleetException e) {
             throw fleetDown(e);
