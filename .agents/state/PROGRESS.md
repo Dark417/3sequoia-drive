@@ -16,6 +16,16 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 01:26 · Fix #2: rate limit probe stops the burst clock before waiting for the bystander · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: PR #2 (P3 + P4) ready for the PC re-review after Codex round 5. Status: in progress. Steps: [x] findings 1 to 5 [x] licence row [x] python phase P3 [x] parity [x] burst rate measured [ ] java P3 steps after the burst test [ ] handoff
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: this commit · rate limit probe on Java, this 2-CPU container: 400 new connections take 5.2 to 6.7 s (60 to 78 per second, under the 100 per second limit, so no 429); the same burst over keep-alive takes 1.9 to 3.0 s and gets 105 to 200 x 429. The limiter works; the test client is CPU-bound here
+- Review: PR #2 needs-review (PC, round 6 after this session's fixes)
+- Next: the Java phase P3 steps after the burst test, then handoff
+- Blocked: none
+- Watch out: no P5 code on this lane (phase gate). Contracts and locked tests must stay as they are: `git diff 13499cb -- contracts tests/acceptance tests/e2e` is empty. Windows PC only: contracts need an LF checkout, `JAVA_HOME` must point at a real JDK 21, use `UI_PORT=5174`, port 8080 must be free (details in the 2026-12-14 22:55 entry). Cloud only: the burst test `test_many_connections` is CPU-bound on 2 CPUs.
+- For the user: PC review and merge of PR #2
+
 ## 2026-12-15 01:20 · Fix #2: parity probe numbers createdAt per reservation (found running the round 5 checks) · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: PR #2 (P3 + P4) ready for the PC re-review after Codex round 5. Status: in progress. Steps: [x] findings 1 to 5 [x] licence row [x] python phase P3 [x] parity [ ] java phase P3 [ ] rate limit probe [ ] handoff
 - Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac

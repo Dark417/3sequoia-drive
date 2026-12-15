@@ -101,9 +101,10 @@ def main() -> int:
     watcher.start()
     with ThreadPoolExecutor(60) as pool:
         answers = list(pool.map(one, range(BURST)))
+    took = time.monotonic() - started  # before the bystander: it waits up to 30 s when no 429 came
     watcher.join()
     ok = sum(s == 200 for s, _, _ in answers)
-    print(f"burst of {BURST} in {time.monotonic() - started:.2f} s: {ok} x 200, {BURST - ok} x 429")
+    print(f"burst of {BURST} in {took:.2f} s: {ok} x 200, {BURST - ok} x 429")
     retries = [int(r) for s, r, _ in answers if s == 429 and r and r.isdigit()]
     print(f"Retry-After: min {min(retries, default=None)}, max {max(retries, default=None)}")
     problems = check_burst(answers)
