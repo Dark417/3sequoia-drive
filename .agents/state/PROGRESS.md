@@ -16,6 +16,16 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 04:21 · P5-F5-T2 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: a reservation goes from booking to return, on both stacks. Status: P5-F5-T2 done
+- Branch: claude/p5-f1-roles · PR: #12 draft · Base: main@4d929ab
+- Verified: this commit · `STACK=java python scripts/verify.py phase P3` VERIFY OK; all 38 P5 API acceptance tests green on java, as on python
+- Review: n.a. until the lane is done (PC review of PR #2 round 6 is still open)
+- Next: P5-F6-T1 (ui-web: profile form)
+- Blocked: P5-F1-T2 (User.role): decision card
+- Watch out: Test guard: `git diff 368190a -- contracts tests/acceptance` must be empty (P5 tests are locked since P5-F1-T1). The burst test `test_a_burst_over_the_limit` is CPU-bound: red on a slow cloud container, green on this one (2026-12-15). `gh pr` is refused in the cloud, use `gh api`. Windows PC: LF checkout, real JDK 21, `UI_PORT=5174`.
+- For the user: Decision card P5-F1-T2 (`docs/Tasks.md`): `enum Role` in the user contract breaks a locked P2 test. A: allow a 3-line enum branch in that test (recommended, 10 min). B: `role: String!`. C: no such field in P5. Nothing waits for it.
+
 ## 2026-12-15 04:16 · P5-F5-T1 · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P5 counter: a reservation goes from booking to return, on both stacks. Status: P5-F5-T1 done
 - Branch: claude/p5-f1-roles · PR: #12 draft · Base: main@4d929ab

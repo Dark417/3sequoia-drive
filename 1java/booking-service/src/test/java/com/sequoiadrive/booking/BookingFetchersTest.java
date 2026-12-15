@@ -45,7 +45,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
  * The booking subgraph's resolvers through DGS, with the real FleetClient talking gRPC to FakeFleet on localhost.
  * Mirrors 2python/tests/unit/test_booking_schema.py (the P1 paths; customer scoping is P4-F3-T3).
  */
-@SpringBootTest(properties = {BookingTestDb.URL, BookingTestDb.SECRET})
+@SpringBootTest(properties = {BookingTestDb.URL, BookingTestDb.SECRET, "no-show.every-seconds=86400"})
 class BookingFetchersTest {
     static final Instant NOW = Instant.parse("2030-01-01T00:00:00Z");
     static final String P = "2030-06-01T10:00:00Z";
@@ -104,6 +104,7 @@ class BookingFetchersTest {
     @Autowired DgsQueryExecutor graphql;
     @Autowired MutableClock clock;
     @Autowired JdbcTemplate jdbc;
+    @Autowired NoShows noShows;
     @MockitoSpyBean Reservations reservations;
     @MockitoBean UserClient users; // every id is a customer without a licence, unless a test says otherwise
 
@@ -522,5 +523,74 @@ class BookingFetchersTest {
         assertEquals("FORBIDDEN", counterCode(execute(FIND, Map.of())));
         when(users.findByEmail(anyString())).thenThrow(new UserClient.UserServiceException("x", true, null));
         assertNull(counterCode(staff(FIND, vars("e", "seven@example.com"))), "an error without a code, not an empty list");
+    }
+
+    // --- P5-F5-T2: no-shows (2python: test_no_show.py) ---
+
+    static final String MARK = "mutation { markNoShows }";
+
+    Object statusOf(String code) {
+        Map<String, Object> r = data(execute("query($c: String!) { reservation(confirmationCode: $c) { status } }", Map.of("c", code)), "reservation");
+        return r.get("status");
+    }
+
+    @Test
+    void noShowOnlyAfterTheGracePeriod() {
+        String c = (String) create("1", P, R).get("confirmationCode");
+        clock.now = Instant.parse(P).plus(java.time.Duration.ofHours(24));
+        assertEquals(0, (Integer) data(staff(MARK, Map.of()), "markNoShows"));
+        assertEquals("CONFIRMED", statusOf(c));
+        clock.now = clock.now.plusSeconds(1);
+        assertEquals(1, (Integer) data(staff(MARK, Map.of()), "markNoShows"));
+        assertEquals("NO_SHOW", statusOf(c));
+        assertEquals(0, (Integer) data(staff(MARK, Map.of()), "markNoShows"));
+        assertEquals(1, FLEET.released().size());
+        assertTrue(FLEET.holds().isEmpty());
+        assertEquals("INVALID_TRANSITION", counterCode(staff(PICK_UP, reading(c, 1, 1))));
+    }
+
+    @Test
+    void noShowWithAGraceOfZeroAndOtherStatusesLeftAlone() {
+        String active = (String) create("1", P, R).get("confirmationCode");
+        String cancelled = (String) create("2", P, R).get("confirmationCode");
+        String late = (String) create("3", P, R).get("confirmationCode");
+        data(staff(PICK_UP, reading(active, 1, 1)), "pickUp");
+        run(CANCEL, vars("c", cancelled));
+        clock.now = Instant.parse(P);
+        assertEquals(0, noShows.mark(java.time.Duration.ZERO));
+        clock.now = clock.now.plusSeconds(1);
+        assertEquals(1, noShows.mark(java.time.Duration.ZERO));
+        assertEquals(List.of("ACTIVE", "CANCELLED", "NO_SHOW"), List.of(statusOf(active), statusOf(cancelled), statusOf(late)));
+    }
+
+    @Test
+    void aFailedReleaseLeavesTheStatusAndTheJobRoundNeverThrows() {
+        String c = (String) create("1", P, R).get("confirmationCode");
+        FLEET.fail.put("ReleaseHold", Status.UNAVAILABLE);
+        clock.now = Instant.parse(P).plus(java.time.Duration.ofDays(2));
+        noShows.round();
+        assertEquals("NO_SHOW", statusOf(c));
+        assertEquals(1, FLEET.released().size());
+        noShows.round();
+        assertEquals(1, FLEET.released().size(), "not retried");
+        clock.now = null; // the next round fails inside
+        noShows.round();
+        clock.now = NOW;
+    }
+
+    @Test
+    void markNoShowsIsForStaff() {
+        assertEquals("FORBIDDEN", counterCode(execute(MARK, Map.of())));
+        assertEquals("UNAUTHENTICATED", counterCode(executeAs(null, MARK, Map.of())));
+    }
+
+    @Test
+    void theGracePeriodIsAWholeNumberOfHours() {
+        assertEquals(java.time.Duration.ofHours(24), NoShows.grace(""));
+        assertEquals(java.time.Duration.ZERO, NoShows.grace("0"));
+        assertEquals(java.time.Duration.ofHours(48), NoShows.grace(" 48 "));
+        for (String bad : List.of("-1", "1.5", "a day", "٢", "9999999")) {
+            org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class, () -> NoShows.grace(bad), bad);
+        }
     }
 }

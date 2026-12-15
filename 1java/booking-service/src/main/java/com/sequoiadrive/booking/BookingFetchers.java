@@ -29,14 +29,17 @@ public class BookingFetchers {
 
     private final Reservations reservations;
     private final Counter counter;
+    private final NoShows noShows;
     private final FleetClient fleet;
     private final UserClient users;
     private final Clock clock;
     private final Tokens tokens;
 
-    BookingFetchers(Reservations reservations, Counter counter, FleetClient fleet, UserClient users, Clock clock, Tokens tokens) {
+    BookingFetchers(Reservations reservations, Counter counter, NoShows noShows, FleetClient fleet, UserClient users,
+            Clock clock, Tokens tokens) {
         this.reservations = reservations;
         this.counter = counter;
+        this.noShows = noShows;
         this.fleet = fleet;
         this.users = users;
         this.clock = clock;
@@ -232,6 +235,12 @@ public class BookingFetchers {
             @InputArgument("fuel") int fuel, DgsDataFetchingEnvironment dfe) {
         staffOnly(dfe);
         return counter.returnVehicle(confirmationCode, odometer, fuel, Pricing.wholeSeconds(clock.instant()));
+    }
+
+    @DgsMutation
+    public int markNoShows(DgsDataFetchingEnvironment dfe) {
+        staffOnly(dfe);
+        return noShows.mark();
     }
 
     @DgsData(parentType = "Reservation", field = "vehicle")
