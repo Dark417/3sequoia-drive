@@ -112,6 +112,7 @@ def main(argv: list[str]) -> None:
     gen_proto.generate()
     logic()
     if mode != "logic":
+        os.environ["NO_SHOW_GRACE_HOURS"] = "24"  # the P5 tests are written for the default, whatever this shell has set
         playwright = HAS_UI and not api_only
         with fresh_databases(), start_stack(os.environ.get("STACK", "python")) as stack:
             if mode == "phase" and int(args[1].lstrip("Pp")) >= 5:

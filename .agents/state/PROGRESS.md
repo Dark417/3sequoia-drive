@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 13:45 · Fix #12: verify.py fixes the grace period at 24 hours · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: fix the third PC review, then merge by `AGENTS.md` section 8 (PC is on: review first). Status: in progress Fix #12 (round 3)
+- Steps: [x] finding 1 decision card; [x] finding 2, the wait for a pooled connection counts; [x] finding 3, a new search clears the old results; [x] finding 4, grace period fixed at 24 h in `verify.py`; [ ] `verify.py phase P5` on both stacks, parity; [ ] label `needs-review`
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-fixes · Base: main@4d929ab
+- Verified: this commit · 2python `test_verify_script.py` → green; the phase checks run after finding 4
+- Review: needs-fixes (`reports/review/Codex Review PR12 2026-12-15 Round 3.md`; findings 1, 5 and 6 are the user's)
+- Next: `verify.py phase P5` on both stacks, parity, then label needs-review
+- Blocked: every P6 task waits for the merge of PR #12
+- Watch out: no P6 code on this lane; `git diff 818c05d -- contracts tests/acceptance` must be empty
+- For the user: cards in `docs/Tasks.md` 7.3: (1) "上一单还没还车，能不能交下一单" (A recommended, part of P6); (2) "P5 锁定测试的偶发失败" (A recommended). (3) Approve P7 to P10 in `docs/proposals/`
+
 ## 2026-12-15 13:44 · Fix #12: a new counter search clears the previous reservation · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P5 counter: fix the third PC review, then merge by `AGENTS.md` section 8 (PC is on: review first). Status: in progress Fix #12 (round 3)
 - Steps: [x] finding 1 decision card; [x] finding 2, the wait for a pooled connection counts; [x] finding 3, a new search clears the old results; [ ] finding 4, grace period fixed at 24 h in `verify.py`; [ ] `verify.py phase P5` on both stacks, parity; [ ] label `needs-review`

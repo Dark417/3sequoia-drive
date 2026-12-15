@@ -1,4 +1,4 @@
-"""scripts/verify.py: the staff account is never written into a user-service this run did not start (review PR #12)."""
+"""scripts/verify.py: the staff account is never written into a user-service this run did not start; the grace period (review PR #12)."""
 import importlib.util
 import pathlib
 import sys
@@ -20,3 +20,19 @@ def test_seed_staff_leaves_a_reused_user_service_alone(monkeypatch):
         verify.seed_staff(stack)
     assert "user-service" in str(stop.value) and "SEQUOIA_REUSE" in str(stop.value)
     assert asked == [], "nothing is registered in its database"
+
+
+def test_the_tested_services_get_the_default_grace_period(monkeypatch):
+    monkeypatch.setenv("NO_SHOW_GRACE_HOURS", "0")
+    monkeypatch.setattr(verify, "logic", lambda: None)
+    monkeypatch.setattr(verify.gen_proto, "generate", lambda: None)
+    seen = []
+
+    def start(_stack):
+        seen.append(verify.os.environ["NO_SHOW_GRACE_HOURS"])
+        raise SystemExit
+
+    monkeypatch.setattr(verify, "start_stack", start)
+    with pytest.raises(SystemExit):
+        verify.main(["phase", "P5"])
+    assert seen == ["24"]
