@@ -16,6 +16,16 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 13:44 · review round 3 (Codex, PR #12) fixed, round 4 asked · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter is done; every finding of rounds 1 to 3 is fixed or is a card for the user. Status: waits for the PC review (label `needs-review`), then merge by `AGENTS.md` section 8
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-review since 2026-12-15 13:44 (Central) · Base: main@4d929ab
+- Verified: 31e97ad (only docs after it) · `python scripts/verify.py phase P5` and `STACK=java python scripts/verify.py phase P5` green · `parity.py` 148 steps 0 different · CI green on all four jobs
+- Review: needs-review (round 4 on the PC: 729ba1f to the newest commit). Round 3 finding 1 (P2, one vehicle with two ACTIVE rentals) is confirmed but waits for the user: it needs a contract rule and changes to locked tests
+- Next: label `reviewed`, or no review by 14:44 (Central): mark the PR ready, merge on green, tag p5-done, then P6-F0-T1 on a new lane `claude/p6-f1-fleet` from main. Label `needs-fixes`: fix first
+- Blocked: every P6 task waits for the merge of PR #12
+- Watch out: no P6 code on this lane; `git diff 818c05d -- contracts tests/acceptance` must be empty. A draft PR is made ready with `gh api -X POST repos/<owner>/<repo>/pulls/<n>/ccr/ready_for_review`. Stop a Vite you started yourself before `verify.py` (it allows one dev server per project). `test_a_burst_over_the_limit` is CPU-bound and can be red in the cloud. New container: `python scripts/gen_proto.py`, then `pip install -e "2python[dev]"` again; after a Maven 429 wait about 90 s, then `./gradlew testClasses bootJar --max-workers=1`. Windows PC: LF checkout, real JDK 21, `UI_PORT=5174`
+- For the user: cards in `docs/Tasks.md` 7.3: (1) "上一单还没还车，能不能交下一单" (A recommended, part of P6); (2) "P5 锁定测试的偶发失败" (A recommended). (3) Approve P7 to P10 in `docs/proposals/` (30 cards, each with a recommendation)
+
 ## 2026-12-15 13:45 · Fix #12: verify.py fixes the grace period at 24 hours · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P5 counter: fix the third PC review, then merge by `AGENTS.md` section 8 (PC is on: review first). Status: in progress Fix #12 (round 3)
 - Steps: [x] finding 1 decision card; [x] finding 2, the wait for a pooled connection counts; [x] finding 3, a new search clears the old results; [x] finding 4, grace period fixed at 24 h in `verify.py`; [ ] `verify.py phase P5` on both stacks, parity; [ ] label `needs-review`
