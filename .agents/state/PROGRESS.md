@@ -16,6 +16,16 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 17:47 · handoff: P6-F10-T1, P6 is done, review asked · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P6 fleet is done on both stacks: 28 of 28 tasks, READY (self-check). Status: stopped near the 2-hour run limit; waits for the PC review, then merge by `AGENTS.md` section 8
+- Branch: claude/p6-f1-fleet · PR: #13 draft, label needs-review since 2026-12-15 17:50 (Central) · Base: main@7a6c0cb
+- Verified: this commit · 46066fb · `verify.py phase P6` → VERIFY OK on python and on java (API, browser, failover, forged X-Forwarded-For); `parity.py` → 265 steps, 0 different, 0 not run; `concurrent_class.py`, `change_vs_cancel.py`, `concurrent_pickup.py` → 0 wrong on both stacks; CI green on all four jobs. Only docs after it
+- Review: needs-review (PR #13, since 2026-12-15 17:50 Central). PR #12 is merged and still waits for its review (`review-pending`)
+- Next: look at the label of PR #13. `reviewed`, or `needs-review` with no review by 18:50 (Central): `gh api -X POST repos/Dark417/3sequoia-drive/pulls/13/ccr/ready_for_review`, merge on green, then P7-F0-T1 on a new lane `claude/p7-f1-pricing` from main. `needs-fixes`: fix first
+- Blocked: every P7 task waits for the merge of PR #13
+- Watch out: no P7 code on this lane; `git diff 46066fb -- contracts tests/acceptance` must be empty. Tags cannot be pushed from the cloud (403). `test_a_burst_over_the_limit` is CPU-bound: run nothing else next to `verify.py`. New container: `python scripts/gen_proto.py`, then `pip install -e "2python[dev]"` again; Maven answers 429 often: wait about 95 s and repeat `./gradlew testClasses bootJar --max-workers=1`
+- For the user: no decision is open. After the merge of PR #13, the tag: `git tag p6-done <merge commit> && git push origin p6-done`. P8 (cloud) is not approved and stays out
+
 ## 2026-12-15 17:47 · P6-F0-T5 · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P6 fleet: Admin manages vehicles, locations, rates and maintenance; customers book by class and change dates. Status: P6-F0-T5 done (the locked tests draw another date on a collision); 27 of 28 P6 tasks done
 - Branch: claude/p6-f1-fleet · PR: #13 draft · Base: main@7a6c0cb

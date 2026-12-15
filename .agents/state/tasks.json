@@ -1496,9 +1496,9 @@
       ],
       "spec": "docs/Tasks.md#p6-f10-t1",
       "check": "python scripts/verify.py phase P6; STACK=java python scripts/verify.py phase P6; python scripts/probes/parity.py",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles. Done 2026-12-15: phase P6 green on both stacks at 46066fb, parity 265 steps 0 different, three probes 0 wrong on both. Self-check by a separate agent at 7e78c9c: READY (self-check) after its findings 3 (8 s limit) and 5 (CANNOT_CHANGE) were fixed; finding 4 (two clocks in the clean-up) is a risk row in P8 Plan"
     },
     {
       "id": "P7-F0-T1",
