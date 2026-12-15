@@ -140,6 +140,31 @@ export function changeErrorText(code: string | undefined, pickupIso: string, ret
   return (code && CHANGE_TEXT[code]) || dateErrorText(code, pickupIso, returnIso) || 'Could not change the dates. Your trip stays as it was.';
 }
 
+/** "62.5" to 6250; null when it is not a plain amount with at most two decimals. */
+export function dollarsToCents(text: string): number | null {
+  return /^\d{1,6}(\.\d{1,2})?$/.test(text.trim()) ? Math.round(Number(text) * 100) : null;
+}
+
+const ADMIN_TEXT: Record<string, string> = {
+  INVALID_VEHICLE: 'Check the vehicle: make and model, a year from 1990, 1 to 15 seats, a rate from $1 to $10,000, and a location.',
+  INVALID_LOCATION: 'Check the location: a code of 2 to 8 letters or digits, a name, a city and a two-letter state.',
+  INVALID_RATE: 'Choose a location and enter a rate from $1 to $10,000.',
+  INVALID_DATES: 'The end must be after the start.',
+  LOCATION_CODE_TAKEN: 'Another location already has this code.',
+  VEHICLE_HAS_BOOKINGS: 'Reservations hold this vehicle, so its class and location cannot change now.',
+  VEHICLE_NOT_FOUND: 'This vehicle no longer exists.',
+  LOCATION_NOT_FOUND: 'This location no longer exists.',
+  FORBIDDEN: 'Your account cannot manage the fleet. Log in again if your role has changed.',
+};
+
+export function adminErrorText(code: string | undefined, confirmationCodes: string[] = []): string {
+  if (code === 'MAINTENANCE_CONFLICT')
+    return confirmationCodes.length
+      ? `These reservations are in the way: ${confirmationCodes.join(', ')}. Change or cancel them first.`
+      : 'The vehicle is already out of service during that time.';
+  return (code && ADMIN_TEXT[code]) || 'Something went wrong. Please try again.';
+}
+
 export function cancelErrorText(code: string | undefined): string {
   return code === 'CANNOT_CANCEL'
     ? 'This trip has already started and can no longer be cancelled.'

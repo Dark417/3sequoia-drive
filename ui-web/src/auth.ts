@@ -29,6 +29,8 @@ export function tokenRole(token: string | null): string | null {
 
 export const isStaff = (token: string | null) => ['STAFF', 'ADMIN'].includes(tokenRole(token) ?? '');
 
+export const isAdmin = (token: string | null) => tokenRole(token) === 'ADMIN';
+
 /** `#/login` or `#/register`, carrying `next` when it is safe. */
 export function loginHash(next: string | null, page: 'login' | 'register' = 'login'): string {
   const n = safeNext(next);

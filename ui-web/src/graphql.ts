@@ -5,10 +5,12 @@ export const TOO_MANY_REQUESTS = 'Too many requests. Please wait a moment and tr
 export class ApiError extends Error {
   code?: string;
   status?: number;
-  constructor(message: string, code?: string, status?: number) {
+  extensions?: Record<string, unknown>; // what else the server says about this code, e.g. confirmationCodes
+  constructor(message: string, code?: string, status?: number, extensions?: Record<string, unknown>) {
     super(message);
     this.code = code;
     this.status = status;
+    this.extensions = extensions;
   }
 }
 
@@ -36,7 +38,7 @@ export async function gql<T>(query: string, variables?: Record<string, unknown>)
       const here = window.location.hash;
       if (!/^#\/(login|register)/.test(here)) window.location.hash = loginHash(here);
     }
-    throw new ApiError(body.errors[0].message ?? 'GraphQL error', code);
+    throw new ApiError(body.errors[0].message ?? 'GraphQL error', code, undefined, body.errors[0].extensions);
   }
   return body.data as T;
 }
