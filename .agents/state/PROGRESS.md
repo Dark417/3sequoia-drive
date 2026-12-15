@@ -16,6 +16,16 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 13:28 · review of 2026-12-15 (Codex, PR #12) fixed, round 3 asked · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter is done; findings 1 to 4 of the second PC review are fixed. Status: waits for the PC review (label `needs-review`), then merge by `AGENTS.md` section 8
+- Branch: claude/p5-f1-roles · PR: #12, label needs-review since 2026-12-15 13:28 (Central) · Base: main@4d929ab
+- Verified: 01d46f5 (after it only docs and one assertion of a unit test) · `python scripts/verify.py phase P5` and `STACK=java python scripts/verify.py phase P5` green · `parity.py` 148 steps 0 different · CI: one new unit test was red on Windows only (clock steps of 16 ms), corrected in this commit
+- Review: needs-review (round 3 on the PC: 16dd85f to the newest commit)
+- Next: `reviewed`, or no review by 14:28 (Central): merge on green, tag p5-done, then P6-F0-T1 on a new lane `claude/p6-f1-fleet` from main. `needs-fixes`: fix first
+- Blocked: every P6 task waits for the merge of PR #12
+- Watch out: no P6 code on this lane; `git diff 818c05d -- contracts tests/acceptance` must be empty. Stop a Vite you started yourself before `verify.py` (this Vite allows one dev server per project). `test_a_burst_over_the_limit` is CPU-bound and can be red in the cloud. New container: `python scripts/gen_proto.py`, then `pip install -e "2python[dev]"` again; after a Maven 429 wait about 90 s, then `./gradlew testClasses bootJar --max-workers=1`. `gh pr` is refused in the cloud, use `gh api`. Windows PC: LF checkout, real JDK 21, `UI_PORT=5174`
+- For the user: (1) card "P5 锁定测试的偶发失败" in `docs/Tasks.md` 7.3 (A recommended); (2) approve P7 to P10 in `docs/proposals/` (30 cards, each with a recommendation)
+
 ## 2026-12-15 13:15 · Fix #12: Java updateProfile answers what it wrote · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P5 counter: fix the second PC review, then merge by the user's rule (inbox 12:20). Status: in progress Fix #12 (findings 1, 2, 3, 4)
 - Steps: [x] finding 1, one deadline for the calls of createReservation; [x] finding 2, markNoShows bounded from the query to the last release; [x] finding 3, the counter page survives a display service that is down; [x] finding 4, updateProfile answers what it wrote; [ ] `verify.py phase P5` on both stacks, parity; [ ] label `needs-review`

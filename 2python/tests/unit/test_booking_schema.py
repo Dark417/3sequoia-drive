@@ -333,7 +333,7 @@ async def test_the_calls_of_one_booking_share_one_deadline(ctx):
     await run(ctx, CREATE, v="1", p=P, r=R)
     total = booking_schema.CREATE_CALLS_SECONDS
     rate, hold = ctx["fleet"].timeouts
-    assert ctx["users"].timeout <= total and hold < rate <= total - 0.3
+    assert ctx["users"].timeout <= total and hold <= rate <= total - 0.25  # Windows: the clock moves in steps of about 16 ms
 
 
 async def test_a_licence_answer_that_used_up_the_time_books_nothing(ctx, monkeypatch):
