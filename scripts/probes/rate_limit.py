@@ -91,19 +91,19 @@ def main() -> int:
 
     def watch() -> None:  # the other account asks while the first one is limited and the burst is still going
         bystander["during"] = limited.wait(30) and done[0] < BURST  # judged when it is sent
-        sent = time.time()
+        sent = time.monotonic()
         r = post(quiet, ME)
-        bystander["seconds"] = time.time() - sent
+        bystander["seconds"] = time.monotonic() - sent
         bystander["status"], bystander["body"] = r.status_code, r.json() if r.status_code == 200 else None
 
-    started = time.time()
+    started = time.monotonic()
     watcher = threading.Thread(target=watch)
     watcher.start()
     with ThreadPoolExecutor(60) as pool:
         answers = list(pool.map(one, range(BURST)))
     watcher.join()
     ok = sum(s == 200 for s, _, _ in answers)
-    print(f"burst of {BURST} in {time.time() - started:.2f} s: {ok} x 200, {BURST - ok} x 429")
+    print(f"burst of {BURST} in {time.monotonic() - started:.2f} s: {ok} x 200, {BURST - ok} x 429")
     retries = [int(r) for s, r, _ in answers if s == 429 and r and r.isdigit()]
     print(f"Retry-After: min {min(retries, default=None)}, max {max(retries, default=None)}")
     problems = check_burst(answers)
@@ -113,12 +113,12 @@ def main() -> int:
     if not other:
         print(f"another account was served as itself while the first was limited, during the burst ({bystander['seconds']:.2f} s)")
 
-    t0 = time.time()
+    t0 = time.monotonic()
     status = 429
-    while status == 429 and time.time() - t0 < 65:
+    while status == 429 and time.monotonic() - t0 < 65:
         time.sleep(0.25)
         status = post(noisy).status_code
-    print(f"recovery: first 200 again after {time.time() - t0:.1f} s (status {status})")
+    print(f"recovery: first 200 again after {time.monotonic() - t0:.1f} s (status {status})")
     if status != 200:
         problems.append("the limited account was not served again within 65 s")
 

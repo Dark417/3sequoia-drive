@@ -16,6 +16,16 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 01:02 · Fix #2: rate limit probe measures durations with time.monotonic (round 5 finding 5) · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: PR #2 (P3 + P4) ready for the PC re-review after Codex round 5. Status: in progress. Steps: [x] finding 1 parity [x] 5 monotonic [ ] 2 and 3 SqliteFiles [ ] 4 Argon2 test [ ] licence row [ ] both stacks phase P3 + parity + rate limit probe [ ] handoff
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: this commit · python unit tests green; the probe itself runs against the live stack at the end of the round
+- Review: PR #2 needs-review (PC, round 6 after this session's fixes)
+- Next: round 5 findings 2, 3 and 4 (Java)
+- Blocked: none
+- Watch out: no P5 code on this lane (phase gate). Contracts and locked tests must stay as they are: `git diff 13499cb -- contracts tests/acceptance tests/e2e` is empty. Windows PC only: contracts need an LF checkout, `JAVA_HOME` must point at a real JDK 21, use `UI_PORT=5174`, port 8080 must be free (details in the 2026-12-14 22:55 entry). Cloud only: the burst test `test_many_connections` is CPU-bound on 2 CPUs.
+- For the user: PC review and merge of PR #2
+
 ## 2026-12-15 01:02 · Fix #2: parity probe fails when a step was not run (round 5 finding 1) · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: PR #2 (P3 + P4) ready for the PC re-review after Codex round 5. Status: in progress. Steps: [x] finding 1 parity [ ] 2 and 3 SqliteFiles [ ] 4 Argon2 test [ ] 5 monotonic [ ] licence row [ ] both stacks phase P3 + parity [ ] handoff
 - Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
