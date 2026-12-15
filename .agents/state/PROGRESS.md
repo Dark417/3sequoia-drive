@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 13:05 · start: review of 2026-12-15 (Codex, PR #12), findings 1 to 4 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: fix the second PC review, then merge by the user's rule (inbox 12:20; the scheduled task's text now tells the cloud session to follow it). Status: in progress Fix #12 (findings 1, 2, 3, 4)
+- Steps: [ ] finding 1, one deadline for the calls of createReservation; [ ] finding 2, markNoShows bounded from the candidate query to the last release; [ ] finding 3, the counter page survives a display service that is down; [ ] finding 4, updateProfile answers what it wrote; [ ] `verify.py phase P5` on both stacks, parity; [ ] label `needs-review`
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-fixes · Base: main@4d929ab
+- Verified: eda00a8 · `verify.py phase P5` green on both stacks (only docs changed since)
+- Review: needs-fixes (`reports/review/Codex Review PR12 2026-12-15.md`; finding 5 is the user's)
+- Next: finding 1
+- Blocked: every P6 task waits for the merge of PR #12
+- Watch out: no P6 code on this lane; `git diff 818c05d -- contracts tests/acceptance` must be empty. New container: `python scripts/gen_proto.py`, then `pip install -e "2python[dev]"` again; after a Maven 429 wait about 90 s, then `./gradlew testClasses bootJar --max-workers=1`
+- For the user: (1) card "P5 锁定测试的偶发失败" in `docs/Tasks.md` 7.3 (A recommended); (2) approve P7 to P10 in `docs/proposals/`
+
 ## 2026-12-15 12:22 · handoff: surrogate fix done, P7 to P10 proposals written · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P5 counter is done and waits for a second review (READY, self-check); P6 is approved and waits for the merge; P7 to P10 are proposed. Status: stopped, nothing is left that may start before PR #12 is merged
 - Branch: claude/p5-f1-roles · PR: #12 draft, label needs-review · Base: main@4d929ab
