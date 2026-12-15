@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-15 · Claude Code cloud session (Linux container, scheduled continue, run 2) · claude/p5-f1-roles
+- Done: no approved task was left, so the full check (`verify.py phase P5`, green on python and java, burst test included) and the proposal `docs/proposals/P6 Plan.md` (8 features, 8 decision cards). The first Java run stopped on a Maven Central 429 while downloading; the rerun was green. No code changed.
+- Decisions: none; P6 cards D1 to D8 wait for the user.
+- Next: user: P6 Plan cards, card P5-F1-T2, PC review and merge of PR #12.
+
 ## 2026-12-15 · Claude Code cloud session (Linux container, scheduled continue) · claude/p5-f1-roles
 - Done: inbox item 4 (Java edge reused connections Node had just closed: 502 for a bystander; now dropped after 4 s idle). P5 on both stacks: P5-F1-T1, F2-T1 to T4, F3-T1 and T2, F4-T1 and T2, F5-T1 and T2, F6-T1 and T2, F7-T1 (profile, roles, licence check, pick-up, return, late fee, no-show, account and counter pages). `verify.py phase P5` green on both, parity 139 steps with 0 differences, concurrent pick-up 50 of 50 on both. Self-check: READY (self-check), no S1 or S2, its 4 S3 findings fixed.
 - Decisions: see docs/decisions.md (2026-12-15, five agent or planner rows).

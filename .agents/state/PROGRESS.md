@@ -16,6 +16,16 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 06:28 · handoff: full check green on both stacks, P6 proposal · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter is done and waits for review (READY, self-check); the next phase is proposed. Status: stopped, no approved task is left
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-review · Base: main@4d929ab
+- Verified: code of a69d242 (only docs changed since) · `python scripts/verify.py phase P5` green · `STACK=java python scripts/verify.py phase P5` green, the burst test included (P5 38 of 38 API, 6 of 6 browser on both) · CI green at a69d242
+- Review: needs-review (PC, another vendor; PR #2 round 6 is still open too)
+- Next: nothing an agent may do before the user answers. Then, in this order: review findings of PR #12; P5-F1-T2 after its card; after the merge, tag p5-done and, once `docs/proposals/P6 Plan.md` is approved, write the P6 tasks on a new lane from main
+- Blocked: P5-F1-T2 (User.role): decision card in `docs/Tasks.md`
+- Watch out: Do not write P6 tasks or code before the approval. Test guard: `git diff 368190a -- contracts tests/acceptance` must be empty. The burst test `test_a_burst_over_the_limit` is CPU-bound and was red in some cloud runs. A first Java run in a new container can fail with "429 Too Many Requests" from Maven Central: not a code fault, run `./gradlew testClasses bootJar` again after a minute. `gh pr` is refused in the cloud, use `gh api`. Windows PC: LF checkout, real JDK 21, `UI_PORT=5174`.
+- For the user: (1) Approve or change `docs/proposals/P6 Plan.md`, cards D1 to D8; D1 (class booking), D2 (price after a date change) and D4 (maintenance over a booking) matter most; every card has a recommendation. (2) Card P5-F1-T2: A, allow a 3-line enum branch in one locked P2 test (recommended); B, `role: String!`; C, no such field. (3) Review PR #12 on the PC (skill review-code), then merge. (4) Try it: README section 5, 'Try the counter as Staff'
+
 ## 2026-12-15 06:20 · in progress: full check and P6 proposal · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P5 is built and waits for review; no approved task is left, so "What to work on" step 5 applies. Status: in progress (full check, then `docs/proposals/P6 Plan.md`, no code)
 - Steps: [ ] `verify.py phase P5` on python · [ ] same on java · [ ] P6 proposal from Roadmap, Requirements and the current schema · [ ] docs index, history, chat log, hand off

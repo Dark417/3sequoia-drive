@@ -16,3 +16,4 @@
 | [Tasks](Tasks.md) | Building a phase (P0 to P5; P5 in section 7): one task per commit, ports, seed, UI test ids |
 | [Dev Loop](Dev%20Loop.md) | Starting or resuming a phase (`开工 P<n>`): roles, steps 0 to 6, task order, stop conditions, when to ask the user |
 | [P5 Plan](proposals/P5%20Plan.md) | Approved 2026-12-14 (tasks in Tasks section 7): P5 counter (roles, profile, pick-up, return, late fee, no-show): features, acceptance, data model and API changes, decision cards D1 to D7 |
+| [P6 Plan](proposals/P6%20Plan.md) | Proposal, waiting for the user (2026-12-15): P6 fleet (Admin vehicles, locations, rates, maintenance; search sort; change dates; book by class): features, acceptance, data model and API changes, decision cards D1 to D8 |
