@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-14 · Claude Code on PC (x-voyager, Windows 11) · phase/P3
+- Done: the PC verify run PR #2 needed. `STACK=java UI_PORT=5174 python scripts/verify.py phase P3` → VERIFY OK (burst test included). Two Windows-only failures fixed on the way, both "Fix #2": `ConcurrencyTest` caps HTTP requests in flight at 64 (400 simultaneous connects overflowed the accept backlog, Windows refuses where Linux queues); `.gitattributes` pins `contracts/** text eol=lf` (CRLF checkout put `\r` in the served DateTime description).
+- Decisions: Jarvis Decide `261214-2238-p3-verify-port-8080` → A: the agent stopped `onboarding-desk` on port 8080 and did not restart it.
+- Next: PC review round 4 and merge of PR #2; then P5-F1-T1 on a new lane.
+
 ## 2026-12-14 · Claude Code cloud session (Linux container, scheduled continue) · phase/P3
 - Done: Codex review round 3 for PR #2, all 9 fixed: Java counter client admission + failure snapshot in one step (both copies); Argon2 hash/verify share one limit of half the heap; `_entities` integer id; SQLite `file:` URIs in all three DataSourceConfigs (`common` `SqliteFiles`); parity probe (opaque tokens + login-token step, refuses SEQUOIA_REUSE, steps without a token not run); rate-limit probe (id from register, judged by send time, latency on its own). Inbox item 2 (origin check) was already in 13499cb. P5 tasks written from the approved plan (Tasks.md section 7, 14 tasks in tasks.json, board 56/70).
 - Decisions: see docs/decisions.md (2026-12-14, review round 3 agent row; P5 cards q0, D1 to D7).
