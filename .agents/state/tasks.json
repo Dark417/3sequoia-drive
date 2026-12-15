@@ -1000,9 +1000,9 @@
       ],
       "spec": "docs/Tasks.md#p5-f5-t1",
       "check": "python scripts/verify.py phase P3",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3."
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3. Done 2026-12-15: `python scripts/verify.py phase P3` VERIFY OK; all 38 P5 API acceptance tests green on python (the browser tests wait for P5-F6)"
     },
     {
       "id": "P5-F5-T2",

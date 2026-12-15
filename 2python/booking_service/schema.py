@@ -15,7 +15,7 @@ from strawberry.federation.schema_directives import Key
 from strawberry.schema.config import StrawberryConfig
 from strawberry.types import Info
 
-from booking_service import counter, models, pricing
+from booking_service import counter, models, no_show, pricing
 from booking_service.fleet_client import FleetError, FleetUnreachableError, VehicleNotFoundError, VehicleUnavailableError
 from booking_service.user_client import UserServiceError, UserServiceUnreachableError
 from sequoia_common.gql import Schema
@@ -329,7 +329,9 @@ class Mutation:
         "NO_SHOW and its vehicle is free again. Returns how many this call marked."
     ))
     async def mark_no_shows(self, info: Info) -> int:
-        raise GraphQLError("markNoShows is not implemented yet (P5-F5-T1)")
+        staff_only(info)
+        ctx = info.context
+        return await no_show.mark_no_shows(ctx["session_factory"], ctx["fleet"], ctx["clock"](), ctx["no_show_grace"])
 
 
 async def _insert(info: Info, customer_id: str, reservation_id: str, vehicle_id: str, pickup_at: datetime, return_at: datetime,
