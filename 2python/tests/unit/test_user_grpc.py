@@ -40,6 +40,10 @@ async def test_find_by_email_normalizes_as_login_does(client):
         assert await client.find_by_email(nobody) is None, nobody
 
 
+async def test_an_email_that_is_not_valid_unicode_is_nobody(client):
+    assert await client.find_by_email("a\ud800@example.com") is None  # protobuf cannot encode a lone surrogate
+
+
 async def test_no_server_is_unreachable_not_unknown():
     async with grpc.aio.insecure_channel("localhost:1") as channel:
         with pytest.raises(UserServiceUnreachableError):

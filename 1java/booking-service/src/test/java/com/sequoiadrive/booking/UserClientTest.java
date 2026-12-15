@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sequoiadrive.user.v1.Customer;
+import com.sequoiadrive.user.v1.FindCustomerByEmailRequest;
 import com.sequoiadrive.user.v1.GetCustomerRequest;
 import com.sequoiadrive.user.v1.UserServiceGrpc;
 import io.grpc.Server;
@@ -29,11 +30,17 @@ class UserClientTest {
                         response.onNext(Customer.newBuilder().setId("7").setLicenseExpiresOn("2031-01-01").build());
                         response.onCompleted();
                     }
+
+                    @Override
+                    public void findCustomerByEmail(FindCustomerByEmailRequest request, StreamObserver<Customer> response) {
+                        response.onError(Status.NOT_FOUND.asRuntimeException());
+                    }
                 }).build().start();
         UserClient client = new UserClient("127.0.0.1:" + server.getPort());
         try {
             assertEquals("2031-01-01", client.getCustomer("OK").orElseThrow().getLicenseExpiresOn());
             assertTrue(client.getCustomer("NOT_FOUND").isEmpty());
+            assertTrue(client.findByEmail("a\uD800@example.com").isEmpty(), "a lone surrogate is nobody, as in 2python");
             for (String unreachable : new String[] {"UNAVAILABLE", "DEADLINE_EXCEEDED"}) {
                 assertTrue(assertThrows(UserClient.UserServiceException.class, () -> client.getCustomer(unreachable)).isUnreachable());
             }

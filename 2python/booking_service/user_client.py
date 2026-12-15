@@ -4,6 +4,7 @@ from datetime import date
 
 import grpc
 
+from sequoia_common.auth import normalize_email
 from sequoia_proto.user.v1 import user_pb2, user_pb2_grpc
 
 TIMEOUT_SECONDS = 10
@@ -31,7 +32,8 @@ class UserClient:
         return await self._ask("GetCustomer", user_pb2.GetCustomerRequest(id=customer_id))
 
     async def find_by_email(self, email: str) -> Customer | None:
-        return await self._ask("FindCustomerByEmail", user_pb2.FindCustomerByEmailRequest(email=email))
+        normal = normalize_email(email)  # first: protobuf cannot encode a lone surrogate
+        return await self._ask("FindCustomerByEmail", user_pb2.FindCustomerByEmailRequest(email=normal)) if normal else None
 
     async def _ask(self, call: str, request) -> Customer | None:
         """None when there is no such account."""
