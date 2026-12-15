@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 14:42 · Fix #12: test stacks use APP_ENV=local · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: fix the fourth PC review, then merge by `AGENTS.md` section 8. Status: in progress Fix #12 (round 4)
+- Steps: [x] finding 1, no commit of a reservation after its deadline; [x] finding 3, no stale rows after a no-show whose refresh fails; [x] finding 4, Java checks the email before the RPC; [x] finding 5, test stacks use APP_ENV=local; [ ] finding 6, two Staff accounts in the pick-up probe; [ ] `verify.py phase P5` on both stacks, parity, `concurrent_pickup.py`; [ ] label `needs-review`
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-fixes · Base: main@4d929ab
+- Verified: this commit · 2python `test_verify_script.py` → green; the phase checks run after finding 6
+- Review: needs-fixes (`reports/review/Codex Review PR12 2026-12-15 Round 4.md`; findings 2, 7 and 8 are the user's)
+- Next: finding 6
+- Blocked: every P6 task waits for the merge of PR #12
+- Watch out: no P6 code on this lane; `git diff 818c05d -- contracts tests/acceptance` must be empty
+- For the user: cards in `docs/Tasks.md` 7.3: (1) "上一单还没还车，能不能交下一单" (A recommended, part of P6); (2) "P5 锁定测试的偶发失败" (A recommended). (3) Approve P7 to P10 in `docs/proposals/`
+
 ## 2026-12-15 14:41 · Fix #12: Java checks the email before the RPC · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P5 counter: fix the fourth PC review, then merge by `AGENTS.md` section 8. Status: in progress Fix #12 (round 4)
 - Steps: [x] finding 1, no commit of a reservation after its deadline; [x] finding 3, no stale rows after a no-show whose refresh fails; [x] finding 4, Java checks the email before the RPC; [ ] finding 5, test stacks use APP_ENV=local; [ ] finding 6, two Staff accounts in the pick-up probe; [ ] `verify.py phase P5` on both stacks, parity, `concurrent_pickup.py`; [ ] label `needs-review`

@@ -100,7 +100,7 @@ def seed_staff(stack: Stack, email: str | None = None) -> None:
     os.environ["SEED_STAFF_EMAIL"] = email  # also read by the acceptance tests
     print("== seed the staff account (restart user-service)", flush=True)
     stack.stop("user-service")
-    stack.start("user-service")
+    stack.start("user-service", {"APP_ENV": "local"})  # the promotion works in local only, and this shell may say dev
 
 
 def main(argv: list[str]) -> None:

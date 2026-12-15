@@ -184,7 +184,8 @@ class Stack:
         self._services = {svc["name"]: svc for svc in services}
         self._running: dict[str, tuple[subprocess.Popen, pathlib.Path]] = {}  # only what we started
 
-    def start(self, name: str) -> None:
+    def start(self, name: str, env: dict[str, str] | None = None) -> None:
+        """`env`: on top of the service's own, for this start only."""
         svc = self._services[name]
         if "prepare" in svc:
             done = subprocess.run(svc["prepare"], cwd=svc["cwd"], env={**os.environ, **svc["env"]},
@@ -199,7 +200,7 @@ class Stack:
         kwargs = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
         with open(log, "wb") as out:
             proc = subprocess.Popen(
-                svc["cmd"], cwd=svc["cwd"], env={**os.environ, **svc["env"]},
+                svc["cmd"], cwd=svc["cwd"], env={**os.environ, **svc["env"], **(env or {})},
                 stdout=out, stderr=subprocess.STDOUT, **kwargs,
             )
         self._running[name] = (proc, log)
