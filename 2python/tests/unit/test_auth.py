@@ -20,10 +20,10 @@ def test_round_trip():
     assert auth.verify_token(token, SECRET, NOW) == "42"
 
 
-def test_claims_are_sub_iat_exp_only():
+def test_claims_are_sub_iat_exp_and_role_only():
     token = auth.issue_token("42", SECRET, NOW)
     claims = jwt.decode(token, SECRET, algorithms=["HS256"], options={"verify_exp": False, "verify_iat": False})
-    assert claims == {"sub": "42", "iat": int(NOW.timestamp()), "exp": int((NOW + DAY).timestamp())}
+    assert claims == {"sub": "42", "iat": int(NOW.timestamp()), "exp": int((NOW + DAY).timestamp()), "role": "CUSTOMER"}
     assert jwt.get_unverified_header(token)["alg"] == "HS256"
 
 
@@ -57,13 +57,13 @@ def test_other_secret():
 
 
 def test_alg_none():
-    claims = {"sub": "42", "iat": int(NOW.timestamp()), "exp": int((NOW + DAY).timestamp())}
+    claims = {"sub": "42", "iat": int(NOW.timestamp()), "exp": int((NOW + DAY).timestamp()), "role": "CUSTOMER"}
     token = jwt.encode(claims, None, algorithm="none")
     assert auth.verify_token(token, SECRET, NOW) is None
 
 
 def test_other_hmac_algorithm():
-    claims = {"sub": "42", "iat": int(NOW.timestamp()), "exp": int((NOW + DAY).timestamp())}
+    claims = {"sub": "42", "iat": int(NOW.timestamp()), "exp": int((NOW + DAY).timestamp()), "role": "CUSTOMER"}
     assert auth.verify_token(_encode(claims, alg="HS512"), SECRET, NOW) is None
 
 
@@ -183,7 +183,7 @@ def test_verify_password_wrong_or_invalid_hash_is_false():
 
 @pytest.mark.parametrize("sub", ["01", "9" * 50, "9" * 4301, "9" * 5000, "9223372036854775808", "abc", "-1", "+7", " 7", "7.0", "٣"])
 def test_verify_token_rejects_non_canonical_sub(sub):
-    claims = {"sub": sub, "iat": int(NOW.timestamp()), "exp": int((NOW + DAY).timestamp())}
+    claims = {"sub": sub, "iat": int(NOW.timestamp()), "exp": int((NOW + DAY).timestamp()), "role": "CUSTOMER"}
     assert auth.verify_token(_encode(claims), SECRET, NOW) is None
 
 
@@ -214,3 +214,27 @@ def test_verify_token_iat_at_most_60_seconds_ahead():
     n = int(NOW.timestamp())
     assert auth.verify_token(_claims(n + 60, n + 3600), SECRET, NOW) == "42"
     assert auth.verify_token(_claims(n + 61, n + 3600), SECRET, NOW) is None
+
+
+# --- P5: the role claim (card D2) --------------------------------------------------------------------
+
+def _with_role(**claims) -> str:
+    iat = int(NOW.timestamp())
+    return jwt.encode({"sub": "7", "iat": iat, "exp": iat + 60, **claims}, SECRET, algorithm="HS256")
+
+
+def test_the_role_travels_in_the_token():
+    for role, staff in (("CUSTOMER", False), ("STAFF", True), ("ADMIN", True)):
+        who = auth.verify_identity(auth.issue_token("7", SECRET, NOW, role), SECRET, NOW)
+        assert (who.sub, who.role, who.is_staff) == ("7", role, staff)
+
+
+def test_a_token_from_before_p5_is_a_customer():
+    assert auth.verify_identity(_with_role(), SECRET, NOW) == auth.Identity("7", "CUSTOMER")
+
+
+@pytest.mark.parametrize("role", ["", "staff", "OWNER", None, 1, True, ["STAFF"], {"a": 1}])
+def test_any_other_role_is_nobody_to_a_service_but_still_a_signed_token_to_the_edge(role):
+    token = _with_role(role=role)
+    assert auth.verify_identity(token, SECRET, NOW) is None
+    assert auth.verify_token(token, SECRET, NOW) == "7"

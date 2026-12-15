@@ -4,6 +4,7 @@ import pathlib
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 
 from booking_service.models import Base
+from sequoia_common.db_columns import add_missing_columns
 
 DATA_DIR = pathlib.Path(__file__).resolve().parents[1] / ".data"
 
@@ -23,3 +24,4 @@ def make_session_factory(engine: AsyncEngine) -> async_sessionmaker[AsyncSession
 async def init_db(engine: AsyncEngine) -> None:
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        await conn.run_sync(add_missing_columns, Base.metadata)

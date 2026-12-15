@@ -6,14 +6,14 @@ from typing import Self
 import anyio.to_thread
 import strawberry
 from graphql import GraphQLError
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from strawberry.types import Info
 
 from sequoia_common import auth
 from sequoia_common.gql import Schema
 from sequoia_common.ids import parse_id
-from user_service import models
+from user_service import models, profile
 
 log = logging.getLogger(__name__)
 
@@ -66,8 +66,12 @@ class User:
         default=None, description="Null until it is saved once, and null when the viewer is neither this user nor STAFF or ADMIN.")
 
     @classmethod
-    def from_model(cls, m: models.User) -> Self:
-        return cls(id=strawberry.ID(str(m.id)), email=m.email)
+    def from_model(cls, m: models.User, viewer: auth.Identity | None) -> Self:
+        shown = viewer is not None and (viewer.is_staff or viewer.sub == str(m.id)) and m.full_name is not None
+        return cls(id=strawberry.ID(str(m.id)), email=m.email, profile=Profile(
+            full_name=m.full_name, phone=m.phone, license_number=m.license_number,
+            license_expires_on=m.license_expires_on.isoformat() if m.license_expires_on else None,
+        ) if shown else None)
 
     @classmethod
     async def resolve_reference(cls, info: Info, id: strawberry.ID) -> Self | None:
@@ -76,7 +80,12 @@ class User:
             return None
         async with info.context["session_factory"]() as session:
             row = await session.get(models.User, user_id)
-        return cls.from_model(row) if row else None
+        return cls.from_model(row, _viewer(info)) if row else None
+
+
+def _viewer(info: Info) -> auth.Identity | None:
+    ctx = info.context
+    return auth.verify_identity(auth.bearer(ctx["authorization"]), ctx["secret"], ctx["clock"]())
 
 
 @strawberry.type
@@ -86,22 +95,20 @@ class AuthPayload:
 
 
 def _payload(info: Info, row: models.User) -> AuthPayload:
-    token = auth.issue_token(str(row.id), info.context["secret"], info.context["clock"]())
-    return AuthPayload(token=token, user=User.from_model(row))
+    token = auth.issue_token(str(row.id), info.context["secret"], info.context["clock"](), row.role)
+    return AuthPayload(token=token, user=User.from_model(row, auth.Identity(str(row.id), row.role)))
 
 
 @strawberry.type
 class Query:
     @strawberry.field(description="The signed-in user, or null when nobody is signed in.")
     async def me(self, info: Info) -> User | None:
-        ctx = info.context
-        sub = auth.verify_token(auth.bearer(ctx["authorization"]), ctx["secret"], ctx["clock"]())
-        user_id = parse_id(sub) if sub is not None else None
-        if user_id is None:
+        viewer = _viewer(info)
+        if viewer is None:
             return None
-        async with ctx["session_factory"]() as session:
-            row = await session.get(models.User, user_id)
-        return User.from_model(row) if row else None
+        async with info.context["session_factory"]() as session:
+            row = await session.get(models.User, parse_id(viewer.sub))
+        return User.from_model(row, viewer) if row else None
 
 
 @strawberry.type
@@ -143,7 +150,20 @@ class Mutation:
 
     @strawberry.mutation(description="Replaces the signed-in user's whole profile (P5). A field left out or null is cleared.")
     async def update_profile(self, info: Info, input: ProfileInput) -> User:
-        raise GraphQLError("updateProfile is not implemented yet (P5-F2-T1)")
+        viewer = _viewer(info)
+        if viewer is None:
+            raise business_error("UNAUTHENTICATED", "sign in first")
+        try:
+            values = profile.columns(input.full_name, input.phone, input.license_number, input.license_expires_on)
+        except ValueError:
+            raise business_error("INVALID_PROFILE", "A profile field is not valid.") from None
+        async with info.context["session_factory"]() as session:
+            row = await session.scalar(
+                update(models.User).where(models.User.id == parse_id(viewer.sub)).values(**values).returning(models.User))
+            await session.commit()
+        if row is None:  # the token outlived its account
+            raise business_error("UNAUTHENTICATED", "sign in first")
+        return User.from_model(row, viewer)
 
 
 schema = Schema(query=Query, mutation=Mutation)

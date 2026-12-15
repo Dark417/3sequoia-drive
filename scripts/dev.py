@@ -15,6 +15,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import gen_proto  # noqa: E402
 PORT_BASE = {"python": 9080, "java": 8080}
 STARTUP_SECONDS = 30
+APP_ENV = {"APP_ENV": os.environ.get("APP_ENV", "local")}  # user-service: SEED_STAFF_EMAIL works in local only
 
 
 def _responds(url: str) -> bool:
@@ -71,7 +72,7 @@ def _java_services() -> list[dict]:
     # The secret lives only in this process and its children's environment: never printed, never written.
     jwt = {"JWT_SECRET": os.environ.get("JWT_SECRET") or secrets.token_hex(32)}
     services[2]["env"] = dict(jwt)  # booking-service: the signed-in customer
-    services[3]["env"] = {"LOCAL_CACHE_URL": f"http://localhost:{base + 9}", **jwt}  # user-service: login counter
+    services[3]["env"] = {"LOCAL_CACHE_URL": f"http://localhost:{base + 9}", **APP_ENV, **jwt}  # user-service: login counter
     services[-1]["env"] = {"GATEWAY_UPSTREAMS": f"http://localhost:{base + 1},http://localhost:{base + 5}",
                            "LOCAL_CACHE_URL": f"http://localhost:{base + 9}", **jwt}
     return (services + _graphql_gateways(base, base + 3, base + 4, base + 2)
@@ -151,7 +152,7 @@ def _services(stack: str) -> list[dict]:
         "url": f"http://localhost:{user_port}/healthz",
         "cmd": [sys.executable, "-m", "uvicorn", "user_service.main:app", "--host", "localhost", "--port", str(user_port)],
         "cwd": REPO / "2python",
-        "env": {"LOCAL_CACHE_URL": f"http://localhost:{cache_port}", **jwt},
+        "env": {"LOCAL_CACHE_URL": f"http://localhost:{cache_port}", **APP_ENV, **jwt},
     }]
     services += _graphql_gateways(PORT_BASE[stack], fleet_port, fleet_port + 1, user_port)
     gateway_port, replica_b_port = PORT_BASE[stack] + 1, PORT_BASE[stack] + 5

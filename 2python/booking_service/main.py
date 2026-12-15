@@ -9,7 +9,7 @@ from strawberry.fastapi import GraphQLRouter
 from booking_service.db import init_db, make_engine, make_session_factory
 from booking_service.fleet_client import FleetClient
 from booking_service.schema import schema
-from sequoia_common.auth import bearer, load_secret, verify_token
+from sequoia_common.auth import bearer, load_secret, verify_identity
 
 
 def utc_now() -> datetime:
@@ -36,9 +36,10 @@ app = FastAPI(title="booking-service", lifespan=lifespan, docs_url=None, redoc_u
 
 def get_context(request: Request) -> dict:
     s = request.app.state
-    # customer_id: the token's sub, or None for a missing, malformed, expired or forged token (Design Doc 4.8).
-    customer_id = verify_token(bearer(request.headers.get("authorization")), s.secret, s.clock())
-    return {"session_factory": s.session_factory, "fleet": s.fleet, "clock": s.clock, "customer_id": customer_id}
+    # None for a missing, malformed, expired or forged token (Design Doc 4.8). customer_id is the token's sub.
+    who = verify_identity(bearer(request.headers.get("authorization")), s.secret, s.clock())
+    return {"session_factory": s.session_factory, "fleet": s.fleet, "clock": s.clock,
+            "customer_id": who.sub if who else None, "is_staff": who is not None and who.is_staff}
 
 
 app.include_router(GraphQLRouter(schema, context_getter=get_context, graphql_ide=None), prefix="/graphql")
