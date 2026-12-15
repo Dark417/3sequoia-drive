@@ -4,7 +4,8 @@
 
 Counts 200 and 429, checks Retry-After (1 to 60 s) and the RATE_LIMITED code, measures how long until the
 account is served again, and checks that another account's `me` returns that account while the first is limited,
-sent during the burst (review PR #2 round 2).
+sent during the burst (review PR #2 round 2). The expected id comes from the register answer, "during the burst" is
+judged when the request is sent, and its latency is checked on its own (review PR #2 round 3).
 Prints every problem and exits 1; prints OK and exits 0 when the policy is met.
 """
 import os
@@ -21,12 +22,15 @@ BURST = 400  # more than the burst limit (100 per second) and below the sustaine
 BURST_LIMIT = 100
 PING = "{ __typename }"
 ME = "{ me { id } }"
+BYSTANDER_MAX_S = 5.0  # the other account's answer may wait behind the burst, but not this long
 
 
-def register() -> str:
-    m = "mutation($e: String!) { register(email: $e, password: \"probe password\") { token } }"
+def register() -> tuple[str, str]:
+    """A fresh account: (token, user id), both from the register answer."""
+    m = "mutation($e: String!) { register(email: $e, password: \"probe password\") { token user { id } } }"
     r = httpx.post(f"{EDGE}/graphql", json={"query": m, "variables": {"e": f"rl-{uuid.uuid4().hex[:12]}@example.com"}}, timeout=30)
-    return r.json()["data"]["register"]["token"]
+    data = r.json()["data"]["register"]
+    return data["token"], data["user"]["id"]
 
 
 def post(token: str, query: str = PING) -> httpx.Response:
@@ -55,10 +59,12 @@ def check_burst(answers: list[tuple[int, str | None, str | None]]) -> list[str]:
     return problems
 
 
-def check_bystander(status: int, body: dict | None, expected_id: str, during_burst: bool) -> list[str]:
+def check_bystander(status: int, body: dict | None, expected_id: str, during_burst: bool, seconds: float = 0.0) -> list[str]:
     """The other account's `me`, sent while the first account was limited and the burst was still running."""
     if not during_burst:
         return ["the other account's request was not sent while the burst was running and the first account limited"]
+    if seconds > BYSTANDER_MAX_S:
+        return [f"another account waited {seconds:.1f} s for its answer during the burst (at most {BYSTANDER_MAX_S} s)"]
     if status != 200:
         return [f"another account got {status} while the first was limited"]
     got = ((body or {}).get("data") or {}).get("me") or {}
@@ -68,8 +74,8 @@ def check_bystander(status: int, body: dict | None, expected_id: str, during_bur
 
 
 def main() -> int:
-    noisy, quiet = register(), register()
-    quiet_id = post(quiet, ME).json()["data"]["me"]["id"]
+    noisy, _ = register()
+    quiet, quiet_id = register()
     limited, done, count_lock = threading.Event(), [0], threading.Lock()
 
     def one(_: int) -> tuple[int, str | None, str | None]:
@@ -84,9 +90,10 @@ def main() -> int:
     bystander: dict = {}
 
     def watch() -> None:  # the other account asks while the first one is limited and the burst is still going
-        bystander["during"] = limited.wait(30) and done[0] < BURST
+        bystander["during"] = limited.wait(30) and done[0] < BURST  # judged when it is sent
+        sent = time.time()
         r = post(quiet, ME)
-        bystander["during"] = bystander["during"] and done[0] < BURST
+        bystander["seconds"] = time.time() - sent
         bystander["status"], bystander["body"] = r.status_code, r.json() if r.status_code == 200 else None
 
     started = time.time()
@@ -101,10 +108,10 @@ def main() -> int:
     print(f"Retry-After: min {min(retries, default=None)}, max {max(retries, default=None)}")
     problems = check_burst(answers)
 
-    other = check_bystander(bystander["status"], bystander["body"], quiet_id, bystander["during"])
+    other = check_bystander(bystander["status"], bystander["body"], quiet_id, bystander["during"], bystander["seconds"])
     problems += other
     if not other:
-        print("another account was served as itself while the first was limited, during the burst")
+        print(f"another account was served as itself while the first was limited, during the burst ({bystander['seconds']:.2f} s)")
 
     t0 = time.time()
     status = 429

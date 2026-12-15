@@ -86,3 +86,18 @@ def test_rate_limit_bystander_check():  # review PR #2 round 2: during the burst
     assert rate_limit.check_bystander(429, None, "7", True)
     assert rate_limit.check_bystander(200, {"data": {"me": {"id": "8"}}}, "7", True)  # served as someone else
     assert rate_limit.check_bystander(200, {"data": {"me": None}}, "7", True)
+
+
+def test_rate_limit_bystander_latency_is_checked_on_its_own():  # review PR #2 round 3: judged by send time
+    me = {"data": {"me": {"id": "7"}}}
+    assert rate_limit.check_bystander(200, me, "7", True, 4.9) == []  # sent during the burst, answered after it
+    assert rate_limit.check_bystander(200, me, "7", True, 5.1)  # but not after waiting this long
+
+
+def test_rate_limit_expected_id_comes_from_register(monkeypatch):  # review PR #2 round 3
+    class Answer:
+        def json(self):
+            return {"data": {"register": {"token": "t", "user": {"id": "41"}}}}
+
+    monkeypatch.setattr(rate_limit.httpx, "post", lambda *a, **k: Answer())
+    assert rate_limit.register() == ("t", "41")
