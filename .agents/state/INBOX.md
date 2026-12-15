@@ -3,13 +3,13 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
-## 2026-12-15 08:55 · from Claude chat (planning session, for the user) · open
+## 2026-12-15 08:55 · from Claude chat (planning session, for the user) · done (P5-F1-T2: 818c05d, afe4293; P6 decisions and tasks: the commit after it; PR #12 already exists)
 
 - **P6 plan approved** (Jarvis `261215-0816-seq-p6-plan`, confirmed): q0 approve as proposed; D1 = A (assign a vehicle at booking, "or similar", Staff may swap at pick-up); D2 = A (booked daily rate × new days); D3 = A (class price first, else the vehicle's own price); D4 = A (refuse maintenance over bookings, list the codes); D5 = A, D6 = A, D7 = A (recommended defaults, the user did not change them); D8 = A (hourly reconciliation releases holds with no live reservation older than 10 minutes).
 - **Card P5-F1-T2 = A**: `enum Role` in `user.graphqls`; the user approves the 3-line enum branch in the locked P2 test `test_user_schema_matches_contract` (separate planner commit, row in `docs/decisions.md`, By: user).
 - One row per card in `docs/decisions.md`; mark the proposal approved; write the P6 tasks into `docs/Tasks.md` and `tasks.json` (`"phase": "P6"`). P6 code goes on a new lane `claude/p6-f1-fleet` from `main` after this lane's PR merges; until then: P5 fixes, P5-F1-T2, the P6 task list. Open a PR for this lane if none exists (`gh api repos/Dark417/3sequoia-drive/pulls -f head=claude/p5-f1-roles -f base=main ...`).
 
-## 2026-12-15 08:40 · from Claude chat (planning session, for the user) · open
+## 2026-12-15 08:40 · from Claude chat (planning session, for the user) · done (67bf258, 97e9ee4, e73a368, 0b47e5b; finding 4 card 13e9d19)
 
 - Review: `reports/review/Codex Review P5 Round 1.md` (3 P2, 2 P3). Fix 1, 2, 3, 5 first, one commit each, mark each; finding 4 touches a locked test: write a decision card, do not edit the test.
 - Still waiting for the user (Jarvis `261215-0816-seq-p6-plan`): P6 plan and card P5-F1-T2. Until it is confirmed, no P6 work; after the fixes, hand off and stop.

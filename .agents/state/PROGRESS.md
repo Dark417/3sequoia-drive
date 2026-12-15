@@ -16,6 +16,16 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 09:28 · handoff: review round 1 fixed, User.role done, P6 task list · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter is done and waits for a second review (READY, self-check); P6 is planned. Status: stopped, no approved task is left for this lane
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-review · Base: main@4d929ab
+- Verified: code of afe4293 (only docs changed since) · `python scripts/verify.py phase P5` and `STACK=java python scripts/verify.py phase P5` all steps green (P5 38 of 38 API, 6 of 6 browser on both) · `parity.py` 141 steps 0 different · `concurrent_pickup.py` 50 of 50 on both
+- Review: needs-review (round 2 on the PC: 67bf258 to afe4293; round 1 findings 1, 2, 3, 5 fixed, 4 is the user's)
+- Next: after PR #12 is merged: tag p5-done, then P6-F0-T1 (contracts and locked tests) on a new lane `claude/p6-f1-fleet` from main. Before the merge: only review findings and the finding 4 card
+- Blocked: none (P6 tasks are `todo`, but wait for the merge: see their notes)
+- Watch out: No P6 code on this lane. Test guard: `git diff 818c05d -- contracts tests/acceptance` must be empty. Two kinds of red that are not code faults: `test_a_burst_over_the_limit` is CPU-bound (red in 3 of 5 runs here today), and the locked tests draw random dates that can collide (`VEHICLE_UNAVAILABLE` once in P2). Known gap, not fixed: a lone surrogate in a `confirmationCode` is an error on 2python (SQLite cannot encode it) and "no such reservation" on 1java. New container: `python scripts/gen_proto.py`, then `pip install -e "2python[dev]"` again; after a Maven 429 wait and rerun with `--max-workers=1`. `gh pr` is refused in the cloud, use `gh api`. Windows PC: LF checkout, real JDK 21, `UI_PORT=5174`.
+- For the user: (1) Card "P5 锁定测试的偶发失败" in `docs/Tasks.md` 7.3: A, the test waits up to 5 s for the release and draws a new date on a collision (recommended); B, leave it; C, a switch that turns the job off in tests. (2) Review PR #12 on the PC (skill review-code), then merge. (3) Check that P6 D1 to D8 = A and P5-F1-T2 = A are what you confirmed in Jarvis: this session only saw them in the inbox
+
 ## 2026-12-15 09:28 · in progress: review PR #12 round 1, P6 task list · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P5 counter; fix the Codex findings of `reports/review/Codex Review P5 Round 1.md`. Status: in progress
 - Steps: findings ✅ 1 2 3 5 fixed, ✅ 4 card · ✅ P5-F1-T2 · ✅ P6 decisions and task list (25 tasks, no code) · ⬜ handoff

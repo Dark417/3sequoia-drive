@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-15 · Claude Code cloud session (Linux container, scheduled continue, run 3) · claude/p5-f1-roles
+- Done: Codex review round 1 of PR #12: findings 1, 2, 3 and 5 fixed, each with a test that was red before; finding 4 is a decision card (locked test). P5-F1-T2 (`enum Role`, `User.role`) on both stacks. P6: 9 decision rows, 25 tasks, no code. `verify.py phase P5` green on both stacks, parity 141 steps with 0 differences, concurrent pick-up 50 of 50 on both.
+- Decisions: user, through the inbox: P6 plan as proposed (D1 to D8 all A), P5-F1-T2 = A. Agent: `markNoShows` is bounded without a batch RPC.
+- Next: user: finding 4 card, PC review and merge of PR #12. Then P6-F0-T1 on a new lane from main.
+
 ## 2026-12-15 · Claude Code cloud session (Linux container, scheduled continue, run 2) · claude/p5-f1-roles
 - Done: no approved task was left, so the full check (`verify.py phase P5`, green on python and java, burst test included) and the proposal `docs/proposals/P6 Plan.md` (8 features, 8 decision cards). The first Java run stopped on a Maven Central 429 while downloading; the rerun was green. No code changed.
 - Decisions: none; P6 cards D1 to D8 wait for the user.
