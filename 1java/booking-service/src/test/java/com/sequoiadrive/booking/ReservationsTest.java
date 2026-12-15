@@ -50,7 +50,7 @@ class ReservationsTest {
                     + " daily_rate_cents INTEGER NOT NULL, subtotal_cents INTEGER NOT NULL, tax_cents INTEGER NOT NULL,"
                     + " total_cents INTEGER NOT NULL, created_at DATETIME NOT NULL, picked_up_at DATETIME, returned_at DATETIME,"
                     + " odometer_out INTEGER, odometer_in INTEGER, fuel_out INTEGER, fuel_in INTEGER, late_fee_cents INTEGER,"
-                    + " final_total_cents INTEGER, hold_key VARCHAR, PRIMARY KEY (id),"
+                    + " final_total_cents INTEGER, hold_key VARCHAR, booked_class VARCHAR, PRIMARY KEY (id),"
                     + " UNIQUE (confirmation_code) )",
             "ix_reservations_customer_id", "CREATE INDEX ix_reservations_customer_id ON reservations (customer_id)",
             "ix_reservations_status_pickup_at", "CREATE INDEX ix_reservations_status_pickup_at ON reservations (status, pickup_at)");
@@ -61,7 +61,7 @@ class ReservationsTest {
 
     private Reservation add(Reservations to, String id, String customerId, String vehicleId, Instant pickupAt, Instant returnAt,
             Pricing.Price price, Instant now) {
-        return to.insert(new Reservation(id, to.newCode(), vehicleId, customerId, pickupAt, returnAt, price, now), SOON,
+        return to.insert(new Reservation(id, to.newCode(), vehicleId, customerId, pickupAt, returnAt, price, now, null), SOON,
                 row -> redrawn.add(row.getConfirmationCode()));
     }
 

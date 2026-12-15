@@ -2,9 +2,13 @@ package com.sequoiadrive.booking;
 
 import com.sequoiadrive.common.DateTimes;
 import com.sequoiadrive.common.Ids;
+import com.sequoiadrive.fleet.v1.CreateClassHoldRequest;
+import com.sequoiadrive.fleet.v1.CreateClassHoldResponse;
 import com.sequoiadrive.fleet.v1.CreateHoldRequest;
 import com.sequoiadrive.fleet.v1.CreateHoldResponse;
 import com.sequoiadrive.fleet.v1.FleetServiceGrpc;
+import com.sequoiadrive.fleet.v1.GetClassOfferRequest;
+import com.sequoiadrive.fleet.v1.GetClassOfferResponse;
 import com.sequoiadrive.fleet.v1.GetVehicleRequest;
 import com.sequoiadrive.fleet.v1.GetVehicleResponse;
 import com.sequoiadrive.fleet.v1.ReleaseHoldRequest;
@@ -158,6 +162,51 @@ final class FakeFleet extends FleetServiceGrpc.FleetServiceImplBase {
             }
         }
         response.onNext(CreateHoldResponse.getDefaultInstance());
+        response.onCompleted();
+    }
+
+    /** P6. Every vehicle is an SUV at location 1; the rate of the class is 5000. */
+    @Override
+    public void createClassHold(CreateClassHoldRequest request, StreamObserver<CreateClassHoldResponse> response) {
+        calls++;
+        if (failed("CreateClassHold", response)) {
+            return;
+        }
+        if (Ids.parse(request.getLocationId()).isEmpty()) {
+            response.onError(Status.INVALID_ARGUMENT.asRuntimeException());
+            return;
+        }
+        Instant start = DateTimes.parse(request.getStartAt());
+        Instant end = DateTimes.parse(request.getEndAt());
+        synchronized (this) {
+            codes.add(request.getReservationId() + " " + request.getConfirmationCode());
+            String free = RATES.keySet().stream().sorted().filter(v -> holds.stream().noneMatch(h -> h.vehicleId().equals(v)
+                    && h.start().isBefore(end) && start.isBefore(h.end()))).findFirst().orElse(null);
+            if (free == null || !request.getLocationId().equals("1") || !request.getVehicleClass().equals("SUV")) {
+                response.onError(Status.NOT_FOUND.asRuntimeException());
+                return;
+            }
+            holds.add(new Hold(free, start, end, request.getReservationId()));
+            if (loseAnswer.containsKey("CreateClassHold")) {
+                response.onError(loseAnswer.get("CreateClassHold").asRuntimeException());
+                return;
+            }
+            response.onNext(CreateClassHoldResponse.newBuilder().setVehicleId(free).setDailyRateCents(5000).build());
+        }
+        response.onCompleted();
+    }
+
+    @Override
+    public void getClassOffer(GetClassOfferRequest request, StreamObserver<GetClassOfferResponse> response) {
+        calls++;
+        if (failed("GetClassOffer", response)) {
+            return;
+        }
+        if (!request.getLocationId().equals("1") || !request.getVehicleClass().equals("SUV")) {
+            response.onError(Status.NOT_FOUND.asRuntimeException());
+            return;
+        }
+        response.onNext(GetClassOfferResponse.newBuilder().setVehicleId("1").setDailyRateCents(5000).build());
         response.onCompleted();
     }
 

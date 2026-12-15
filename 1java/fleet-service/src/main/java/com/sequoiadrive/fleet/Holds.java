@@ -4,6 +4,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,6 +43,11 @@ public class Holds {
 
     @PersistenceContext
     private EntityManager em;
+    private final FleetData data;
+
+    Holds(FleetData data) {
+        this.data = data;
+    }
 
     /**
      * Check and insert in one transaction. {@code replaces} (P6): the key of the hold the caller will release next; it is no
@@ -54,13 +60,11 @@ public class Holds {
         if (!endAt.isAfter(startAt)) {
             throw new IllegalArgumentException("end_at must be after start_at");
         }
-        List<VehicleHold> same = em.createQuery("select h from VehicleHold h where h.reservationId = :r", VehicleHold.class)
-                .setParameter("r", reservationId).getResultList();
-        if (!same.isEmpty()) {
-            VehicleHold h = same.get(0);
-            if (h.getVehicleId() == vehicleId && h.getStartAt().equals(startAt) && h.getEndAt().equals(endAt)) {
+        VehicleHold same = find(reservationId);
+        if (same != null) {
+            if (same.getVehicleId() == vehicleId && same.getStartAt().equals(startAt) && same.getEndAt().equals(endAt)) {
                 if (!confirmationCode.isEmpty()) { // booking had to draw another one
-                    h.setConfirmationCode(confirmationCode);
+                    same.setConfirmationCode(confirmationCode);
                 }
                 return; // idempotent retry
             }
@@ -86,6 +90,31 @@ public class Holds {
             throw new HoldOverlapException("vehicle " + vehicleId + " is held during that window");
         }
         em.persist(new VehicleHold(vehicleId, startAt, endAt, reservationId, confirmationCode));
+    }
+
+    /**
+     * P6: pick and hold in one write transaction, so twenty at once never get the same vehicle. Answers as
+     * {@link FleetData#classOffer}; the same reservation_id and window again: the vehicle already held.
+     */
+    @Transactional
+    public Optional<FleetData.Offer> createClass(long locationId, String vehicleClass, Instant startAt, Instant endAt, String reservationId,
+            String confirmationCode) {
+        VehicleHold same = find(reservationId);
+        if (same != null) {
+            if (!same.getStartAt().equals(startAt) || !same.getEndAt().equals(endAt)) {
+                throw new HoldOverlapException("reservation " + reservationId + " already holds another window");
+            }
+            Integer rate = data.classDailyRate(locationId, vehicleClass);
+            return Optional.of(new FleetData.Offer(same.getVehicleId(), rate == null ? 0 : rate)); // idempotent retry
+        }
+        Optional<FleetData.Offer> offer = data.classOffer(locationId, vehicleClass, startAt, endAt);
+        offer.ifPresent(o -> em.persist(new VehicleHold(o.vehicleId(), startAt, endAt, reservationId, confirmationCode)));
+        return offer;
+    }
+
+    private VehicleHold find(String reservationId) {
+        return em.createQuery("select h from VehicleHold h where h.reservationId = :r", VehicleHold.class)
+                .setParameter("r", reservationId).getResultStream().findFirst().orElse(null);
     }
 
     /** The holds in the way, by start. Half-open windows: back to back is not an overlap. */

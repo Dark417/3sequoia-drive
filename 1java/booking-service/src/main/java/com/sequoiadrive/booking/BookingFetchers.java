@@ -232,27 +232,81 @@ public class BookingFetchers {
         }
     }
 
+    /** The vehicle that is held now, and the price. */
+    private record Held(String vehicleId, Pricing.Price price) {}
+
+    private interface TakeHold {
+        Held take(String reservationId, String confirmationCode, Deadline deadline);
+    }
+
     @DgsMutation
     public Reservation createReservation(@InputArgument("vehicleId") String vehicleId,
             @InputArgument("pickupAt") Instant pickupAt, @InputArgument("returnAt") Instant returnAt,
             DgsDataFetchingEnvironment dfe) {
         String customerId = signedIn(dfe); // before any input check or call to fleet
-        // Design Doc 4.2 and 4.4: hold first, then the row; a hold may outlive a reservation, never the reverse.
+        Instant from = Pricing.wholeSeconds(pickupAt);
+        Instant to = Pricing.wholeSeconds(returnAt);
+        return book(customerId, from, to, null, (reservationId, confirmationCode, deadline) -> {
+            Pricing.Price price = price(vehicleId, from, to, deadline); // steps 2 and 3
+            try {
+                fleet.createHold(vehicleId, from, to, reservationId, confirmationCode, "", deadline); // step 5
+            } catch (FleetClient.VehicleUnavailableException e) {
+                throw new BusinessException("VEHICLE_UNAVAILABLE", "the vehicle is not free for that time");
+            } catch (FleetClient.VehicleNotFoundException e) {
+                throw vehicleNotFound(vehicleId);
+            }
+            return new Held(vehicleId, price);
+        });
+    }
+
+    private static BusinessException classUnavailable(String vehicleClass) {
+        return new BusinessException("CLASS_UNAVAILABLE", "no " + vehicleClass + " is free at this location for that time");
+    }
+
+    @DgsQuery
+    public Quote quoteClass(@InputArgument("locationId") String locationId, @InputArgument("vehicleClass") String vehicleClass,
+            @InputArgument("pickupAt") Instant pickupAt, @InputArgument("returnAt") Instant returnAt) {
         pickupAt = Pricing.wholeSeconds(pickupAt);
         returnAt = Pricing.wholeSeconds(returnAt);
+        checkTimes(pickupAt, returnAt);
+        FleetClient.ClassOffer offer;
+        try {
+            offer = fleet.getClassOffer(locationId, vehicleClass, pickupAt, returnAt);
+        } catch (FleetClient.ClassUnavailableException e) {
+            throw classUnavailable(vehicleClass);
+        } catch (FleetClient.FleetException e) {
+            throw fleetDown(e);
+        }
+        return quote(offer.vehicleId(), pickupAt, returnAt, Pricing.quote(offer.dailyRateCents(), pickupAt, returnAt));
+    }
+
+    @DgsMutation
+    public Reservation createClassReservation(@InputArgument("locationId") String locationId, @InputArgument("vehicleClass") String vehicleClass,
+            @InputArgument("pickupAt") Instant pickupAt, @InputArgument("returnAt") Instant returnAt, DgsDataFetchingEnvironment dfe) {
+        String customerId = signedIn(dfe);
+        Instant from = Pricing.wholeSeconds(pickupAt);
+        Instant to = Pricing.wholeSeconds(returnAt);
+        return book(customerId, from, to, vehicleClass, (reservationId, confirmationCode, deadline) -> {
+            try {
+                FleetClient.ClassOffer held = fleet.createClassHold(locationId, vehicleClass, from, to, reservationId, confirmationCode, deadline);
+                return new Held(held.vehicleId(), Pricing.quote(held.dailyRateCents(), from, to));
+            } catch (FleetClient.ClassUnavailableException e) {
+                throw classUnavailable(vehicleClass);
+            }
+        });
+    }
+
+    /** Design Doc 4.2 and 4.4: hold first, then the row; a hold may outlive a reservation, never the reverse. */
+    private Reservation book(String customerId, Instant pickupAt, Instant returnAt, String bookedClass, TakeHold takeHold) {
         checkTimes(pickupAt, returnAt); // step 1
         Deadline commitBy = after(CREATE);
         Deadline deadline = after(CREATE_CALLS); // shared: a slow call leaves less for the next, never for the commit
         checkLicence(customerId, pickupAt, deadline);
-        Pricing.Price price = price(vehicleId, pickupAt, returnAt, deadline); // steps 2 and 3
         String reservationId = UUID.randomUUID().toString(); // step 4: the id exists before the hold
         String confirmationCode = reservations.newCode();
+        Held held;
         try {
-            fleet.createHold(vehicleId, pickupAt, returnAt, reservationId, confirmationCode, "", deadline); // step 5
-        } catch (FleetClient.VehicleUnavailableException e) {
-            throw new BusinessException("VEHICLE_UNAVAILABLE", "the vehicle is not free for that time");
-        } catch (FleetClient.VehicleNotFoundException e) {
-            throw vehicleNotFound(vehicleId);
+            held = takeHold.take(reservationId, confirmationCode, deadline);
         } catch (FleetClient.FleetException e) {
             if (e.isUnreachable()) { // no answer: fleet may have written the hold all the same
                 try {
@@ -264,8 +318,8 @@ public class BookingFetchers {
             throw fleetDown(e);
         }
         try {
-            return reservations.insert(new Reservation(reservationId, confirmationCode, vehicleId, customerId, pickupAt, returnAt, price,
-                    clock.instant()), commitBy, this::tellTheHold); // step 6
+            return reservations.insert(new Reservation(reservationId, confirmationCode, held.vehicleId(), customerId, pickupAt, returnAt,
+                    held.price(), clock.instant(), bookedClass), commitBy, this::tellTheHold); // step 6
         } catch (RuntimeException e) {
             try {
                 fleet.releaseHold(reservationId);
@@ -310,9 +364,15 @@ public class BookingFetchers {
 
     @DgsMutation
     public Reservation pickUp(@InputArgument("confirmationCode") String confirmationCode, @InputArgument("odometer") int odometer,
-            @InputArgument("fuel") int fuel, DgsDataFetchingEnvironment dfe) {
+            @InputArgument("fuel") int fuel, @InputArgument("vehicleId") String vehicleId, DgsDataFetchingEnvironment dfe) {
         staffOnly(dfe);
-        return counter.pickUp(confirmationCode, odometer, fuel, Pricing.wholeSeconds(clock.instant()));
+        try {
+            return counter.pickUp(confirmationCode, odometer, fuel, Pricing.wholeSeconds(clock.instant()), vehicleId);
+        } catch (FleetClient.VehicleUnavailableException e) {
+            throw new BusinessException("VEHICLE_UNAVAILABLE", "the vehicle is not free until the return");
+        } catch (FleetClient.FleetException e) {
+            throw fleetDown(e);
+        }
     }
 
     @DgsMutation

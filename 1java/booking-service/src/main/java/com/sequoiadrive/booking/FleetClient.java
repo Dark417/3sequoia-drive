@@ -1,8 +1,12 @@
 package com.sequoiadrive.booking;
 
 import com.sequoiadrive.common.DateTimes;
+import com.sequoiadrive.fleet.v1.CreateClassHoldRequest;
+import com.sequoiadrive.fleet.v1.CreateClassHoldResponse;
 import com.sequoiadrive.fleet.v1.CreateHoldRequest;
 import com.sequoiadrive.fleet.v1.FleetServiceGrpc;
+import com.sequoiadrive.fleet.v1.GetClassOfferRequest;
+import com.sequoiadrive.fleet.v1.GetClassOfferResponse;
 import com.sequoiadrive.fleet.v1.GetVehicleRequest;
 import com.sequoiadrive.fleet.v1.ReleaseHoldRequest;
 import io.grpc.Deadline;
@@ -28,7 +32,9 @@ import org.springframework.stereotype.Component;
  * GetVehicle   NOT_FOUND, INVALID_ARGUMENT   VehicleNotFoundException     VEHICLE_NOT_FOUND
  * CreateHold   ALREADY_EXISTS                VehicleUnavailableException  VEHICLE_UNAVAILABLE
  * CreateHold   FAILED_PRECONDITION           HoldNotAllowedException      VEHICLE_UNAVAILABLE
- * CreateHold   NOT_FOUND                     VehicleNotFoundException     VEHICLE_NOT_FOUND
+ * CreateHold   NOT_FOUND, INVALID_ARGUMENT   VehicleNotFoundException     VEHICLE_NOT_FOUND
+ * GetClassOffer, CreateClassHold (P6)
+ *              NOT_FOUND, INVALID_ARGUMENT   ClassUnavailableException    CLASS_UNAVAILABLE
  * any          UNAVAILABLE, DEADLINE_EXCEEDED FleetException(unreachable) error without a code, "not reachable"
  * any          any other                     FleetException               error without a code, "unexpected answer"
  * </pre>
@@ -72,6 +78,16 @@ public class FleetClient implements DisposableBean {
             super(vehicleId);
         }
     }
+
+    /** P6: no vehicle of the class at the location is free for the whole window (also: no such location, or a malformed id). */
+    public static class ClassUnavailableException extends RuntimeException {
+        ClassUnavailableException(String vehicleClass) {
+            super(vehicleClass);
+        }
+    }
+
+    /** P6: a vehicle of a class and the daily rate of the class. */
+    public record ClassOffer(String vehicleId, long dailyRateCents) {}
 
     /** fleet is unreachable or answered unexpectedly. Never a business answer such as "unavailable". */
     public static class FleetException extends RuntimeException {
@@ -138,10 +154,40 @@ public class FleetClient implements DisposableBean {
             if (code == Status.Code.FAILED_PRECONDITION) {
                 throw new HoldNotAllowedException(vehicleId);
             }
-            if (code == Status.Code.NOT_FOUND) {
+            if (code == Status.Code.NOT_FOUND || code == Status.Code.INVALID_ARGUMENT) { // as in getDailyRate
                 throw new VehicleNotFoundException(vehicleId);
             }
             throw failure("CreateHold", e);
+        }
+    }
+
+    private static RuntimeException classFailure(String call, String vehicleClass, StatusRuntimeException e) {
+        Status.Code code = e.getStatus().getCode();
+        return code == Status.Code.NOT_FOUND || code == Status.Code.INVALID_ARGUMENT
+                ? new ClassUnavailableException(vehicleClass) : failure(call, e);
+    }
+
+    /** P6: the vehicle is an example; nothing is held. */
+    public ClassOffer getClassOffer(String locationId, String vehicleClass, Instant startAt, Instant endAt) {
+        try {
+            GetClassOfferResponse r = stub.withDeadline(usual()).getClassOffer(GetClassOfferRequest.newBuilder().setLocationId(locationId)
+                    .setVehicleClass(vehicleClass).setStartAt(DateTimes.format(startAt)).setEndAt(DateTimes.format(endAt)).build());
+            return new ClassOffer(r.getVehicleId(), r.getDailyRateCents());
+        } catch (StatusRuntimeException e) {
+            throw classFailure("GetClassOffer", vehicleClass, e);
+        }
+    }
+
+    /** P6: the vehicle is held now. */
+    public ClassOffer createClassHold(String locationId, String vehicleClass, Instant startAt, Instant endAt, String reservationId,
+            String confirmationCode, Deadline deadline) {
+        try {
+            CreateClassHoldResponse r = stub.withDeadline(deadline).createClassHold(CreateClassHoldRequest.newBuilder().setLocationId(locationId)
+                    .setVehicleClass(vehicleClass).setStartAt(DateTimes.format(startAt)).setEndAt(DateTimes.format(endAt))
+                    .setReservationId(reservationId).setConfirmationCode(confirmationCode).build());
+            return new ClassOffer(r.getVehicleId(), r.getDailyRateCents());
+        } catch (StatusRuntimeException e) {
+            throw classFailure("CreateClassHold", vehicleClass, e);
         }
     }
 

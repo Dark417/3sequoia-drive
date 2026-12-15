@@ -61,7 +61,7 @@ class ChangesTest {
         jdbc.update("delete from reservations");
         Instant end = day(2);
         client.createHold("1", T0, end, "r1");
-        booked = reservations.insert(new Reservation("r1", "SQ-ONE", "1", "7", T0, end, Pricing.quote(4200, T0, end), day(-1)), LATER, row -> { });
+        booked = reservations.insert(new Reservation("r1", "SQ-ONE", "1", "7", T0, end, Pricing.quote(4200, T0, end), day(-1), null), LATER, row -> { });
     }
 
     static Instant day(int n) {

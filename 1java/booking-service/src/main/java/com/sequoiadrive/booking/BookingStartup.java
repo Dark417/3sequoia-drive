@@ -21,6 +21,7 @@ class BookingStartup {
             ADDED_COLUMNS.put(number, "INTEGER");
         }
         ADDED_COLUMNS.put("hold_key", "VARCHAR"); // P6
+        ADDED_COLUMNS.put("booked_class", "VARCHAR");
     }
 
     private final DataSource dataSource;

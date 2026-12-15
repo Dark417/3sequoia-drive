@@ -10,6 +10,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalLong;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -96,6 +97,47 @@ public class FleetData {
                     VehicleHold hold = (VehicleHold) row[0];
                     return new Maintenance(Ids.format(hold.getId()), (Vehicle) row[1], hold.getStartAt(), hold.getEndAt());
                 }).toList();
+    }
+
+    /** A vehicle of a class, and the rate of the class (not of that vehicle). */
+    record Offer(long vehicleId, int dailyRateCents) {}
+
+    /**
+     * P6: the vehicle in use with the lowest id that is free for the whole window; empty when there is none. Counting free
+     * vehicles per day is not enough (docs/proposals/P6 Plan.md 2.2). Called by {@link Holds#createClass} inside its transaction.
+     */
+    public Optional<Offer> classOffer(long locationId, String vehicleClass, Instant startAt, Instant endAt) {
+        Long vehicleId = em.createQuery("select min(v.id) from Vehicle v where v.location.id = :location and v.vehicleClass = :vehicleClass"
+                        + " and v.retiredAt is null and not exists (select 1 from VehicleHold h where h.vehicleId = v.id"
+                        + " and h.startAt < :endAt and h.endAt > :startAt)", Long.class)
+                .setParameter("location", locationId).setParameter("vehicleClass", vehicleClass)
+                .setParameter("startAt", startAt).setParameter("endAt", endAt).getSingleResult();
+        return vehicleId == null ? Optional.empty() : Optional.of(new Offer(vehicleId, classDailyRate(locationId, vehicleClass)));
+    }
+
+    /**
+     * The class rate when one is set, else the lowest own rate of its vehicles in use, free or not (card D3); null without any.
+     * It reads {@code Vehicle.dailyRateCents}, so the price still comes from one place.
+     */
+    Integer classDailyRate(long locationId, String vehicleClass) {
+        return em.createQuery("select min(v.dailyRateCents) from Vehicle v where v.location.id = :location"
+                        + " and v.vehicleClass = :vehicleClass and v.retiredAt is null", Integer.class)
+                .setParameter("location", locationId).setParameter("vehicleClass", vehicleClass).getSingleResult();
+    }
+
+    /** GraphQL type {@code ClassOffer} (P6). */
+    public record ClassOffer(String vehicleClass, Location location, int dailyRateCents, Vehicle example) {}
+
+    /** The classes with a free vehicle, in the order of the enum. */
+    public List<ClassOffer> classOffers(long locationId, Instant pickupAt, Instant returnAt) {
+        List<ClassOffer> offers = new ArrayList<>();
+        for (String vehicleClass : CLASSES) {
+            classOffer(locationId, vehicleClass, pickupAt, returnAt).ifPresent(offer -> {
+                Vehicle example = em.find(Vehicle.class, offer.vehicleId());
+                offers.add(new ClassOffer(vehicleClass, example.getLocation(), offer.dailyRateCents(), example));
+            });
+        }
+        return offers;
     }
 
     private List<Vehicle> find(String condition, Map<String, Object> values, String sort) {

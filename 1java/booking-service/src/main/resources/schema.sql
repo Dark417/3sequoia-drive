@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS reservations (
 	late_fee_cents INTEGER, 
 	final_total_cents INTEGER, 
 	hold_key VARCHAR, 
+	booked_class VARCHAR, 
 	PRIMARY KEY (id), 
 	UNIQUE (confirmation_code)
 );

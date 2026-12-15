@@ -42,11 +42,12 @@ public class Reservation {
     private Long lateFeeCents;
     private Long finalTotalCents;
     private String holdKey; // P6: the key of the hold in fleet this reservation relies on; null: its own id, as at booking time
+    private String bookedClass; // P6: a VehicleClass; null: the customer chose this very vehicle
 
     protected Reservation() {}
 
     Reservation(String id, String confirmationCode, String vehicleId, String customerId, Instant pickupAt,
-            Instant returnAt, Pricing.Price price, Instant createdAt) {
+            Instant returnAt, Pricing.Price price, Instant createdAt, String bookedClass) {
         this.id = id;
         this.confirmationCode = confirmationCode;
         this.vehicleId = vehicleId;
@@ -60,6 +61,7 @@ public class Reservation {
         this.taxCents = price.taxCents();
         this.totalCents = price.totalCents();
         this.createdAt = createdAt;
+        this.bookedClass = bookedClass;
     }
 
     void setConfirmationCode(String confirmationCode) { this.confirmationCode = confirmationCode; }
@@ -91,5 +93,6 @@ public class Reservation {
     public Long getLateFeeCents() { return lateFeeCents; }
     public Long getFinalTotalCents() { return finalTotalCents; }
 
+    public String getBookedClass() { return bookedClass; }
     public String getHold() { return holdKey == null ? id : holdKey; }
 }
