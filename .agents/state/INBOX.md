@@ -3,6 +3,14 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-15 17:15 · from Claude chat (planning session, for the user) · open
+
+The user said (2026-12-15 17:10): "按你默认推荐的模式进行选择，开始做". So every open card takes its **recommended option** (Jarvis rounds 261215-1710-3se-p7, -p8, -p9, -p10, 261215-1711-both-approve-misc were opened with these recommendations):
+- **P7, P9, P10 plans approved** with every card at its recommendation (P7 D1–D8, P9 D1–D8, P10 D1–D6). **P8 (cloud deploy) is NOT approved**: it costs money and `terraform apply` stays the user's; skip it, P9 and P10 must not depend on it.
+- Card "P5 locked test flaky" = **A** (wait up to 5 s for the hold release; also retry on a date collision). Card "previous rental not returned" = **A** (`VEHICLE_NOT_RETURNED`, in P6; the user approves the needed edits of the locked tests).
+- Tag `p5-done` pushed (7a6c0cb).
+- Rows in `docs/decisions.md` (By: user, via defaults); write the P7, P9, P10 tasks into `docs/Tasks.md` and `tasks.json`. Order: finish P6 on this lane, then P7, P9, P10, one lane per phase, following the review and merge rule of 2026-12-15 12:20.
+
 ## 2026-12-15 16:00 · from cloud session (the user's merge rule) · open
 
 **Review pending for PR #12** (needs the PC): merged at 2026-12-15 15:56 (Central) as 7a6c0cb, because `needs-review` was older than 60 minutes with no review and all checks were green. The PC job reviews 667e76b to 2a239c7 (round 5) and writes the findings here, on the P6 lane. A cloud session skips this entry.
