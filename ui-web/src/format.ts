@@ -103,6 +103,17 @@ export function dateErrorText(code: string | undefined, pickupIso: string, retur
     : 'These dates are not valid. Go back and choose them again.';
 }
 
+const COUNTER_TEXT: Record<string, string> = {
+  INVALID_READING: 'Check the odometer: it must be a whole number, and not lower than at pickup.',
+  INVALID_TRANSITION: 'This reservation has changed. Search for it again.',
+  RESERVATION_NOT_FOUND: 'This reservation no longer exists.',
+  FORBIDDEN: 'Your account has no access to the counter. Log in again if your role has changed.',
+};
+
+export function counterErrorText(code: string | undefined): string {
+  return (code && COUNTER_TEXT[code]) || 'Something went wrong. Please try again.';
+}
+
 export function cancelErrorText(code: string | undefined): string {
   return code === 'CANNOT_CANCEL'
     ? 'This trip has already started and can no longer be cancelled.'

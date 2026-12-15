@@ -1,10 +1,11 @@
 import { Component, useEffect, useState, type ReactNode } from 'react';
 import AccountPage from './AccountPage';
 import AuthPage from './AuthPage';
-import { clearSession, getToken, loginHash, safeNext, setEmail, setIdentityFailed, useSession } from './auth';
+import { clearSession, getToken, isStaff, loginHash, safeNext, setEmail, setIdentityFailed, useSession } from './auth';
 import { gql } from './graphql';
 import BrowsePage from './BrowsePage';
 import DetailPage from './DetailPage';
+import StaffPage from './StaffPage';
 import TripsPage from './TripsPage';
 import { useHashRoute } from './useHashRoute';
 
@@ -76,6 +77,7 @@ export default function App() {
             <a href="#/" data-testid="nav-browse">Browse</a>
             <a href="#/trips" data-testid="nav-trips">My trips</a>
             {token && <a href="#/account" data-testid="nav-account">My account</a>}
+            {isStaff(token) && <a href="#/staff" data-testid="nav-staff">Counter</a>}
             <span className="nav-session">
               {token ? (
                 <>
@@ -101,6 +103,8 @@ export default function App() {
             needsLogin ? null : <TripsPage key={token} />
           ) : path === '/account' ? (
             needsLogin ? null : <AccountPage key={token} />
+          ) : path === '/staff' ? (
+            isStaff(token) ? <StaffPage key={token} /> : <p className="notice error" data-testid="staff-forbidden" role="alert">Only staff can open this page.</p>
           ) : (
             <BrowsePage />
           )}
