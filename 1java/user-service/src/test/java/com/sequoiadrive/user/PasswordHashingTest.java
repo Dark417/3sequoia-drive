@@ -36,6 +36,23 @@ class PasswordHashingTest {
     }
 
     @Test
+    void registerAndLoginShareOneLimitOfHalfTheHeap() throws Exception {
+        assertEquals(4, PasswordHashing.slotsFor(512L * 1024 * 1024)); // review PR #2 round 3: 8 at once broke 512 MiB
+        assertEquals(1, PasswordHashing.slotsFor(64L * 1024 * 1024));
+        int free = PasswordHashing.freeSlots();
+        var pool = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor();
+        var calls = new java.util.ArrayList<java.util.concurrent.Future<?>>();
+        for (int i = 0; i < 6; i++) {
+            calls.add(pool.submit(() -> PasswordHashing.hash("correct horse battery")));
+            calls.add(pool.submit(() -> PasswordHashing.verify("not-a-hash", "x")));
+        }
+        for (var c : calls) {
+            c.get();
+        }
+        assertEquals(free, PasswordHashing.freeSlots()); // every slot came back, also after a failed verify
+    }
+
+    @Test
     void garbageHashIsFalse() {
         assertFalse(PasswordHashing.verify("not-a-hash", "x"));
         assertFalse(PasswordHashing.verify("", "x"));
