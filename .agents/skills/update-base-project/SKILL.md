@@ -1,12 +1,12 @@
 ---
 name: "update-base-project"
-description: "Use only when I say 'update base' or 'update base project' inside a working project: find the workflow rules written in this project that are project-agnostic (branching, branch names, push rules, hand-over, report format) and copy them into the matching part of the base template D:\\1X\\0base."
+description: "Use only when I say 'update base' or 'update base project' inside a working project: find the workflow rules written in this project that are project-agnostic (branching, branch names, push rules, hand-over, report format) and copy them into the matching part of the base template D:\\1X\\2c-0base."
 ---
 
 # update-base-project
 
 > Carry general workflow rules from the project I am working in back to the base template, so the next project starts with them.
-> Source of truth: `D:\1X\0base\.agents\skills\update-base-project\`. The user-level copy in `~/.claude/skills/` follows it (skill `skill-update-base-to-user`).
+> Source of truth: `D:\1X\2c-0base\.agents\skills\update-base-project\`. The user-level copy in `~/.claude/skills/` follows it (skill `skill-update-base-to-user`).
 
 ## Index
 
@@ -25,7 +25,7 @@ description: "Use only when I say 'update base' or 'update base project' inside 
 On demand only; never run it on your own.
 
 - I say `update base` or `update base project` while working in a project.
-- The project is the current working project; the base is `D:\1X\0base`.
+- The project is the current working project; the base is `D:\1X\2c-0base`.
 - If the current folder is the base itself, or was not made from it, say so and stop.
 
 ## 2. Direction

@@ -1,6 +1,81 @@
 # Work History
 
-> Newest first. One entry per work session: date, what changed, what is next. Not auto-loaded; read the top 3 entries when resuming.
+> What happened, one entry per session, newest on top. Where things stand now: `.agents/state/PROGRESS.md`.
+>
+> Entry format:
+> ## YYYY-MM-DD · <tool> on <device> · <branch>
+> - Done: <tasks and what they changed>
+> - Decisions: <one line each, or "see docs/decisions.md">
+> - Next: <next task>
+
+
+## 2026-12-15 · Claude Code cloud session (Linux container, scheduled continue) · phase/P3
+- Done: Codex review round 5 for PR #2, all 5 fixed: parity probe fails on steps that were not run; SQLite url parsing (memory only from the URI query, drive letters only on Windows); Argon2 limit test with a real hash, sees both calls queue; monotonic clock in the rate limit probe. Two probe mistakes found while running them, also fixed: `createdAt` numbered per reservation (false parity difference), burst clock stopped before waiting for the bystander. Python phase P3 green; Java green except the burst test (client CPU-bound here, measured).
+- Decisions: P5 licence card A by the user (docs/decisions.md, 2026-12-15).
+- Next: user: PC review round 6, one Java phase P3 run on the PC, merge PR #2. Then P5-F1-T1 on a new lane from main.
+
+## 2026-12-14 · Claude Code on PC (x-voyager, Windows 11) · phase/P3
+- Done: the PC verify run PR #2 needed. `STACK=java UI_PORT=5174 python scripts/verify.py phase P3` → VERIFY OK (burst test included). Two Windows-only failures fixed on the way, both "Fix #2": `ConcurrencyTest` caps HTTP requests in flight at 64 (400 simultaneous connects overflowed the accept backlog, Windows refuses where Linux queues); `.gitattributes` pins `contracts/** text eol=lf` (CRLF checkout put `\r` in the served DateTime description).
+- Decisions: Jarvis Decide `261214-2238-p3-verify-port-8080` → A: the agent stopped `onboarding-desk` on port 8080 and did not restart it.
+- Next: PC review round 4 and merge of PR #2; then P5-F1-T1 on a new lane.
+
+## 2026-12-14 · Claude Code cloud session (Linux container, scheduled continue) · phase/P3
+- Done: Codex review round 3 for PR #2, all 9 fixed: Java counter client admission + failure snapshot in one step (both copies); Argon2 hash/verify share one limit of half the heap; `_entities` integer id; SQLite `file:` URIs in all three DataSourceConfigs (`common` `SqliteFiles`); parity probe (opaque tokens + login-token step, refuses SEQUOIA_REUSE, steps without a token not run); rate-limit probe (id from register, judged by send time, latency on its own). Inbox item 2 (origin check) was already in 13499cb. P5 tasks written from the approved plan (Tasks.md section 7, 14 tasks in tasks.json, board 56/70).
+- Decisions: see docs/decisions.md (2026-12-14, review round 3 agent row; P5 cards q0, D1 to D7).
+- Next: user: PC review round 4 and merge of PR #2; licence-on-file card. Then P5-F1-T1 on a new lane from main.
+
+## 2026-12-14 · Claude Code cloud session (user reply) · phase/P3
+- Done: user chose card A for the P3 origin finding: planner commit adds the origin check to `tests/acceptance/P3/edge.acceptance.spec.ts`; review report marked fixed; python `verify.py phase P3` green.
+- Decisions: see docs/decisions.md (2026-12-14, P3 acceptance, card A).
+- Next: user: P5 plan approval, PR #2 PC review and merge.
+
+## 2026-12-14 · Claude Code cloud session (Linux container, scheduled continue) · phase/P3 (P4 run 4)
+- Done: inbox 01:08 (user's card P4-F4-T6 answer A): `TokenCheck` (PyJWT pre-check on raw JSON + jjwt `Jwts.SIG.HS256` signature) in common and api-gateway; gateway verifier and `Tokens.verify` use it; 136/136 edge token vectors on both.
+- Decisions: see docs/decisions.md (2026-12-14, Java tokens, card A).
+- Next: user: P3 origin finding, P5 plan approval, PR #2 review; one PC run of `STACK=java verify.py phase P3` (burst test is CPU-bound in a 2-CPU container).
+
+## 2026-12-14 · Claude Code cloud session (Linux container, scheduled continue) · phase/P3 (P4 run 3)
+- Done: Codex review round 2 of PR #2: 7 findings fixed (temp SQLite in verify, stale counter success, Java health probe deadline, HS256-only user tokens, locale-proof DateTime, XFF probe per STACK, rate-limit probe bystander), 1 marked needs user (locked test). P4: `P4-F3-T2` Java user-service, `P4-F2-T4` (phase P1 green 3 times), `P4-F3-T3` booking per signed-in customer, `P4-F4-T5` edge counts in local-cache, `P4-F5-T1` parity probe (77 steps, 0 differences), `P4-F5-T2` phase exit with a self-check evaluator (findings 3, 4, 6 fixed). Both stacks: `verify.py phase P3` green. P5 proposal written.
+- Decisions: see `docs/decisions.md` (headers from DGS request data; Tokens and Bearer in common; local-cache client in common plus a gateway copy; store default local_cache; InvalidDatesErrors). `P4-F4-T6` blocked: jjwt differs from PyJWT on about 25 of 137 token vectors, also in common's Tokens; card in Progress.
+- Next: the user: card P4-F4-T6, the P3 origin finding, approve the P5 proposal, PC review and merge of PR #2.
+
+
+## 2026-12-13 · Claude Code cloud session (Linux container) · phase/P3 (P4 run 1)
+- Done: P4 Java, 13 of 19 tasks, one commit each, every check re-run by the orchestrator: `P4-F1-T1` wrapper and toolchain, `P4-F1-T2` Gradle skeleton and `STACK=java` in `dev.py` / `verify.py`, `P4-F5-T3` CI (4 jobs green on `fd6c839`), `P4-F1-T3` proto codegen, DGS on the contracts, common DateTime / ids / errors with vectors, `P4-F1-T4` fleet-service (`phase P0` green under `STACK=java`), `P4-F2-T1` fleet gRPC holds on SQLite IMMEDIATE, `P4-F2-T2` booking core with 607 quote vectors, `P4-F2-T3` booking GraphQL and fleet client, `P4-F4-T1` local-cache, `P4-F4-T2` gateway core, `P4-F4-T3` router, balancer, health checks, `P4-F4-T4` rate-limit core, `P4-F3-T1` Argon2id and tokens, both directions against Python. Task board 49/55. Stopped at the 2-hour run limit.
+- Decisions: see `docs/decisions.md`. `P4-F2-T4` moved behind `P4-F3-T2` (the P1 fixtures register a customer); under `STACK=java` only `tests/e2e` is off until `P4-F4-T5`.
+- Next: `P4-F3-T2`, then `P4-F2-T4`, `P4-F3-T3`, `P4-F4-T5`, `P4-F5-T1`, `P4-F5-T2`.
+
+
+## 2026-12-13 · Claude chat (planning session, cloud container) · phase/P3 (second entry)
+- Done: P4 plan version 2 (18 tasks) from the research review: preflight first, contracts and common code before services, SQLite IMMEDIATE write path, cross-stack hash and token vectors, gateway split in four, parity probe, test guard in every task.
+- Decisions: none taken; D0 (Spring Boot line), D2 (two dependencies), D3 (CI) added for the user next to D1.
+- Next: `P4-F1-T1`.
+
+
+## 2026-12-13 · Claude chat (planning session, cloud container) · phase/P3
+- Done: planned P4 Java as 5 features and 11 tasks (`docs/Tasks.md` section 6, `.agents/state/tasks.json`); added the inbox (`.agents/state/INBOX.md`, rule in `.agents/rules/session-start.md`) and the "what to work on" order; fixed `scripts/session-start.sh` under dash, added the behind-origin hint and the inbox print.
+- Decisions: task IDs are three-level from P4 (`P4-F1-T1`); P4 runs on the P3 lane while PR #2 waits for review; D1 (Java hash and JWT libraries) is the user's, see `docs/Tasks.md` 6.2.
+- Next: `P4-F1-T1`.
+
+
+## 2026-12-13 · Claude Code cloud session (Linux container) · phase/P3
+- Done: worked the 8 findings of `reports/review/Codex Review P3.md` (PR #2), one commit each, all confirmed and fixed. P1: login counter key is a hash, so a 254-character email fits `local-cache` keys; `api-gateway` starts with `--no-proxy-headers`, checked by `probes/xff_spoof.py` in `verify.py phase P3`. P2: sweep threshold fixed per sweep; counter calls queue in the store, re-check the cool-down, one probe after it; non-ASCII header values not forwarded; failover check refuses a reused replica B; unreadable policy file retried; failover recovery counts only an in-time 200. `verify.py phase P3` `VERIFY OK` at `89e577a` (400 unit, 30 UI unit, 48 + 11 e2e, P0 16 + 6, P1 31 + 11, P2 56 + 10, P3 27 + 2). PR #2 label set to `needs-review`.
+- Decisions: see docs/decisions.md (login key hash; store queue of 10; non-ASCII headers dropped, not a 400).
+- Next: on the PC, `review-code` PR #2 again (or `@codex review`), merge, tag `p3-done`; then P4.
+
+## 2026-12-11 · Claude chat on PC · phase/P3
+
+- Done: pushed local `main` (P0 to P2) and `phase/P3`; opened PR #2 (needs-review). Handoff format from the base template: Progress is a stack of state snapshots, decisions moved to `docs/decisions.md` (9 rows), chat log committed, AGENTS.md section 8 (trunk-based sessions) added, `scripts/session-start.sh` and the push-check hook added.
+- Decisions: see `docs/decisions.md` (2026-12-11 row).
+- Next: review and merge PR #2, then P4.
+
+## 2026-12-11 (P3 edge built, playtest and evaluation passed, READY for the user)
+
+- Built P3-1 to P3-6 on `phase/P3`: rate limit core and `local-cache` (9089), `api-gateway` (9080: route matcher, round-robin balancer over two `graphql-gateway` replicas, edge token check, 429), login limit of 10 per email per 60 s, UI behind the edge, failover step in `verify.py phase P3`, probes `rate_limit.py` and `latency.py`.
+- Playtest round 1 FAIL (S2: a dead `local-cache` made every request 1 s slower), fixed by P3-7 (5 s cool-down) with four S3 fixed by P3-8. Playtest round 2 PASS at `85268a5`.
+- Evaluator round 1 FAIL (S2 E1: one user on 300 connections beat the limit and caused 503 for others; cause was one shared `httpx` pool), fixed by P3-9 (three pools; a pool wait is not a cache failure; `tests/e2e/test_many_connections.py`). Evaluator round 2 PASS at `d97d0cf`: `verify.py phase P3` `VERIFY OK` (387 unit, 30 UI unit, 48 + 11 e2e, P0 16 + 6, P1 31 + 11, P2 56 + 10, P3 27 + 2).
+- Open S3 and the user's decisions (fail open, idempotent booking, anonymous bucket, `/healthz`) are in `PROGRESS.md`; reports in `reports/eval/P3.md` and `reports/playtest/261211-0209/`.
+- Not pushed, not merged. Next: the user's 10 minutes with the `READY` block, retro confirmation (three proposals in `PROGRESS.md`), merge `phase/P3` into `main`, plan P4 (`1java`).
 
 ## 2026-12-10 (P1 closed and merged locally, P2 accounts built, playtest and evaluation passed)
 

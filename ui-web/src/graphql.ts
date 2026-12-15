@@ -1,11 +1,20 @@
 import { clearSession, getToken, loginHash } from './auth';
 
+export const TOO_MANY_REQUESTS = 'Too many requests. Please wait a moment and try again.';
+
 export class ApiError extends Error {
   code?: string;
-  constructor(message: string, code?: string) {
+  status?: number;
+  constructor(message: string, code?: string, status?: number) {
     super(message);
     this.code = code;
+    this.status = status;
   }
+}
+
+/** The text for a request the edge refused with HTTP 429; `fallback` for every other error. */
+export function failureText(e: unknown, fallback: string): string {
+  return e instanceof ApiError && e.status === 429 ? TOO_MANY_REQUESTS : fallback;
 }
 
 export async function gql<T>(query: string, variables?: Record<string, unknown>): Promise<T> {
@@ -15,7 +24,8 @@ export async function gql<T>(query: string, variables?: Record<string, unknown>)
     headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: JSON.stringify({ query, variables }),
   });
-  if (!res.ok) throw new ApiError(`HTTP ${res.status}`);
+  if (res.status === 429) throw new ApiError(TOO_MANY_REQUESTS, 'RATE_LIMITED', 429);
+  if (!res.ok) throw new ApiError(`HTTP ${res.status}`, undefined, res.status);
   const body = await res.json();
   if (body.errors?.length) {
     const code: string | undefined = body.errors[0].extensions?.code;

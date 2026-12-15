@@ -181,7 +181,7 @@ def test_verify_password_wrong_or_invalid_hash_is_false():
     assert auth.verify_password("", "") is False
 
 
-@pytest.mark.parametrize("sub", ["01", "9" * 50, "9223372036854775808", "abc", "-1", "+7", " 7", "7.0", "٣"])
+@pytest.mark.parametrize("sub", ["01", "9" * 50, "9" * 4301, "9" * 5000, "9223372036854775808", "abc", "-1", "+7", " 7", "7.0", "٣"])
 def test_verify_token_rejects_non_canonical_sub(sub):
     claims = {"sub": sub, "iat": int(NOW.timestamp()), "exp": int((NOW + DAY).timestamp())}
     assert auth.verify_token(_encode(claims), SECRET, NOW) is None

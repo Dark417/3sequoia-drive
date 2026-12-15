@@ -1,0 +1,95 @@
+# Task Board
+
+> Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
+> Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
+
+**Done 56 / 70**
+
+- [x] **P0** (4/4)
+  - [x] `P0-1` Harness: scripts/verify.py, scripts/dev.py, 2python project, fleet-service with /healthz
+  - [x] `P0-2` fleet-service data layer: models, db, seed from contracts/seed/fleet.json
+  - [x] `P0-3` fleet-service GraphQL: Federation v2 subgraph matching contracts/graphql/fleet.graphqls
+  - [x] `P0-4` ui-web: browse page with location and class filters
+- [x] **P1** (13/13)
+  - [x] `P1-1` fleet-service: DateTime scalar, vehicle_holds with atomic create_hold, availability filter on vehicles
+  - [x] `P1-2` gRPC: scripts/gen_proto.py, fleet-service gRPC server (GetVehicle, CreateHold, ReleaseHold) on 50063
+  - [x] `P1-3` booking-service: pricing, reservations, Federation subgraph on 9084, fleet gRPC client, hold-then-reserve order
+  - [x] `P1-4` graphql-gateway: Hive Gateway on 9081, supergraph composed from contracts, ui-web proxies to it
+  - [x] `P1-5` ui-web: dates on browse, vehicle detail with quote, reserve, confirmation
+  - [x] `P1-6` ui-web: my trips and cancel
+  - [x] `P1-7` Playtester probes: scripts/probes/invariants.py (I1 to I5) and double_booking.py
+  - [x] `P1-8` Fix playtest F1 (S2), F2, F5, F7: times shown in the browser time zone, dates on detail and confirmation, browse date checks
+  - [x] `P1-9` Fix playtest F3, F4: out-of-range ids and invalid DateTime give clean errors, never internal text or 'not reachable'
+  - [x] `P1-10` Fix eval round 1, UI: detail page blank on bad dates (S2), location on trips (S2), detail specs, no cancel on started trips, flaky timezone test
+  - [x] `P1-11` Fix eval round 1, backend: no docs routes on fleet, canonical ids only, RFC 3339 DateTime input
+  - [x] `P1-12` Fix S3, UI: message for backend-refused URL dates, Cancel on a trip that started while the page was open, reserve error texts
+  - [x] `P1-13` Fix S3, backend and tests: DateTime offset range, scalar description equals the contract, RFC 3339 error text, timezone test touches only its own vehicle
+- [x] **P2** (10/10)
+  - [x] `P2-1` sequoia_common/auth.py: password hashing (argon2-cffi), JWT issue and verify (PyJWT), email normalisation
+  - [x] `P2-2` user-service: register, login, me as a Federation subgraph on 9082; dev.py starts it with JWT_SECRET
+  - [x] `P2-3` graphql-gateway: compose the user subgraph, pass Authorization on to subgraphs
+  - [x] `P2-4` ui-web: register, log in, log out, send the token, Reserve and My trips ask to sign in
+  - [x] `P2-5` booking-service: reservations belong to the signed-in customer; UNAUTHENTICATED; Reservation.customer
+  - [x] `P2-6` Probes know accounts: invariants I6 and I7, double booking across accounts, cross-account probe
+  - [x] `P2-7` Fix playtest round 1, UI: Log out off-screen at 375 px (S2), logout across tabs, unsendable token, next pointing at login
+  - [x] `P2-8` Fix playtest round 1, backend: strict email rule, canonical token sub, gateway CORS off
+  - [x] `P2-9` Fix S3, UI: login in flight must not override another tab's user, no Reserve while identity is unknown, Back after login, stale UNAUTHENTICATED
+  - [x] `P2-10` Fix S3, backend: ASCII check before lowercasing, business errors logged on one line, exp at most 24 h after iat, doc note
+- [x] **P3** (9/9)
+  - [x] `P3-1` Rate limit core: sliding log, rules, counter store interface, in-process store, contract tests
+  - [x] `P3-2` local-cache service on 9089 and LocalCacheCounterStore (httpx, fail open)
+  - [x] `P3-3` api-gateway on 9080: route matcher, upstream balancer with health checks, proxy, edge token check; two graphql-gateway replicas
+  - [x] `P3-4` api-gateway rate limiting: policy provider, in-memory store, file adapter, keys, 429
+  - [x] `P3-5` user-service: at most 10 login attempts per email per 60 s (RATE_LIMITED)
+  - [x] `P3-6` ui-web talks to api-gateway only; failover check in verify.py; probes rate_limit, latency, failover
+  - [x] `P3-7` Fix playtest F1 (S2): a dead or hanging local-cache must not slow every request (cool-down after a failure)
+  - [x] `P3-8` Fix playtest S3: early 413 on declared size, GraphQL-shaped 404 for unknown methods, over-long token sub, login limit for emails that cannot be normalised
+  - [x] `P3-9` Fix eval round 1 E1 (S2): one client on 300 connections must not beat the limit or cause 503 for others; fail-open log names the error (E3)
+- [x] **P4** (20/20)
+  - [x] **P4-F1** (4/4)
+    - [x] `P4-F1-T1` Preflight: JDK 21, Gradle wrapper in 1java, Maven Central reachable; findings in notes
+    - [x] `P4-F1-T2` Gradle multi-module skeleton: every module and port registered once, version catalog, fleet-service /healthz, dev.py starts STACK=java from built jars
+    - [x] `P4-F1-T3` Contracts and common: proto codegen from contracts/proto, DGS schema read from contracts/graphql, DateTime scalar, id and error-code mapping, with vectors taken from 2python
+    - [x] `P4-F1-T4` fleet-service (Java): JPA model, idempotent seed, DGS Federation subgraph matching fleet.graphqls
+  - [x] **P4-F2** (4/4)
+    - [x] `P4-F2-T1` SQLite write path and fleet gRPC holds: IMMEDIATE transactions, busy timeout, small write pool; 20 threads give exactly 1 hold, 20 runs in a row
+    - [x] `P4-F2-T2` booking-service (Java) core: reservation table, state machine, quote; vectors from 2python
+    - [x] `P4-F2-T3` booking-service GraphQL and gRPC client: deadlines, status to extensions.code mapping, release when the reservation write fails
+    - [x] `P4-F2-T4` graphql-gateway config for the Java subgraphs on 8081; ui-web reaches it
+  - [x] **P4-F3** (3/3)
+    - [x] `P4-F3-T1` user-service (Java) crypto: Argon2id and HS256 JWT behind one class each; hashes and tokens verified in both directions against 2python
+    - [x] `P4-F3-T2` user-service (Java) GraphQL: register, login, me; login counter through local-cache
+    - [x] `P4-F3-T3` booking-service takes the user from the request; gateway config adds the user subgraph
+  - [x] **P4-F4** (6/6)
+    - [x] `P4-F4-T1` local-cache (Java) on 8089: sliding-window counters over HTTP + JSON, same wire format as 2python
+    - [x] `P4-F4-T2` api-gateway (Java) on 8080: forward /graphql and /healthz, own responses (5.2), TokenVerifier with token vectors from 2python
+    - [x] `P4-F4-T3` api-gateway routing and balancing: RouteMatcher and UpstreamBalancer strategies, health checks, replica B on 8085, one HTTP client each for forwards, health checks and counter calls
+    - [x] `P4-F4-T4` api-gateway rate limit core: PolicyProvider with hot reload, sliding window + burst, keys
+    - [x] `P4-F4-T5` api-gateway counter store: LocalCacheCounterStore, fail-open with 5 s cool-down, login limit per email; the 8 findings of Codex Review P3 each have a test
+    - [x] `P4-F4-T6` api-gateway: replace the hand-written HmacTokenVerifier with jjwt (D1, already a dependency) behind the same TokenVerifier interface; the 137 token vectors stay and must pass
+  - [x] **P4-F5** (3/3)
+    - [x] `P4-F5-T1` Parity probe: record 2python responses for a fixed request set, compare the Java responses after normalising; differences fixed in Java
+    - [x] `P4-F5-T2` Phase exit: both stacks green, latency probe on STACK=java, docs and commands synced, playtest and self-check evaluation
+    - [x] `P4-F5-T3` GitHub Actions: verify.py logic for both stacks on ubuntu and windows, on every pull request
+- [ ] **P5** (0/14)
+  - [ ] **P5-F1** (0/1)
+    - [ ] `P5-F1-T1` Planner: contracts (user and booking graphqls, user.proto GetCustomer and FindCustomerByEmail), locked tests/acceptance/P5 (API and browser), testid table
+  - [ ] **P5-F2** (0/4)
+    - [ ] `P5-F2-T1` 2python user-service: role and profile columns, updateProfile (INVALID_PROFILE), role in the token, SEED_STAFF_EMAIL (local only)
+    - [ ] `P5-F2-T2` 2python: user-service gRPC on 50062 (GetCustomer, FindCustomerByEmail); createReservation refuses an expired licence (LICENSE_EXPIRED, no hold)
+    - [ ] `P5-F2-T3` 1java: the same as P5-F2-T1; common Tokens and the gateway's TokenCheck change together
+    - [ ] `P5-F2-T4` 1java: the same as P5-F2-T2; user-service gRPC on 50052 (grpc-java, SmartLifecycle)
+  - [ ] **P5-F3** (0/2)
+    - [ ] `P5-F3-T1` 2python: late fee pure function (D1: 29 min grace, 1/6 day rate per started hour, 6 h = a day) and the table test; vectors file for Java
+    - [ ] `P5-F3-T2` 1java: the same late fee function, checked against the 2python vectors
+  - [ ] **P5-F4** (0/2)
+    - [ ] `P5-F4-T1` 2python booking: staffReservations (code or email, all locations), pickUp and returnVehicle as conditional updates (INVALID_TRANSITION, INVALID_READING, FORBIDDEN), final total with the late fee
+    - [ ] `P5-F4-T2` 1java booking: the same as P5-F4-T1 (updates that return the changed row count)
+  - [ ] **P5-F5** (0/2)
+    - [ ] `P5-F5-T1` 2python: NO_SHOW after NO_SHOW_GRACE_HOURS (default 24): background job every minute in booking-service, then release the hold; markNoShows for Staff
+    - [ ] `P5-F5-T2` 1java: the same as P5-F5-T1 (ScheduledExecutorService under SmartLifecycle)
+  - [ ] **P5-F6** (0/2)
+    - [ ] `P5-F6-T1` ui-web: profile form (profile-* testids); LICENSE_EXPIRED points to it
+    - [ ] `P5-F6-T2` ui-web: counter page #/staff (find, pick up, return, late fee and final total, mark no-shows); Customer sees staff-forbidden
+  - [ ] **P5-F7** (0/1)
+    - [ ] `P5-F7-T1` Phase exit: parity.py P5 steps with 0 differences, concurrent pick-up probe, README / AGENTS / architecture ports and variables

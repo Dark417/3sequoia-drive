@@ -79,7 +79,8 @@ These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
 | Init Terraform (no backend) | `terraform -chdir=infra/aws init -backend=false` |
 | Format-check Terraform | `terraform -chdir=infra/aws fmt -check -recursive` |
 | Validate Terraform | `terraform -chdir=infra/aws validate` |
-| Build & test `1java` | `cd 1java && ./gradlew test` (P4+) |
+| Build & test `1java` | `cd 1java && ./gradlew test` (`gradlew.bat` on Windows) |
+| Compare the two stacks | `python scripts/probes/parity.py` (starts each stack in turn; exit 0 = same answers) |
 
 - `STACK=python` (default) or `STACK=java` selects which backend the scripts start and test.
 

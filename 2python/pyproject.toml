@@ -17,17 +17,20 @@ dependencies = [
     "protobuf>=4.25",
     "argon2-cffi>=23.1",
     "PyJWT>=2.8",
+    "httpx>=0.26",
 ]
 
 [project.optional-dependencies]
 dev = [
     "pytest>=8",
     "pytest-asyncio>=0.23",
-    "httpx>=0.26",
 ]
 
 [tool.setuptools.packages.find]
-include = ["booking_service*", "user_service*", "fleet_service*", "sequoia_common*", "sequoia_proto*"]
+include = ["api_gateway*", "booking_service*", "user_service*", "fleet_service*", "local_cache*", "sequoia_common*", "sequoia_proto*"]
+
+[tool.setuptools.package-data]
+sequoia_common = ["policies.json"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

@@ -1,0 +1,451 @@
+{
+ "parse": [
+  {
+   "input": "2040-05-01T10:00:00Z",
+   "ok": true,
+   "epochMicros": 2219479200000000,
+   "output": "2040-05-01T10:00:00Z"
+  },
+  {
+   "input": "2040-05-01T10:00:00+00:00",
+   "ok": true,
+   "epochMicros": 2219479200000000,
+   "output": "2040-05-01T10:00:00Z"
+  },
+  {
+   "input": "2040-05-01T10:00:00-00:00",
+   "ok": true,
+   "epochMicros": 2219479200000000,
+   "output": "2040-05-01T10:00:00Z"
+  },
+  {
+   "input": "2040-05-01T10:00:00+05:30",
+   "ok": true,
+   "epochMicros": 2219459400000000,
+   "output": "2040-05-01T04:30:00Z"
+  },
+  {
+   "input": "2040-05-01T10:00:00-08:00",
+   "ok": true,
+   "epochMicros": 2219508000000000,
+   "output": "2040-05-01T18:00:00Z"
+  },
+  {
+   "input": "2040-05-01T00:30:00+01:00",
+   "ok": true,
+   "epochMicros": 2219441400000000,
+   "output": "2040-04-30T23:30:00Z"
+  },
+  {
+   "input": "2040-05-01T10:00:00+18:00",
+   "ok": true,
+   "epochMicros": 2219414400000000,
+   "output": "2040-04-30T16:00:00Z"
+  },
+  {
+   "input": "2040-05-01T10:00:00-18:00",
+   "ok": true,
+   "epochMicros": 2219544000000000,
+   "output": "2040-05-02T04:00:00Z"
+  },
+  {
+   "input": "2040-05-01T10:00:00+18:01",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "2040-05-01T10:00:00-18:01",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "2040-05-01T10:00:00+17:59",
+   "ok": true,
+   "epochMicros": 2219414460000000,
+   "output": "2040-04-30T16:01:00Z"
+  },
+  {
+   "input": "2040-05-01T10:00:00+23:59",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "2040-05-01T10:00:00+19:00",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "2040-05-01T10:00:00+05:60",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "2040-05-01T10:00:00+05:99",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "2040-05-01T10:00:00+24:00",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "2040-05-01T10:00:00+99:00",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "2040-05-01T10:00:00.5Z",
+   "ok": true,
+   "epochMicros": 2219479200500000,
+   "output": "2040-05-01T10:00:00Z"
+  },
+  {
+   "input": "2040-05-01T10:00:00.123456Z",
+   "ok": true,
+   "epochMicros": 2219479200123456,
+   "output": "2040-05-01T10:00:00Z"
+  },
+  {
+   "input": "2040-05-01T10:00:00.1234567Z",
+   "ok": true,
+   "epochMicros": 2219479200123456,
+   "output": "2040-05-01T10:00:00Z"
+  },
+  {
+   "input": "2040-05-01T10:00:00.999999999Z",
+   "ok": true,
+   "epochMicros": 2219479200999999,
+   "output": "2040-05-01T10:00:00Z"
+  },
+  {
+   "input": "2040-05-01T10:00:00.9999999999Z",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "2040-05-01T10:00:00.Z",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "2040-05-01T23:59:59.999999999+00:00",
+   "ok": true,
+   "epochMicros": 2219529599999999,
+   "output": "2040-05-01T23:59:59Z"
+  },
+  {
+   "input": "2040-05-01T10:00:00,5Z",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "2016-12-31T23:59:60Z",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "2040-05-01T24:00:00Z",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "2040-05-01T23:60:00Z",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "2040-13-01T10:00:00Z",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "2040-00-01T10:00:00Z",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "2040-05-00T10:00:00Z",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "2040-02-30T10:00:00Z",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "2040-02-29T10:00:00Z",
+   "ok": true,
+   "epochMicros": 2214122400000000,
+   "output": "2040-02-29T10:00:00Z"
+  },
+  {
+   "input": "2041-02-29T10:00:00Z",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "2000-02-29T00:00:00Z",
+   "ok": true,
+   "epochMicros": 951782400000000,
+   "output": "2000-02-29T00:00:00Z"
+  },
+  {
+   "input": "1900-02-29T00:00:00Z",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "2040-04-31T00:00:00Z",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "0000-01-01T00:00:00Z",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "0001-01-01T00:00:00Z",
+   "ok": true,
+   "epochMicros": -62135596800000000,
+   "output": "1-01-01T00:00:00Z"
+  },
+  {
+   "input": "0001-01-01T00:00:00+01:00",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "0001-01-01T00:00:00-01:00",
+   "ok": true,
+   "epochMicros": -62135593200000000,
+   "output": "1-01-01T01:00:00Z"
+  },
+  {
+   "input": "9999-12-31T23:59:59Z",
+   "ok": true,
+   "epochMicros": 253402300799000000,
+   "output": "9999-12-31T23:59:59Z"
+  },
+  {
+   "input": "9999-12-31T23:00:00-01:00",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "9999-12-31T23:00:00+01:00",
+   "ok": true,
+   "epochMicros": 253402293600000000,
+   "output": "9999-12-31T22:00:00Z"
+  },
+  {
+   "input": "0999-06-15T12:00:00Z",
+   "ok": true,
+   "epochMicros": -30627460800000000,
+   "output": "999-06-15T12:00:00Z"
+  },
+  {
+   "input": "1969-12-31T23:59:59Z",
+   "ok": true,
+   "epochMicros": -1000000,
+   "output": "1969-12-31T23:59:59Z"
+  },
+  {
+   "input": "1970-01-01T00:00:00Z",
+   "ok": true,
+   "epochMicros": 0,
+   "output": "1970-01-01T00:00:00Z"
+  },
+  {
+   "input": "garbage",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "2040-05-01T10:00:00",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "2040-05-01t10:00:00Z",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "2040-05-01T10:00:00z",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "2040-05-01 10:00:00Z",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "2040-05-01T10:00Z",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "2040-05-01T10:00:00+0530",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "2040-05-01T10:00:00+05",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "2040-5-01T10:00:00Z",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "40-05-01T10:00:00Z",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "+2040-05-01T10:00:00Z",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "12040-05-01T10:00:00Z",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": " 2040-05-01T10:00:00Z",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "2040-05-01T10:00:00Z ",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "2040-05-01T10:00:00Z\n",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "2040-05-01T10:00:00ZZ",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "2040-05-01T10:00:00+05:30:00",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "2040-05-01T10:00:00GMT",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "2040-05-01T10:00:00UTC",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "2040-05-01",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "10:00:00Z",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "2040-05-01T1:00:00Z",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "2040-05-01T10:00:00.+00:00",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "\uff12\uff10\uff14\uff10-05-01T10:00:00Z",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "2040-05-01T10:00:00\u221205:00",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  },
+  {
+   "input": "2040-05-01T10:00:00.\u0661Z",
+   "ok": false,
+   "message": "Invalid DateTime: expected RFC 3339 with an offset"
+  }
+ ],
+ "format": [
+  {
+   "epochMicros": 0,
+   "output": "1970-01-01T00:00:00Z"
+  },
+  {
+   "epochMicros": 1,
+   "output": "1970-01-01T00:00:00Z"
+  },
+  {
+   "epochMicros": 999999,
+   "output": "1970-01-01T00:00:00Z"
+  },
+  {
+   "epochMicros": 1000000,
+   "output": "1970-01-01T00:00:01Z"
+  },
+  {
+   "epochMicros": -1,
+   "output": "1969-12-31T23:59:59Z"
+  },
+  {
+   "epochMicros": -1000000,
+   "output": "1969-12-31T23:59:59Z"
+  },
+  {
+   "epochMicros": 2219565600000000,
+   "output": "2040-05-02T10:00:00Z"
+  },
+  {
+   "epochMicros": 2219565600999999,
+   "output": "2040-05-02T10:00:00Z"
+  },
+  {
+   "epochMicros": -62135596800000000,
+   "output": "1-01-01T00:00:00Z"
+  },
+  {
+   "epochMicros": 253402300799999999,
+   "output": "9999-12-31T23:59:59Z"
+  },
+  {
+   "epochMicros": -30610224000000000,
+   "output": "1000-01-01T00:00:00Z"
+  },
+  {
+   "epochMicros": -30610224000000001,
+   "output": "999-12-31T23:59:59Z"
+  },
+  {
+   "epochMicros": 951782400000000,
+   "output": "2000-02-29T00:00:00Z"
+  }
+ ]
+}

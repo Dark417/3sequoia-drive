@@ -66,15 +66,30 @@ fi
 echo "$work  $pr  ${label:+labels: $label}"
 num=$(echo "$pr" | sed -n 's/^#\([0-9][0-9]*\).*/\1/p')
 case ",$label," in
-  *,needs-review,*) echo "ACTION: waiting for review. On the PC: skill review-code, findings to reports/review/, then label needs-fixes (or merge when clean). A cloud session stops here." ;;
+  *,needs-review,*) echo "ACTION: waiting for review on the PC (skill review-code, then needs-fixes or merge). Do not merge from here. Meanwhile: inbox first, then the next todo task; the phase gate limits how far ahead you can go." ;;
   *,needs-fixes,*) echo "ACTION: fix the review findings in $(git ls-tree --name-only "origin/$work" reports/review/ 2>/dev/null | grep "\.md$" | tail -1)${num:+ (pull request #$num)}: verify each, fix, commit 'Fix #${num}: ...', mark it in the report; when all are marked, run the checks and label needs-review." ;;
 esac
 if [ -z "$label" ] && ! command -v gh >/dev/null 2>&1; then
   rep=$(git ls-tree --name-only "origin/$work" reports/review/ 2>/dev/null | grep '\.md$' | tail -1)
   [ -n "$rep" ] && git show "origin/$work:$rep" | grep -q 'unverified' && \
     echo "ACTION (no gh, so labels are unknown): $rep may hold open findings. Fix them first (verify, fix, 'Fix #<pr>: ...', mark each); new phase work waits."
-fi[ "$here" != "$work" ] && echo "ACTION: you are on $here; switch: git switch $work && git pull --ff-only"
+fi
+[ "$here" != "$work" ] && echo "ACTION: you are on $here; switch: git switch $work && git pull --ff-only"
+if [ "$here" = "$work" ]; then
+  lag=$(git rev-list --count "HEAD..origin/$work" 2>/dev/null)
+  [ "${lag:-0}" -gt 0 ] && echo "ACTION: origin/$work has $lag commit(s) you do not have (someone added tasks or instructions): git pull --ff-only (merge if you have local commits; never force)."
+fi
 echo "behind origin/main: $(git rev-list --count "origin/$work..origin/main" 2>/dev/null)"
+# Inbox: instructions and new tasks left by the user or another session (.agents/rules/session-start.md).
+I=.agents/state/INBOX.md
+for ref in "origin/$work" origin/main; do
+  open=$(git show "$ref:$I" 2>/dev/null | awk '/^## /{p = ($0 ~ /open *$/)} p')
+  if [ -n "$open" ]; then
+    echo "== INBOX on $ref: open entries (do these before the next task; then mark each done) =="
+    echo "$open"
+    break
+  fi
+done
 echo "== PROGRESS.md on origin/$work, top entry =="
 entry=$(git show "origin/$work:$P" 2>/dev/null | top)
 [ -n "$entry" ] && echo "$entry" || echo "(no $P on that branch)"

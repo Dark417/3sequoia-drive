@@ -1,0 +1,158 @@
+package com.sequoiadrive.booking;
+
+import com.sequoiadrive.common.DateTimes;
+import com.sequoiadrive.common.Ids;
+import com.sequoiadrive.fleet.v1.CreateHoldRequest;
+import com.sequoiadrive.fleet.v1.CreateHoldResponse;
+import com.sequoiadrive.fleet.v1.FleetServiceGrpc;
+import com.sequoiadrive.fleet.v1.GetVehicleRequest;
+import com.sequoiadrive.fleet.v1.GetVehicleResponse;
+import com.sequoiadrive.fleet.v1.ReleaseHoldRequest;
+import com.sequoiadrive.fleet.v1.ReleaseHoldResponse;
+import io.grpc.Server;
+import io.grpc.Status;
+import io.grpc.netty.shaded.io.grpc.netty.NettyServerBuilder;
+import io.grpc.stub.StreamObserver;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.InetSocketAddress;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * An in-process fake of fleet's gRPC API on a free localhost port, following contracts/proto/fleet/v1/fleet.proto:
+ * vehicles 1 to 3, half-open overlap check, CreateHold idempotent on reservation_id, ReleaseHold idempotent.
+ * Knobs: {@link #fail} answers a method with a status instead; {@link #delayMillis} makes every call slow.
+ */
+final class FakeFleet extends FleetServiceGrpc.FleetServiceImplBase {
+    static final Map<String, Integer> RATES = Map.of("1", 5000, "2", 6500, "3", 8900);
+
+    record Hold(String vehicleId, Instant start, Instant end, String reservationId) {}
+
+    final List<Hold> holds = new ArrayList<>();
+    final List<String> released = new ArrayList<>();
+    final Map<String, Status> fail = new HashMap<>();
+    volatile long delayMillis;
+    volatile int calls; // GetVehicle and CreateHold
+    private final Server server;
+
+    FakeFleet() {
+        try {
+            server = NettyServerBuilder.forAddress(new InetSocketAddress("127.0.0.1", 0)).addService(this).build().start();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    String target() {
+        return "127.0.0.1:" + server.getPort();
+    }
+
+    synchronized void reset() {
+        holds.clear();
+        released.clear();
+        fail.clear();
+        delayMillis = 0;
+        calls = 0;
+    }
+
+    synchronized List<Hold> holds() {
+        return List.copyOf(holds);
+    }
+
+    synchronized List<String> released() {
+        return List.copyOf(released);
+    }
+
+    void stop() throws InterruptedException {
+        server.shutdownNow().awaitTermination(5, TimeUnit.SECONDS);
+    }
+
+    /** True when the call was answered with the configured failure. */
+    private boolean failed(String method, StreamObserver<?> response) {
+        if (delayMillis > 0) {
+            try {
+                Thread.sleep(delayMillis);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+        Status status;
+        synchronized (this) {
+            status = fail.get(method);
+        }
+        if (status == null) {
+            return false;
+        }
+        response.onError(status.asRuntimeException());
+        return true;
+    }
+
+    @Override
+    public void getVehicle(GetVehicleRequest request, StreamObserver<GetVehicleResponse> response) {
+        calls++;
+        if (failed("GetVehicle", response)) {
+            return;
+        }
+        String id = request.getVehicleId();
+        if (Ids.parse(id).isEmpty()) {
+            response.onError(Status.INVALID_ARGUMENT.asRuntimeException());
+            return;
+        }
+        Integer rate = RATES.get(id);
+        if (rate == null) {
+            response.onError(Status.NOT_FOUND.asRuntimeException());
+            return;
+        }
+        response.onNext(GetVehicleResponse.newBuilder().setVehicleId(id).setDailyRateCents(rate).build());
+        response.onCompleted();
+    }
+
+    @Override
+    public void createHold(CreateHoldRequest request, StreamObserver<CreateHoldResponse> response) {
+        calls++;
+        if (failed("CreateHold", response)) {
+            return;
+        }
+        Instant start = DateTimes.parse(request.getStartAt());
+        Instant end = DateTimes.parse(request.getEndAt());
+        if (!RATES.containsKey(request.getVehicleId())) {
+            response.onError(Status.NOT_FOUND.asRuntimeException());
+            return;
+        }
+        Hold wanted = new Hold(request.getVehicleId(), start, end, request.getReservationId());
+        synchronized (this) {
+            boolean repeat = holds.contains(wanted);
+            boolean overlap = holds.stream().anyMatch(h -> h.vehicleId().equals(wanted.vehicleId())
+                    && h.start().isBefore(end) && start.isBefore(h.end()));
+            if (!repeat && overlap) {
+                response.onError(Status.ALREADY_EXISTS.asRuntimeException());
+                return;
+            }
+            if (!repeat) {
+                holds.add(wanted);
+            }
+        }
+        response.onNext(CreateHoldResponse.getDefaultInstance());
+        response.onCompleted();
+    }
+
+    @Override
+    public void releaseHold(ReleaseHoldRequest request, StreamObserver<ReleaseHoldResponse> response) {
+        synchronized (this) {
+            released.add(request.getReservationId());
+        }
+        if (failed("ReleaseHold", response)) {
+            return;
+        }
+        synchronized (this) {
+            holds.removeIf(h -> h.reservationId().equals(request.getReservationId()));
+        }
+        response.onNext(ReleaseHoldResponse.getDefaultInstance());
+        response.onCompleted();
+    }
+}

@@ -1,0 +1,118 @@
+package com.sequoiadrive.booking;
+
+import com.sequoiadrive.common.BusinessException;
+import jakarta.persistence.EntityManager;
+import java.security.SecureRandom;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Supplier;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.sqlite.SQLiteException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/** The only reader and writer of the reservations table. Same rules as the resolvers in 2python's schema.py. */
+@Service
+public class Reservations {
+    static final String CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no I, L, O, 0, 1
+    static final int CODE_ATTEMPTS = 5;
+    private static final SecureRandom RANDOM = new SecureRandom();
+
+    private final EntityManager em;
+    private final TransactionTemplate tx;
+    private final Supplier<String> codes;
+
+    @Autowired
+    public Reservations(EntityManager em, TransactionTemplate tx) {
+        this(em, tx, Reservations::newConfirmationCode);
+    }
+
+    Reservations(EntityManager em, TransactionTemplate tx, Supplier<String> codes) {
+        this.em = em;
+        this.tx = tx;
+        this.codes = codes;
+    }
+
+    public static String newConfirmationCode() {
+        StringBuilder code = new StringBuilder("SQ-");
+        for (int i = 0; i < 6; i++) {
+            code.append(CODE_ALPHABET.charAt(RANDOM.nextInt(CODE_ALPHABET.length())));
+        }
+        return code.toString();
+    }
+
+    /** Insert the CONFIRMED row; a confirmation code that is already taken is drawn again (up to 5 times). */
+    public Reservation insert(String id, String customerId, String vehicleId, Instant pickupAt, Instant returnAt,
+            Pricing.Price price, Instant now) {
+        for (int attempt = 1; ; attempt++) {
+            Reservation row = new Reservation(id, codes.get(), vehicleId, customerId, pickupAt, returnAt, price, now);
+            try {
+                tx.executeWithoutResult(status -> {
+                    em.persist(row);
+                    em.flush();
+                });
+                return row;
+            } catch (RuntimeException e) {
+                if (!isConstraintViolation(e) || attempt == CODE_ATTEMPTS) {
+                    throw e;
+                }
+            }
+        }
+    }
+
+    /** Hibernate's SQLite dialect does not translate a unique violation, so look for SQLite's own result code. */
+    private static boolean isConstraintViolation(Throwable e) {
+        for (; e != null; e = e.getCause()) {
+            if (e instanceof SQLiteException s && s.getResultCode().name().startsWith("SQLITE_CONSTRAINT")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The customer's reservation with that code; another customer's looks like none. */
+    public Optional<Reservation> find(String confirmationCode, String customerId) {
+        return em.createQuery("select r from Reservation r where r.confirmationCode = :c and r.customerId = :u",
+                        Reservation.class)
+                .setParameter("c", confirmationCode).setParameter("u", customerId).getResultList().stream().findFirst();
+    }
+
+    /** The customer's reservation with that id (the federation entity lookup); another customer's looks like none. */
+    public Optional<Reservation> findById(String id, String customerId) {
+        return em.createQuery("select r from Reservation r where r.id = :id and r.customerId = :u", Reservation.class)
+                .setParameter("id", id).setParameter("u", customerId).getResultList().stream().findFirst();
+    }
+
+    /** The customer's reservations, newest first (by createdAt, then id). */
+    public List<Reservation> list(String customerId) {
+        return em.createQuery("select r from Reservation r where r.customerId = :u order by r.createdAt desc, r.id",
+                        Reservation.class)
+                .setParameter("u", customerId).getResultList();
+    }
+
+    /**
+     * CONFIRMED to CANCELLED. RESERVATION_NOT_FOUND when the customer has no such code; CANNOT_CANCEL when the
+     * reservation is not CONFIRMED, pickup has passed, or a concurrent cancel won. The caller releases the hold after.
+     */
+    public Reservation cancel(String confirmationCode, String customerId, Instant now) {
+        Reservation row = find(confirmationCode, customerId).orElseThrow(
+                () -> new BusinessException("RESERVATION_NOT_FOUND", "no reservation '" + confirmationCode + "'"));
+        if (!row.canCancel(now)) {
+            throw cannotCancel();
+        }
+        int updated = tx.execute(status -> em.createQuery("update Reservation r set r.status = :to"
+                        + " where r.id = :id and r.customerId = :u and r.status = :from")
+                .setParameter("to", ReservationStatus.CANCELLED).setParameter("from", ReservationStatus.CONFIRMED)
+                .setParameter("id", row.getId()).setParameter("u", customerId).executeUpdate());
+        if (updated != 1) {
+            throw cannotCancel();
+        }
+        row.markCancelled();
+        return row;
+    }
+
+    private static BusinessException cannotCancel() {
+        return new BusinessException("CANNOT_CANCEL", "only a confirmed reservation before pickup can be cancelled");
+    }
+}

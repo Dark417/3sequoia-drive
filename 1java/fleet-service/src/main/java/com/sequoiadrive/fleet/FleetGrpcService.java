@@ -1,0 +1,97 @@
+package com.sequoiadrive.fleet;
+
+import com.sequoiadrive.common.DateTimes;
+import com.sequoiadrive.common.Ids;
+import com.sequoiadrive.fleet.v1.CreateHoldRequest;
+import com.sequoiadrive.fleet.v1.CreateHoldResponse;
+import com.sequoiadrive.fleet.v1.FleetServiceGrpc;
+import com.sequoiadrive.fleet.v1.GetVehicleRequest;
+import com.sequoiadrive.fleet.v1.GetVehicleResponse;
+import com.sequoiadrive.fleet.v1.ReleaseHoldRequest;
+import com.sequoiadrive.fleet.v1.ReleaseHoldResponse;
+import io.grpc.Status;
+import io.grpc.stub.StreamObserver;
+import java.time.Instant;
+import java.util.OptionalLong;
+import org.springframework.stereotype.Component;
+
+/** East-west gRPC API of fleet-service (contracts/proto/fleet/v1/fleet.proto). Status codes follow the proto header. */
+@Component
+class FleetGrpcService extends FleetServiceGrpc.FleetServiceImplBase {
+    private final FleetData data;
+    private final Holds holds;
+
+    FleetGrpcService(FleetData data, Holds holds) {
+        this.data = data;
+        this.holds = holds;
+    }
+
+    private static long vehicleId(String value) {
+        OptionalLong id = Ids.parse(value);
+        if (id.isEmpty()) {
+            throw new IllegalArgumentException("malformed vehicle_id '" + value + "'");
+        }
+        return id.getAsLong();
+    }
+
+    @Override
+    public void getVehicle(GetVehicleRequest request, StreamObserver<GetVehicleResponse> response) {
+        try {
+            vehicleId(request.getVehicleId());
+        } catch (IllegalArgumentException e) {
+            response.onError(Status.INVALID_ARGUMENT.withDescription(e.getMessage()).asRuntimeException());
+            return;
+        }
+        Vehicle vehicle = data.vehicle(request.getVehicleId());
+        if (vehicle == null) {
+            response.onError(notFound(request.getVehicleId()));
+            return;
+        }
+        response.onNext(GetVehicleResponse.newBuilder().setVehicleId(Ids.format(vehicle.getId()))
+                .setDailyRateCents(vehicle.getDailyRateCents()).build());
+        response.onCompleted();
+    }
+
+    @Override
+    public void createHold(CreateHoldRequest request, StreamObserver<CreateHoldResponse> response) {
+        long vehicleId;
+        Instant startAt;
+        Instant endAt;
+        try {
+            vehicleId = vehicleId(request.getVehicleId());
+            startAt = DateTimes.parse(request.getStartAt());
+            endAt = DateTimes.parse(request.getEndAt());
+            if (request.getReservationId().isEmpty()) {
+                throw new IllegalArgumentException("reservation_id is required");
+            }
+            if (!endAt.isAfter(startAt)) {
+                throw new IllegalArgumentException("end_at must be after start_at");
+            }
+        } catch (IllegalArgumentException e) {
+            response.onError(Status.INVALID_ARGUMENT.withDescription(e.getMessage()).asRuntimeException());
+            return;
+        }
+        try {
+            holds.create(vehicleId, startAt, endAt, request.getReservationId());
+        } catch (Holds.VehicleNotFoundException e) {
+            response.onError(notFound(request.getVehicleId()));
+            return;
+        } catch (Holds.HoldOverlapException e) {
+            response.onError(Status.ALREADY_EXISTS.withDescription(e.getMessage()).asRuntimeException());
+            return;
+        }
+        response.onNext(CreateHoldResponse.getDefaultInstance());
+        response.onCompleted();
+    }
+
+    @Override
+    public void releaseHold(ReleaseHoldRequest request, StreamObserver<ReleaseHoldResponse> response) {
+        holds.release(request.getReservationId());
+        response.onNext(ReleaseHoldResponse.getDefaultInstance());
+        response.onCompleted();
+    }
+
+    private static RuntimeException notFound(String vehicleId) {
+        return Status.NOT_FOUND.withDescription("vehicle " + vehicleId + " not found").asRuntimeException();
+    }
+}

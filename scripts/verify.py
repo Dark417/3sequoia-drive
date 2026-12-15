@@ -1,17 +1,21 @@
 """Check commands: `verify.py [logic | phase P<n>] [--api-only]`. STACK=python|java (default python)."""
+import contextlib
 import os
 import pathlib
 import shutil
 import subprocess
 import sys
+import tempfile
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import gen_proto  # noqa: E402
 from dev import start_stack  # noqa: E402
+from probes import failover, xff_spoof  # noqa: E402
 
 UI = REPO / "ui-web"
 HAS_UI = (UI / "package.json").exists()
+JAVA = os.environ.get("STACK", "python") == "java"
 
 
 def step(name: str, cmd: list[str], cwd: pathlib.Path = REPO) -> None:
@@ -44,10 +48,33 @@ def npx_playwright(path: str) -> list[str]:
 
 
 def logic() -> None:
-    step("unit tests", [sys.executable, "-m", "pytest", "2python/tests/unit", "-q"])
+    if JAVA:
+        wrapper = REPO / "1java" / ("gradlew.bat" if os.name == "nt" else "gradlew")
+        step("java unit tests", [str(wrapper), "test"], REPO / "1java")
+    else:
+        step("unit tests", [sys.executable, "-m", "pytest", "2python/tests/unit", "-q"])
     if HAS_UI:
         step("ui typecheck", npm_run("run", "typecheck"), UI)
         step("ui unit tests", npm_run("test"), UI)
+
+
+@contextlib.contextmanager
+def fresh_databases():
+    """Point the stack under test at empty SQLite files in a temp folder; no stack's own `.data/` is touched."""
+    with tempfile.TemporaryDirectory(prefix="sequoia-verify-", ignore_cleanup_errors=True) as tmp:
+        folder = pathlib.Path(tmp).as_posix()
+        scheme = "jdbc:sqlite:" if JAVA else "sqlite+aiosqlite:///"
+        names = {"USER_DB_URL": "user", "BOOKING_DB_URL": "booking", "FLEET_DB_URL": "fleet"}
+        saved = {k: os.environ.get(k) for k in names}
+        os.environ.update({k: f"{scheme}{folder}/{v}.db" for k, v in names.items()})
+        try:
+            yield
+        finally:
+            for k, v in saved.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
 
 
 def main(argv: list[str]) -> None:
@@ -59,18 +86,34 @@ def main(argv: list[str]) -> None:
     gen_proto.generate()
     logic()
     if mode != "logic":
-        shutil.rmtree(REPO / "2python" / ".data", ignore_errors=True)
         playwright = HAS_UI and not api_only
-        with start_stack(os.environ.get("STACK", "python")):
+        with fresh_databases(), start_stack(os.environ.get("STACK", "python")) as stack:
             pytest("e2e api tests", "tests/e2e")
             if playwright:
                 step("e2e browser tests", npx_playwright("tests/e2e"))
             if mode == "phase":
                 last = int(args[1].lstrip("Pp"))
+                if last >= 3 and failover.check_owned(stack):  # say so now, not after all the acceptance tests
+                    print("FAILED: upstream failover")
+                    print("\n".join(failover.check_owned(stack)))
+                    sys.exit(1)
                 for k in range(last + 1):
                     pytest(f"acceptance P{k} api", f"tests/acceptance/P{k}")
                     if playwright:
                         step(f"acceptance P{k} browser", npx_playwright(f"tests/acceptance/P{k}"))
+                if last >= 3:
+                    print("== upstream failover", flush=True)
+                    problems = failover.run(stack)
+                    if problems:
+                        print("FAILED: upstream failover")
+                        print("\n".join(problems))
+                        sys.exit(1)
+                    print("== forged X-Forwarded-For", flush=True)
+                    problems = xff_spoof.run(stack)
+                    if problems:
+                        print("FAILED: forged X-Forwarded-For")
+                        print("\n".join(problems))
+                        sys.exit(1)
     print("VERIFY OK")
 
 

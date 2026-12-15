@@ -1,0 +1,379 @@
+package com.sequoiadrive.booking;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
+
+import com.netflix.graphql.dgs.DgsQueryExecutor;
+import com.sequoiadrive.common.Tokens;
+import graphql.ExecutionResult;
+import graphql.GraphQLError;
+import io.grpc.Status;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
+import org.springframework.http.HttpHeaders;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+
+/**
+ * The booking subgraph's resolvers through DGS, with the real FleetClient talking gRPC to FakeFleet on localhost.
+ * Mirrors 2python/tests/unit/test_booking_schema.py (the P1 paths; customer scoping is P4-F3-T3).
+ */
+@SpringBootTest(properties = {BookingTestDb.URL, BookingTestDb.SECRET})
+class BookingFetchersTest {
+    static final Instant NOW = Instant.parse("2030-01-01T00:00:00Z");
+    static final String P = "2030-06-01T10:00:00Z";
+    static final String R = "2030-06-04T10:00:00Z";
+    static final String FIELDS = "id confirmationCode status pickupAt returnAt days dailyRateCents subtotalCents taxCents"
+            + " totalCents createdAt vehicle { id } customer { id }";
+    static final String QUOTE = "query($v: ID!, $p: DateTime!, $r: DateTime!) { quote(vehicleId: $v, pickupAt: $p,"
+            + " returnAt: $r) { days dailyRateCents subtotalCents taxCents totalCents pickupAt returnAt vehicle { id } } }";
+    static final String CREATE = "mutation($v: ID!, $p: DateTime!, $r: DateTime!) { createReservation(vehicleId: $v,"
+            + " pickupAt: $p, returnAt: $r) { " + FIELDS + " } }";
+    static final String CANCEL = "mutation($c: String!) { cancelReservation(confirmationCode: $c) { " + FIELDS + " } }";
+    static final String ONE = "query($c: String!) { reservation(confirmationCode: $c) { " + FIELDS + " } }";
+    static final String LIST = "{ reservations { confirmationCode status createdAt } }";
+    static final String ENTITIES = "query($r: [_Any!]!) { _entities(representations: $r) { ... on Reservation { id status } } }";
+
+    static final FakeFleet FLEET = new FakeFleet();
+
+    @DynamicPropertySource
+    static void fleetTarget(DynamicPropertyRegistry registry) {
+        registry.add("fleet.grpc.target", FLEET::target);
+    }
+
+    @AfterAll
+    static void stopFleet() throws InterruptedException {
+        FLEET.stop();
+    }
+
+    static final class MutableClock extends Clock {
+        volatile Instant now = NOW;
+
+        @Override
+        public ZoneId getZone() {
+            return ZoneOffset.UTC;
+        }
+
+        @Override
+        public Clock withZone(ZoneId zone) {
+            return this;
+        }
+
+        @Override
+        public Instant instant() {
+            return now;
+        }
+    }
+
+    @TestConfiguration
+    static class FixedClock {
+        @Bean
+        @Primary
+        MutableClock testClock() {
+            return new MutableClock();
+        }
+    }
+
+    @Autowired DgsQueryExecutor graphql;
+    @Autowired MutableClock clock;
+    @Autowired JdbcTemplate jdbc;
+    @MockitoSpyBean Reservations reservations;
+
+    @BeforeEach
+    void clean() {
+        FLEET.reset();
+        jdbc.update("delete from reservations");
+        clock.now = NOW;
+    }
+
+    static Map<String, Object> vars(String... kv) {
+        Map<String, Object> m = new HashMap<>();
+        for (int i = 0; i < kv.length; i += 2) {
+            m.put(kv[i], kv[i + 1]);
+        }
+        return m;
+    }
+
+    static final String CUSTOMER = "7";
+    static final Tokens TOKENS = new Tokens("test-secret-for-booking-service-0123456789");
+
+    /** As the signed-in customer 7. */
+    ExecutionResult execute(String query, Map<String, Object> variables) {
+        return executeAs(CUSTOMER, query, variables);
+    }
+
+    /** As `customer` (a token issued now), or with no Authorization header when it is null. */
+    ExecutionResult executeAs(String customer, String query, Map<String, Object> variables) {
+        HttpHeaders headers = new HttpHeaders();
+        if (customer != null) {
+            headers.add("Authorization", "Bearer " + TOKENS.issue(customer, clock.instant()));
+        }
+        return graphql.execute(query, variables, null, headers);
+    }
+
+    @SuppressWarnings("unchecked")
+    Map<String, Object> run(String query, Map<String, Object> variables) {
+        ExecutionResult result = execute(query, variables);
+        assertTrue(result.getErrors().isEmpty(), result.getErrors().toString());
+        return (Map<String, Object>) result.getData();
+    }
+
+    @SuppressWarnings("unchecked")
+    Map<String, Object> create(String vehicle, String pickup, String ret) {
+        return (Map<String, Object>) run(CREATE, vars("v", vehicle, "p", pickup, "r", ret)).get("createReservation");
+    }
+
+    /** The first error; fails when the request succeeded. */
+    GraphQLError errorOf(String query, Map<String, Object> variables) {
+        ExecutionResult result = execute(query, variables);
+        assertFalse(result.getErrors().isEmpty(), String.valueOf((Object) result.getData()));
+        return result.getErrors().get(0);
+    }
+
+    String codeOf(String query, Map<String, Object> variables) {
+        Map<String, Object> ext = errorOf(query, variables).getExtensions();
+        return ext == null ? null : (String) ext.get("code");
+    }
+
+    int rows() {
+        return jdbc.queryForObject("select count(*) from reservations", Integer.class);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void quote() {
+        Map<String, Object> q = (Map<String, Object>) run(QUOTE, vars("v", "1", "p", "2030-06-01T05:00:00.9-05:00", "r", R))
+                .get("quote");
+        assertEquals(Map.of("days", 3, "dailyRateCents", 5000, "subtotalCents", 15000, "taxCents", 1238,
+                "totalCents", 16238, "pickupAt", P, "returnAt", R, "vehicle", Map.of("id", "1")), q);
+        assertTrue(FLEET.holds().isEmpty()); // reads only
+    }
+
+    @Test
+    void createHoldsTheVehicleThenOverlapIsUnavailable() {
+        Map<String, Object> r = create("1", P, R);
+        assertEquals("CONFIRMED", r.get("status"));
+        assertEquals(Map.of("id", "1"), r.get("vehicle"));
+        assertEquals(Map.of("id", CUSTOMER), r.get("customer"));
+        assertTrue(((String) r.get("confirmationCode")).matches("SQ-[A-Z2-9]{6}"), (String) r.get("confirmationCode"));
+        assertEquals("2030-01-01T00:00:00Z", r.get("createdAt"));
+        assertEquals(16238, r.get("totalCents"));
+        // The hold exists in fleet under the reservation's id and the same window.
+        assertEquals(List.of(new FakeFleet.Hold("1", Instant.parse(P), Instant.parse(R), (String) r.get("id"))),
+                FLEET.holds());
+        assertEquals(r, run(ONE, vars("c", (String) r.get("confirmationCode"))).get("reservation"));
+
+        assertEquals("VEHICLE_UNAVAILABLE", codeOf(CREATE, vars("v", "1", "p", "2030-06-02T10:00:00Z", "r", "2030-06-05T10:00:00Z")));
+        assertEquals(1, rows()); // the loser wrote nothing
+        assertEquals(1, FLEET.holds().size());
+        assertEquals("CONFIRMED", create("1", R, "2030-06-05T10:00:00Z").get("status")); // back-to-back is fine
+    }
+
+    @Test
+    void wholeSecondsAreHeldAndStored() {
+        Map<String, Object> r = create("2", "2030-06-01T10:00:00.999Z", "2030-06-04T10:00:00.5Z");
+        assertEquals(P, r.get("pickupAt"));
+        assertEquals(Instant.parse(P), FLEET.holds().get(0).start());
+        assertEquals(Instant.parse(R), FLEET.holds().get(0).end());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void reservationsNewestFirst() {
+        for (int i = 0; i < 3; i++) {
+            clock.now = NOW.plusSeconds(60L * i);
+            create(String.valueOf(i + 1), P, R);
+        }
+        List<Map<String, Object>> list = (List<Map<String, Object>>) run(LIST, Map.of()).get("reservations");
+        assertEquals(List.of("2030-01-01T00:02:00Z", "2030-01-01T00:01:00Z", "2030-01-01T00:00:00Z"),
+                list.stream().map(x -> x.get("createdAt")).toList());
+    }
+
+    @Test
+    void cancelCommitsThenReleasesTheHold() {
+        Map<String, Object> r = create("1", P, R);
+        String code = (String) r.get("confirmationCode");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> c = (Map<String, Object>) run(CANCEL, vars("c", code)).get("cancelReservation");
+        Map<String, Object> expected = new HashMap<>(r);
+        expected.put("status", "CANCELLED");
+        assertEquals(expected, c);
+        assertEquals(List.of(r.get("id")), FLEET.released());
+        assertTrue(FLEET.holds().isEmpty());
+        assertEquals("CANNOT_CANCEL", codeOf(CANCEL, vars("c", code)));
+        assertEquals("CONFIRMED", create("1", P, R).get("status")); // the vehicle is free again
+    }
+
+    @Test
+    void cannotCancelAtPickup() {
+        String code = (String) create("1", P, R).get("confirmationCode");
+        clock.now = Instant.parse(P);
+        assertEquals("CANNOT_CANCEL", codeOf(CANCEL, vars("c", code)));
+        assertTrue(FLEET.released().isEmpty());
+    }
+
+    @Test
+    void unknownConfirmationCode() {
+        assertNull(run("{ reservation(confirmationCode: \"SQ-NOPE00\") { id } }", Map.of()).get("reservation"));
+        assertEquals("RESERVATION_NOT_FOUND", codeOf(CANCEL, vars("c", "SQ-NOPE00")));
+        assertTrue(FLEET.released().isEmpty());
+    }
+
+    @Test
+    void cancelSucceedsWhenTheReleaseFails() {
+        Map<String, Object> r = create("1", P, R);
+        FLEET.fail.put("ReleaseHold", Status.UNAVAILABLE);
+        @SuppressWarnings("unchecked")
+        Map<String, Object> c = (Map<String, Object>) run(CANCEL, vars("c", (String) r.get("confirmationCode")))
+                .get("cancelReservation");
+        assertEquals("CANCELLED", c.get("status"));
+        assertEquals(1, FLEET.holds().size()); // the orphan hold (known issue, Design Doc 4.4)
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "quote, 1, 2030-06-01T10:00:00Z, 2030-06-01T10:00:00Z, INVALID_DATES",
+        "quote, 1, 2030-06-04T10:00:00Z, 2030-06-01T10:00:00Z, INVALID_DATES",
+        "quote, 1, 2029-12-31T23:59:59Z, 2030-06-04T10:00:00Z, PICKUP_IN_PAST",
+        "quote, 1, 2030-06-01T10:00:00Z, 2030-07-01T10:00:01Z, RENTAL_TOO_LONG",
+        "quote, 999999, 2029-12-31T00:00:00Z, 2030-06-04T10:00:00Z, PICKUP_IN_PAST",
+        "quote, 999999, 2030-06-01T10:00:00Z, 2030-06-04T10:00:00Z, VEHICLE_NOT_FOUND",
+        "quote, abc, 2030-06-01T10:00:00Z, 2030-06-04T10:00:00Z, VEHICLE_NOT_FOUND",
+        "quote, '', 2030-06-01T10:00:00Z, 2030-06-04T10:00:00Z, VEHICLE_NOT_FOUND",
+        "quote, 1, 2030-06-01T10:00:00, 2030-06-04T10:00:00Z, INVALID_DATES",
+        "quote, 1, garbage, 2030-06-04T10:00:00Z, INVALID_DATES",
+        "create, 1, 2030-06-01T10:00:00Z, 2030-06-01T10:00:00Z, INVALID_DATES",
+        "create, 1, 2030-06-04T10:00:00Z, 2030-06-01T10:00:00Z, INVALID_DATES",
+        "create, 1, 2029-12-31T23:59:59Z, 2030-06-04T10:00:00Z, PICKUP_IN_PAST",
+        "create, 1, 2030-06-01T10:00:00Z, 2030-07-01T10:00:01Z, RENTAL_TOO_LONG",
+        "create, 999999, 2029-12-31T00:00:00Z, 2030-06-04T10:00:00Z, PICKUP_IN_PAST",
+        "create, 999999, 2030-06-01T10:00:00Z, 2030-06-04T10:00:00Z, VEHICLE_NOT_FOUND",
+        "create, abc, 2030-06-01T10:00:00Z, 2030-06-04T10:00:00Z, VEHICLE_NOT_FOUND",
+        "create, '', 2030-06-01T10:00:00Z, 2030-06-04T10:00:00Z, VEHICLE_NOT_FOUND",
+        "create, 1, 2030-06-01T10:00:00, 2030-06-04T10:00:00Z, INVALID_DATES",
+        "create, 1, 2030-06-01T10:00:00+18:01, 2030-06-04T10:00:00Z, INVALID_DATES",
+    })
+    void errorCodes(String operation, String vehicle, String pickup, String ret, String code) {
+        assertEquals(code, codeOf(operation.equals("quote") ? QUOTE : CREATE, vars("v", vehicle, "p", pickup, "r", ret)));
+        assertEquals(0, rows());
+        assertTrue(FLEET.holds().isEmpty());
+        assertTrue(FLEET.released().isEmpty());
+    }
+
+    @Test
+    void localChecksComeBeforeAnyCallToFleet() {
+        assertEquals("INVALID_DATES", codeOf(CREATE, vars("v", "1", "p", R, "r", P)));
+        assertEquals("PICKUP_IN_PAST", codeOf(QUOTE, vars("v", "1", "p", "2029-01-01T00:00:00Z", "r", R)));
+        assertEquals(0, FLEET.calls);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"GetVehicle, UNAVAILABLE, is not reachable", "GetVehicle, DEADLINE_EXCEEDED, is not reachable",
+        "GetVehicle, INTERNAL, gave an unexpected answer", "CreateHold, UNAVAILABLE, is not reachable",
+        "CreateHold, INVALID_ARGUMENT, gave an unexpected answer"})
+    void fleetFailureIsNotABusinessErrorAndLeavesNoReservation(String method, Status.Code status, String text) {
+        FLEET.fail.put(method, Status.fromCode(status));
+        GraphQLError e = errorOf(CREATE, vars("v", "1", "p", P, "r", R));
+        Map<String, Object> ext = e.getExtensions();
+        assertTrue(ext == null || !ext.containsKey("code"), String.valueOf(ext));
+        assertTrue(e.getMessage().startsWith("fleet-service " + text + ": " + method + " failed: " + status.name()),
+                e.getMessage()); // 2python's message as is: no exception class in front (P4 eval finding 4)
+        assertTrue(ext == null || ext.isEmpty(), String.valueOf(ext)); // no errorType either
+        assertEquals(0, rows());
+        assertTrue(FLEET.holds().isEmpty());
+        if (method.equals("GetVehicle")) {
+            Map<String, Object> q = errorOf(QUOTE, vars("v", "1", "p", P, "r", R)).getExtensions();
+            assertTrue(q == null || !q.containsKey("code"), String.valueOf(q));
+        }
+    }
+
+    @Test
+    void insertFailureReleasesTheHold() {
+        doThrow(new IllegalStateException("disk full")).when(reservations)
+                .insert(anyString(), anyString(), anyString(), any(), any(), any(), any());
+        GraphQLError e = errorOf(CREATE, vars("v", "2", "p", P, "r", R));
+        assertTrue(e.getExtensions() == null || !e.getExtensions().containsKey("code"), String.valueOf(e.getExtensions()));
+        assertEquals(1, FLEET.released().size());
+        assertTrue(FLEET.holds().isEmpty()); // hold taken, then given back
+        assertEquals(0, rows());
+    }
+
+    @Test
+    void insertFailureStillFailsWhenTheReleaseFailsToo() {
+        doThrow(new IllegalStateException("disk full")).when(reservations)
+                .insert(anyString(), anyString(), anyString(), any(), any(), any(), any());
+        FLEET.fail.put("ReleaseHold", Status.UNAVAILABLE);
+        GraphQLError e = errorOf(CREATE, vars("v", "2", "p", P, "r", R));
+        assertTrue(e.getMessage().contains("disk full"), e.getMessage()); // the insert's error, not the release's
+        assertEquals(0, rows());
+    }
+
+    @Test
+    void entitiesFindReservationsByIdAndNullForUnknown() {
+        String id = (String) create("1", P, R).get("id");
+        Map<String, Object> rep = Map.of("__typename", "Reservation", "id", id);
+        Map<String, Object> unknown = Map.of("__typename", "Reservation", "id", "no-such-id");
+        Map<String, Object> data = run(ENTITIES, Map.of("r", List.of(rep, unknown)));
+        List<Object> expected = new java.util.ArrayList<>();
+        expected.add(Map.of("id", id, "status", "CONFIRMED"));
+        expected.add(null);
+        assertEquals(expected, data.get("_entities"));
+    }
+
+    // --- P4-F3-T3: the signed-in customer -------------------------------------------------------------------------
+
+    @Test
+    void nobodySignedInIsUnauthenticatedBeforeAnyOtherCheck() {
+        assertEquals("UNAUTHENTICATED", code(executeAs(null, LIST, Map.of())));
+        assertEquals("UNAUTHENTICATED", code(executeAs(null, ONE, vars("c", "SQ-AAAAAA"))));
+        assertEquals("UNAUTHENTICATED", code(executeAs(null, CANCEL, vars("c", "SQ-AAAAAA"))));
+        // a vehicle that does not exist and times in the past: still UNAUTHENTICATED, and fleet is never asked
+        assertEquals("UNAUTHENTICATED", code(executeAs(null, CREATE, vars("v", "999", "p", "2020-01-01T00:00:00Z", "r", "2020-01-02T00:00:00Z"))));
+        HttpHeaders forged = new HttpHeaders();
+        forged.add("Authorization", "Bearer " + new Tokens("another-secret-another-secret-0123456789").issue(CUSTOMER, clock.instant()));
+        assertEquals("UNAUTHENTICATED", code(graphql.execute(LIST, Map.of(), null, forged)));
+        assertEquals(0, FLEET.calls);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void anotherCustomersReservationLooksLikeNone() {
+        String code = (String) create("1", P, R).get("confirmationCode");
+        String id = (String) jdbc.queryForObject("select id from reservations", String.class);
+        assertNull(((Map<String, Object>) executeAs("8", ONE, vars("c", code)).getData()).get("reservation"));
+        assertEquals(List.of(), ((Map<String, Object>) executeAs("8", LIST, Map.of()).getData()).get("reservations"));
+        assertEquals("RESERVATION_NOT_FOUND", code(executeAs("8", CANCEL, vars("c", code))));
+        Map<String, Object> rep = Map.of("r", List.of(Map.of("__typename", "Reservation", "id", id)));
+        assertEquals(Arrays.asList((Object) null), ((Map<String, Object>) executeAs("8", ENTITIES, rep).getData()).get("_entities"));
+        assertEquals(Arrays.asList((Object) null), ((Map<String, Object>) executeAs(null, ENTITIES, rep).getData()).get("_entities"));
+        assertEquals("CONFIRMED", ((Map<String, Object>) run(ONE, vars("c", code)).get("reservation")).get("status"));
+    }
+
+    static String code(ExecutionResult r) {
+        assertFalse(r.getErrors().isEmpty(), String.valueOf((Object) r.getData()));
+        return String.valueOf(r.getErrors().get(0).getExtensions().get("code"));
+    }
+}

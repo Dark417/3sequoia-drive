@@ -398,6 +398,658 @@
       "passes": true,
       "status": "done",
       "notes": "N4 ASCII check before lower(); business errors one INFO line via sequoia_common/gql.py Schema (3 services); verify_token needs int iat, exp-iat<=24h, iat<=now+60s; Design Doc 4.8 limit line added. verify P2 OK."
+    },
+    {
+      "id": "P3-1",
+      "phase": "P3",
+      "group": "P3-a",
+      "title": "Rate limit core: sliding log, rules, counter store interface, in-process store, contract tests",
+      "tier": "hard",
+      "depends": [],
+      "spec": "docs/Tasks.md#p3-1",
+      "check": "python scripts/verify.py logic",
+      "passes": true,
+      "status": "done",
+      "notes": "sequoia_common/ratelimit.py; contract class RateLimitStoreContract in tests/unit/ratelimit_contract.py (subclass as Test..., supply fixtures store and advance(ms)); Rule rejects non-positive values; idle keys swept every len(keys) calls; verify.py logic OK (287 unit)"
+    },
+    {
+      "id": "P3-2",
+      "phase": "P3",
+      "group": "P3-a",
+      "title": "local-cache service on 9089 and LocalCacheCounterStore (httpx, fail open)",
+      "tier": "normal",
+      "depends": [
+        "P3-1"
+      ],
+      "spec": "docs/Tasks.md#p3-2",
+      "check": "python scripts/verify.py phase P2",
+      "passes": true,
+      "status": "done",
+      "notes": "local_cache package, LocalCacheCounterStore (fail open, ERROR log max once per 10 s), dev.py starts local-cache first on 9089, smoke test added. httpx moved to runtime deps."
+    },
+    {
+      "id": "P3-3",
+      "phase": "P3",
+      "group": "P3-b",
+      "title": "api-gateway on 9080: route matcher, upstream balancer with health checks, proxy, edge token check; two graphql-gateway replicas",
+      "tier": "hard",
+      "depends": [
+        "P3-2"
+      ],
+      "spec": "docs/Tasks.md#p3-3",
+      "check": "python scripts/verify.py phase P2",
+      "passes": true,
+      "status": "done",
+      "notes": "verify.py phase P2 VERIFY OK (UI_PORT=5174). P3 acceptance with the stack up: 21 pass (the 7 named), 6 fail (burst 429 for P3-4, 5 login-limit for P3-5). After-send upstream drop = 502 UPSTREAM_ERROR (Tasks 5.2)."
+    },
+    {
+      "id": "P3-4",
+      "phase": "P3",
+      "group": "P3-b",
+      "title": "api-gateway rate limiting: policy provider, in-memory store, file adapter, keys, 429",
+      "tier": "hard",
+      "depends": [
+        "P3-3"
+      ],
+      "spec": "docs/Tasks.md#p3-4",
+      "check": "python scripts/verify.py phase P2",
+      "passes": true,
+      "status": "done",
+      "notes": "verify.py phase P2 VERIFY OK (353 unit). With the stack: P3 test_edge_api 22 passed, 5 failed (login limit, P3-5); the 2 rate-limit tests passed 5/5 repeats. Fixed: httpcore imports the missing sniffio on every pool lock (12 failed imports per request); api_gateway/main.py caches the miss, edge went from ~70 to ~200 req/s."
+    },
+    {
+      "id": "P3-5",
+      "phase": "P3",
+      "group": "P3-b",
+      "title": "user-service: at most 10 login attempts per email per 60 s (RATE_LIMITED)",
+      "tier": "normal",
+      "depends": [
+        "P3-4"
+      ],
+      "spec": "docs/Tasks.md#p3-5",
+      "check": "python scripts/verify.py phase P2",
+      "passes": true,
+      "status": "done",
+      "notes": "login limited per normalized email in user_service/schema.py via a counter store (LocalCacheCounterStore when LOCAL_CACHE_URL is set, else in-process); default policies.json moved to sequoia_common/ (DEFAULT_POLICY_FILE); sniffio guard moved to sequoia_common/compat.py. verify phase P2 OK, P3 acceptance 27 passed."
+    },
+    {
+      "id": "P3-6",
+      "phase": "P3",
+      "group": "P3-c",
+      "title": "ui-web talks to api-gateway only; failover check in verify.py; probes rate_limit, latency, failover",
+      "tier": "normal",
+      "depends": [
+        "P3-5"
+      ],
+      "spec": "docs/Tasks.md#p3-6",
+      "check": "python scripts/verify.py phase P3",
+      "passes": true,
+      "status": "done",
+      "notes": "verify.py phase P3 VERIFY OK twice (367 unit, 30 UI unit). UI proxy and GRAPHQL_TARGET now api-gateway 9080; gql() has ApiError.status and failureText(); failover step in verify.py via scripts/probes/failover.py; probes rate_limit.py and latency.py run OK against the stack. No existing test tripped a limit."
+    },
+    {
+      "id": "P3-7",
+      "phase": "P3",
+      "group": "P3-d",
+      "title": "Fix playtest F1 (S2): a dead or hanging local-cache must not slow every request (cool-down after a failure)",
+      "tier": "normal",
+      "depends": [
+        "P3-6"
+      ],
+      "spec": "docs/Tasks.md#p3-7",
+      "check": "python scripts/verify.py phase P3",
+      "passes": true,
+      "status": "done",
+      "notes": "LocalCacheCounterStore cools down 5 s after a failure (class constant COOL_DOWN_S, injectable clock). Manual check: local-cache (9089) stopped, 20 x { __typename } via 9080: first 1.04 s, other 19 under 15 ms (limit 100 ms); after restart the login limit worked again within 10 s. verify phase P3: VERIFY OK."
+    },
+    {
+      "id": "P3-8",
+      "phase": "P3",
+      "group": "P3-d",
+      "title": "Fix playtest S3: early 413 on declared size, GraphQL-shaped 404 for unknown methods, over-long token sub, login limit for emails that cannot be normalised",
+      "tier": "normal",
+      "depends": [
+        "P3-7"
+      ],
+      "spec": "docs/Tasks.md#p3-8",
+      "check": "python scripts/verify.py phase P3",
+      "passes": true,
+      "status": "done",
+      "notes": "F2 early 413 on declared Content-Length; F3 catch-all route accepts every method (404 NOT_FOUND body); F4 parse_id length check before int(); F7 login refuses un-normalisable emails before hashing. No conflicts with acceptance tests or contracts. Request lines that never reach the app (POST *, absolute-form) not handled."
+    },
+    {
+      "id": "P3-9",
+      "phase": "P3",
+      "group": "P3-e",
+      "title": "Fix eval round 1 E1 (S2): one client on 300 connections must not beat the limit or cause 503 for others; fail-open log names the error (E3)",
+      "tier": "hard",
+      "depends": [
+        "P3-8"
+      ],
+      "spec": "docs/Tasks.md#p3-9",
+      "check": "python scripts/verify.py phase P3",
+      "passes": true,
+      "status": "done",
+      "notes": "Cause measured: the edge shared one httpx pool (100 conns, 20 keep-alive) for forwards, counter calls and health checks; with 300 keep-alive client connections, counter calls waited >1 s for a pool slot -> PoolTimeout (log now says 'local-cache unavailable, allowing the request: PoolTimeout: ') -> fail open + 5 s cool-down, and health probes timed out -> replicas marked down -> 503. Before fix, tests/e2e/test_many_connections.py: {200: 957, 503: 52, 429: 1991} and {200: 896, 503: 49, 429: 2055}. Fix: three pools (forwards 100/100 keep-alive, health own client, counter 10/10: 10 conns serve ~700 calls/s vs ~130/s with 100, measured); LocalCacheCounterStore.CALL_TIMEOUT = Timeout(1.0, pool=None) (also user-service). E3: log is '<Type>: <msg>'. After fix (own probe, separate-process bystander every 0.2 s): 150 conns 600x200/2400x429, bystander all 200 max 1.6 s; 300: 600/2400, max 0.9 s; 800: 600x200, 2366x429, 34 client ReadError (client keep-alive race), no 5xx, bystander all 200 max 1.1 s. New test passed 4 of 4 runs plus inside both verify runs (~35 s)."
+    },
+    {
+      "id": "P4-F1-T1",
+      "phase": "P4",
+      "group": "P4-F1",
+      "title": "Preflight: JDK 21, Gradle wrapper in 1java, Maven Central reachable; findings in notes",
+      "tier": "normal",
+      "depends": [
+        "P3-9"
+      ],
+      "spec": "docs/Tasks.md#p4-f1-t1",
+      "check": "cd 1java && ./gradlew --version",
+      "passes": true,
+      "status": "done",
+      "notes": "2026-12-13 cloud container (Linux): OpenJDK 21.0.13; Gradle wrapper 8.14.3 generated in 1java (gradlew --version OK, distribution downloaded from services.gradle.org); Maven Central reachable: a throwaway project with only JUnit 5.11.4 built and ran 1 test (BUILD SUCCESSFUL). 1java/settings.gradle holds only rootProject.name until P4-F1-T2. Not checked here: Windows (gradlew.bat)."
+    },
+    {
+      "id": "P4-F1-T2",
+      "phase": "P4",
+      "group": "P4-F1",
+      "title": "Gradle multi-module skeleton: every module and port registered once, version catalog, fleet-service /healthz, dev.py starts STACK=java from built jars",
+      "tier": "normal",
+      "depends": [
+        "P4-F1-T1"
+      ],
+      "spec": "docs/Tasks.md#p4-f1-t2",
+      "check": "STACK=java python scripts/verify.py --api-only",
+      "passes": true,
+      "status": "done",
+      "notes": "Gradle skeleton in 1java/: settings.gradle (6 modules), root build.gradle, gradle/libs.versions.toml (all versions incl. later ones; see docs/decisions.md row 2026-12-14). Versions checked in maven-metadata.xml: Spring Boot 3.5.16, DGS 10.6.0, grpc 1.86.0, protobuf/protoc 4.37.0, protobuf plugin 0.10.1, sqlite-jdbc 3.55.0.0, hibernate-community-dialects 6.6.53.Final (= Boot-managed), spring-security-crypto 6.5.11, bcprov 1.87, jjwt 0.13.0; pom/exe URLs return 200. Only the Boot plugin and Boot/JUnit/web/test deps are resolved so far; DGS, gRPC, protobuf plugin, hibernate, jjwt are registered but unused (not yet resolved by Gradle). Each service: Spring MVC, GET /healthz -> {status:ok}, server.port in application.properties (8083 fleet, 8084 booking, 8082 user, 8089 local-cache, 8080 api-gateway; SERVER_PORT overrides), one MockMvc test. common is an empty java-library (no test). bootJar -> build/libs/<module>.jar. dev.py _services(java) runs gradlew bootJar then java -jar for the 5 services; graphql-gateway and ui-web not registered (P4-F2-T4, P4-F4-T3). verify.py under STACK=java: logic runs gradlew test plus ui typecheck/unit tests; non-logic modes start the stack (healthz is the check) and SKIP tests/e2e, e2e browser tests, acceptance P0..Pn, failover and xff probes (all need GraphQL); each Java task must turn these back on. Next tasks: Maven Central can answer 429 when many pom files are fetched in parallel; rerun with --max-workers=1 --refresh-dependencies. No Java env vars read yet (python services take ports from uvicorn args, not env). Orchestrator follow-up: under STACK=java only tests/e2e is skipped (until P4-F4-T5); `phase P<n>` runs the acceptance tests and probes for real, so it is red until that phase is built in Java (P0 at this commit: red, expected)."
+    },
+    {
+      "id": "P4-F1-T3",
+      "phase": "P4",
+      "group": "P4-F1",
+      "title": "Contracts and common: proto codegen from contracts/proto, DGS schema read from contracts/graphql, DateTime scalar, id and error-code mapping, with vectors taken from 2python",
+      "tier": "hard",
+      "depends": [
+        "P4-F1-T2"
+      ],
+      "spec": "docs/Tasks.md#p4-f1-t3",
+      "check": "STACK=java python scripts/verify.py logic",
+      "passes": true,
+      "status": "done",
+      "notes": "Codegen: protobuf Gradle plugin 0.10.1 in common, proto srcDir ../../contracts/proto (not copied), protoc and protoc-gen-grpc-java from the catalog; package com.sequoiadrive.fleet.v1 (FleetServiceGrpc, GetVehicleRequest/Response, CreateHold*, ReleaseHold*). grpc-java 1.86.0 + protobuf-java 4.37.0 compatible (FleetGrpcRoundTripTest: Netty server on port 0 + blocking stub); catalog unchanged. common also exports (api) the DGS starter, spring-boot-starter-web, grpc-protobuf/stub/netty-shaded, so services only add implementation project(':common'). DGS schema: each subgraph's processResources copies ../../contracts/graphql/<name>.graphqls into the jar as schema/<name>.graphqls; application.properties sets dgs.graphql.schema-locations=classpath:schema/<name>.graphqls, dgs.graphql.graphiql.enabled=false, dgs.graphql.errors.classification.enabled=false. DGS always also loads classpath*:META-INF/schema/** (its ErrorType/ErrorDetail enums from graphql-error-types; no switch): unused, the supergraph is composed from contracts, SdlShape ignores exactly those two. common classes (package com.sequoiadrive.common, wired by CommonGraphQlAutoConfiguration via META-INF/spring/...AutoConfiguration.imports, runs before DgsSpringGraphQLAutoConfiguration): DateTimes.parse(String)->Instant (IllegalArgumentException with DateTimes.INVALID_MESSAGE) and DateTimes.format(Instant); DateTimeScalar (@DgsScalar DateTime: resolvers must return java.time.Instant; bad variable or literal -> extensions.code INVALID_DATES, message contains the Python text; description comes from the contract file); Ids.parse(String)->OptionalLong (empty = not found, never an error) and Ids.format(long); BusinessException(code, message) thrown from any data fetcher -> GraphQlErrors gives message+locations+path+extensions {code} only, logs INFO 'business error CODE on field'; other exceptions go to DGS's DefaultDataFetcherExceptionHandler (extensions.errorType INTERNAL). GraphQlRequestFilter on /graphql. Measured 2python subgraph behaviour (Strawberry TestClient, fleet): bad JSON or empty body 400 text/plain 'Unable to parse request body as JSON'; [] 400 'Batching is not enabled'; {} / query '' / null 400 'No GraphQL query found in the request'; query not string, variables or extensions not object: 400 with Strawberry's sentence; non-JSON content type 400 'Unsupported content type'; PUT/DELETE/PATCH 405 application/json {\"detail\":\"Method Not Allowed\"} Allow: GET; GET without query 404 'Not Found' (Accept */* or text/html); unknown entity id -> _entities [null] with no error; unknown __typename -> error. Java matches all of these (GraphQlCommonTest, 28 cases on a test subgraph in common's test sources). Differences kept: JSON body that is a number/string/null -> Java 400 NO_QUERY (Python 500 crash); GET with a query -> Java 405 (Spring GraphQL has no GET; Python executes it); validation errors carry graphql-java's extensions.classification next to code (Python has none); Java 400 content type prints text/plain;charset=utf-8 (no space). Vectors: 1java/tools/make_vectors.py (run from repo root) -> common/src/test/resources/vectors/datetime.json (73 parse + 13 format) and ids.json (41); VectorsTest = 127 dynamic tests; a corrupted vector was seen to fail. Python prints years < 1000 unpadded on Linux (1-01-01T00:00:00Z) and Java matches (decision row). SDL parity: ContractSchemaTest in fleet, booking, user (DgsQueryExecutor _service{sdl} vs ../../contracts/graphql/<name>.graphqls through SdlShape, a java-test-fixtures class in common; SdlShapeTest proves it sees nullability/args/fields/@key changes). No data fetchers exist yet: the schemas load without them; fields resolve to null and _entities for Location/Vehicle/Reservation/User errors with MissingDgsEntityFetcherException until P4-F1-T4/F2/F3 add @DgsEntityFetcher methods that return null for unknown ids (that gives [null], tested). For P4-F1-T4 and later: use Ids.parse for every id argument and representation, return Instant for DateTime fields, throw BusinessException for codes, add -parameters is automatic in Boot modules; common needs it and has it. dev.py/verify.py unchanged; e2e still skipped for java."
+    },
+    {
+      "id": "P4-F1-T4",
+      "phase": "P4",
+      "group": "P4-F1",
+      "title": "fleet-service (Java): JPA model, idempotent seed, DGS Federation subgraph matching fleet.graphqls",
+      "tier": "normal",
+      "depends": [
+        "P4-F1-T3"
+      ],
+      "spec": "docs/Tasks.md#p4-f1-t4",
+      "check": "STACK=java python scripts/verify.py phase P0",
+      "passes": true,
+      "status": "done",
+      "notes": "2026-12-14. `STACK=java python scripts/verify.py phase P0` (full, with browser): exit 0, acceptance P0 api 16 passed, browser 6 passed. Java side: `gradlew test` green (fleet-service FleetTest 5 + ContractSchemaTest 1 + HealthControllerTest 1). `STACK=java verify.py logic` and `verify.py logic` OK; Python `phase P1 --api-only` still 31 passed. Done: JPA entities Location/Vehicle/VehicleHold, schema.sql equal to SQLAlchemy's DDL (FleetTest compares sqlite_master after collapsing whitespace; the raw `sql` text differs from Python only in tabs/newlines because Spring's script runner joins lines; indexes and seed rows (20 vehicles, 4 locations) equal Python's, checked on a real file), idempotent SeedLoader (SmartInitializingSingleton, runs before the port opens), DGS fetchers incl. `_entities` giving null for unknown/malformed ids, INVALID_DATES rule, hold-overlap filter (half-open, offsets converted). SQLite: one Hikari pool of 4, busy_timeout=5000, transaction_mode=IMMEDIATE on every connection. dev.py: graphql-gateway (+B) and ui-web registered for java through helpers shared with the Python stack; ui-web targets graphql-gateway 8081 because the Java api-gateway is still a /healthz stub (P4-F4-T3 repoints it to 8080). Tried: first bootJar hit Maven Central 429, rerun with --max-workers=1 fixed it. Not done here (belongs to later tasks): hold write path and gRPC (P4-F2-T1); the hold-overlap filter is only tested with a hold persisted through the entity, no hold written by a real client yet."
+    },
+    {
+      "id": "P4-F2-T1",
+      "phase": "P4",
+      "group": "P4-F2",
+      "title": "SQLite write path and fleet gRPC holds: IMMEDIATE transactions, busy timeout, small write pool; 20 threads give exactly 1 hold, 20 runs in a row",
+      "tier": "hard",
+      "depends": [
+        "P4-F1-T4"
+      ],
+      "spec": "docs/Tasks.md#p4-f2-t1",
+      "check": "STACK=java python scripts/verify.py logic",
+      "passes": true,
+      "status": "done",
+      "notes": "2026-12-14. `STACK=java python scripts/verify.py logic` VERIFY OK (gradlew test: fleet-service FleetGrpcTest 38 passed incl. the 20-thread race x20 repetitions, each exactly 1 OK + 19 ALREADY_EXISTS; FleetTest 5, ContractSchemaTest 1, HealthControllerTest 1). Mutation check: with transaction_mode=DEFERRED the race test fails (repetitions 1-11 seen failing), restored. `STACK=java verify.py phase P0 --api-only` 16 passed; `verify.py logic` (python) 400 passed; test guard no output. Done: `Holds` (check + insert in one @Transactional on IMMEDIATE connections; order and messages as holds.py: same reservation_id first (same args -> OK, else ALREADY_EXISTS), unknown vehicle NOT_FOUND, overlap ALREADY_EXISTS, half-open), `FleetGrpcService` (GetVehicle/CreateHold/ReleaseHold, INVALID_ARGUMENT for malformed id/time, empty reservation_id, end<=start), `FleetGrpcServer` (plain grpc-java Netty, SmartLifecycle, 127.0.0.1 + ::1, falls back to 127.0.0.1 when ::1 cannot bind as in this container; port FLEET_GRPC_PORT default 50053, 0 = free port for tests; start log prints transaction_mode and busy_timeout read back from a pooled connection). `VehicleHold` times go through `UtcDateTimeText`, stored as the text 2python writes ('2030-06-01 10:00:00.000000', checked against a DB written by 2python's create_hold); a row inserted in that text blocks Java CreateHold and the vehicles filter (test). One pool of 4 kept (no read/write split: not needed by any test). Not changed: scripts/dev.py (shared file, Tasks.md 6: belongs to P4-F2-T4); Java fleet listens on 50053 by default, so dev.py needs no env; P4-F2-T4 should pass FLEET_GRPC_PORT=50053 / FLEET_GRPC_TARGET=localhost:50053 explicitly like the python path. Deviation: INVALID_ARGUMENT descriptions quote with ' like Python repr but do not escape like repr; status codes are equal."
+    },
+    {
+      "id": "P4-F2-T2",
+      "phase": "P4",
+      "group": "P4-F2",
+      "title": "booking-service (Java) core: reservation table, state machine, quote; vectors from 2python",
+      "tier": "normal",
+      "depends": [
+        "P4-F1-T3"
+      ],
+      "spec": "docs/Tasks.md#p4-f2-t2",
+      "check": "STACK=java python scripts/verify.py logic",
+      "passes": true,
+      "status": "done",
+      "notes": "Java booking core: reservations table (schema.sql equal to SQLAlchemy DDL, compared with sqlite_master), Pricing (validateTimes, quote), Reservation + Reservations (insert with 5 code attempts, find, list, cancel with conditional UPDATE). Vectors from 2python by 1java/tools/make_vectors.py: quote.json (607: 594 priced, 13 rejected; 73 h = 4 days, 720 h ok, 721 h too long, spring/fall DST, fractions) and transitions.json (56, from the real cancelReservation resolver). booking-service tests 671 passed (PricingTest 608, ReservationsTest 61 incl. 8-thread cancel race: 1 CANCELLED, 7 CANNOT_CANCEL). Bite test: changed one taxCents and one outcome, 2 failures, restored. Not done here (T3): GraphQL resolvers, gRPC client, findById for resolve_reference."
+    },
+    {
+      "id": "P4-F2-T3",
+      "phase": "P4",
+      "group": "P4-F2",
+      "title": "booking-service GraphQL and gRPC client: deadlines, status to extensions.code mapping, release when the reservation write fails",
+      "tier": "hard",
+      "depends": [
+        "P4-F2-T1",
+        "P4-F2-T2"
+      ],
+      "spec": "docs/Tasks.md#p4-f2-t3",
+      "check": "STACK=java python scripts/verify.py logic",
+      "passes": true,
+      "status": "done",
+      "notes": "BookingFetchers (DGS) + FleetClient (plain grpc-java channel, closed by DisposableBean, 10 s deadline per call, FLEET_GRPC_TARGET default localhost:50053). Status table as 2python fleet_client.py. Customer is the fixed 'demo' (2python P1 stage) until P4-F3-T3. Tests: BookingFetchersTest 37 (resolvers via DgsQueryExecutor, real FleetClient over gRPC to in-process FakeFleet on 127.0.0.1:0), FleetClientTest 12 (status table, deadline 300 ms vs 1.5 s delay, dead port); booking-service total 720. STACK=java verify logic VERIFY OK; python verify logic 400 passed; STACK=java phase P0 --api-only 16 passed; guard empty. Info: STACK=java phase P1 --api-only = 2 passed, 29 errors, all at fixture setup: register (Java user-service, F3-T2) returns null. Deviation: a fleet-down error has no code (same as Python) but message is prefixed with java.lang.IllegalStateException and extensions has errorType INTERNAL (DGS default handler)."
+    },
+    {
+      "id": "P4-F2-T4",
+      "phase": "P4",
+      "group": "P4-F2",
+      "title": "graphql-gateway config for the Java subgraphs on 8081; ui-web reaches it",
+      "tier": "normal",
+      "depends": [
+        "P4-F2-T3"
+      ],
+      "spec": "docs/Tasks.md#p4-f2-t4",
+      "check": "STACK=java python scripts/verify.py phase P1 (3 runs)",
+      "passes": true,
+      "status": "done",
+      "notes": "Deferred, not blocked: its check (phase P1) cannot pass before P4-F3-T2, because the P1 acceptance fixtures register a customer and the Java user-service has no register yet (seen 2026-12-13: STACK=java phase P1 --api-only → 2 passed, 29 errors, all in fixture setup). Run it right after P4-F3-T2. dev.py needs no new wiring for booking (defaults match: fleet gRPC 50053, booking target localhost:50053). | 2026-12-13 run 3: no code change needed: dev.py already starts the shared Hive Gateway on 8081/8085 with FLEET_URL 8083, BOOKING_URL 8084, USER_URL 8082 and points ui-web at the Java edge (8080). Check after P4-F3-T2: STACK=java verify.py phase P1 three times → VERIFY OK each (P0 16 api + 6 browser, P1 31 api + 11 browser)."
+    },
+    {
+      "id": "P4-F3-T1",
+      "phase": "P4",
+      "group": "P4-F3",
+      "title": "user-service (Java) crypto: Argon2id and HS256 JWT behind one class each; hashes and tokens verified in both directions against 2python",
+      "tier": "hard",
+      "depends": [
+        "P4-F1-T3"
+      ],
+      "spec": "docs/Tasks.md#p4-f3-t1",
+      "check": "STACK=java python scripts/verify.py logic",
+      "passes": true,
+      "status": "done",
+      "notes": "D1 answered 2026-12-13 (Jarvis 261213-1853-seq-p4-d1): A, spring-security-crypto Argon2PasswordEncoder (with Bouncy Castle) + jjwt. Done 2026-12-14: PasswordHashing (Argon2PasswordEncoder 16/32/p4/m65536/t3, PHC string as argon2-cffi 25.1 writes) and Tokens (jjwt HS256, sub/iat/exp=iat+24h, no aud/iss; verify mirrors verify_token: alg=none, bad signature, expired, non-string or non-canonical sub, non-int iat, life > 24 h, iat > 60 s ahead -> null; secret < 32 chars or unset -> IllegalArgumentException). Python -> Java: test resources vectors/argon2_python.json (2 hashes) and vectors/tokens_python.json (11 cases, each expectation asserted against 2python's verify_token when generated). Java -> Python: TokensTest writes 1java/user-service/build/probe/java_vectors.json; scripts/probes/verify_java_vectors.py checks it with 2python's verify_token / verify_password plus claims equality -> OK 6 checks (run by hand, not wired into verify.py). Bite: Tokens without the canonical-id check -> 1 of 9 user-service tests fails (sub_not_canonical). user-service tests 9 (7 new). Tokens is not a Spring bean yet: start-up is unchanged and needs no JWT_SECRET (wiring is P4-F3-T2/T3). Header differs from PyJWT ({\"alg\":\"HS256\"} without typ), so tokens are not byte-identical; claims are."
+    },
+    {
+      "id": "P4-F3-T2",
+      "phase": "P4",
+      "group": "P4-F3",
+      "title": "user-service (Java) GraphQL: register, login, me; login counter through local-cache",
+      "tier": "normal",
+      "depends": [
+        "P4-F3-T1",
+        "P4-F4-T1"
+      ],
+      "spec": "docs/Tasks.md#p4-f3-t2",
+      "check": "STACK=java python scripts/verify.py logic",
+      "passes": true,
+      "status": "done",
+      "notes": "2026-12-13 run 3: Java user-service register / login / me / User entity on Spring Data JPA (`users` DDL equal to SQLAlchemy's, test), Emails.normalize = normalize_email (20 cases incl. \\u00a0 strip, Kelvin sign, 254/255), LoginCounter.LocalCache (fail open, 5 s cool-down, one probe, stale-success rule; a test failed with the rule off) + InProcess fallback, `login` policy from GATEWAY_RL_POLICY_FILE or api-gateway's packaged file. dev.py gives the Java user-service LOCAL_CACHE_URL and the shared JWT_SECRET. Check: STACK=java verify.py logic → OK (user-service 21 tests); STACK=java verify.py phase P0 --api-only → OK (16)."
+    },
+    {
+      "id": "P4-F3-T3",
+      "phase": "P4",
+      "group": "P4-F3",
+      "title": "booking-service takes the user from the request; gateway config adds the user subgraph",
+      "tier": "normal",
+      "depends": [
+        "P4-F3-T2",
+        "P4-F2-T4"
+      ],
+      "spec": "docs/Tasks.md#p4-f3-t3",
+      "check": "STACK=java python scripts/verify.py phase P2",
+      "passes": true,
+      "status": "done",
+      "notes": "2026-12-13 run 3: Tokens moved to common; booking-service verifies the bearer token from DGS request data, UNAUTHENTICATED first in reservations / reservation / createReservation / cancelReservation (before the time and vehicle checks, fleet never called), entity lookup null when nobody is signed in or it is another customer's; JWT_SECRET required at start (bean). dev.py gives the Java booking-service the shared secret. The user subgraph was already in the shared supergraph (compose.mjs reads every contract; USER_URL 8082). Check: STACK=java verify.py phase P2 → VERIFY OK (P0 16+6, P1 31+11, P2 56+10); python verify.py logic → OK; test guard clean."
+    },
+    {
+      "id": "P4-F4-T1",
+      "phase": "P4",
+      "group": "P4-F4",
+      "title": "local-cache (Java) on 8089: sliding-window counters over HTTP + JSON, same wire format as 2python",
+      "tier": "normal",
+      "depends": [
+        "P4-F1-T2"
+      ],
+      "spec": "docs/Tasks.md#p4-f4-t1",
+      "check": "STACK=java python scripts/verify.py logic",
+      "passes": true,
+      "status": "done",
+      "notes": "local-cache (Java, 8089): LocalCacheController (one catch-all mapping, FastAPI-shaped 200/404/405/307/422), RecordRequest (pydantic-equal validation: key 1..256 code points, 1..8 rules, strict positive ints), SlidingWindowLog (same algorithm incl. the _sweep_at fix; sweep threshold fixed at the end of each sweep), CounterStore (ReentrantLock, monotonic ms clock), virtual threads on. Tests (local-cache 92): VectorsTest 82 = 21 counter scenarios (9 hand + 12 seeded random, ~6000 steps, each step checks allowed, retry_after_ms and key count) + 61 HTTP cases, all generated from 2python by 1java/tools/make_vectors.py; SlidingWindowLogTest 7; ConcurrencyTest 2 (40000 hits on 16 threads at limit 2000, and 400 parallel HTTP requests at limit 50: exactly the limit allowed); HealthControllerTest 1. Vector test bites: sweepAt=size+64 failed 14 scenarios, bisect <= to < failed many; removing the lock failed both concurrency tests (the first 400-hit version did not, so it was raised to 40000); all restored. Checks: STACK=java verify logic OK; STACK=java phase P0 --api-only 16 passed; python verify logic OK; test guard empty. Cross-stack smoke: Java jar on :18089 + Python LocalCacheCounterStore, rules [3/60s, 2/1s]: allowed, allowed, denied (989 ms), denied (986 ms), no fail-open recorded; process stopped. Deviations: 422 bodies carry type, loc, msg only (no input, ctx; json_invalid has the char offset of Jackson, not Python's); ints above 2^62 are capped (same effect); NaN in a number gives 422 (Python crashes with 500); HEAD /healthz is 405 as in Python."
+    },
+    {
+      "id": "P4-F4-T2",
+      "phase": "P4",
+      "group": "P4-F4",
+      "title": "api-gateway (Java) on 8080: forward /graphql and /healthz, own responses (5.2), TokenVerifier with token vectors from 2python",
+      "tier": "hard",
+      "depends": [
+        "P4-F1-T2"
+      ],
+      "spec": "docs/Tasks.md#p4-f4-t2",
+      "check": "STACK=java python scripts/verify.py logic",
+      "passes": true,
+      "status": "done",
+      "notes": "api-gateway (Java, 8080): one plain servlet on /* (EdgeServlet; Spring MVC never sees a request; Tomcat allowTrace so TRACE reaches it), virtual threads, server.forward-headers-strategy=none. Route table GET /healthz -> {\"status\":\"ok\"}, POST /graphql -> forward, everything else the GraphQL-shaped 404 NOT_FOUND; path percent-decoded like uvicorn. 413 PAYLOAD_TOO_LARGE on a declared Content-Length > 100 KB before reading, else readNBytes(100 KB + 1). Only content-type and accept (ASCII values), a valid authorization and x-request-id (kept if ASCII and non-empty, else uuid4 hex) go upstream; accept */* added when absent (httpx default). Forward: own JDK HttpClient (HTTP/1.1, 2 s connect, NO_PROXY, virtual-thread executor), sendAsync + get(10 s): ConnectException/connect timeout -> 503 UPSTREAM_UNAVAILABLE, timeout -> 504 UPSTREAM_TIMEOUT, other IOException -> 502 UPSTREAM_ERROR (never retried); answer: status, content-type, body, x-upstream. TokenVerifier + HmacTokenVerifier (JDK Mac, D1 temporary): PyJWT 2.15 rules ported (strict base64url, alg must be the string HS256, kid/crit/b64, aud/nbf/jti/sub claim checks, require exp/sub/iat) plus verify_token (iat int <= now+60, life <= 86400, now < exp, canonical id sub); constant-time compare; clock passed in. Env: GATEWAY_UPSTREAMS (first entry; T3 adds the balancer) else GATEWAY_UPSTREAM_URL; JWT_SECRET < 32 chars or empty refuses to start; UNSET starts with every token treated as invalid because dev.py passes no env to the Java edge yet (T3 wires dev.py and should then make unset refuse too). Vectors: make_vectors.py writes api-gateway/src/test/resources/vectors/tokens.json (137 cases from bearer+verify_token at 2040-01-01T00:00:00.5Z) and http.json (48 cases from the Python app with a MockTransport replica: ok/down/drop/slow, status + content-type + body byte-equal, x-upstream, headers the replica saw, body). Tests api-gateway 200: VectorsTest 185 (real Tomcat + raw-socket client + raw-socket replica), EdgeBehaviourTest 11 (fresh/expired/other-secret tokens, chunked 100 KB+1 and 1 MB -> 413 and 100 KB forwarded, declared 200000 with 1 byte sent -> 413 within 3 s, 5 MB answer byte-equal, upstream down 503 then back 207 on the same port, drop asked once, no upstream 503), GatewayConfigTest 4 (@SpringBootTest on a real port). Bite: aud check off 3 failures, 404 text 17, no accept default 22, non-ASCII request id kept 1, lifetime >= 35; all restored. HealthController stub and its MockMvc test removed (the servlet answers /healthz). Checks: STACK=java verify logic VERIFY OK (Java 1217 tests); STACK=java phase P0 --api-only 16 passed; python verify logic 400 passed; test guard empty. Deviations: CONNECT gets Tomcat's own 501 (Python 404); Tomcat rewrites content-type parameters without the space after ';'; Tomcat answers 400 to a malformed Content-Length (Python < 500 too); upstream timeout is 10 s for the whole answer (httpx: 10 s per read); nbf strings use Java strip() and ASCII digits only. For T3: RouteMatcher/UpstreamBalancer replace the inline route table and Edge.upstream; health checks need their own HttpClient; JDK HttpClient does not fall back between ::1 and 127.0.0.1 for localhost, so check Java -> Hive on Windows; dev.py must pass JWT_SECRET and GATEWAY_UPSTREAMS to the Java edge and repoint ui-web to 8080."
+    },
+    {
+      "id": "P4-F4-T3",
+      "phase": "P4",
+      "group": "P4-F4",
+      "title": "api-gateway routing and balancing: RouteMatcher and UpstreamBalancer strategies, health checks, replica B on 8085, one HTTP client each for forwards, health checks and counter calls",
+      "tier": "hard",
+      "depends": [
+        "P4-F4-T2"
+      ],
+      "spec": "docs/Tasks.md#p4-f4-t3",
+      "check": "STACK=java python scripts/verify.py logic",
+      "passes": true,
+      "status": "done",
+      "notes": "RouteMatcher (NaivePrefixRouter, AwsPassthroughRouter; [SWITCH: ROUTER] GATEWAY_ROUTER_STRATEGY) and UpstreamBalancer (NaiveRoundRobinBalancer, AwsAlbPassthroughBalancer; [SWITCH: LOAD_BALANCER] GATEWAY_LB_STRATEGY) as in 2python; health checks GET /healthz every 2 s, 1 s timeout, own HttpClient; one retry on another replica only on ConnectException/HttpConnectTimeoutException, never after send. api-gateway tests 208 (BalancingTest 7 new on port-0 stubs: routes x2, round robin, down and back via the 2 s timer, retry once, 503 after one retry, no retry after send; GatewayConfigTest 5; EdgeBehaviourTest 11; VectorsTest 185). Unset JWT_SECRET now refuses to start (jar smoke: exit 1). dev.py: Java api-gateway gets GATEWAY_UPSTREAMS 8081,8085 and JWT_SECRET (same source as Python), ui-web -> 8080. localhost: main sets java.net.preferIPv6Addresses=system (unless set) so JDK HttpClient picks the same first address as Node; Linux only verified (localhost = 127.0.0.1 here), Windows ::1 not run. Checks: STACK=java verify logic OK; STACK=java phase P0 16 api + 6 browser passed; python verify logic OK; python phase P1 --api-only 31 passed; failover.run against a STACK=java stack (scratch script): 50/50 200 from 8081 with B down, both serve after restart. Counter-call client is T4/T5."
+    },
+    {
+      "id": "P4-F4-T4",
+      "phase": "P4",
+      "group": "P4-F4",
+      "title": "api-gateway rate limit core: PolicyProvider with hot reload, sliding window + burst, keys",
+      "tier": "hard",
+      "depends": [
+        "P4-F4-T3"
+      ],
+      "spec": "docs/Tasks.md#p4-f4-t4",
+      "check": "STACK=java python scripts/verify.py logic",
+      "passes": true,
+      "status": "done",
+      "notes": "Done 2026-12-14. Java api-gateway step 4 between token check and forward: PolicyProvider (InMemory, Adapter port; FilePolicyAdapter polls GATEWAY_RL_POLICY_FILE every 2 s, a version counts as seen only after it loaded or was invalid, an IOException is read again next poll; unset = packaged policies.json, no reload), Policy.parse (2python parse_policies rules), SlidingWindowLog/Rule/Decision copied from local-cache, RateLimitCounterStore.InProcess, RateLimitStep (user:<sub> / ip:<peer>, X-Forwarded-For never read; 429 RATE_LIMITED, Retry-After ceil(ms/1000) min 1). [SWITCH: RATE_LIMIT_STORE] GATEWAY_RL_STORE: only in_process here, default in_process until P4-F4-T5 adds local_cache (2python default local_cache). Vectors: make_vectors.py writes api-gateway vectors/ratelimit.json (6 scenarios, 457 steps via 2python refuse_if_limited); mutation Retry-After floor instead of ceil -> 4 scenarios fail. api-gateway 219 tests (RateLimitTest 11 new). Deviation: peer address text is Tomcat's getRemoteAddr (IPv6 long form 0:0:0:0:0:0:0:1 vs uvicorn ::1) - only changes the counter key, not answers."
+    },
+    {
+      "id": "P4-F4-T5",
+      "phase": "P4",
+      "group": "P4-F4",
+      "title": "api-gateway counter store: LocalCacheCounterStore, fail-open with 5 s cool-down, login limit per email; the 8 findings of Codex Review P3 each have a test",
+      "tier": "hard",
+      "depends": [
+        "P4-F4-T4",
+        "P4-F4-T1",
+        "P4-F3-T3"
+      ],
+      "spec": "docs/Tasks.md#p4-f4-t5",
+      "check": "STACK=java python scripts/verify.py phase P3 (2 runs)",
+      "passes": true,
+      "status": "done",
+      "notes": "2026-12-13 run 3: LocalCacheClient (common; package copy in api-gateway) = 2python's LocalCacheCounterStore: 10 in flight, queue in the store, 1 s budget from send incl. body, fail open, ERROR at most every 10 s, 5 s cool-down, one probe, stale-success rule. Edge: LocalCacheCounterStore, GATEWAY_RL_STORE default local_cache; user-service LoginCounter wraps the common client. Codex Review P3 findings with Java tests: 1 login key 70 chars (EmailsTest), 2 XFF (EdgeBehaviourTest, RateLimitTest, xff probe on the Java edge), 3 sweep (LocalCacheCounterStoreTest + local-cache SlidingWindowLogTest), 4 queued calls / one probe / slot wait (LocalCacheCounterStoreTest), 5 non-ASCII headers (http.json vectors), 6 reused replica and 8 failover recovery (scripts, shared by both stacks; Python unit tests), 7 policy file retry (RateLimitTest). CounterStoreContractTest runs the 2python contract on in_process and on local_cache over HTTP. tests/e2e now runs for STACK=java. Check: STACK=java verify.py phase P3 twice → VERIFY OK (e2e 48+11, P0..P3 api 16/31/56/27, browser 6/11/10/2)."
+    },
+    {
+      "id": "P4-F5-T1",
+      "phase": "P4",
+      "group": "P4-F5",
+      "title": "Parity probe: record 2python responses for a fixed request set, compare the Java responses after normalising; differences fixed in Java",
+      "tier": "hard",
+      "depends": [
+        "P4-F4-T5"
+      ],
+      "spec": "docs/Tasks.md#p4-f5-t1",
+      "check": "python scripts/probes/parity.py",
+      "passes": true,
+      "status": "done",
+      "notes": "2026-12-14 run 3: scripts/probes/parity.py starts each stack (temp SQLite), runs 77 steps through the edge (locations, vehicles and filters, DateTime edge cases, quotes, register/login/me, booking/cancel incl. other customer, _entities, bad requests, login limit), normalizes tokens, user and reservation ids, codes (also in messages), createdAt by first appearance. First run: 4 differences: 3 x bad DateTime variable (graphql-java wording + classification) → fixed in Java (common InvalidDatesErrors, test in GraphQlCommonTest); 1 was the probe (code inside a message). Then 0 differences. DGS prefix / errorType on uncoded errors: no difference seen (Hive answers syntax, unknown field and variable errors before the subgraphs). Unit tests: 2python/tests/unit/test_probe_parity.py."
+    },
+    {
+      "id": "P4-F5-T2",
+      "phase": "P4",
+      "group": "P4-F5",
+      "title": "Phase exit: both stacks green, latency probe on STACK=java, docs and commands synced, playtest and self-check evaluation",
+      "tier": "normal",
+      "depends": [
+        "P4-F5-T1"
+      ],
+      "spec": "docs/Tasks.md#p4-f5-t2",
+      "check": "python scripts/verify.py phase P3 && STACK=java python scripts/verify.py phase P3",
+      "passes": true,
+      "status": "done",
+      "notes": "2026-12-14 run 3: python verify.py phase P3 → VERIFY OK; STACK=java verify.py phase P3 → VERIFY OK (3 times this run, last after the eval fixes); parity.py 77 steps 0 different; Java latency p95 26 / 30 ms (fleet list / quote). Docs: AGENTS 4 and README (Java run, parity probe), 1java/README, Roadmap status; Design Doc 7.2 unchanged (no new dependency). Self-check evaluator: NOT READY only for P4-F4-T6 (+ the same token gap in common's Tokens, finding 1); fixed findings 3 (health check survives a bad URL), 4 (fleet-down error without exception class or errorType, as 2python), 6 (test that the two LocalCacheClient copies match); finding 5 accepted: 'RedisCounterStore: interface and contract test only' = RateLimitCounterStore + CounterStoreContractTest with a slot for a Redis store in P8."
+    },
+    {
+      "id": "P4-F5-T3",
+      "phase": "P4",
+      "group": "P4-F5",
+      "title": "GitHub Actions: verify.py logic for both stacks on ubuntu and windows, on every pull request",
+      "tier": "normal",
+      "depends": [
+        "P4-F1-T2"
+      ],
+      "spec": "docs/Tasks.md#p4-f5-t3",
+      "check": "workflow run green on the pull request (or act locally); python scripts/verify.py logic",
+      "passes": true,
+      "status": "done",
+      "notes": "Workflow .github/workflows/verify.yml: pull_request, matrix ubuntu/windows x python/java, runs verify.py logic. Run on fd6c839: all four jobs success (run after: proto package generated before the final editable install; pluginManagement with Maven Central first, since the plugin portal alone failed on a clean runner). First Windows proof for gradlew.bat and the Java unit tests."
+    },
+    {
+      "id": "P4-F4-T6",
+      "phase": "P4",
+      "group": "P4-F4",
+      "title": "api-gateway: replace the hand-written HmacTokenVerifier with jjwt (D1, already a dependency) behind the same TokenVerifier interface; the 137 token vectors stay and must pass",
+      "tier": "normal",
+      "depends": [
+        "P4-F4-T2"
+      ],
+      "spec": "docs/Tasks.md#p4-f4-t6",
+      "check": "STACK=java python scripts/verify.py logic",
+      "passes": true,
+      "status": "done",
+      "notes": "User rule 2026-12-13: use a framework or library wherever one exists; do not hand-write security code. The interim JDK Mac verifier was only for before D1. | 2026-12-13 run 3: BLOCKED (needs the user). Tried: HmacTokenVerifier rebuilt on Jwts.parser() (verifyWith, HS256-only sig set, clock), then 2python's claim rules on the claims. 25 of 137 vectors differ. jjwt accepts what PyJWT refuses (12): latin-1 letter in token, signature not canonical base64, crit empty, b64 false, payload trailing garbage, lifetime float 86400.5, iat float, iat string, exp string, nbf string empty, nbf null, nbf list, jti null. jjwt refuses what PyJWT accepts (12): alg duplicate last wins, crit b64 with b64 true, exp float just after, exp NaN, aud zero, aud zero float, aud false, nbf string with spaces/underscore, nbf true, iss any, duplicate sub last wins. Reverted; HmacTokenVerifier unchanged. Decision card in PROGRESS 2026-12-13 23:45. | 2026-12-14 P4 eval: the same divergence is already live in common's Tokens (user-service and booking-service verify with jjwt): 27 of 136 edge vectors differ from PyJWT there (e.g. accepts iat float/string, exp string, lifetime 86400.5, aud string/list, b64 false, trailing garbage, non-canonical signature; refuses iss any, aud zero, exp float, duplicate sub). No forgery (all need the secret or are malleability). The decision covers both: the gateway verifier and common's Tokens. | 2026-12-14 user answered the card: A (inbox 01:08). jjwt checks the HS256 signature; our pre-check keeps PyJWT's token shape and claim rules on the raw JSON; gateway verifier and common Tokens; all edge token vectors on both. | 2026-12-14 done: TokenCheck (common, package-private copy in api-gateway, TokenCheckCopyTest keeps them equal) = PyJWT pre-check on raw JSON + jjwt Jwts.SIG.HS256.verify for the signature (a VerifySecureDigestRequest record; jjwt throws IllegalArgumentException on an empty signature, caught). HmacTokenVerifier and Tokens.verify delegate; issuing stays plain jjwt. Edge vectors: 136/136 on the gateway (VectorsTest) and on Tokens (common TokensVectorsTest, via Bearer.token). Checks: gradle common 296, api-gateway 240, user-service 22, booking-service 722 tests green; STACK=java verify.py logic VERIFY OK; STACK=java verify.py phase P3: all green except P3 api test_a_burst_over_the_limit (0 of 400 limited) - environment: this container has 2 CPUs, 400 one-connection-per-request httpx posts reach only ~65-77/s, below the 100/s burst; the code before this task (stash, fresh stack) fails it 3/3 too, this task's code 2/3; with the stack warm and no gradle daemon it passed 3/3. P3 browser acceptance 2/2 on a separate fresh stack."
+    },
+    {
+      "id": "P5-F1-T1",
+      "phase": "P5",
+      "group": "P5-F1",
+      "title": "Planner: contracts (user and booking graphqls, user.proto GetCustomer and FindCustomerByEmail), locked tests/acceptance/P5 (API and browser), testid table",
+      "tier": "hard",
+      "depends": [],
+      "spec": "docs/Tasks.md#p5-f1-t1",
+      "check": "python scripts/verify.py logic; python scripts/verify.py phase P3",
+      "passes": false,
+      "status": "todo",
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3. Licence card A (user, 2026-12-15): a customer without a licence on file can book; lock that case next to LICENSE_EXPIRED."
+    },
+    {
+      "id": "P5-F2-T1",
+      "phase": "P5",
+      "group": "P5-F2",
+      "title": "2python user-service: role and profile columns, updateProfile (INVALID_PROFILE), role in the token, SEED_STAFF_EMAIL (local only)",
+      "tier": "normal",
+      "depends": [
+        "P5-F1-T1"
+      ],
+      "spec": "docs/Tasks.md#p5-f2-t1",
+      "check": "python scripts/verify.py phase P3",
+      "passes": false,
+      "status": "todo",
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3."
+    },
+    {
+      "id": "P5-F2-T2",
+      "phase": "P5",
+      "group": "P5-F2",
+      "title": "2python: user-service gRPC on 50062 (GetCustomer, FindCustomerByEmail); createReservation refuses an expired licence (LICENSE_EXPIRED, no hold)",
+      "tier": "normal",
+      "depends": [
+        "P5-F2-T1"
+      ],
+      "spec": "docs/Tasks.md#p5-f2-t2",
+      "check": "python scripts/verify.py phase P3",
+      "passes": false,
+      "status": "todo",
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3. Licence card A (user, 2026-12-15): no licence on file does not block; only an expiry date earlier than the pick-up date does."
+    },
+    {
+      "id": "P5-F2-T3",
+      "phase": "P5",
+      "group": "P5-F2",
+      "title": "1java: the same as P5-F2-T1; common Tokens and the gateway's TokenCheck change together",
+      "tier": "normal",
+      "depends": [
+        "P5-F2-T1"
+      ],
+      "spec": "docs/Tasks.md#p5-f2-t3",
+      "check": "STACK=java python scripts/verify.py phase P3",
+      "passes": false,
+      "status": "todo",
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3."
+    },
+    {
+      "id": "P5-F2-T4",
+      "phase": "P5",
+      "group": "P5-F2",
+      "title": "1java: the same as P5-F2-T2; user-service gRPC on 50052 (grpc-java, SmartLifecycle)",
+      "tier": "normal",
+      "depends": [
+        "P5-F2-T2",
+        "P5-F2-T3"
+      ],
+      "spec": "docs/Tasks.md#p5-f2-t4",
+      "check": "STACK=java python scripts/verify.py phase P3",
+      "passes": false,
+      "status": "todo",
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3. Licence card A (user, 2026-12-15): no licence on file does not block; only an expiry date earlier than the pick-up date does."
+    },
+    {
+      "id": "P5-F3-T1",
+      "phase": "P5",
+      "group": "P5-F3",
+      "title": "2python: late fee pure function (D1: 29 min grace, 1/6 day rate per started hour, 6 h = a day) and the table test; vectors file for Java",
+      "tier": "normal",
+      "depends": [
+        "P5-F1-T1"
+      ],
+      "spec": "docs/Tasks.md#p5-f3-t1",
+      "check": "python scripts/verify.py logic",
+      "passes": false,
+      "status": "todo",
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3."
+    },
+    {
+      "id": "P5-F3-T2",
+      "phase": "P5",
+      "group": "P5-F3",
+      "title": "1java: the same late fee function, checked against the 2python vectors",
+      "tier": "normal",
+      "depends": [
+        "P5-F3-T1"
+      ],
+      "spec": "docs/Tasks.md#p5-f3-t2",
+      "check": "STACK=java python scripts/verify.py logic",
+      "passes": false,
+      "status": "todo",
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3."
+    },
+    {
+      "id": "P5-F4-T1",
+      "phase": "P5",
+      "group": "P5-F4",
+      "title": "2python booking: staffReservations (code or email, all locations), pickUp and returnVehicle as conditional updates (INVALID_TRANSITION, INVALID_READING, FORBIDDEN), final total with the late fee",
+      "tier": "hard",
+      "depends": [
+        "P5-F2-T2",
+        "P5-F3-T1"
+      ],
+      "spec": "docs/Tasks.md#p5-f4-t1",
+      "check": "python scripts/verify.py phase P3",
+      "passes": false,
+      "status": "todo",
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3."
+    },
+    {
+      "id": "P5-F4-T2",
+      "phase": "P5",
+      "group": "P5-F4",
+      "title": "1java booking: the same as P5-F4-T1 (updates that return the changed row count)",
+      "tier": "hard",
+      "depends": [
+        "P5-F4-T1",
+        "P5-F2-T4",
+        "P5-F3-T2"
+      ],
+      "spec": "docs/Tasks.md#p5-f4-t2",
+      "check": "STACK=java python scripts/verify.py phase P3",
+      "passes": false,
+      "status": "todo",
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3."
+    },
+    {
+      "id": "P5-F5-T1",
+      "phase": "P5",
+      "group": "P5-F5",
+      "title": "2python: NO_SHOW after NO_SHOW_GRACE_HOURS (default 24): background job every minute in booking-service, then release the hold; markNoShows for Staff",
+      "tier": "normal",
+      "depends": [
+        "P5-F4-T1"
+      ],
+      "spec": "docs/Tasks.md#p5-f5-t1",
+      "check": "python scripts/verify.py phase P3",
+      "passes": false,
+      "status": "todo",
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3."
+    },
+    {
+      "id": "P5-F5-T2",
+      "phase": "P5",
+      "group": "P5-F5",
+      "title": "1java: the same as P5-F5-T1 (ScheduledExecutorService under SmartLifecycle)",
+      "tier": "normal",
+      "depends": [
+        "P5-F5-T1",
+        "P5-F4-T2"
+      ],
+      "spec": "docs/Tasks.md#p5-f5-t2",
+      "check": "STACK=java python scripts/verify.py phase P3",
+      "passes": false,
+      "status": "todo",
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3."
+    },
+    {
+      "id": "P5-F6-T1",
+      "phase": "P5",
+      "group": "P5-F6",
+      "title": "ui-web: profile form (profile-* testids); LICENSE_EXPIRED points to it",
+      "tier": "normal",
+      "depends": [
+        "P5-F2-T4"
+      ],
+      "spec": "docs/Tasks.md#p5-f6-t1",
+      "check": "python scripts/verify.py phase P3",
+      "passes": false,
+      "status": "todo",
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3."
+    },
+    {
+      "id": "P5-F6-T2",
+      "phase": "P5",
+      "group": "P5-F6",
+      "title": "ui-web: counter page #/staff (find, pick up, return, late fee and final total, mark no-shows); Customer sees staff-forbidden",
+      "tier": "normal",
+      "depends": [
+        "P5-F6-T1",
+        "P5-F5-T2"
+      ],
+      "spec": "docs/Tasks.md#p5-f6-t2",
+      "check": "python scripts/verify.py phase P5; STACK=java python scripts/verify.py phase P5",
+      "passes": false,
+      "status": "todo",
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3."
+    },
+    {
+      "id": "P5-F7-T1",
+      "phase": "P5",
+      "group": "P5-F7",
+      "title": "Phase exit: parity.py P5 steps with 0 differences, concurrent pick-up probe, README / AGENTS / architecture ports and variables",
+      "tier": "normal",
+      "depends": [
+        "P5-F6-T2"
+      ],
+      "spec": "docs/Tasks.md#p5-f7-t1",
+      "check": "python scripts/verify.py phase P5; STACK=java python scripts/verify.py phase P5; python scripts/probes/parity.py",
+      "passes": false,
+      "status": "todo",
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3."
     }
   ]
 }

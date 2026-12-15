@@ -1,0 +1,63 @@
+# Runs `python scripts/verify.py logic` (typecheck + unit tests, no running stack) for both stacks on Linux and Windows.
+# A red job shows on the pull request; nothing merges automatically (Tasks P4-F5-T3, decision D3).
+name: verify
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  logic:
+    name: logic (${{ matrix.stack }}, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        stack: [python, java]
+    env:
+      STACK: ${{ matrix.stack }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: 2python/pyproject.toml
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ui-web/package-lock.json
+
+      - uses: actions/setup-java@v4
+        if: matrix.stack == 'java'
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      # verify.py imports the proto generator in both stacks, so the Python package is always installed.
+      # The generated package `sequoia_proto` is git-ignored: generate it, then install again so the
+      # editable install finds it.
+      - name: Install Python dependencies
+        run: |
+          python -m pip install -e "2python[dev]"
+          python scripts/gen_proto.py
+          python -m pip install --no-deps -e 2python
+
+      - name: Install ui-web dependencies
+        working-directory: ui-web
+        run: npm ci
+
+      - name: verify.py logic
+        run: python scripts/verify.py logic

@@ -1,0 +1,13 @@
+// Plugins resolve from Maven Central first: the plugin portal alone did not serve the Spring Boot plugin's
+// own dependencies on a clean CI runner (P4-F5-T3).
+pluginManagement {
+    repositories {
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+rootProject.name = 'sequoia-drive-java'
+
+// Every module of the Java stack is registered here once (P4-F1-T2); later tasks add code, not modules.
+include 'common', 'fleet-service', 'booking-service', 'user-service', 'local-cache', 'api-gateway'

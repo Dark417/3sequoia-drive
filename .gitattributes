@@ -1,4 +1,7 @@
 *.cmd text eol=crlf
+# Contracts are read byte for byte by both stacks (Gradle copies the .graphqls into the jars): LF on every OS,
+# or a Windows checkout (core.autocrlf=true) serves descriptions with \r in them.
+contracts/** text eol=lf
 # Append-only logs: parallel lanes each add entries; keep both sides on merge.
 .agents/state/PROGRESS.md merge=union
 .agents/history.md merge=union

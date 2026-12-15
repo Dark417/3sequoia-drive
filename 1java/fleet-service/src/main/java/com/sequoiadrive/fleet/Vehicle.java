@@ -1,0 +1,50 @@
+package com.sequoiadrive.fleet;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+
+/** GraphQL type {@code Vehicle}. {@code vehicleClass} and {@code transmission} hold the enum names, as in 2python. */
+@Entity
+@Table(name = "vehicles")
+public class Vehicle {
+    @Id
+    private Long id;
+    private String make;
+    private String model;
+    private int year;
+    private String vehicleClass;
+    private int seats;
+    private String transmission;
+    private int dailyRateCents;
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "location_id")
+    private Location location;
+
+    protected Vehicle() {}
+
+    public Vehicle(long id, String make, String model, int year, String vehicleClass, int seats, String transmission,
+            int dailyRateCents, Location location) {
+        this.id = id;
+        this.make = make;
+        this.model = model;
+        this.year = year;
+        this.vehicleClass = vehicleClass;
+        this.seats = seats;
+        this.transmission = transmission;
+        this.dailyRateCents = dailyRateCents;
+        this.location = location;
+    }
+
+    public Long getId() { return id; }
+    public String getMake() { return make; }
+    public String getModel() { return model; }
+    public int getYear() { return year; }
+    public String getVehicleClass() { return vehicleClass; }
+    public int getSeats() { return seats; }
+    public String getTransmission() { return transmission; }
+    public int getDailyRateCents() { return dailyRateCents; }
+    public Location getLocation() { return location; }
+}

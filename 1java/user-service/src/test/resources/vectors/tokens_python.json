@@ -1,0 +1,71 @@
+{
+  "secret": "test-secret-for-vectors-0123456789abcdef",
+  "cases": [
+    {
+      "name": "valid",
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI0MiIsImlhdCI6MTc5NjkwNDAwMCwiZXhwIjoxNzk2OTkwNDAwfQ.tlzlmlzYk26sTnpSuVLDMdywdI9fFBa6zmJfkhx_9yU",
+      "now": "2026-12-10T12:00:00+00:00",
+      "sub": "42"
+    },
+    {
+      "name": "valid_later",
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI0MiIsImlhdCI6MTc5NjkwNDAwMCwiZXhwIjoxNzk2OTkwNDAwfQ.tlzlmlzYk26sTnpSuVLDMdywdI9fFBa6zmJfkhx_9yU",
+      "now": "2026-12-11T11:00:00+00:00",
+      "sub": "42"
+    },
+    {
+      "name": "expired",
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI0MiIsImlhdCI6MTc5NjkwNDAwMCwiZXhwIjoxNzk2OTkwNDAwfQ.tlzlmlzYk26sTnpSuVLDMdywdI9fFBa6zmJfkhx_9yU",
+      "now": "2026-12-11T12:00:00+00:00",
+      "sub": null
+    },
+    {
+      "name": "tampered_payload",
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiAiNDMiLCAiaWF0IjogMTc5NjkwNDAwMCwgImV4cCI6IDE3OTY5OTA0MDB9.tlzlmlzYk26sTnpSuVLDMdywdI9fFBa6zmJfkhx_9yU",
+      "now": "2026-12-10T12:00:00+00:00",
+      "sub": null
+    },
+    {
+      "name": "tampered_signature",
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI0MiIsImlhdCI6MTc5NjkwNDAwMCwiZXhwIjoxNzk2OTkwNDAwfQ.AlzlmlzYk26sTnpSuVLDMdywdI9fFBa6zmJfkhx_9yU",
+      "now": "2026-12-10T12:00:00+00:00",
+      "sub": null
+    },
+    {
+      "name": "alg_none",
+      "token": "eyJhbGciOiAibm9uZSIsICJ0eXAiOiAiSldUIn0.eyJzdWIiOiI0MiIsImlhdCI6MTc5NjkwNDAwMCwiZXhwIjoxNzk2OTkwNDAwfQ.",
+      "now": "2026-12-10T12:00:00+00:00",
+      "sub": null
+    },
+    {
+      "name": "sub_integer",
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjQyLCJpYXQiOjE3OTY5MDQwMDAsImV4cCI6MTc5Njk5MDQwMH0.aPEWq1uW1ALrlhIeJlh0X_T7XmhU-QvDkB04smROY6k",
+      "now": "2026-12-10T12:00:00+00:00",
+      "sub": null
+    },
+    {
+      "name": "sub_not_canonical",
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwNDIiLCJpYXQiOjE3OTY5MDQwMDAsImV4cCI6MTc5Njk5MDQwMH0.noWLXBHICYmTFG8P9zcR4hY1Uc-PeaTRvzYp0g4OIV4",
+      "now": "2026-12-10T12:00:00+00:00",
+      "sub": null
+    },
+    {
+      "name": "life_over_24h",
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI0MiIsImlhdCI6MTc5NjkwNDAwMCwiZXhwIjoxNzk2OTkwNDAxfQ.jSwXEobw8n9gETvD9iz4bHytaybA7HQ_EHoDyzWXJEg",
+      "now": "2026-12-10T12:00:00+00:00",
+      "sub": null
+    },
+    {
+      "name": "iat_ahead",
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI0MiIsImlhdCI6MTc5NjkwNDA2MSwiZXhwIjoxNzk2OTA3NjAwfQ.WpvAGRR4ZiQ9oZRDpnA5s_GDVATl0t0QjPmaxzmWvuA",
+      "now": "2026-12-10T12:00:00+00:00",
+      "sub": null
+    },
+    {
+      "name": "wrong_secret",
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI0MiIsImlhdCI6MTc5NjkwNDAwMCwiZXhwIjoxNzk2OTkwNDAwfQ.GPNi6pksHiCFsuxxxtZaWJEtH3xHwHcNJbGuTV86iGM",
+      "now": "2026-12-10T12:00:00+00:00",
+      "sub": null
+    }
+  ]
+}

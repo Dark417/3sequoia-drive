@@ -1,7 +1,7 @@
-# Sequoia Drive Tasks：P0、P1
+# Sequoia Drive Tasks：P0 到 P5
 
 > 把 Roadmap 的 P0（找车）和 P1（预订）拆成一个 task 一个 commit 的清单，给 implementer 照着做。
-> 和 `.agents/state/tasks.json` 一致。P2 起开工时另拆。
+> 和 `.agents/state/tasks.json` 一致。P4 起编号是三级（`P4-F1-T1`）。
 
 ## Index
 
@@ -14,7 +14,17 @@
 - [4. P2 账号](#4-p2-账号)
   - [4.1 端口和环境变量（P2 新增）](#41-端口和环境变量p2-新增)
   - [4.2 界面的 data-testid（P2 新增）](#42-界面的-data-testidp2-新增)
-- [5. 给实现者的风险清单](#5-给实现者的风险清单)
+- [5. P3 入口](#5-p3-入口)
+  - [5.1 端口和环境变量（P3 新增）](#51-端口和环境变量p3-新增)
+  - [5.2 api-gateway 自己的响应](#52-api-gateway-自己的响应)
+  - [5.3 界面的文字（P3 新增）](#53-界面的文字p3-新增)
+- [6. P4 Java](#6-p4-java)
+  - [6.1 通用约定（P4）](#61-通用约定p4)
+  - [6.2 等你定的事](#62-等你定的事)
+- [7. P5 柜台](#7-p5-柜台)
+  - [7.1 用户定下的规则（P5 Plan 的决策卡）](#71-用户定下的规则p5-plan-的决策卡)
+  - [7.2 通用约定（P5）](#72-通用约定p5)
+- [8. 给实现者的风险清单](#8-给实现者的风险清单)
 
 ---
 
@@ -573,7 +583,592 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
 - 不改 `contracts/**` 和 `tests/acceptance/**`。
 - **Check**：`python scripts/verify.py phase P2`。
 
-## 5. 给实现者的风险清单
+## 5. P3 入口
+
+设计在 [Design Doc](Design%20Doc.md) 4.9 和 [architecture](architecture.md) 第 3 节，先读它们。验收测试：`tests/acceptance/P3/`（27 条 API，2 条浏览器）。"杀掉一个副本"由 `verify.py phase P3` 自己检查（P3-6）。
+
+顺序：P3-1 → P3-2 → P3-3 → P3-4 → P3-5 → P3-6。P3-7、P3-8 是 2026-12-11 试用（`reports/playtest/261211-0123/Report.md`）之后加的修复任务。P3-9 是阶段评审第 1 轮（`reports/eval/P3.md`）之后加的。界面到 P3-6 才改成连 `api-gateway`，所以之前每一步 P0 到 P2 的验收测试都保持通过。
+
+依赖（2026-12-10 你批准）：`httpx` 从测试依赖挪到运行依赖。不加别的。
+
+### 5.1 端口和环境变量（P3 新增）
+
+| 服务 | `STACK=python` | `STACK=java` | 环境变量 |
+|---|---|---|---|
+| `api-gateway` | `9080` | `8080` | `GATEWAY_ROUTER_STRATEGY`（`naive_prefix`）、`GATEWAY_LB_STRATEGY`（`naive_round_robin`）、`GATEWAY_UPSTREAMS`（逗号分隔）或 `GATEWAY_UPSTREAM_URL`、`GATEWAY_RL_STORE`（`local_cache`）、`LOCAL_CACHE_URL`、`GATEWAY_RL_POLICY_FILE`、`JWT_SECRET` |
+| `graphql-gateway` 副本 B | `9085` | `8085` | 同副本 A |
+| `local-cache` | `9089` | `8089` | |
+| `user-service` | 不变 | 不变 | 多一个 `LOCAL_CACHE_URL` |
+| `ui-web` | 不变 | 不变 | `GRAPHQL_TARGET` 默认改成 `http://localhost:9080`（P3-6） |
+
+括号里是 `local` 的默认值。策略文件的默认位置是包里的 `sequoia_common/policies.json`。
+
+### 5.2 `api-gateway` 自己的响应
+
+| 情况 | 状态码 | `extensions.code` | 其他 |
+|---|---|---|---|
+| 路由表里没有 | 404 | `NOT_FOUND` | |
+| 请求体超过 100 KB | 413 | `PAYLOAD_TOO_LARGE` | |
+| 超过限额 | 429 | `RATE_LIMITED` | header `Retry-After: <秒>` |
+| 没有健康的上游 | 503 | `UPSTREAM_UNAVAILABLE` | |
+| 请求已发给上游后连接断了（不重试） | 502 | `UPSTREAM_ERROR` | 连不上（还没发出去）才换一个副本重试一次 |
+| 上游 10 秒没答 | 504 | `UPSTREAM_TIMEOUT` | |
+
+正文都是 `{"errors":[{"message":"...","extensions":{"code":"..."}}]}`，`content-type: application/json`。转发成功的响应带 `X-Upstream: <上游地址>`。
+
+### 5.3 界面的文字（P3 新增）
+
+| testid | 情况 | 文字 |
+|---|---|---|
+| `login-error` | 登录返回 `RATE_LIMITED` | `Too many attempts. Please wait a minute and try again.` |
+| 各页已有的错误位置 | 任何请求收到 429 | `Too many requests. Please wait a moment and try again.` |
+
+### P3-1
+
+**限流的核心：滑动日志、规则、计数接口、进程内实现、契约测试。（`tier: hard`：算法错了后面全错。）**
+
+- 新模块 `2python/sequoia_common/ratelimit.py`：
+  - `Rule(limit: int, window_ms: int)`；`Decision(allowed: bool, retry_after_ms: int)`（放行时 `retry_after_ms` 是 0；拒绝时是"最早什么时候再来能过"，至少 1）。
+  - `SlidingWindowLog`：纯数据结构，不读时钟。`record_and_allow(key, rules, now_ms) -> Decision`：对每条规则丢掉 `now_ms - window_ms` 及更早的时间戳，数剩下的；所有规则都 `< limit` 才记入一条并放行；拒绝时什么都不记。内存里每个 key 最多留最长窗口内的时间戳；空了的 key 删掉。
+  - 窗口是左开右闭：恰好 `window_ms` 之前的那一次不算在内。
+  - `RateLimitCounterStore`（Protocol）：`async record_and_allow(key: str, rules: Sequence[Rule]) -> Decision`。
+  - `InProcessCounterStore(clock)`：一把锁包住 `SlidingWindowLog`；时钟从外面传。
+  - `Policy(name, sustained_limit, window_seconds, burst_limit)`，`policy.rules()` 给出两条 `Rule`（持续的、1 秒突发的）。
+- **契约测试** `2python/tests/unit/ratelimit_contract.py`（不以 `test_` 开头，给别的实现复用）：一组接受 `store` 和"把时钟拨快"的函数的测试。`test_ratelimit_inprocess.py` 用进程内实现跑它。至少覆盖：
+  - 限额内全放行，第 `limit + 1` 个拒绝，`retry_after_ms` 正好是最早那条滑出窗口的时间；
+  - 窗口滑过后恢复；窗口交界不会放过两倍（在 `t=0.9` 打满，`t=1.1` 只能再过 0 个，直到最早的滑出）；
+  - 被拒绝的不记入（打满后连打 100 次拒绝，窗口一过立刻能过）；
+  - 两条规则同时生效（突发没超但持续超了，反过来也是）；
+  - 不同的 key 互不影响；
+  - 并发：100 个协程同时来、限额 10，恰好 10 个放行。
+- `SlidingWindowLog` 另有纯单元测试（边界时间戳、内存清理）。
+- **Check**：`python scripts/verify.py logic`。
+
+### P3-2
+
+**`local-cache` 服务和 `LocalCacheCounterStore`。**
+
+- 新包 `2python/local_cache/`：FastAPI，只有 `GET /healthz` 和 `POST /v1/record`。
+  - 请求 `{"key": "...", "rules": [{"limit": 10, "window_ms": 60000}]}`，响应 `{"allowed": true, "retry_after_ms": 0}`。
+  - 内部一个 `InProcessCounterStore`，时钟是进程自己的（单调时钟换算成毫秒即可）。
+  - 输入不合法（没有 key、没有规则、`limit` 或 `window_ms` 不是正整数、规则超过 8 条、key 超过 256 个字符）返回 422。
+  - 关掉文档路由。
+- `httpx` 挪到 `pyproject.toml` 的运行依赖。
+- `sequoia_common/ratelimit.py` 加 `LocalCacheCounterStore(base_url, client)`：用 `httpx.AsyncClient`（连接池复用，超时 1 秒）。
+  - **计数服务出错（连不上、超时、非 200）：返回放行，并记一条 ERROR 日志**（每 10 秒最多一条，别刷屏）。
+- 测试：
+  - `LocalCacheCounterStore` 通过 `httpx.ASGITransport` 连进程内的 `local_cache` 应用，跑 P3-1 的契约测试（时钟拨快靠给应用注入假时钟）。
+  - 两个 `LocalCacheCounterStore` 实例连同一个应用：限额不翻倍。
+  - 服务不可用时放行并有 ERROR 日志。
+- `scripts/dev.py`：最先启动 `local-cache`（`9089`，`--host localhost`）。`tests/e2e/test_smoke.py` 加一条冒烟测试。
+- **Check**：`python scripts/verify.py phase P2`。
+
+### P3-3
+
+**`api-gateway`：选路、选副本、转发。（`tier: hard`）**
+
+- 新包 `2python/api_gateway/`（`main.py`、`routing.py`、`balancing.py`、`proxy.py`、`config.py`）。按 Design Doc 4.9"一个请求走的路"的第 1、2、3、5 步做（第 4 步限流是 P3-4）。响应格式照本文 5.2。
+- `RouteMatcher`：`NaivePrefixRouter`、`AwsPassthroughRouter`。`UpstreamBalancer`：`NaiveRoundRobinBalancer`（主动健康检查 2 秒一次、被动标记、连不上时换一个副本重试一次）、`AwsAlbPassthroughBalancer`。按环境变量在启动时绑定一次，绑定处标 `# [SWITCH]`。处理请求的函数里不许出现具体实现的名字。
+  - 轮询是严格轮流：两个健康副本、一个客户端串行发 10 次，各 5 次（验收测试这样断言）。健康检查不占轮次。
+- 身份：合法的 token 原样转发；不合法的去掉 `Authorization` 再转发。`JWT_SECRET` 用 `load_secret()`。
+- 转发：`httpx.AsyncClient` 一个实例复用；只转发 `content-type`、`accept`、`authorization`；加 `X-Request-Id`（没有就生成）；上游的状态码、`content-type`、正文原样返回，加 `X-Upstream`。请求体边读边数，超过 100 KB 立刻 413。
+- 单元测试（上游用 `httpx.MockTransport` 或进程内的假应用）：
+  - 两个路由策略各自的行为；两个均衡策略各自的行为；切换环境变量后同一个请求处理函数不变。
+  - 一个副本连不上：这次请求仍然成功，之后不再选它；健康检查恢复后重新加入。
+  - 请求已发出后上游断开：不重试，返回 502 或 504（自定，写进 5.2 的表；这一处文档可以改）。
+  - 全部不健康：503。坏 token：转发出去的请求没有 `Authorization`。
+- `scripts/dev.py`：`graphql-gateway` 起两个副本（`9081`、`9085`，同一个 supergraph，只 `prepare` 一次），再起 `api-gateway`（`9080`，`GATEWAY_UPSTREAMS` 指向两个副本，`GATEWAY_RL_STORE` 先不管）。`ui-web` 这一步还是连 `9081`。
+- `start_stack` 改成 yield 一个对象，带 `stop(name)` 和 `start(name)`（P3-6 的副本检查要用）；`verify.py` 相应改一行。
+- 做完后 `tests/acceptance/P3/test_edge_api.py` 里这些通过：`test_healthz`（`local-cache` 那半已经有了）、`test_only_the_route_table_is_served`、`test_the_whole_product_works_through_the_edge`、`test_business_errors_pass_through_unchanged`、`test_a_bad_token_is_nobody_not_an_error`、`test_oversized_bodies_are_refused`、`test_requests_alternate_between_two_upstream_replicas`。报告里列出通过和没通过的。
+- **Check**：`python scripts/verify.py phase P2`。
+
+### P3-4
+
+**`api-gateway` 的限流：策略、key、429。（`tier: hard`）**
+
+- 新文件 `api_gateway/policy.py`、`api_gateway/ratelimit.py`，默认策略文件 `sequoia_common/policies.json`（Design Doc 4.9 表里的 `anonymous` 和 `user` 两条；`login` 也写在里面，由 `user-service` 读同一种格式，见 P3-5）。
+- `PolicyProvider`（Protocol：`get(name) -> Policy`）；`InMemoryPolicyStore`（`replace(policies)` 整体替换，读不加锁也安全）；`FilePolicyAdapter`（每 2 秒看文件的修改时间，变了就解析并 `replace`；解析失败保留旧的并记 ERROR）；`EtcdPolicyAdapter`、`ZookeeperPolicyAdapter` 只有构造函数（host、port）和 `watch(callback)`，调用时抛 `NotImplementedError("P8")`。适配器和内存存储之间只通过 `watch(callback)` 这一个口子。
+- key：有合法 token 用 `user:<sub>` 和 `user` 策略；否则 `ip:<对端地址>` 和 `anonymous` 策略。不认 `X-Forwarded-For`。`GET /healthz` 不限流。
+- 计数：`GATEWAY_RL_STORE=local_cache`（默认，`LOCAL_CACHE_URL`）或 `in_process`。在转发之前问；拒绝时返回 429、`Retry-After`（`retry_after_ms` 向上取整到秒，至少 1）、5.2 的正文，并且不转发。
+- 单元测试：key 的选择；429 的格式；被限流的请求没有到上游；策略文件热更新（改文件后 3 秒内新限额生效）；坏文件保留旧策略；两个 `api-gateway` 应用实例共用一个 `local-cache` 应用时限额不翻倍。
+- `scripts/dev.py` 给 `api-gateway` 传 `LOCAL_CACHE_URL`。
+- 做完后 `test_a_burst_over_the_limit_gets_429_and_recovers_and_others_are_not_affected` 和 `test_refused_requests_are_not_counted` 通过。
+- **Check**：`python scripts/verify.py phase P2`。
+
+### P3-5
+
+**`user-service`：同一个邮箱 60 秒内最多 10 次登录。**
+
+- Contract 已由 Planner 加了 `RATE_LIMITED`（`contracts/graphql/user.graphqls` 开头的注释，读它）。
+- `login` resolver：邮箱规范化成功后、查库和验密码之前，调 `record_and_allow("login:<email>", login 策略的规则)`。不放行就返回 `RATE_LIMITED`（GraphQL 错误，文字固定，不带邮箱）。邮箱不合法的不限流（照旧 `INVALID_CREDENTIALS`）。
+- 策略从和 `api-gateway` 同一种 JSON 读（`sequoia_common` 里放一个读策略文件的函数，两边共用；默认文件可以共用一份，位置自定，别让 `user_service` 去 import `api_gateway`）。计数用 `LocalCacheCounterStore`（`LOCAL_CACHE_URL`，出错放行）。
+- `scripts/dev.py` 给 `user-service` 传 `LOCAL_CACHE_URL`。
+- 单元测试用 `InProcessCounterStore` 和假时钟：第 11 次被拒；正确密码也被拒；60 秒后恢复；被拒的不记入；别的邮箱不受影响；日志里不出现邮箱。
+- 做完后 `tests/acceptance/P3/test_edge_api.py` 里 6 条登录相关的测试通过。
+- **Check**：`python scripts/verify.py phase P2`，再加上起着 stack 时 `pytest tests/acceptance/P3 -q` 全部通过（27 条）。
+
+### P3-6
+
+**界面只连 `api-gateway`；副本检查进 `verify.py`；探索脚本。**
+
+- `ui-web`：Vite 代理的默认目标和 `dev.py` 传的 `GRAPHQL_TARGET` 改成 `api-gateway`（`9080`）。`gql()` 认 HTTP 429 和 `RATE_LIMITED`，文字照本文 5.3。单元测试。
+- `verify.py`：`phase` 的编号 ≥ 3 时，验收测试之后加一步"upstream failover"：
+  1. `stack.stop("graphql-gateway-b")`；
+  2. 通过 `9080` 连发 50 个 `{ __typename }`：全部 200，`X-Upstream` 全是副本 A；
+  3. `stack.start("graphql-gateway-b")`，10 秒内再发的请求里两个副本都出现；
+  4. 任何一步不对就失败并说明哪一步。逻辑放在 `scripts/probes/failover.py` 里（纯检查函数配单元测试），`verify.py` 调它。
+- 新探索脚本：
+  - `scripts/probes/rate_limit.py`：一个新账号打一阵突发，统计 200 和 429 的数量、`Retry-After`、恢复时间；另一个账号同时不受影响。不符合策略就退出 1。
+  - `scripts/probes/latency.py`：通过 `9080` 各发 200 次找车列表和报价，打印 p50、p95、p99；p95 超过 300 ms 退出 1（N7）。不进 `verify.py`（机器忙时会抖），给 playtester 用。
+- `docs/Design Doc.md` 6.2 / 6.3 加上这三个脚本（这一处文档可以改）；`README.md` 的启动说明里把界面背后的入口改成 `api-gateway`。
+- **Check**：`python scripts/verify.py phase P3`。连跑两遍。
+
+### P3-7
+
+**修试用 `reports/playtest/261211-0123/Report.md` 的 F1（S2）：`local-cache` 挂了或卡住时，每个请求慢 1 秒，每次登录慢 2 秒。**
+
+- 证据：`reports/playtest/261211-0123/requests/cache_down.txt`。原因：`sequoia_common/ratelimit.py` 的 `LocalCacheCounterStore` 每次调用都重新等满 1 秒超时。
+- **第一步，先写会失败的单元测试**（`2python/tests/unit/`，假的 `httpx` transport 和可注入的时钟，不真的睡）：
+  1. 一次调用失败之后，冷却期内的调用直接放行，**不发请求**（数 transport 收到的请求数）。
+  2. 冷却期过后再试一次：成功就恢复正常计数（限额重新生效）；失败就再冷却。
+  3. 失败时仍然放行、仍然最多每 10 秒一条 ERROR 日志（现有行为不变）。
+- **第二步，修**：`LocalCacheCounterStore` 失败后进入冷却（5 秒，类常量），冷却期内 `record_and_allow` 直接返回放行。时钟从构造函数传入（默认 `time.monotonic`）。不加依赖，不加配置项。
+  - 每次调用的超时保持 1 秒不变（突发时计数服务会排队，调低了会误判成故障、5 秒不限流）。所以每个冷却期结束后的第一个请求仍可能等 1 秒，这是接受的。
+- `docs/Design Doc.md` 4.9 "计数服务挂了" 那一行补一句冷却的行为（这一处文档可以改）。
+- 起着 stack 手动确认并把结果写进 `notes`：停掉 `local-cache`（`9089`）后，通过 `9080` 连发 20 个 `{ __typename }`，除第一个外每个都在 100 ms 以内；重新启动后 10 秒内限流恢复。
+- 不改 `contracts/**` 和 `tests/acceptance/**`。
+- **Check**：`python scripts/verify.py phase P3`。
+
+### P3-8
+
+**修同一份试用报告里的 S3：F2、F3、F4、F7。每一条先写会失败的单元测试，再修。**
+
+- **F2 声明的长度超限**：`api-gateway` 收到 `Content-Length` 大于 102400 的请求，不读请求体，直接回 413（和现在读超时的 413 同一个响应体）。`Content-Length` 不是合法非负整数：400 或沿用现有处理，不能 500。
+  - 不在范围内：空闲连接的超时（见 `PROGRESS.md` 已知问题）。
+- **F3 入口的错误都是 GraphQL 形状**：路由表以外的任何请求（包括 `TRACE`、未知方法、`HEAD`）和现在未命中路由的请求得到同样的状态码和同样的 `{"errors":[{"extensions":{"code":...}}]}`；不再出现 FastAPI 默认的 `{"detail":...}`。不新增错误码。
+  - 解析不了的请求行（`POST *`、absolute-form）如果到不了应用层就不管，在 `notes` 里说明。
+- **F4 超长的 `sub`**：`sequoia_common.ids.parse_id`（或 `verify_token`）对超过 19 位的数字串先按长度拒绝，再转整数。签名正确、`sub` 是 4301 位或 5000 位数字的 token：`verify_token` 返回 None，`api-gateway` 当作匿名（200，`me` 为 null），`booking-service` 不 500。
+- **F7 规范化不了的邮箱**（非 ASCII、开尔文符号 `K`）：`login` 对 `normalize_email` 失败的输入直接返回 `INVALID_CREDENTIALS`，不做 Argon2 校验（这样的邮箱不可能有账号，所以不泄露任何信息，也不再白花 CPU）。单元测试证明没有调用哈希校验。
+- 不改 `contracts/**` 和 `tests/acceptance/**`。如果某条和验收测试或 contract 冲突：那一条不做，在 `notes` 里写明，其余照做。
+- **Check**：`python scripts/verify.py phase P3`。
+
+### P3-9
+
+**修阶段评审第 1 轮的 E1（S2）：一个登录用户开 300 个连接，能突破限额，还让别的客户端收到 503。顺带修 E3。`tier: hard`。**
+
+- 评审的测量（`reports/eval/P3.md`）：一个用户、300 个连接、3000 个 `{ __typename }`：675 到 743 个 200（限额是 60 秒 600 个），29 到 100 个 503；旁观的客户端收到过 503 和断开的连接，最慢 5.6 秒。`local-cache` 没停过，但 `api-gateway` 的日志里出现了 `local-cache unavailable`。60 和 150 个连接时是对的。
+- **推测的原因（没证实，先复现再下结论）**：`api_gateway/main.py` 里转发、计数调用、健康检查共用一个 `httpx.AsyncClient`（默认连接池 100 个连接、保活 20 个）。连接多了以后：
+  - 计数调用排队等连接，超过 1 秒当成 `local-cache` 挂了，放行，并触发 P3-7 的 5 秒冷却（对所有 key 都不限流）；
+  - 健康检查同样等不到连接，把健康的副本标成不健康，于是 503。
+- **第一步，先写会失败的测试**：`tests/e2e/` 里一条黑盒测试（只走 HTTP，新注册的账号，所以不影响别的测试）：一个用户用 300 个并发连接发 3000 个 `{ __typename }`，同时一个旁观的账号每 0.2 秒发一个请求。断言：
+  1. 这个用户得到的 200 不超过 600 个；其余都是 429；没有任何 5xx，没有连接错误；
+  2. 旁观者每个请求都是 200。
+  - 在现在的代码上跑一遍，确认它因为上面的现象失败（把输出贴进 `notes`）。
+- **第二步，定位并修**。方向（按测量结果取舍，最少的改动）：
+  - 计数调用和健康检查各用自己的连接（不和转发抢连接池）；连接池的保活数量够用，不反复重建连接；
+  - 等连接池本身不应被当成"计数服务挂了"；
+  - 不加依赖，不加配置项，`[SWITCH: ...]` 标记和三个策略接口保持不变。
+  - 如果原因不是连接池：把量到的证据写进 `notes`，按实际原因修；修不了就 `blocked` 并写明量到了什么。
+- **E3**：`sequoia_common/ratelimit.py` 放行时的日志 `e or type(e).__name__` 永远取到 `e`（空字符串），改成总是带上异常类型名。配单元测试。
+- `docs/Design Doc.md` 4.9 如果写了"共用一个连接池"之类的话，照改（这一处文档可以改）。
+- 不改 `contracts/**` 和 `tests/acceptance/**`。
+- **Check**：`python scripts/verify.py phase P3`，连跑两遍。
+
+## 6. P4 Java
+
+目标见 [Roadmap](Roadmap.md) 的 P4：`1java` 做出 P0 到 P3 的全部内容，同一套验收测试在 `STACK=java` 下全过，测试文件一个字不改。计划第 2 版（2026-12-13 晚）：规划会话写第 1 版，同晚做了一轮外部资料复审（报告和采纳情况：`reports/research/P4 Plan Review 2026-12-13.md`），按复审结论改成 5 个 feature、19 个 task（含 D3 加的 CI）。编号三级：`P4-F<feature>-T<task>`。
+
+| Feature | 做完的标志 | 任务 | 等什么 |
+|---|---|---|---|
+| F1 骨架、契约、找车 | `STACK=java python scripts/verify.py phase P0` 通过 | T1 到 T4 | D0、D2 已定 |
+| F2 预订 | `... phase P1` 连过 3 遍 | T1 到 T4 | |
+| F3 账号 | `... phase P2` 通过 | T1 到 T3 | D1 已定：A |
+| F4 入口 | `... phase P3` 连过 2 遍（含停副本、伪造 `X-Forwarded-For`） | T1 到 T5 | |
+| F5 收尾 | 两个 stack 都通过，响应逐项对过，文档同步，CI | T1 到 T3 | D3 已定：加 CI |
+
+顺序和并行：F1 是串行的（T1 → T2 → T3 → T4）。F1-T3 之后有三条互不碰文件的线：F2（`fleet-service`、`booking-service`）、F4-T1 到 T4（`local-cache`、`api-gateway`）、F3-T1（`user-service`，等 D1）。共享文件（`settings.gradle`、版本清单、`scripts/dev.py`、`graphql-gateway/` 的配置）只在 F1-T2、F2-T4、F3-T3 里改；别的任务需要改它们时，写进 `notes` 交给这三个任务。现在只有一条 lane，按 `tasks.json` 的依赖顺序做即可。
+
+### 6.1 通用约定（P4）
+
+- **技术栈**：Java 21、Netflix DGS、Spring Data JPA、`grpc-java`、SQLite JDBC（xerial）、JUnit 5；Gradle 多模块，一个服务一个模块，公共代码一个模块（`common`）。版本线按 D0：Spring Boot 3.5.x（最后一个开源的 3.x）+ DGS 10.x + 直接用 `grpc-java`（不用任何 gRPC starter），服务启停用 `SmartLifecycle`。清单以外的依赖不加：需要就写决策卡，把任务标 `blocked`。
+- **对照物是 `2python` 的行为，不是它的代码结构**：对外的 GraphQL、gRPC、HTTP 响应、错误码、日志含义一致即可，Java 里按 Java 的习惯写。
+- **守住测试**：不改 `contracts/**`、`tests/acceptance/**`、`tests/e2e/**`。每个任务提交前跑 `git diff --exit-code d967746 -- contracts tests/acceptance tests/e2e`，有输出就是失败（`d967746` 是 P4 开工前的 commit）。测试因为 Java 的行为不同而失败时，改 Java。
+- **端口和环境变量**：`architecture.md` 的表（`api-gateway` 8080、`graphql-gateway` 8081 和副本 B 8085、`user` 8082、`fleet` 8083、`booking` 8084、`local-cache` 8089；gRPC 5005x）。环境变量名和 `2python` 完全一样。
+- **启动**：`scripts/dev.py` 的 `_services("java")` 先 `gradlew bootJar`（Windows 用 `gradlew.bat`），再 `java -jar` 起进程，不用 `bootRun`。哪个服务做完了就加哪个。`verify.py logic` 在 `STACK=java` 下跑 `gradlew test`。
+- **SQLite（Java）**：
+  - 方言不在 Hibernate core 里，要 `hibernate-community-dialects`（D2）；`ddl-auto=none`，表结构和 `2python` 建出来的逐列一致（单元测试比 `sqlite_master`）。
+  - xerial 的事务默认是 DEFERRED：读升级成写时会直接 `SQLITE_BUSY`，等待时间管不到它。写库的连接用 `transaction_mode=IMMEDIATE`，每个连接都设 `busy_timeout`（5 秒起），写连接池保持很小（1 到 4）。
+  - IMMEDIATE 对这个数据源的所有事务生效，只读事务也会排队。读多的服务可以分读、写两个数据源；先量再定。
+- **两边必须一样的细节**（都在 F1-T3 的 `common` 里做成一处，带从 `2python` 取的样例）：
+  - `DateTime`：输入只收 RFC 3339、偏移在 ±18:00 内；输出格式和 `sequoia_common/scalars.py` 的 `format_datetime` 逐字符一样。
+  - id 是十进制字符串；金额是整数分。
+  - 业务错误是 GraphQL error 加 `extensions.code`（清单在 `booking.graphqls` 头部）；DGS 默认放进 `extensions` 的别的字段不能让验收测试失败。
+  - 坏 JSON、空 query、不认识的方法：HTTP 状态码和响应体按 5.2 节。
+  - `_entities` 找不到实体时返回 `null`，不是报错。
+- **密码和 token**：`2python` 用 `argon2-cffi` 的默认参数（`m=65536, t=3, p=4`，salt 16 字节，hash 32 字节），Java 生成哈希时显式写同样的参数，不用库的默认值。`JWT_SECRET` 两边都要求至少 32 个字符。`sub` 是字符串，`iat`、`exp` 是整数秒。
+- **入口（`api-gateway`）**：转发、健康检查、计数调用各用自己的 HTTP client 和超时（P3-9 的教训）。建议写法：Spring MVC 加虚拟线程，JDK `HttpClient`；限流器里的锁用 `ReentrantLock`（Java 21 上 `synchronized` 会钉住载体线程）。量出来不行再换，并写一行 `docs/decisions.md`。
+- P3 评审修过的 8 条（`reports/review/Codex Review P3.md`）在 Java 里一开始就要对，F4-T5 逐条配测试。
+- Linux 和 Windows 都要能跑：相对路径、`/`，不写盘符。
+
+### 6.2 等你定的事
+
+回答方式：Jarvis 里对应的那一轮；规划会话把答案写进 `.agents/state/INBOX.md`。
+
+**D0：Spring Boot 的版本线。已定（2026-12-13）：B，Boot 3.5.x + DGS 10.x + `grpc-java`**
+
+- 为什么现在定：骨架第一行就要写版本。复审查到的情况（外部资料，规划会话没有独立核实）：Spring Boot 3.5 的开源支持在 2026-06-30 结束；DGS 10.x 对应 Boot 3，11 起对应 Boot 4。Design Doc 7.2 批准的是"Spring Boot 3"。
+
+| 选项 | 是什么 | 代价 |
+|---|---|---|
+| A（建议） | Spring Boot 4.1.x + DGS 11 + Boot 自带的 gRPC 支持 | 都是在维护的版本；资料比 Boot 3 少，agent 更容易写出 Boot 3 的旧写法 |
+| B | Spring Boot 3.5.x（最后一个开源版本）+ DGS 10.x + 直接用 `grpc-java` | 资料最多、最稳；已经没有开源的安全更新，以后还要升一次 |
+
+- 能不能反悔：能，但越晚越贵（升大版本要动每个服务的依赖和配置）。
+
+**D1：Java 的密码哈希和 JWT 用哪个库。已定（2026-12-13）：A**
+
+- 为什么现在定：`user-service` 要验证 `2python` 写的哈希、签出两边互认的 token。
+
+| 选项 | 是什么 | 代价 |
+|---|---|---|
+| A（建议） | `spring-security-crypto` 的 `Argon2PasswordEncoder`（要 Bouncy Castle）+ `jjwt` | 3 个新依赖；纯 Java；`jjwt` 要求 HS256 密钥至少 32 字节，项目已经这样要求 |
+| B | `de.mkammerer:argon2-jvm` + `com.auth0:java-jwt` | 2 个新依赖；哈希走本地库，每个平台一份 |
+| C | Bouncy Castle + JDK `Mac` 手写 HS256 | 1 个新依赖；手写 JWT 容易出安全问题 |
+
+- 能不能反悔：能，两个库各藏在一个类后面。
+- 在那之前：`api-gateway`（F4-T2）只需要验证 HS256，先用 JDK 的 `Mac` 写在 `TokenVerifier` 接口后面，条件是只收 `alg=HS256`、常量时间比较、校验 `exp`、有 token 样例测试（有效、过期、被改、`alg=none`、`sub` 是整数）。D1 定了以后换掉。
+
+**D2：清单以外的 Java 依赖。已定（2026-12-13）：A，两个都批准**
+
+- `org.hibernate.orm:hibernate-community-dialects`（SQLite 方言，没有它 JPA 连不上 SQLite）和 protobuf 的 Gradle 插件（从 `contracts/proto` 生成 gRPC 代码）。两个都没有不加依赖的替代办法；批准还是不批准。
+
+**D3：要不要加 GitHub Actions。已定（2026-12-13）：A，加成 `P4-F5-T3`**
+
+- 每个 PR 在 Linux 和 Windows 上跑两个 stack 的 `verify.py logic`。好处：云端和 PC 之外多一道自动检查。代价：公开仓库免费；要多维护一个 workflow。批准的话加成 `P4-F5-T3`。
+
+### P4-F1-T1
+
+**先确认环境，再动手。**
+
+- `java -version` 是 21；在 `1java/` 生成 Gradle wrapper；`./gradlew --version` 能跑（Windows 是 `gradlew.bat`）。
+- 确认能从 Maven Central 下载（建一个只依赖 JUnit 的空工程 build 一次）。下载不了：任务标 `blocked`，把报错写进 `notes`，不换镜像源。
+- 把 JDK、Gradle 的版本写进 `1java/README.md`。这个任务不依赖 D0。
+- **Check**：`cd 1java && ./gradlew --version`，外加上面那次 build 成功。
+
+### P4-F1-T2
+
+**Gradle 骨架，所有模块一次登记完。版本按 D0（Boot 3.5.x、DGS 10.x），依赖按 D2。**
+
+- `settings.gradle`、根 `build.gradle`、版本清单（一处写所有版本）；模块 `common`、`fleet-service`、`booking-service`、`user-service`、`local-cache`、`api-gateway`，每个都只有 `/healthz` 和自己的端口。
+- `scripts/dev.py`：`_services("java")` 用 `bootJar` 加 `java -jar` 启动已经登记的服务；`verify.py logic` 在 `STACK=java` 下跑 `gradlew test`。
+- 之后的任务不再改 `settings.gradle` 和版本清单（要改就回到这里）。
+- **Check**：`STACK=java python scripts/verify.py --api-only`（`/healthz` 相关的通过；还没做的部分按 P0-1 当时的做法跳过并写进 `notes`）。
+
+### P4-F1-T3
+
+**契约和公共代码。`tier: hard`。**
+
+- gRPC 代码从 `contracts/proto` 生成（不复制 proto 文件）；DGS 直接读 `contracts/graphql` 的 `.graphqls`。
+- `common`：`DateTime` scalar、id、`extensions.code` 的映射、坏请求的响应（6.1 "两边必须一样的细节"）。
+- 样例从 `2python` 取：用它的函数生成一批输入和期望输出，存成测试资源，Java 的单元测试逐条对。
+- 每个 subgraph 的 `_service { sdl }` 去掉空白和顺序差异后，和 contract 的类型、字段、参数、可空性一致。
+- **Check**：`STACK=java python scripts/verify.py logic`。
+
+### P4-F1-T4
+
+**`fleet-service`：数据和 GraphQL。**
+
+- JPA 实体、SQLite、从 `contracts/seed/fleet.json` 灌种子数据；灌两次结果一样。
+- 表结构和 `2python` 建出来的一致（单元测试比 `sqlite_master`）。
+- DGS Federation v2 subgraph，和 `fleet.graphqls` 逐项一致。
+- **Check**：`STACK=java python scripts/verify.py phase P0`。
+
+### P4-F2-T1
+
+**SQLite 的写路径和 `fleet` 的 gRPC：查可用、占用、释放。`tier: hard`。**
+
+- 数据源按 6.1 的 SQLite 一节配置；启动日志打印实际的事务模式和 `busy_timeout`。
+- 占用：检查和写入 `vehicle_holds` 在同一个 IMMEDIATE 事务里；输掉的请求返回和 Python 相同的 gRPC status，不是内部错误。`ReleaseHold` 幂等。
+- 并发单元测试：20 个线程占同一辆车同一段时间，恰好 1 个成功、19 个是"已被占用"；这个测试连跑 20 遍都过才算过。
+- **Check**：`STACK=java python scripts/verify.py logic`。
+
+### P4-F2-T2
+
+**`booking-service` 的内核：订单、状态机、报价。**
+
+- 订单表（和 `2python` 一致）、状态机（P1 到 P3 用到的状态）、报价计算。
+- 报价和天数的样例从 `2python` 取（含 73 小时 = 4 天、721 小时超过 30 天、跨夏令时）。
+- **Check**：`STACK=java python scripts/verify.py logic`。
+
+### P4-F2-T3
+
+**`booking-service` 的 GraphQL 和 gRPC client。`tier: hard`。**
+
+- DGS subgraph 对齐 `booking.graphqls`，`Vehicle` 用 `@key` 引用（`resolvable: false`）。
+- gRPC 调用都带 deadline；每个 status 映射到哪个 `extensions.code` 写成一张表，和 Python 一样。
+- 写的顺序：先占用再写订单，先取消再释放；占用成功但写订单失败时释放。用进程内的假 `fleet` server 测这几条路径。
+- **Check**：`STACK=java python scripts/verify.py logic`。
+
+### P4-F2-T4
+
+**`graphql-gateway` 的 Java 配置。**
+
+- Hive Gateway 同一个程序跑第二份配置：subgraph 指向 8083、8084，端口 8081。
+- `ui-web` 的代理目标由 `STACK` 决定，浏览器代码不改。
+- **Check**：`STACK=java python scripts/verify.py phase P1`，连跑 3 遍（并发订车那条不能偶尔失败）。
+
+### P4-F3-T1
+
+**`user-service` 的哈希和 token。`tier: hard`。库按 D1 的 A。**
+
+- Argon2id 和 HS256 各藏在一个类后面；参数按 6.1。
+- 互通测试，两个方向都要：`2python` 生成的哈希和 token 存成测试资源，Java 能验；Java 生成的哈希和 token，用一个小 Python 脚本（`scripts/probes/`）验。
+- token 的反例：过期、被改、`alg=none`、`sub` 是整数，都要被拒绝。
+- **Check**：`STACK=java python scripts/verify.py logic`。
+
+### P4-F3-T2
+
+**`user-service` 的 GraphQL：注册、登录、`me`。**
+
+- 用户表、邮箱规则（和 P2-8 一样）、错误码。
+- 登录计数走 `local-cache`（`LOCAL_CACHE_URL`），key 是邮箱的 SHA-256。
+- **Check**：`STACK=java python scripts/verify.py logic`。
+
+### P4-F3-T3
+
+**订单属于登录的人。**
+
+- `booking-service` 从请求取用户身份；只返回和取消自己的订单；`Reservation.customer` 用 `@key` 引用 `User`。
+- `graphql-gateway` 的 Java 配置加上 `user` subgraph（8082）。
+- **Check**：`STACK=java python scripts/verify.py phase P2`。
+
+### P4-F4-T1
+
+**`local-cache`（Java）。**
+
+- 端口 8089，HTTP + JSON；请求和响应的格式、key 长度上限、错误码和 `2python/local_cache` 一样（两个 stack 的服务能互换着连）。
+- 滑动窗口计数；过期的 key 要删掉，清理阈值在每轮结束时固定。
+- **Check**：`STACK=java python scripts/verify.py logic`。
+
+### P4-F4-T2
+
+**`api-gateway`（Java）：转发和验 token。`tier: hard`。**
+
+- 转发 `/graphql` 和 `/healthz`；自己的响应格式按 5.2（413、GraphQL 形状的 404 等）。
+- `TokenVerifier` 接口和 6.2 D1 里说的临时实现；token 样例来自 `2python`。
+- 非 ASCII 的请求头不转发，request id 重新生成；不信任转发头。
+- **Check**：`STACK=java python scripts/verify.py logic`。
+
+### P4-F4-T3
+
+**`api-gateway`：路由、负载均衡、健康检查。`tier: hard`。**
+
+- `RouteMatcher`（`AwsPassthroughRouter`、`NaivePrefixRouter`）和 `UpstreamBalancer`（`AwsAlbPassthroughBalancer`、`NaiveRoundRobinBalancer`）；`[SWITCH: ...]` 标记和 `architecture.md` 第 3 节一致；环境变量切换。
+- 健康检查用自己的 client；副本摘除和恢复。`dev.py` 的 Java stack 加上副本 B（8085）。
+- 测试：停掉一个假上游，请求全部走另一个；恢复后两个都有流量。
+- **Check**：`STACK=java python scripts/verify.py logic`。
+
+### P4-F4-T4
+
+**`api-gateway`：限流的内核。`tier: hard`。**
+
+- `PolicyProvider`（内存 + 文件热更新，读失败下次再读；留 etcd / ZooKeeper 的适配口）、Sliding Window + Burst、key 的规则，和 `2python/sequoia_common/ratelimit.py` 的行为一致。
+- 用进程内的计数存储测；样例（请求序列 → 200 / 429 和 `Retry-After`）从 `2python` 取。
+- **Check**：`STACK=java python scripts/verify.py logic`。
+
+### P4-F4-T5
+
+**`api-gateway`：计数存储和放行规则。`tier: hard`。**
+
+- `LocalCacheCounterStore`（自己的 client、自己排队）；`RedisCounterStore` 只留接口和契约测试。
+- 计数服务不可用时放行并冷却 5 秒，冷却后只放一个探测；等连接不算故障。
+- 同一邮箱 60 秒登录超过 10 次拒绝。
+- `reports/review/Codex Review P3.md` 的 8 条逐条有测试。
+- **Check**：`STACK=java python scripts/verify.py phase P3`，连跑 2 遍。
+
+### P4-F4-T6
+
+**`api-gateway`：用 `jjwt` 换掉手写的 `HmacTokenVerifier`。**
+
+- D1 已批准 `jjwt`，`user-service` 已经在用。临时的 JDK `Mac` 实现只是 D1 定下来之前的过渡，现在换掉。
+- 保留 `TokenVerifier` 接口；137 条 token 样例（`tokens.json`）全部照常通过，包括 `alg=none`、被改、过期、`sub` 是整数。
+- 用户规则（2026-12-13）：有框架或库能做的就用，不手写，尤其是安全相关的代码。
+- **Check**：`STACK=java python scripts/verify.py logic`。
+
+### P4-F5-T1
+
+**逐项对响应。`tier: hard`。**
+
+- `scripts/probes/parity.py`：一组固定的请求（找车、报价、订、取消、注册、登录、各类错误、坏请求），先打 `STACK=python` 存下响应，再打 `STACK=java`，去掉会变的字段（id、时间、token）后逐项比。
+- 验收测试没覆盖到的差异在这里暴露；每个差异改 Java，或者写明为什么可以不同。
+- 探测脚本不进 `tests/acceptance`。
+- **Check**：`python scripts/probes/parity.py` 退出 0。
+
+### P4-F5-T2
+
+**阶段收尾。**
+
+- 两个 stack 都通过：`python scripts/verify.py phase P3`、`STACK=java python scripts/verify.py phase P3`。
+- `STACK=java python scripts/probes/latency.py`：p95 不超过 300 ms（N7）。
+- 同步文档：`AGENTS.md` 第 4 节的命令表、`1java/README.md`、`docs/Roadmap.md` 的进度、Design Doc 7.2 的依赖清单。
+- 试用（`STACK=java`）和阶段自评，写 `READY (self-check)`；PR 标 `needs-review`，交接，停下。P5 不在这条 branch 上开始。
+- **Check**：上面两条 `verify.py` 命令。
+
+### P4-F5-T3
+
+**GitHub Actions（D3）。**
+
+- `.github/workflows/verify.yml`：每个 pull request 在 `ubuntu-latest` 和 `windows-latest` 上跑 `python scripts/verify.py logic`，两个 stack 各一次（`STACK=java` 在 F1-T2 之后才有意义）。
+- 只跑 logic（typecheck + unit），不起整个 stack；缓存 pip、npm、Gradle。
+- 失败时 PR 上显示红叉；不加自动合并。
+- **Check**：在一个 pull request 上看到两个平台都绿（没有 `gh` 的 session：写进 `notes`，交给 PC 确认）。
+
+## 7. P5 柜台
+
+目标见 [Roadmap](Roadmap.md) 的 P5 和 [P5 Plan](proposals/P5%20Plan.md)（2026-12-14 用户批准，Jarvis `261214-1601-seq-p5-plan`）：一个订单能从预订走到还车结束；Staff 找单、交车、收车；晚还加收；没来取车的订单自动 `NO_SHOW` 并放车。**两个 stack 一起做**：每个 feature 先 `2python` 再 `1java`，同一套验收测试。编号三级：`P5-F<feature>-T<task>`。
+
+| Feature | 做完的标志 | 任务 |
+|---|---|---|
+| F1 契约和验收测试 | `contracts/` 改完，`tests/acceptance/P5/` 锁定（这时是红的） | T1 |
+| F2 角色和个人资料（F3.4、F3.5） | 两个 stack 上 `updateProfile`、token 里的 `role`、`LICENSE_EXPIRED`、`FORBIDDEN` 的验收测试通过 | T1 到 T4 |
+| F3 晚还费（F5.4） | 两边同一张表格的样例逐条一样 | T1、T2 |
+| F4 找单、交车、收车（F5.1 到 F5.3） | 两个 stack 上状态机和金额的验收测试通过 | T1、T2 |
+| F5 没来取车（F5.5） | 两个 stack 上宽限期后 `NO_SHOW`、车能再订 | T1、T2 |
+| F6 页面 | Playwright 走完 订 → 交 → 收；Customer 看到"没有权限" | T1、T2 |
+| F7 收尾 | `verify.py phase P5` 两个 stack 都过；parity 零差异；并发交车 probe | T1 |
+
+### 7.1 用户定下的规则（P5 Plan 的决策卡）
+
+- **D1 晚还费 = A**：迟还 29 分钟以内不收。超过以后：`整天数 = floor(迟还 / 24 h)`，每个整天收一天日租；余下部分按开始的小时数算（不满一小时按一小时），费用 `min(日租, ceil(日租 × 小时数 / 6))`，满 6 小时就是一整天。按真实经过的时间算（UTC），夏令时不影响，和租期天数的算法一致。日租是下单时的 `dailyRateCents`。
+- **D2 = A**：token 的 claims 加 `role`（`CUSTOMER` / `STAFF` / `ADMIN`）。改角色要重新登录才生效。Staff 的接口只看 token 里的 `role`，不再问 user-service。
+- **D3 = A**：Staff 看所有门店的订单。
+- **D4 = C**：宽限期可配置，环境变量 `NO_SHOW_GRACE_HOURS`，默认 24；两个 stack 同名同默认值。
+- **D5 = A**：booking-service 里每分钟跑一次的后台任务（两个 stack 各一个），另加 Staff 的手动按钮（mutation）兜底。
+- **D6 = A**：booking 在 `createReservation` 时用 gRPC `GetCustomer` 问 user-service（新 proto `contracts/proto/user/v1/user.proto`）；user-service 第一次开 gRPC 端口：`2python` 50062、`1java` 50052。
+- **D7 = A**：`SEED_STAFF_EMAIL`：user-service 启动时把这个邮箱的账号提升为 `STAFF`（账号要先注册过；没有就记一条 INFO，不建账号）。只在 `APP_ENV=local` 生效。
+
+### 7.2 通用约定（P5）
+
+- **interfaces are add-only**：只加字段、类型、枚举值、错误码，不改已有的。数据库只加列（默认值让旧行照样能读），两个 stack 建出来的表结构逐列一致。
+- **合同先改**：`contracts/**` 和 `tests/acceptance/P5/**` 只在 F1-T1 的 planner 提交里改；之后的任务不许动，觉得错了写进 `notes` 然后停。测试守卫的基准改成 F1-T1 的 commit。
+- **状态跳转**：只有 `CONFIRMED → ACTIVE → COMPLETED`、`CONFIRMED → CANCELLED`（已有）、`CONFIRMED → NO_SHOW`。每一步是一条带旧状态条件的 UPDATE（`WHERE status = 'CONFIRMED'`），改到 0 行就是 `INVALID_TRANSITION`（订单存在时）；所以并发只有一个赢。
+- **写的顺序**：`NO_SHOW` 和取消一样，先改状态再放车（Design Doc 4.4）；放车失败只留孤儿 hold，记 ERROR，下一轮后台任务不重试（订单已不是 `CONFIRMED`）。
+- **错误码**（加到 `booking.graphqls` / `user.graphqls` 头部的清单）：`FORBIDDEN`（登录了但角色不够）、`INVALID_PROFILE`、`LICENSE_EXPIRED`（只看填了的到期日；没填驾照照样能订，用户 2026-12-15 定的 A；也不用改 P1 到 P3 锁定的验收测试）、`INVALID_TRANSITION`、`INVALID_READING`（里程不是非负整数或还车小于交车；油量不是 0 到 8 的整数）。
+- **每个实现任务**：两边行为一样，`scripts/probes/parity.py` 在 F7 加步骤；Java 任务跑 `STACK=java`。
+- **界面的 data-testid（P5 新增，F1-T1 定稿）**：`profile-name`、`profile-phone`、`profile-license-number`、`profile-license-expires`、`profile-save`、`profile-error`、`staff-search-code`、`staff-search-email`、`staff-search`、`staff-result`、`staff-status`、`staff-odometer`、`staff-fuel`、`staff-pickup`、`staff-return`、`staff-late-fee`、`staff-final-total`、`staff-error`、`staff-no-show`、`staff-forbidden`。
+
+### P5-F1-T1
+
+**Planner：合同、proto、锁定验收测试。（`tier: hard`）**
+
+- `contracts/graphql/user.graphqls`：`enum Role`；`User.role`、`User.profile: Profile`（`fullName`、`phone`、`licenseNumber`、`licenseExpiresOn`，日期是 `YYYY-MM-DD` 字符串）；`Mutation.updateProfile(input: ProfileInput!): User!`；错误码 `FORBIDDEN`、`INVALID_PROFILE`。
+- `contracts/graphql/booking.graphqls`：`ReservationStatus` 加 `ACTIVE`、`COMPLETED`、`NO_SHOW`；`Reservation` 加 `pickedUpAt`、`returnedAt`、`odometerOut`、`odometerIn`、`fuelOut`、`fuelIn`、`lateFeeCents`、`finalTotalCents`（都可空）；`Query.staffReservations(confirmationCode: String, email: String): [Reservation!]!`；`Mutation.pickUp(confirmationCode, odometer, fuel)`、`returnVehicle(confirmationCode, odometer, fuel)`、`markNoShows: Int!`（返回这次标记的数量）；错误码见 7.2。
+- `contracts/proto/user/v1/user.proto`：`GetCustomer(id) → {id, email, license_expires_on}`；按邮箱找单要邮箱到 id，同一个 service 加 `FindCustomerByEmail(email)`（找不到返回 `NOT_FOUND` 状态）。
+- `tests/acceptance/P5/`：API 测试（每条 7.1、7.2 的规则一条以上，包括并发交车只有一个成功、晚还费表格里的 3 个点、`NO_SHOW` 后车能再订——宽限期用 `NO_SHOW_GRACE_HOURS=0` 的启动参数）和浏览器测试（订 → 交 → 收；Customer 打开 `#/staff` 看到 `staff-forbidden`）。逐行对照 Requirements F3.4、F3.5、F5.1 到 F5.5 和上面的 testid 表。
+- `docs/decisions.md` 一行；Progress 的 "Watch out" 写新的测试守卫基准。
+- **Check**：`python scripts/verify.py logic`（supergraph 能组出来）；`python scripts/verify.py phase P3` 仍然全过（P5 的测试红是预期的）。
+
+### P5-F2-T1
+
+**`2python`：角色、个人资料、token 里的 `role`、`SEED_STAFF_EMAIL`。**
+
+- `user.users` 加 `role`（默认 `CUSTOMER`）、`full_name`、`phone`、`license_number`、`license_expires_on`。
+- `updateProfile`：要登录；四个字段都校验（名字和电话非空、长度上限、日期合法），不合法 `INVALID_PROFILE`。`me` 返回 `role` 和 `profile`。
+- `sequoia_common/auth`：签发时 claims 加 `role`；校验时 `role` 必须是三个值之一，否则 token 无效（旧 token 没有 `role` 时按 `CUSTOMER`）。api-gateway 只验签名和时间，不看 `role`。
+- `SEED_STAFF_EMAIL`（7.1 D7）；`scripts/dev.py` 在 local 默认不设。
+- **Check**：`python scripts/verify.py phase P3`；P5 测试里 profile 和 role 那几条通过（报告里列出）。
+
+### P5-F2-T2
+
+**`2python`：user-service 的 gRPC，booking 订车时查驾照。**
+
+- user-service 起 gRPC 50062（`GetCustomer`、`FindCustomerByEmail`），和 fleet 的写法一致；`dev.py` 传端口。
+- `createReservation`：先问 `GetCustomer`，驾照到期日早于取车日 → `LICENSE_EXPIRED`（没填不拦，见 7.2），**不建 hold**。user-service 不可用时返回已有的服务不可用错误码，不放行。
+- **Check**：`python scripts/verify.py phase P3`；P5 的 `LICENSE_EXPIRED` 测试通过。
+
+### P5-F2-T3
+
+**`1java`：同 F2-T1。** `common` 的 `Tokens` 和 api-gateway 的 `TokenCheck` 一起改（两份必须一样，`TokenCheckCopyTest`）。
+
+- **Check**：`STACK=java python scripts/verify.py phase P3`；和 F2-T1 同样的 P5 测试通过。
+
+### P5-F2-T4
+
+**`1java`：同 F2-T2。** user-service 开 gRPC 50052，直接用 `grpc-java`、`SmartLifecycle` 启停（P4 的写法）。
+
+- **Check**：`STACK=java python scripts/verify.py phase P3`；`LICENSE_EXPIRED` 测试通过。
+
+### P5-F3-T1
+
+**`2python`：晚还费的纯函数和表格测试。**
+
+- `sequoia_common/` 一个函数 `late_fee_cents(return_at, returned_at, daily_rate_cents)`，规则见 7.1 D1。
+- `tests/unit` 的表格至少覆盖：准时、早还、晚 29 分钟（0）、晚 30 分钟（1 小时）、晚 59 分钟、晚 1 小时整、晚 5 小时 1 分（6 小时 = 一天）、晚 1 天、晚 1 天 3 小时、跨夏令时（按真实小时）、日租除不尽 6。
+- 把表格写成 `contracts/` 以外的样例文件（`2python` 生成，`1java` 读），给 F3-T2 用。
+- **Check**：`python scripts/verify.py logic`。
+
+### P5-F3-T2
+
+**`1java`：同 F3-T1，读同一份样例逐条对。**
+
+- **Check**：`STACK=java python scripts/verify.py logic`。
+
+### P5-F4-T1
+
+**`2python`：`staffReservations`、`pickUp`、`returnVehicle`。（`tier: hard`）**
+
+- 权限：没登录 `UNAUTHENTICATED`；`role` 不是 `STAFF` 或 `ADMIN` → `FORBIDDEN`。
+- `staffReservations`：按确认号，或按邮箱（邮箱先规范化，再 `FindCustomerByEmail`，再按客户 id 查）；两个都给或都不给 → `BAD_USER_INPUT`；所有门店（D3）。
+- `booking.reservations` 加 P5 Plan 第 3 节的列。`pickUp`：`CONFIRMED → ACTIVE`，记 `picked_up_at`、里程、油量。`returnVehicle`：`ACTIVE → COMPLETED`，记还车数据，`late_fee_cents` 用 F3-T1 的函数，`final_total_cents = total_cents + late_fee_cents`。条件更新见 7.2；读数不合法 `INVALID_READING`，状态不变。
+- 已完成的订单不放车（hold 本来就在租期内结束）；`COMPLETED` 不改 fleet。
+- **Check**：`python scripts/verify.py phase P3`；P5 的状态机、金额、并发交车测试通过。
+
+### P5-F4-T2
+
+**`1java`：同 F4-T1。（`tier: hard`）** 条件更新用 JPA 的 `@Modifying` 查询或 `JdbcTemplate`，返回改到的行数。
+
+- **Check**：`STACK=java python scripts/verify.py phase P3`；同样的 P5 测试通过。
+
+### P5-F5-T1
+
+**`2python`：没来取车。**
+
+- `NO_SHOW_GRACE_HOURS`（默认 24，可以是 0）；booking-service 的 lifespan 里一个每分钟一次的任务：`pickup_at + 宽限期 < 现在` 且 `CONFIRMED` 的订单，逐个条件更新成 `NO_SHOW`，然后 gRPC 放车（7.2 的顺序）。
+- `markNoShows`：Staff 手动跑同一个函数，返回数量；Customer `FORBIDDEN`。
+- 宽限期内交车照常。测试用注入的时钟，不睡。
+- **Check**：`python scripts/verify.py phase P3`；P5 的 `NO_SHOW` 测试通过。
+
+### P5-F5-T2
+
+**`1java`：同 F5-T1。** 后台任务用 `ScheduledExecutorService`（`SmartLifecycle` 启停），不引入 Spring 的 `@Scheduled` 以外的依赖。
+
+- **Check**：`STACK=java python scripts/verify.py phase P3`；`NO_SHOW` 测试通过。
+
+### P5-F6-T1
+
+**`ui-web`：个人资料。**
+
+- "我的账户"里一个表单（7.2 的 `profile-*`），保存后显示；`LICENSE_EXPIRED` 时预订页提示去填驾照，链到这个表单。
+- **Check**：`python scripts/verify.py phase P3`（两个 stack 的 e2e 用同一个 UI）。
+
+### P5-F6-T2
+
+**`ui-web`：柜台页面 `#/staff`。**
+
+- 找单（确认号或邮箱）、结果列表、交车、收车（里程、油量 0 到 8 的选择），显示晚还费和最终金额；"标记没来取车"按钮调 `markNoShows`。Customer 或没登录：只显示 `staff-forbidden`，不发 Staff 请求。导航里只有 Staff 和 Admin 看到入口。
+- 375 px 宽能用（P2 的教训）。
+- **Check**：`python scripts/verify.py phase P5` 和 `STACK=java python scripts/verify.py phase P5`。
+
+### P5-F7-T1
+
+**收尾：parity、并发交车 probe、文档。**
+
+- `scripts/probes/parity.py` 加 P5 的步骤（Staff 账号用 `SEED_STAFF_EMAIL`；晚还费用注入时间或 `NO_SHOW_GRACE_HOURS=0` 能测到的部分），零差异。
+- 新 probe `scripts/probes/concurrent_pickup.py`：两个 Staff 同时交同一单 50 次，每次恰好一个成功。
+- `README.md`、`AGENTS.md`、`docs/architecture.md` 的端口表（user gRPC 50052 / 50062）和环境变量同步。
+- **Check**：`python scripts/verify.py phase P5`、`STACK=java python scripts/verify.py phase P5`、`python scripts/probes/parity.py` 都是 0。
+
+## 8. 给实现者的风险清单
 
 - **Strawberry 的字段名**：Python 里写 `daily_rate_cents`，默认会自动变成 `dailyRateCents`；`ID` 类型用 `strawberry.ID`。验收测试会用 introspection 逐字段对照 contract，包括可空性和参数。
 - **Strawberry Federation 的 `@link` 版本**：contract 写的是 v2.3，`strawberry.federation.Schema(enable_federation_2=True)` 生成的版本可能不同。验收测试只要求 SDL 里有 `@key`，不比版本号。

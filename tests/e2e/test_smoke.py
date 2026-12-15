@@ -15,6 +15,20 @@ def test_fleet_locations():
     assert len(r.json()["data"]["locations"]) == 4
 
 
+LOCAL_CACHE = f"http://localhost:{HTTP_BASE + 9}"
+
+
+def test_local_cache_counts():
+    """local-cache answers on its own port: a limit of 1 allows the first request and refuses the second."""
+    import uuid
+    body = {"key": f"smoke-{uuid.uuid4().hex}", "rules": [{"limit": 1, "window_ms": 60000}]}
+    assert httpx.get(f"{LOCAL_CACHE}/healthz", timeout=10).status_code == 200
+    first = httpx.post(f"{LOCAL_CACHE}/v1/record", json=body, timeout=10).json()
+    second = httpx.post(f"{LOCAL_CACHE}/v1/record", json=body, timeout=10).json()
+    assert first == {"allowed": True, "retry_after_ms": 0}
+    assert second["allowed"] is False and 0 < second["retry_after_ms"] <= 60000
+
+
 BOOKING = f"http://localhost:{HTTP_BASE + 4}"
 
 

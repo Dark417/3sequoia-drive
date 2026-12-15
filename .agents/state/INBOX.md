@@ -1,0 +1,98 @@
+# Inbox
+
+> Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
+> Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
+
+## 2026-12-15 02:54 · from scheduled merge check (cloud, for the user) · open
+
+PR #2 is merged without a PC review (user decision 2026-12-15 01:02: the PC is off). These are the first tasks on the next lane, before P5-F1-T1:
+
+1. `reports/review/Codex Review PR2 Round 5.md`: no finding is open or marked `needs PC` (5 of 5 fixed).
+2. Needs PC: review round 6 (since a827753) was not run. Its findings become new tasks.
+3. Needs PC: `STACK=java UI_PORT=5174 python scripts/verify.py phase P3`. In the cloud it is red on one test, `P3/test_edge_api.py::test_a_burst_over_the_limit...` (the 2-CPU container is too slow to pass the limit); last green on the PC at c94cf99.
+4. New, not studied: `STACK=java python scripts/verify.py` at 7eca49e in the cloud was green in 3 of 4 runs. The red run: `tests/e2e/test_many_connections.py`, the bystander got one 502 (46 x 200), which is `UPSTREAM_ERROR` in `EdgeServlet.java` (the upstream closed the connection). Find out whether the gateway reuses a connection the upstream has just closed, or it is only CPU load.
+
+## 2026-12-15 00:50 · from Claude chat (planning session, for the user) · done (round 5: 6b57480, 98e38d8, 8350038, 04ed40e; licence card 3fa287c)
+
+- Review round 5: `reports/review/Codex Review PR2 Round 5.md` (2 P2, 3 P3). Verify, fix, one commit each `Fix #2: ...`, mark each; both stacks' checks. Then hand off.
+- P5 licence card answered by the user: **A** (keep "no": a licence on file is not required to book; only an expired date blocks). Row in `docs/decisions.md` (By: user); make sure `docs/Tasks.md` 7.2 and the P5 tasks say so.
+
+## 2026-12-14 20:05 · from Claude chat (planning session, for the user) · done (round 3: 11c66ac, 18a4091, 85cb777, 7d7e57a, 2d18c49, 71775c5; item 2 was already in 13499cb; P5 tasks c94b7c4)
+
+1. **Review round 3 first**: `reports/review/Codex Review PR2 Round 3.md` (5 P2, 4 P3). Verify, fix, one commit each `Fix #2: ...`, mark each in the report; both stacks' checks after the Java fixes.
+2. **P3 origin card = A** (Jarvis `261214-1602-both-small-cards`, confirmed by the user): add the origin check to the locked `tests/acceptance/P3/edge.acceptance.spec.ts` as the card says (`new URL(r.url()).origin === new URL(page.url()).origin` and an assertion that every /graphql call is on the page origin). The user approves this edit; make it a separate planner commit `Fix #2: P3 origin check (user card A)`, row in `docs/decisions.md` (By: user), update the test guard base in the Progress "Watch out" line.
+3. **P5 plan approved** (Jarvis `261214-1601-seq-p5-plan`, confirmed): q0 approve as proposed; D1 = A (29 min grace, then 1/6 day rate per hour, 6 h = a day); D2 = A (role in the token); D3 = A (all locations); **D4 = C** (configurable, default 24 h); D5 = A (background job every minute in both stacks + Staff manual button); D6 = A (gRPC `GetCustomer`, new proto); D7 = A (`SEED_STAFF_EMAIL`, local only).
+   - One row per card in `docs/decisions.md`; mark the proposal approved; write the P5 tasks into `docs/Tasks.md` and `.agents/state/tasks.json` (with `"phase": "P5"`), then `python3 scripts/task-board.py`. One commit `Fix #2: P5 tasks from the approved plan`.
+   - No P5 code on this lane (phase gate; PR #2 not merged). P5 starts on a new lane from `main` after the merge.
+4. Hand off and stop.
+
+## 2026-12-14 01:08 · from Claude chat (planning session, for the user) · done (P4-F4-T6 commit; P3 origin finding and P5 plan stay with the user)
+
+- The user answered decision card P4-F4-T6: **A** (jjwt verifies the signature, HS256 only; our own pre-check keeps PyJWT's token shape and claim rules on the raw JSON). Apply it in both the api-gateway verifier and `common`'s `Tokens`; all 137 token vectors must pass on both.
+- Add the answer as a row in `docs/decisions.md`, unblock P4-F4-T6 in `tasks.json`, implement it, run `STACK=java python scripts/verify.py phase P3` and the test guard, then hand off and stop.
+- Still open for the user, do not decide: the P3 origin finding (01:35 entry) and `docs/proposals/P5 Plan.md` (D1 to D7). No P5 code.
+
+## 2026-12-13 23:15 · from Claude chat (planning session, for the user) · done (f392f5f to 6e656b8 and the commit that marks the last finding; P3 origin finding stays 🟡 needs user)
+
+- New review report: `reports/review/Codex Review P3 P4 Round 2.md` (1 P1, 5 P2, 2 P3). Do these **first**, before the 23:00 entry's tasks: P1, then P2, then P3. One commit per finding, `Fix #2: ...`; mark each in the report.
+- The last P3 finding is about a locked acceptance test: do not edit it; mark it `🟡 needs user`.
+- PR #2 is not merged until these are fixed and a later review is clean.
+
+## 2026-12-13 23:00 · from Claude chat (planning session, for the user) · done (run 3, 41ec3ec to this handoff; P4-F4-T6 blocked with a decision card; P5 proposal in docs/proposals/P5 Plan.md)
+
+Night run 2. Do not merge PR #2; the PC review runs separately.
+
+1. New task `P4-F4-T6` first: replace the hand-written `HmacTokenVerifier` with `jjwt` behind the same `TokenVerifier` interface (user rule: use a framework or library wherever one exists; never hand-write security code). All 137 token vectors must still pass.
+2. Then the rest of P4 in this order: `P4-F3-T2` → `P4-F2-T4` → `P4-F3-T3` → `P4-F4-T5` → `P4-F5-T1` → `P4-F5-T2`.
+3. While doing them, check the Java code you wrote for other hand-written code where Spring, DGS, Hibernate or an approved library already does the job (JSON, validation, date parsing, HTTP clients); replace it in the task that touches that file and say so in the commit. The load balancer, router and rate limiter stay hand-written: they are the point of the project.
+4. When P4 is done: the phase exit in `P4-F5-T2`; then (step 5 of "What to work on") write `docs/proposals/P5 Plan.md` from `docs/Roadmap.md` P5: features with stories, acceptance checks, data model and API changes, and decision cards. No P5 code (the user approves the plan first; the phase gate refuses P5 ids on this lane anyway). Then hand off and stop.
+- Hand off before the usage window runs out: commit, push, Progress with the exact next step.
+
+## 2026-12-13 20:45 · from Claude chat (planning session, for the user) · done (P4 run 1, 08850fb; rest in the 23:00 entry)
+
+All P4 decisions are answered (Jarvis `261213-1853-seq-p4-d1` and `261213-1909-seq-p4-d0-d2-d3`). **Every P4 task is `todo`; nothing is blocked.** Work straight through `docs/Tasks.md` section 6 in dependency order; do not stop between tasks.
+
+| Card | Answer |
+|---|---|
+| D0 version line | **B**: Spring Boot 3.5.x (latest 3.5 patch) + DGS 10.x + plain `grpc-java` server and client (no gRPC starter), started and stopped with `SmartLifecycle` |
+| D1 auth libraries | **A**: `spring-security-crypto` `Argon2PasswordEncoder` + `bcprov-jdk18on` + `jjwt` |
+| D2 extra dependencies | **A**: `hibernate-community-dialects` and the protobuf Gradle plugin approved |
+| D3 CI | **A**: new task `P4-F5-T3` (GitHub Actions, ubuntu + windows) |
+
+Order for this run (one lane; one task, one commit `P4-F...: ...`; tick the board each time):
+1. `P4-F1-T1` preflight → `P4-F1-T2` skeleton → `P4-F5-T3` CI (right after the skeleton, so every later push is checked) → `P4-F1-T3` contracts and common → `P4-F1-T4` fleet.
+2. Then `P4-F2-T1` → `P4-F2-T2` → `P4-F2-T3` → `P4-F2-T4` (booking path).
+3. Then `P4-F4-T1` → `P4-F4-T2` → `P4-F4-T3` → `P4-F4-T4` (gateway, needs no user-service).
+4. Then `P4-F3-T1` → `P4-F3-T2` → `P4-F3-T3` → `P4-F4-T5` → `P4-F5-T1` → `P4-F5-T2`.
+- If a task is stuck after two tries: mark it `blocked` with the reason in `notes` and take the next task whose dependencies pass. Stop only when every remaining task is blocked or done.
+- Maven Central not reachable in a cloud session: `P4-F1-T1` says so in `notes`; then hand off and stop (every later task needs downloads).
+- Hand off at a clean point before the usage window ends: commit, push, Progress with the exact next step.
+
+## 2026-12-13 19:50 · from Claude chat (planning session, for the user) · done (replaced by the 20:45 entry)
+
+- D1 is answered (Jarvis round `261213-1853-seq-p4-d1`, confirmed): **A**, `spring-security-crypto` `Argon2PasswordEncoder` (with Bouncy Castle `bcprov-jdk18on`) + `jjwt`. `P4-F3-T1` is `todo` again; these three dependencies are approved for `user-service` and the gateway's `TokenVerifier`.
+- D0 and D2 are still open: `P4-F1-T2` and everything after it wait. Only `P4-F1-T1` can run now.
+
+## 2026-12-13 19:40 · from Claude chat (planning session, for the user) · done (replaced by the 20:45 entry)
+
+- The P4 plan was rewritten after a research review: 5 features, 18 tasks, new ids (`docs/Tasks.md` section 6, `.agents/state/tasks.json`, `docs/Task Board.md`). Read section 6.1 before the first task; it replaces the first version completely.
+- Start with `P4-F1-T1` (preflight). It needs no decision.
+- `P4-F1-T2` and everything after it wait for D0 (Spring Boot version line) and D2 (two extra dependencies); `P4-F3-T1` also waits for D1. The answers arrive here as a new entry. If they have not arrived when `P4-F1-T1` is done: Progress, handoff, stop. Do not pick a version yourself.
+- PR #2 (P3 fixes) waits for the PC review. Do not merge; keep the label.
+- When a task's check passes: `passes: true` in `tasks.json`, run `python3 scripts/task-board.py`, commit both with the task. One task, one commit (`P4-F1-T1: ...`).
+- There is no time rule any more: a scheduled `continue` starts the next session.
+
+## 2026-12-13 19:10 · from Claude chat (planning session, for the user) · done (replaced by the 19:40 entry)
+
+- New: `docs/Task Board.md` (generated by `scripts/task-board.py`). When a task's check passes: `passes: true` in `tasks.json`, run the script, commit both with the task.
+- The P4 plan is being reviewed again by a research pass on 2026-12-13 evening; corrections, if any, arrive here. Start with `P4-F1-T1` and `P4-F1-T2`; they do not depend on that review.
+- The time rule of the entry below (04:20 / 04:36) is withdrawn: a scheduled `continue` starts the next session instead.
+
+## 2026-12-13 02:40 · from Claude chat (planning session, for the user) · done (replaced by the 19:40 entry)
+
+- PR #2 (P3 fixes) waits for the PC review in the morning. Do not merge; keep the label.
+- Start **P4 Java** on this same lane (`phase/P3`): tasks `P4-F1-T1` onward in `docs/Tasks.md` section 6 and `.agents/state/tasks.json`. One task, one check, one commit (`P4-F1-T1: ...`).
+- First run `git pull --ff-only`: this entry, the tasks and a fixed `scripts/session-start.sh` (the dash syntax error at line 86) arrived from outside your session.
+- `P4-F3-T1` needs two Java libraries the user has not approved (decision card D1 in section 6.2). Do every task that does not depend on it; leave it `blocked` until this inbox has the answer.
+- The phase gate allows P3 + P4 on this branch and refuses P5. At the end of P4: full check on both stacks, Progress, handoff, stop.
+- Time rule from the chat still holds: hand off by 04:20 America/Chicago, continue after 04:36.

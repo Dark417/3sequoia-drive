@@ -1,0 +1,58 @@
+// Shared code for the subgraphs: DateTime scalar, ids, business errors, bad-request responses,
+// and the gRPC classes generated from ../contracts/proto at build time (the .proto files are not copied).
+plugins {
+    alias(libs.plugins.protobuf)
+    id 'java-test-fixtures' // SdlShape, used by the subgraphs' contract tests
+}
+
+dependencies {
+    api platform(libs.dgs.bom)
+    api platform(libs.grpc.bom)
+    api libs.dgs.starter
+    api libs.spring.boot.starter.web
+    api libs.grpc.protobuf
+    api libs.grpc.stub
+    api libs.protobuf.java
+    // The transport for the services' gRPC servers and clients.
+    api libs.grpc.netty.shaded
+    // Tokens (HS256, D1): user-service issues them, booking-service and user-service verify them.
+    implementation libs.jjwt.api
+    runtimeOnly libs.jjwt.impl
+    runtimeOnly libs.jjwt.jackson
+    testFixturesImplementation platform(libs.spring.boot.bom)
+}
+
+sourceSets {
+    main {
+        proto {
+            srcDir '../../contracts/proto'
+        }
+    }
+}
+
+// protoc and its grpc plugin come from the version catalog (group:name:version).
+def coordinates(provider) {
+    def d = provider.get()
+    return "${d.group}:${d.name}:${d.version}"
+}
+
+protobuf {
+    protoc {
+        artifact = coordinates(libs.protoc.asProvider())
+    }
+    plugins {
+        grpc {
+            artifact = coordinates(libs.protoc.gen.grpc.java)
+        }
+    }
+    generateProtoTasks {
+        all()*.plugins {
+            grpc {}
+        }
+    }
+}
+
+// DGS reads argument names from the class files (the Boot plugin does this for the services).
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs.add('-parameters')
+}
