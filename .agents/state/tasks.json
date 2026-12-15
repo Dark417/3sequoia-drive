@@ -906,9 +906,9 @@
       ],
       "spec": "docs/Tasks.md#p5-f2-t3",
       "check": "STACK=java python scripts/verify.py phase P3",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3."
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3. Done 2026-12-15: `STACK=java python scripts/verify.py phase P3` VERIFY OK (all steps, the burst test included); P5 acceptance on java: profile and role tests 19 of 19"
     },
     {
       "id": "P5-F2-T4",

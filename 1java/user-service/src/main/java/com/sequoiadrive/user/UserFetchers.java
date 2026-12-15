@@ -41,29 +41,70 @@ public class UserFetchers {
     }
 
     /** User's GraphQL shape: the id is served as a canonical decimal string. */
-    public record User(String id, String email) {
-        static User of(UserRow row) {
-            return new User(Long.toString(row.getId()), row.getEmail());
+    public record User(String id, String email, Profile profile) {
+        /** The profile is there for its owner and for STAFF and ADMIN only, once it was saved. */
+        static User of(UserRow row, Tokens.Identity viewer) {
+            String id = Long.toString(row.getId());
+            boolean shown = viewer != null && (viewer.isStaff() || viewer.sub().equals(id)) && row.getFullName() != null;
+            return new User(id, row.getEmail(), shown
+                    ? new Profile(row.getFullName(), row.getPhone(), row.getLicenseNumber(), row.getLicenseExpiresOn()) : null);
         }
     }
+
+    public record Profile(String fullName, String phone, String licenseNumber, String licenseExpiresOn) {}
 
     public record AuthPayload(String token, User user) {}
 
     private AuthPayload payload(UserRow row) {
-        return new AuthPayload(tokens.issue(Long.toString(row.getId()), clock.instant()), User.of(row));
+        String id = Long.toString(row.getId());
+        return new AuthPayload(tokens.issue(id, row.getRole(), clock.instant()), User.of(row, new Tokens.Identity(id, row.getRole())));
     }
 
     private static BusinessException invalidCredentials() {
         return new BusinessException("INVALID_CREDENTIALS", "Email or password is incorrect.");
     }
 
-    @DgsQuery
-    public User me(DgsDataFetchingEnvironment dfe) {
+    /** Who is asking, or null for a missing, malformed, expired or forged token. */
+    private Tokens.Identity viewer(DgsDataFetchingEnvironment dfe) {
         // Java/Spring-specific: the headers of this GraphQL request (DGS request data, not a servlet thread-local).
         var request = DgsContext.getRequestData(dfe);
         String authorization = request == null || request.getHeaders() == null ? null : request.getHeaders().getFirst("Authorization");
-        String sub = tokens.verify(Bearer.token(authorization), clock.instant());
-        return sub == null ? null : find(sub);
+        return tokens.identity(Bearer.token(authorization), clock.instant());
+    }
+
+    private static BusinessException unauthenticated() {
+        return new BusinessException("UNAUTHENTICATED", "sign in first");
+    }
+
+    @DgsQuery
+    public User me(DgsDataFetchingEnvironment dfe) {
+        Tokens.Identity viewer = viewer(dfe);
+        return viewer == null ? null : find(viewer.sub(), viewer);
+    }
+
+    @DgsMutation
+    public User updateProfile(DgsDataFetchingEnvironment dfe) {
+        Tokens.Identity viewer = viewer(dfe);
+        if (viewer == null) {
+            throw unauthenticated();
+        }
+        Map<String, String> input = dfe.getArgument("input");
+        String number = input.get("licenseNumber");
+        String expires = input.get("licenseExpiresOn");
+        int saved;
+        try {
+            saved = users.saveProfile(Ids.parse(viewer.sub()).getAsLong(),
+                    ProfileRules.cleanText(input.get("fullName"), ProfileRules.NAME_MAX),
+                    ProfileRules.cleanText(input.get("phone"), ProfileRules.PHONE_MAX),
+                    number == null ? null : ProfileRules.cleanText(number, ProfileRules.LICENSE_MAX),
+                    expires == null ? null : ProfileRules.checkDate(expires));
+        } catch (IllegalArgumentException e) {
+            throw new BusinessException("INVALID_PROFILE", "A profile field is not valid.");
+        }
+        if (saved == 0) { // the token outlived its account
+            throw unauthenticated();
+        }
+        return find(viewer.sub(), viewer);
     }
 
     @DgsMutation
@@ -107,18 +148,18 @@ public class UserFetchers {
     }
 
     @DgsEntityFetcher(name = "User")
-    public User userEntity(Map<String, Object> representation) {
+    public User userEntity(Map<String, Object> representation, DgsDataFetchingEnvironment dfe) {
         // As 2python's str(id): a JSON integer is read as its decimal text, then the same canonical check (review PR #2 round 3)
         Object id = representation.get("id");
         if (id instanceof Integer || id instanceof Long || id instanceof java.math.BigInteger) {
             id = id.toString();
         }
-        return id instanceof String s ? find(s) : null;
+        return id instanceof String s ? find(s, viewer(dfe)) : null;
     }
 
-    private User find(String id) {
+    private User find(String id, Tokens.Identity viewer) {
         java.util.OptionalLong parsed = Ids.parse(id);
-        return parsed.isEmpty() ? null : users.findById(parsed.getAsLong()).map(User::of).orElse(null);
+        return parsed.isEmpty() ? null : users.findById(parsed.getAsLong()).map(row -> User.of(row, viewer)).orElse(null);
     }
 
     /** Hibernate's SQLite dialect does not translate a unique violation, so look for SQLite's own result code. */

@@ -62,7 +62,8 @@ class UserFetchersTest {
                 rs -> { got.put(rs.getString(1), rs.getString(2).replaceAll("\\s+", " ").trim()); });
         // sqlite_master.sql as SQLAlchemy writes it for 2python/user_service/models.py; only the whitespace is normalised.
         assertEquals(Map.of("users", "CREATE TABLE users ( id INTEGER NOT NULL, email VARCHAR NOT NULL, password_hash VARCHAR"
-                + " NOT NULL, created_at DATETIME NOT NULL, PRIMARY KEY (id), UNIQUE (email) )"), got);
+                + " NOT NULL, created_at DATETIME NOT NULL, role VARCHAR DEFAULT 'CUSTOMER' NOT NULL, full_name VARCHAR, phone VARCHAR,"
+                + " license_number VARCHAR, license_expires_on DATE, PRIMARY KEY (id), UNIQUE (email) )"), got);
     }
 
     @Test

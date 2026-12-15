@@ -41,6 +41,12 @@ final class TokenCheck {
 
     /** The subject of a valid token, else null; never throws for a bad token. */
     static String subject(String token, SecretKey key, Instant now) {
+        JsonNode claims = claims(token, key, now);
+        return claims == null ? null : claims.get("sub").textValue();
+    }
+
+    /** All claims of a valid token, else null. `role` (P5) is not checked here: the edge does not look at it, Tokens does. */
+    static JsonNode claims(String token, SecretKey key, Instant now) {
         if (token == null || token.isEmpty()) {
             return null;
         }
@@ -71,7 +77,7 @@ final class TokenCheck {
             return null;
         }
         JsonNode claims = parse(payload);
-        return claims != null && claims.isObject() ? subjectOf(claims, seconds(now)) : null;
+        return claims != null && claims.isObject() && subjectOf(claims, seconds(now)) != null ? claims : null;
     }
 
     /** jjwt's HS256 check over the signing input (constant-time compare inside jjwt). */
