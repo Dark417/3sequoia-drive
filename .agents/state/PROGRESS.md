@@ -16,6 +16,16 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 08:50 · phase check both stacks after the P3 origin fix · Claude Code cloud session (user reply, Linux container)
+- Goal: P3 + P4 done on both stacks; PR #2 is ready for the PC review; P5 waits for the user's approval of docs/proposals/P5 Plan.md.
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: 13499cb · `UI_PORT=5174 python scripts/verify.py phase P3` → VERIFY OK; `STACK=java UI_PORT=5174 python scripts/verify.py phase P3` (gradle daemon off) → VERIFY OK, burst test included (P3 api 27/27, P3 browser 2/2).
+- Review: PR #2 needs-review (PC); Codex round 2: all 8 findings fixed.
+- Next: Nothing an agent may do: after P5 approval and PR #2 merge, start P5 on a new lane from main.
+- Blocked: none (P5 needs the user's approval)
+- Watch out: Test guard base for `tests/acceptance` is now 13499cb. Fresh container: `uv venv .venv`, `python scripts/gen_proto.py`, then `uv pip install -e "2python[dev]"`. Maven Central 429s: wait a minute, `./gradlew --max-workers=1 compileJava compileTestJava bootJar`, then verify. `GRADLE_OPTS=-Dorg.gradle.daemon=false` before load tests on 2 CPUs. Playwright with `UI_PORT=5174`.
+- For the user: approve or change docs/proposals/P5 Plan.md (cards D1 to D7); review and merge PR #2 on the PC.
+
 ## 2026-12-14 08:20 · P3 planner (origin check, user card A) · Claude Code cloud session (user reply, Linux container)
 - Goal: close the last open review finding of PR #2: the P3 edge acceptance test also checks that `/graphql` goes to the page origin.
 - Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
