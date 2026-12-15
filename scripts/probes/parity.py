@@ -140,7 +140,9 @@ def normalize(body, names: dict) -> object:
                 if k == "token" and isinstance(x, str):  # opaque: equal or not depends on the second it was issued
                     out[k] = "<token>"
                 elif k in VARIABLE_KEYS and isinstance(x, str):
-                    out[k] = names.setdefault((VARIABLE_KEYS[k], x), f"<{VARIABLE_KEYS[k]}{sum(1 for n in names if n[0] == VARIABLE_KEYS[k]) + 1}>")
+                    # createdAt with its reservation: two created in the same second on one stack only are no difference
+                    value = f"{v.get('id')} {x}" if k == "createdAt" else x
+                    out[k] = names.setdefault((VARIABLE_KEYS[k], value), f"<{VARIABLE_KEYS[k]}{sum(1 for n in names if n[0] == VARIABLE_KEYS[k]) + 1}>")
                 elif k == "id" and isinstance(x, str) and parent_key in ("user", "customer", "me", "createReservation",
                                                                          "reservation", "reservations", "cancelReservation"):
                     kind_name = "user" if parent_key in ("user", "customer", "me") else "res"

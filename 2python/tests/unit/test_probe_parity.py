@@ -97,3 +97,15 @@ def test_a_step_without_its_reservation_code_is_not_run(monkeypatch):  # review 
     answers = parity.run_scenario("http://x")
     assert answers["create a"]["status"] == 200
     assert answers["cancel a"] == {"not run": "no reservation code"}
+
+
+def test_two_reservations_in_one_second_are_no_difference_but_a_changed_created_at_is():  # seen 2026-12-15
+    def answers(first, second, read):
+        names = {}
+        return [parity.normalize({"data": {"createReservation": {"id": "r1", "createdAt": first}}}, names),
+                parity.normalize({"data": {"createReservation": {"id": "r2", "createdAt": second}}}, names),
+                parity.normalize({"data": {"reservation": {"id": "r1", "createdAt": read}}}, names)]
+
+    same_second = answers("2030-01-01T00:00:00Z", "2030-01-01T00:00:00Z", "2030-01-01T00:00:00Z")
+    assert same_second == answers("2030-01-01T00:00:00Z", "2030-01-01T00:00:01Z", "2030-01-01T00:00:00Z")
+    assert same_second != answers("2030-01-01T00:00:00Z", "2030-01-01T00:00:01Z", "2030-01-01T00:00:09Z")
