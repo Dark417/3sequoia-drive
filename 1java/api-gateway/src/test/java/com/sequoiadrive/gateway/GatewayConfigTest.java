@@ -25,6 +25,7 @@ class GatewayConfigTest {
     static {
         try {
             stub = new EdgeTestSupport.Stub();
+            stub.status = 200; // it answers /healthz too: anything else and the health check takes it out of rotation
         } catch (IOException e) {
             throw new IllegalStateException(e);
         }
@@ -56,7 +57,7 @@ class GatewayConfigTest {
         assertEquals("application/json", health.headers().get("content-type"));
         EdgeTestSupport.Response r = EdgeTestSupport.send(port, "POST", "/graphql",
                 EdgeTestSupport.headers("content-type", "application/json"), "{}".getBytes(UTF_8));
-        assertEquals(207, r.status());
+        assertEquals(200, r.status());
         assertEquals(stub.url(), r.headers().get("x-upstream"));
         assertInstanceOf(HmacTokenVerifier.class, edge.tokens());
         assertInstanceOf(LocalCacheCounterStore.class, edge.counters());

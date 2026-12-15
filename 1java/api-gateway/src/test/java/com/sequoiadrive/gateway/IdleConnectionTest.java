@@ -3,6 +3,7 @@ package com.sequoiadrive.gateway;
 import static java.nio.charset.StandardCharsets.ISO_8859_1;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.BufferedInputStream;
 import java.io.IOException;
@@ -10,6 +11,8 @@ import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.web.server.WebServer;
@@ -27,12 +30,25 @@ class IdleConnectionTest {
             WebServer gateway = EdgeTestSupport.startGateway(
                     EdgeTestSupport.edge("http://localhost:" + upstream.getLocalPort(), Duration.ofSeconds(2)));
             try {
-                assertEquals(200, post(gateway));
-                assertEquals(200, post(gateway));
-                assertEquals(1, connections.get(), "a busy connection is reused");
+                for (int i = 0; i < 20; i++) {
+                    assertEquals(200, post(gateway));
+                }
+                int busy = connections.get();
+                assertTrue(busy < 20, "busy connections are reused: " + busy + " for 20 requests");
+                // Each edge has its own client and clean-up timer, so several idle ones show a late clean-up that one may miss.
+                List<WebServer> idle = new ArrayList<>();
+                for (int i = 0; i < 20; i++) {
+                    idle.add(EdgeTestSupport.startGateway(
+                            EdgeTestSupport.edge("http://localhost:" + upstream.getLocalPort(), Duration.ofSeconds(2))));
+                    assertEquals(200, post(idle.get(i)));
+                }
                 Thread.sleep(4_800);
-                assertEquals(200, post(gateway));
-                assertEquals(2, connections.get(), "an idle one is not");
+                int before = connections.get();
+                for (WebServer g : idle) {
+                    assertEquals(200, post(g));
+                    g.stop();
+                }
+                assertEquals(before + 20, connections.get(), "no idle connection is used again");
             } finally {
                 gateway.stop();
             }

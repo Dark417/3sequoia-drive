@@ -22,10 +22,11 @@ record Edge(RouteMatcher router, UpstreamBalancer balancer, HttpClient forwards,
     /**
      * Java/Spring-specific: the JDK client keeps an idle connection for 30 s and ignores the server's `Keep-Alive: timeout`;
      * graphql-gateway (Node) closes one after 5 s. A request sent into that close fails after it was sent, so it is a 502 that
-     * may not be retried. The property is read once, when the JVM creates its first client: every client starts from here or
+     * may not be retried. 1 s, because JDK 21 closes late: its clean-up may run up to 3 s after the time is over (measured with
+     * 4 s: 42 % closed after more than 5 s, at most 6.9 s; with 1 s: at most 3.9 s). The property is read once, when the JVM creates its first client: every client starts from here or
      * from LocalCacheClient, which sets it too.
      */
-    static final String KEEP_ALIVE_SECONDS = "4";
+    static final String KEEP_ALIVE_SECONDS = "1";
 
     static {
         System.setProperty("jdk.httpclient.keepalive.timeout", KEEP_ALIVE_SECONDS);

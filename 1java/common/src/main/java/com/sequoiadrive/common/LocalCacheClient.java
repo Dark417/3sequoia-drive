@@ -36,7 +36,7 @@ public final class LocalCacheClient {
     private static final ObjectMapper JSON = new ObjectMapper();
 
     static { // the JDK client would reuse a connection idle for 30 s, longer than servers keep it; read when the first client is created
-        System.setProperty("jdk.httpclient.keepalive.timeout", "4");
+        System.setProperty("jdk.httpclient.keepalive.timeout", "1");
     }
 
     /** At most `limit` requests within `windowMs`. */
