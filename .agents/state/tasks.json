@@ -1075,9 +1075,9 @@
       "depends": [],
       "spec": "docs/Tasks.md#p6-f0-t1",
       "check": "python scripts/verify.py logic; python scripts/verify.py phase P5",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles. Done 2026-12-15: `verify.py phase P5` VERIFY OK on python. tests/acceptance/P6: 1 API file, 1 browser file, red by design"
     },
     {
       "id": "P6-F0-T2",

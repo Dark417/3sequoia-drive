@@ -139,3 +139,12 @@ def set_time(confirmation_code: str, column: str, ago: timedelta) -> None:
     with closing(sqlite3.connect(f"file:{_booking_db()}?mode=rw", uri=True, timeout=10)) as db, db:
         done = db.execute(f"UPDATE reservations SET {column} = ? WHERE confirmation_code = ?", (text, confirmation_code))
         assert done.rowcount == 1, f"no reservation {confirmation_code} in {_booking_db()}"
+
+
+# --- P6: the fleet. `verify.py phase P6` also registers this account and restarts user-service with SEED_ADMIN_EMAIL. ---
+@pytest.fixture(scope="session")
+def admin() -> dict:
+    """The seeded ADMIN account, signed in: {"token", "user": {"id", "email"}}."""
+    email = os.environ.get("SEED_ADMIN_EMAIL")
+    assert email, "SEED_ADMIN_EMAIL is not set: run `python scripts/verify.py phase P6`"
+    return Gql(USER)(LOGIN, {"e": email, "p": PASSWORD})["login"]

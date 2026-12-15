@@ -16,6 +16,16 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 16:10 · P6-F0-T1 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P6 fleet: Admin manages vehicles, locations, rates and maintenance; customers book by class and change dates. Status: P6-F0-T1 done (contracts, fleet.proto, locked acceptance tests, test ids, Admin account in verify.py); 1 of 25 P6 tasks done
+- Branch: claude/p6-f1-fleet · PR: #13 draft · Base: main@7a6c0cb
+- Verified: this commit · `python scripts/verify.py phase P5` → green (python); 1java not run yet: Maven answers 429
+- Review: n.a. until P6 is done (PR #12 is merged and waits for its review on the PC)
+- Next: P6-F0-T2 2python fleet base
+- Blocked: none
+- Watch out: P6 acceptance tests stay red until their tasks are done; contracts and `tests/acceptance` are locked from the P6-F0-T1 commit on (`git log --grep "P6-F0-T1: contracts"`). The tag `p5-done` could not be pushed from the cloud (403). New container: `python scripts/gen_proto.py`, then `pip install -e "2python[dev]"` again; Maven answers 429 often: wait about 95 s and repeat `./gradlew testClasses bootJar --max-workers=1`
+- For the user: (1) push the tag: `git tag p5-done 7a6c0cb && git push origin p5-done`. (2) Cards in `docs/Tasks.md` 7.3. (3) Approve P7 to P10 in `docs/proposals/`
+
 ## 2026-12-15 16:02 · session start, P6-F0-T1 · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P6 fleet: Admin manages vehicles, locations, rates and maintenance; customers book by class and change dates. Status: in progress P6-F0-T1
 - Steps: [x] merge PR #12 by the user's rule (label older than 60 minutes, no review, CI green), label `review-pending`; [ ] contracts and proto; [ ] 2python schema matches the contract, unbuilt operations answer "not implemented"; [ ] locked `tests/acceptance/P6`; [ ] Admin account in `verify.py`; [ ] `docs/Tasks.md` 8.3

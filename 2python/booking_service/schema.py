@@ -63,6 +63,23 @@ class ReservationStatus(enum.Enum):
     NO_SHOW = "NO_SHOW"
 
 
+@strawberry.enum(description="P6: the same enum as in fleet.graphqls; both must stay equal.")
+class VehicleClass(enum.Enum):
+    ECONOMY = "ECONOMY"
+    COMPACT = "COMPACT"
+    MIDSIZE = "MIDSIZE"
+    FULLSIZE = "FULLSIZE"
+    SUV = "SUV"
+    LUXURY = "LUXURY"
+    MINIVAN = "MINIVAN"
+    TRUCK = "TRUCK"
+
+
+def _not_implemented(operation: str) -> GraphQLError:
+    """In the contract since P6-F0-T1; each P6 task replaces its own."""
+    return GraphQLError(f"{operation} is not implemented yet")
+
+
 @strawberry.federation.type(keys=[Key(fields="id", resolvable=False)], description="Owned by the fleet subgraph; booking only references it by id.")
 class Vehicle:
     id: strawberry.ID
@@ -117,6 +134,10 @@ class Reservation:
         "where h = the hours started in the rest of late (ceil; 0 when nothing is left)."
     ))
     final_total_cents: int | None = strawberry.field(default=None, description="Null until return. totalCents + lateFeeCents.")
+    booked_class: VehicleClass | None = strawberry.field(default=None, description=(
+        "P6: the class the customer booked, or null when they booked this very vehicle. Until pick-up, show \"class or similar\" and\n"
+        "not the vehicle: Staff may still swap it."
+    ))
 
     @classmethod
     def from_model(cls, m: models.Reservation) -> Self:
@@ -242,6 +263,21 @@ class Query:
             total_cents=p.total_cents,
         )
 
+    @strawberry.field(description=(
+        "P6: price for renting any vehicle of a class at a location (fleet's ClassOffer.dailyRateCents). Reads only; holds nothing.\n"
+        "vehicle is the example of the offer, not a promise."
+    ))
+    async def quote_class(self, info: Info, location_id: strawberry.ID, vehicle_class: VehicleClass, pickup_at: DateTime,
+                          return_at: DateTime) -> Quote:
+        raise _not_implemented("quoteClass")
+
+    @strawberry.field(description=(
+        "P6: what one of the signed-in customer's reservations would cost with other dates: its own dailyRateCents for the new days.\n"
+        "Reads only; it does not say whether the vehicle is free."
+    ))
+    async def quote_change(self, info: Info, confirmation_code: str, pickup_at: DateTime, return_at: DateTime) -> Quote:
+        raise _not_implemented("quoteChange")
+
     @strawberry.field(description="The signed-in customer's reservations, newest first (by createdAt, then id).")
     async def reservations(self, info: Info) -> list[Reservation]:
         return await _list(info, models.Reservation.customer_id == signed_in(info))
@@ -301,6 +337,22 @@ class Mutation:
             raise
         return Reservation.from_model(row)
 
+    @strawberry.mutation(description=(
+        "P6: books \"this class at this location\" for the signed-in customer. A free vehicle is assigned and held at once (the one\n"
+        "with the lowest id); Staff may swap it at pick-up. The price is the quoteClass for the same arguments."
+    ))
+    async def create_class_reservation(self, info: Info, location_id: strawberry.ID, vehicle_class: VehicleClass, pickup_at: DateTime,
+                                       return_at: DateTime) -> Reservation:
+        raise _not_implemented("createClassReservation")
+
+    @strawberry.mutation(description=(
+        "P6: moves a CONFIRMED reservation of the signed-in customer to other dates, on the same vehicle. The confirmation code and\n"
+        "dailyRateCents stay; days, subtotalCents, taxCents and totalCents follow the new dates. The old dates are free again.\n"
+        "The new dates may overlap the old ones."
+    ))
+    async def change_reservation_dates(self, info: Info, confirmation_code: str, pickup_at: DateTime, return_at: DateTime) -> Reservation:
+        raise _not_implemented("changeReservationDates")
+
     @strawberry.mutation(description="CONFIRMED -> CANCELLED, and the vehicle is free again for that time range.")
     async def cancel_reservation(self, info: Info, confirmation_code: str) -> Reservation:
         customer_id = signed_in(info)
@@ -320,9 +372,16 @@ class Mutation:
             log.warning("ReleaseHold failed for cancelled reservation %s", row.id, exc_info=True)
         return Reservation.from_model(row)
 
-    @strawberry.mutation(description="Staff only (P5): CONFIRMED -> ACTIVE. Fuel is in eighths of a tank, 0 to 8. The pick-up time is not checked.")
-    async def pick_up(self, info: Info, confirmation_code: str, odometer: int, fuel: int) -> Reservation:
+    @strawberry.mutation(description=(
+        "Staff only (P5): CONFIRMED -> ACTIVE. Fuel is in eighths of a tank, 0 to 8. The pick-up time is not checked.\n"
+        "P6: vehicleId hands over another vehicle instead. Only for a reservation booked by class; the vehicle must have the same\n"
+        "class and location and be free for the whole [pickupAt, returnAt). The assigned vehicle's own id, or null, is no swap.\n"
+        "The price does not change."
+    ))
+    async def pick_up(self, info: Info, confirmation_code: str, odometer: int, fuel: int, vehicle_id: strawberry.ID | None = None) -> Reservation:
         staff_only(info)
+        if vehicle_id is not None:
+            raise _not_implemented("pickUp with a vehicleId")
         now = _whole_seconds(info.context["clock"]())
         return await _at_the_counter(
             confirmation_code, counter.pick_up(info.context["session_factory"], confirmation_code, odometer, fuel, now))

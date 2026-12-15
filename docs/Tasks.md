@@ -1414,7 +1414,37 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
 
 ### 8.3 F0-T1 定稿时补的细节
 
-- 还没有。由 P6-F0-T1 填：`data-testid`、营业时间的文字规则、停用冲突的错误码。
+- **锁定**：`contracts/**` 和 `tests/acceptance/P6/**` 从 F0-T1 的提交起不许改；`2python` 的 schema 已经和合同一致，还没做的操作返回"not implemented"的错误，每个任务换掉自己的那几个。
+- **错误码**（规则写在两个 `.graphqls` 文件头）：fleet 加 `INVALID_VEHICLE`、`INVALID_LOCATION`、`INVALID_RATE`、`VEHICLE_NOT_FOUND`、`LOCATION_NOT_FOUND`、`LOCATION_CODE_TAKEN`、`VEHICLE_HAS_BOOKINGS`、`MAINTENANCE_CONFLICT`；booking 加 `CLASS_UNAVAILABLE`、`CANNOT_CHANGE`、`INVALID_SWAP`。
+- **营业时间的文字**：1 到 200 个字符，规则和个人资料的文字一样（去掉两头空格，不许换行和控制字符）；不解析，只显示；空 = 不知道，页面不显示这一行。
+- **停用冲突怎么列出确认号（D4）**：`vehicle_holds` 加一列 `confirmation_code`，booking 占车时一起送过去。确认号撞了要重抽时，用同一个 key 再调一次 `CreateHold`，fleet 更新这一列。P6 以前的旧 hold 没有这一列，错误里列它的订单 id。fleet 因此不用反过来调 booking。
+- **hold 的 key**：换日期和换车时是 `<订单 id>#<随机>`，每次尝试都新抽一个，**不是** Plan 4 写的 `#2`、`#3`。原因：同一个改日期请求同时来两次，两次都会算出 `#2`；输的那次放掉 `#2`，赢的订单就没有 hold 了，别人能订走。验收测试 `test_the_same_change_sent_twice_at_once_keeps_its_hold` 盯着这一条。
+- **哪些订单是"有效订单"**：`CONFIRMED` 和 `ACTIVE`。对账（F9）也会放掉 `COMPLETED` 订单的 hold：提前还的车最多一小时后能再订。
+- **`quoteChange`**：Plan 4 没写，为了 F6-T3 "先显示新旧价格再确认"加的；价格规则只留在服务端一处。
+- **按级别订的单改日期**：留在同一辆车上（Plan 的 `VEHICLE_UNAVAILABLE`），不自动换到同级别的另一辆。
+- **同级别的车挑哪辆**：在用的、整段有空的里 id 最小的；`classOffers.example`、`quoteClass.vehicle` 和真正占的是同一个规则。
+- **测试怎么避开撞日期**：P6 的每个测试用 Admin 接口建自己的门店和车，日期固定。
+- **`verify.py phase P6`** 在 Staff 之外再注册一个账号，用 `SEED_ADMIN_EMAIL` 重启 user-service。
+- **路由**：`#/admin`；`#/classes/<门店 id>/<级别>?pickupAt=<ISO>&returnAt=<ISO>`；找车页的筛选、日期和排序放在 `#/?…` 的参数里（参数名由实现者定，测试只看刷新后还在）。
+- **界面的 data-testid（P6 新增）**：
+
+| 页面 | `data-testid` | 说明 |
+|---|---|---|
+| 找车 | `seats-select`、`transmission-select`、`sort-select` | 值：座位 `''` `4` `5` `7` `8`；变速箱显示 `Automatic` / `Manual`；排序 `''` `PRICE_ASC` `PRICE_DESC` |
+| 找车 | `class-offer`，里面 `class-offer-name`、`class-offer-example`、`class-offer-rate` | 选了门店和两个时间才有；点卡片进级别页；`Toyota Camry or similar` |
+| 车的详情 | `detail-hours` | 营业时间；不知道就没有这个元素 |
+| 级别页 | `class-name`、`class-example` | 其余沿用详情页的：`detail-location`、`detail-dates`、`detail-error`、`quote-*`、`reserve-*`、`confirmation-*` |
+| My trips | `change-button`、`change-pickup`、`change-return`、`change-check`、`change-old-total`、`change-new-total`、`change-confirm`、`change-error` | `change-check` 取新价格；改了日期，`change-confirm` 就消失，要重新取价格 |
+| My trips | `trip-late-fee`、`trip-final-total` | 还车后才有 |
+| My trips | `trip-vehicle`（已有） | 按级别订、还没交车的显示 `Midsize or similar`，交车后显示具体的车 |
+| 柜台 | `staff-vehicle`、`staff-swap` | `staff-swap` 是 `<select>`，值是车的 id，`''` = 不换；只有按级别订、还没交车的单有 |
+| 导航 | `nav-admin` | 只有 Admin 有 |
+| Admin | `admin-forbidden`、`admin-error` | 没有权限；最近一次操作为什么失败（停用冲突要列出确认号） |
+| Admin 车 | `admin-vehicle-row`，里面 `admin-vehicle-state`（`In use` / `Retired`）、`admin-vehicle-edit`、`admin-vehicle-retire`、`admin-vehicle-restore` | 行里显示车名和自己的价 `$62.50/day` |
+| Admin 车的表单 | `admin-vehicle-make`、`-model`、`-year`、`-class`、`-seats`、`-transmission`、`-rate`、`-location`、`-save` | 价格按美元填，编辑时显示 `50.00`；同一个表单用来加和改 |
+| Admin 门店 | `admin-location-row`、`admin-location-edit`；表单 `admin-location-code`、`-name`、`-city`、`-state`、`-hours`、`-save` | |
+| Admin 定价 | `admin-rate-location`、`admin-rate-class`、`admin-rate-amount`、`admin-rate-save`；`admin-rate-row`，里面 `admin-rate-clear` | 行里有门店 code 和价格 |
+| Admin 停用 | `admin-maintenance-vehicle`（值是车的 id）、`admin-maintenance-start`、`admin-maintenance-end`、`admin-maintenance-save`；`admin-maintenance-row`，里面 `admin-maintenance-end-now` | |
 
 ## 9. 给实现者的风险清单
 

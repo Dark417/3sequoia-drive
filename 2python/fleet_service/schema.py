@@ -33,6 +33,17 @@ class Transmission(enum.Enum):
     MANUAL = "MANUAL"
 
 
+@strawberry.enum
+class VehicleSort(enum.Enum):
+    PRICE_ASC = "PRICE_ASC"
+    PRICE_DESC = "PRICE_DESC"
+
+
+def _not_implemented(operation: str) -> GraphQLError:
+    """In the contract since P6-F0-T1; each P6 task replaces its own."""
+    return GraphQLError(f"{operation} is not implemented yet")
+
+
 async def _fetch_vehicles(info: Info, *conditions) -> list["Vehicle"]:
     stmt = select(models.Vehicle).options(joinedload(models.Vehicle.location)).where(*conditions).order_by(models.Vehicle.id)
     async with info.context["session_factory"]() as session:
@@ -46,6 +57,7 @@ class Location:
     name: str
     city: str
     state: str = strawberry.field(description="Two-letter US state.")
+    opening_hours: str | None = strawberry.field(default=None, description="P6: shown to customers, not enforced. Null when it is not known.")
 
     @classmethod
     def from_model(cls, m: models.Location) -> Self:
@@ -68,8 +80,11 @@ class Vehicle:
     vehicle_class: VehicleClass
     seats: int
     transmission: Transmission
-    daily_rate_cents: int = strawberry.field(description="Price per rental day in US cents.")
+    daily_rate_cents: int = strawberry.field(description=(
+        "Price per rental day in US cents. P6: the class rate of its location and class when one is set, else ownDailyRateCents."))
     location: Location
+    own_daily_rate_cents: int = strawberry.field(description="P6: the vehicle's own rate, used while its class has no rate at this location.")
+    retired_at: DateTime | None = strawberry.field(default=None, description="P6: null while the vehicle is in use.")
 
     @classmethod
     def from_model(cls, m: models.Vehicle) -> Self:
@@ -77,7 +92,7 @@ class Vehicle:
             id=strawberry.ID(str(m.id)), make=m.make, model=m.model, year=m.year,
             vehicle_class=VehicleClass(m.vehicle_class), seats=m.seats,
             transmission=Transmission(m.transmission), daily_rate_cents=m.daily_rate_cents,
-            location=Location.from_model(m.location),
+            location=Location.from_model(m.location), own_daily_rate_cents=m.daily_rate_cents,
         )
 
     @classmethod
@@ -85,6 +100,56 @@ class Vehicle:
         key = parse_id(id)
         found = await _fetch_vehicles(info, models.Vehicle.id == key) if key is not None else []
         return found[0] if found else None
+
+
+@strawberry.type(description="P6: what a customer sees when booking by class, e.g. Midsize, Toyota Camry or similar.")
+class ClassOffer:
+    vehicle_class: VehicleClass
+    location: Location
+    daily_rate_cents: int = strawberry.field(description=(
+        "The class rate when one is set, else the lowest ownDailyRateCents of this class at this location\n"
+        "(vehicles in use, free or not)."))
+    example: Vehicle = strawberry.field(description="The free vehicle with the lowest id. An example, not a promise.")
+
+
+@strawberry.type(description="P6")
+class ClassRate:
+    location: Location
+    vehicle_class: VehicleClass
+    daily_rate_cents: int
+
+
+@strawberry.type(description="P6: a vehicle is out of service for [startAt, endAt).")
+class Maintenance:
+    id: strawberry.ID
+    vehicle: Vehicle
+    start_at: DateTime
+    end_at: DateTime
+
+
+@strawberry.input(description=(
+    "P6. Text fields here and in LocationInput follow the rule of ProfileInput (user.graphqls): spaces (U+0020) at both ends are\n"
+    "dropped, then the length is counted in Unicode code points; control characters (U+0000 to U+001F, U+007F to U+009F) and\n"
+    "unpaired surrogates are not allowed."
+))
+class VehicleInput:
+    make: str = strawberry.field(description="1 to 50 characters.")
+    model: str = strawberry.field(description="1 to 50 characters.")
+    year: int = strawberry.field(description="1990 to 2100.")
+    vehicle_class: VehicleClass
+    seats: int = strawberry.field(description="1 to 15.")
+    transmission: Transmission
+    daily_rate_cents: int = strawberry.field(description="The vehicle's own rate: 100 to 1000000.")
+    location_id: strawberry.ID
+
+
+@strawberry.input(description="P6")
+class LocationInput:
+    code: str = strawberry.field(description="2 to 8 of A-Z and 0-9, exactly as given (no trimming, no change of case). Unique.")
+    name: str = strawberry.field(description="1 to 100 characters.")
+    city: str = strawberry.field(description="1 to 100 characters.")
+    state: str = strawberry.field(description="Two letters A-Z, exactly as given.")
+    opening_hours: str | None = strawberry.field(default=None, description="1 to 200 characters when given, e.g. Mon-Fri 08:00-18:00.")
 
 
 @strawberry.type
@@ -100,7 +165,9 @@ class Query:
             "Vehicles ordered by id. Every argument is optional; filters combine with AND.\n"
             "pickupAt and returnAt go together: with both, only vehicles with no hold overlapping\n"
             "[pickupAt, returnAt) are returned. One without the other, or returnAt <= pickupAt,\n"
-            "is an error with extensions.code INVALID_DATES."
+            "is an error with extensions.code INVALID_DATES.\n"
+            "P6: minSeats keeps vehicles with at least that many seats. sort orders by dailyRateCents, then by id (both ways);\n"
+            "without it the order is by id. Retired vehicles are never in this list."
         )
     )
     async def vehicles(
@@ -110,7 +177,12 @@ class Query:
         vehicle_class: VehicleClass | None = None,
         pickup_at: DateTime | None = None,
         return_at: DateTime | None = None,
+        min_seats: int | None = None,
+        transmission: Transmission | None = None,
+        sort: VehicleSort | None = None,
     ) -> list[Vehicle]:
+        if min_seats is not None or transmission is not None or sort is not None:
+            raise _not_implemented("vehicles with minSeats, transmission or sort")
         conditions = []
         if (pickup_at is None) != (return_at is None) or (pickup_at is not None and return_at <= pickup_at):
             raise GraphQLError("pickupAt and returnAt go together, and returnAt must be after pickupAt",
@@ -128,9 +200,77 @@ class Query:
             conditions.append(models.Vehicle.vehicle_class == vehicle_class.value)
         return await _fetch_vehicles(info, *conditions)
 
-    @strawberry.field(description="One vehicle, or null when the id is unknown.")
+    @strawberry.field(description="One vehicle, or null when the id is unknown. A retired vehicle is still found here: old reservations show it.")
     async def vehicle(self, info: Info, id: strawberry.ID) -> Vehicle | None:
         return await Vehicle.resolve_reference(info, id)
 
+    @strawberry.field(description=(
+        "P6: the classes of this location with at least one vehicle free for the whole of [pickupAt, returnAt), in the order of\n"
+        "the enum VehicleClass. returnAt <= pickupAt is INVALID_DATES. An unknown location gives an empty list."
+    ))
+    async def class_offers(self, info: Info, location_id: strawberry.ID, pickup_at: DateTime, return_at: DateTime) -> list[ClassOffer]:
+        raise _not_implemented("classOffers")
 
-schema = Schema(query=Query, config=StrawberryConfig(scalar_map=SCALAR_MAP))
+    @strawberry.field(description="Admin only (P6): every vehicle, retired ones too, ordered by id.")
+    async def admin_vehicles(self, info: Info) -> list[Vehicle]:
+        raise _not_implemented("adminVehicles")
+
+    @strawberry.field(description="Admin only (P6): the class rates that are set, ordered by location code, then in the order of the enum VehicleClass.")
+    async def class_rates(self, info: Info) -> list[ClassRate]:
+        raise _not_implemented("classRates")
+
+    @strawberry.field(description="Admin only (P6): maintenance that is not over yet, ordered by startAt, then id.")
+    async def maintenance(self, info: Info) -> list[Maintenance]:
+        raise _not_implemented("maintenance")
+
+
+@strawberry.type
+class Mutation:
+    @strawberry.mutation(description="Admin only (P6): the vehicle can be found and booked at once.")
+    async def add_vehicle(self, info: Info, input: VehicleInput) -> Vehicle:
+        raise _not_implemented("addVehicle")
+
+    @strawberry.mutation(description="Admin only (P6): replaces every field. Reservations keep their price.")
+    async def update_vehicle(self, info: Info, id: strawberry.ID, input: VehicleInput) -> Vehicle:
+        raise _not_implemented("updateVehicle")
+
+    @strawberry.mutation(description=(
+        "Admin only (P6): takes the vehicle out of the catalogue. It cannot be searched, booked or given new dates any more;\n"
+        "its reservations stay as they are (pick-up, return and cancel still work). Retiring it again changes nothing."
+    ))
+    async def retire_vehicle(self, info: Info, id: strawberry.ID) -> Vehicle:
+        raise _not_implemented("retireVehicle")
+
+    @strawberry.mutation(description="Admin only (P6): undoes retireVehicle. Restoring a vehicle that is in use changes nothing.")
+    async def restore_vehicle(self, info: Info, id: strawberry.ID) -> Vehicle:
+        raise _not_implemented("restoreVehicle")
+
+    @strawberry.mutation(description="Admin only (P6).")
+    async def add_location(self, info: Info, input: LocationInput) -> Location:
+        raise _not_implemented("addLocation")
+
+    @strawberry.mutation(description="Admin only (P6): replaces every field; openingHours left out or null is cleared.")
+    async def update_location(self, info: Info, id: strawberry.ID, input: LocationInput) -> Location:
+        raise _not_implemented("updateLocation")
+
+    @strawberry.mutation(description="Admin only (P6): sets or replaces the daily rate of a class at a location. Reservations keep their price.")
+    async def set_class_rate(self, info: Info, location_id: strawberry.ID, vehicle_class: VehicleClass, daily_rate_cents: int) -> ClassRate:
+        raise _not_implemented("setClassRate")
+
+    @strawberry.mutation(description="Admin only (P6): each vehicle has its own rate again. False when no rate was set.")
+    async def clear_class_rate(self, info: Info, location_id: strawberry.ID, vehicle_class: VehicleClass) -> bool:
+        raise _not_implemented("clearClassRate")
+
+    @strawberry.mutation(description=(
+        "Admin only (P6): nobody can book the vehicle for [startAt, endAt). Fractions of a second are dropped, then\n"
+        "endAt <= startAt is INVALID_DATES. Refused when a reservation is in the way (MAINTENANCE_CONFLICT)."
+    ))
+    async def add_maintenance(self, info: Info, vehicle_id: strawberry.ID, start_at: DateTime, end_at: DateTime) -> Maintenance:
+        raise _not_implemented("addMaintenance")
+
+    @strawberry.mutation(description="Admin only (P6): removes the maintenance, so the vehicle is free again at once. False when the id is unknown.")
+    async def end_maintenance(self, info: Info, id: strawberry.ID) -> bool:
+        raise _not_implemented("endMaintenance")
+
+
+schema = Schema(query=Query, mutation=Mutation, config=StrawberryConfig(scalar_map=SCALAR_MAP))
