@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 11:57 · start: confirmationCode with a lone surrogate (rest of review round 1, finding 5) · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter waits for a second review; close its one known gap. Status: in progress Fix #12 (surrogate in confirmationCode)
+- Steps: [ ] red unit test for the five lookups on 2python; [ ] one predicate used by all of them; [ ] Java test that pins the same answers; [ ] `verify.py phase P5` on both stacks, parity
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-review · Base: main@4d929ab
+- Verified: 744cc68 · CI logic jobs green on all four; phase checks of afe4293 green on both stacks
+- Review: needs-review (round 2 on the PC: 67bf258 to the newest commit)
+- Next: this fix, then hand off. P6-F0-T1 only after PR #12 is merged, on a new lane from main
+- Blocked: every P6 task waits for the merge of PR #12 (user rule, inbox 2026-12-15 08:55)
+- Watch out: no P6 code on this lane; `git diff 818c05d -- contracts tests/acceptance` must be empty
+- For the user: (1) card "P5 锁定测试的偶发失败" in `docs/Tasks.md` 7.3 (A recommended); (2) PC review and merge of PR #12
+
 ## 2026-12-15 09:28 · handoff: review round 1 fixed, User.role done, P6 task list · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P5 counter is done and waits for a second review (READY, self-check); P6 is planned. Status: stopped, no approved task is left for this lane
 - Branch: claude/p5-f1-roles · PR: #12 draft, label needs-review · Base: main@4d929ab
