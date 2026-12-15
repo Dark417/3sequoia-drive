@@ -28,7 +28,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.sqlite.SQLiteDataSource;
 
 /** P5-F2-T3: the same cases as 2python's test_user_profile.py and the role tests of test_auth.py. */
-@SpringBootTest(properties = {UserTestProps.DB, UserTestProps.SECRET})
+@SpringBootTest(properties = {UserTestProps.DB, UserTestProps.SECRET, UserTestProps.GRPC_PORT})
 class UserProfileTest {
     private static final String SECRET = UserTestProps.SECRET.substring("JWT_SECRET=".length());
     private static final String UPDATE = "mutation($i: ProfileInput!) { updateProfile(input: $i) { id profile { fullName phone licenseNumber licenseExpiresOn } } }";

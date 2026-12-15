@@ -7,9 +7,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.when;
 
 import com.netflix.graphql.dgs.DgsQueryExecutor;
 import com.sequoiadrive.common.Tokens;
+import com.sequoiadrive.user.v1.Customer;
 import graphql.ExecutionResult;
 import graphql.GraphQLError;
 import io.grpc.Status;
@@ -21,6 +23,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,6 +38,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 /**
@@ -101,12 +105,19 @@ class BookingFetchersTest {
     @Autowired MutableClock clock;
     @Autowired JdbcTemplate jdbc;
     @MockitoSpyBean Reservations reservations;
+    @MockitoBean UserClient users; // every id is a customer without a licence, unless a test says otherwise
 
     @BeforeEach
     void clean() {
         FLEET.reset();
         jdbc.update("delete from reservations");
         clock.now = NOW;
+        licence("");
+    }
+
+    void licence(String expiresOn) {
+        when(users.getCustomer(anyString())).thenAnswer(call -> Optional.of(
+                Customer.newBuilder().setId(call.getArgument(0)).setLicenseExpiresOn(expiresOn).build()));
     }
 
     static Map<String, Object> vars(String... kv) {
@@ -375,5 +386,37 @@ class BookingFetchersTest {
     static String code(ExecutionResult r) {
         assertFalse(r.getErrors().isEmpty(), String.valueOf((Object) r.getData()));
         return String.valueOf(r.getErrors().get(0).getExtensions().get("code"));
+    }
+
+    // --- P5-F2-T4: the licence check (2python: test_booking_schema.py) ---
+
+    @Test
+    void onlyALicenceDateBeforeThePickupDayBlocks() {
+        licence("2030-05-31");
+        assertEquals("LICENSE_EXPIRED", codeOf(CREATE, vars("v", "1", "p", P, "r", R)));
+        assertEquals("LICENSE_EXPIRED", codeOf(CREATE, vars("v", "999999", "p", P, "r", R)));
+        assertEquals("INVALID_DATES", codeOf(CREATE, vars("v", "1", "p", R, "r", P)));
+        licence("2030-06-01");
+        assertEquals("LICENSE_EXPIRED", codeOf(CREATE, vars("v", "1", "p", "2030-06-01T20:00:00-06:00", "r", R)), "the UTC day");
+        assertEquals(0, FLEET.calls, "fleet is not even asked");
+        assertEquals("CONFIRMED", create("1", P, R).get("status"));
+        licence("");
+        assertEquals("CONFIRMED", create("2", P, R).get("status"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"true, user-service is not reachable: x", "false, user-service gave an unexpected answer: x"})
+    void withoutUserServiceNothingIsBooked(boolean unreachable, String message) {
+        when(users.getCustomer(anyString())).thenThrow(new UserClient.UserServiceException("x", unreachable, null));
+        GraphQLError e = errorOf(CREATE, vars("v", "1", "p", P, "r", R));
+        assertEquals(message, e.getMessage());
+        assertNull(e.getExtensions());
+        assertEquals(0, FLEET.calls);
+    }
+
+    @Test
+    void aTokenThatOutlivedItsAccountCannotBook() {
+        when(users.getCustomer(anyString())).thenReturn(Optional.empty());
+        assertEquals("UNAUTHENTICATED", codeOf(CREATE, vars("v", "1", "p", P, "r", R)));
     }
 }

@@ -14,6 +14,8 @@ import com.sequoiadrive.common.Tokens;
 import com.sequoiadrive.common.UncodedException;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -27,31 +29,43 @@ public class BookingFetchers {
 
     private final Reservations reservations;
     private final FleetClient fleet;
+    private final UserClient users;
     private final Clock clock;
     private final Tokens tokens;
 
-    BookingFetchers(Reservations reservations, FleetClient fleet, Clock clock, Tokens tokens) {
+    BookingFetchers(Reservations reservations, FleetClient fleet, UserClient users, Clock clock, Tokens tokens) {
         this.reservations = reservations;
         this.fleet = fleet;
+        this.users = users;
         this.clock = clock;
         this.tokens = tokens;
     }
 
-    /** The token's sub, or null for a missing, malformed, expired or forged token (Design Doc 4.8). */
-    private String customer(DgsDataFetchingEnvironment dfe) {
+    /** Who is asking, or null for a missing, malformed, expired or forged token (Design Doc 4.8). */
+    private Tokens.Identity identity(DgsDataFetchingEnvironment dfe) {
         // Java/Spring-specific: the headers of this GraphQL request (DGS request data, not a servlet thread-local).
         var request = DgsContext.getRequestData(dfe);
         String header = request == null || request.getHeaders() == null ? null : request.getHeaders().getFirst("Authorization");
-        return tokens.verify(Bearer.token(header), clock.instant());
+        return tokens.identity(Bearer.token(header), clock.instant());
+    }
+
+    /** The token's sub, or null when nobody is signed in. */
+    private String customer(DgsDataFetchingEnvironment dfe) {
+        Tokens.Identity who = identity(dfe);
+        return who == null ? null : who.sub();
     }
 
     /** The signed-in customer's id, else UNAUTHENTICATED. Called before anything else. */
     private String signedIn(DgsDataFetchingEnvironment dfe) {
         String customerId = customer(dfe);
         if (customerId == null) {
-            throw new BusinessException("UNAUTHENTICATED", "sign in first");
+            throw unauthenticated();
         }
         return customerId;
+    }
+
+    private static BusinessException unauthenticated() {
+        return new BusinessException("UNAUTHENTICATED", "sign in first");
     }
 
     /** Quote's GraphQL shape; money stays long (integer cents) and is served as Int. */
@@ -68,11 +82,33 @@ public class BookingFetchers {
         return new UncodedException(text + e.getMessage(), e);
     }
 
-    /** Steps 1 to 3 of Design Doc 4.2, shared by quote and createReservation. */
-    private Pricing.Price price(String vehicleId, Instant pickupAt, Instant returnAt) {
+    /** As fleetDown: no extensions.code. An unknown licence never lets a booking through. */
+    private static RuntimeException usersDown(UserClient.UserServiceException e) {
+        String text = e.isUnreachable() ? "user-service is not reachable: " : "user-service gave an unexpected answer: ";
+        return new UncodedException(text + e.getMessage(), e);
+    }
+
+    private void checkTimes(Instant pickupAt, Instant returnAt) {
         Pricing.validateTimes(pickupAt, returnAt, clock.instant()).ifPresent(code -> {
             throw new BusinessException(code, "the rental times are not allowed");
         });
+    }
+
+    /** Only a date on file that is before the pick-up date (UTC) blocks; no date does not (user's card, 2026-12-15). */
+    private void checkLicence(String customerId, Instant pickupAt) {
+        String expires;
+        try {
+            expires = users.getCustomer(customerId).orElseThrow(BookingFetchers::unauthenticated).getLicenseExpiresOn(); // no account left
+        } catch (UserClient.UserServiceException e) {
+            throw usersDown(e);
+        }
+        if (!expires.isEmpty() && LocalDate.parse(expires).isBefore(LocalDate.ofInstant(pickupAt, ZoneOffset.UTC))) {
+            throw new BusinessException("LICENSE_EXPIRED", "the driving licence on file expires before the pick-up date");
+        }
+    }
+
+    /** Steps 2 and 3 of Design Doc 4.2, shared by quote and createReservation; the times are already checked. */
+    private Pricing.Price price(String vehicleId, Instant pickupAt, Instant returnAt) {
         long rate;
         try {
             rate = fleet.getDailyRate(vehicleId);
@@ -89,6 +125,7 @@ public class BookingFetchers {
             @InputArgument("returnAt") Instant returnAt) {
         pickupAt = Pricing.wholeSeconds(pickupAt);
         returnAt = Pricing.wholeSeconds(returnAt);
+        checkTimes(pickupAt, returnAt);
         Pricing.Price p = price(vehicleId, pickupAt, returnAt);
         return new Quote(Map.of("id", vehicleId), pickupAt, returnAt, p.days(), p.dailyRateCents(), p.subtotalCents(),
                 p.taxCents(), p.totalCents());
@@ -112,7 +149,9 @@ public class BookingFetchers {
         // Design Doc 4.2 and 4.4: hold first, then the row; a hold may outlive a reservation, never the reverse.
         pickupAt = Pricing.wholeSeconds(pickupAt);
         returnAt = Pricing.wholeSeconds(returnAt);
-        Pricing.Price price = price(vehicleId, pickupAt, returnAt); // steps 1-3
+        checkTimes(pickupAt, returnAt); // step 1
+        checkLicence(customerId, pickupAt);
+        Pricing.Price price = price(vehicleId, pickupAt, returnAt); // steps 2 and 3
         String reservationId = UUID.randomUUID().toString(); // step 4: the id exists before the hold
         try {
             fleet.createHold(vehicleId, pickupAt, returnAt, reservationId); // step 5

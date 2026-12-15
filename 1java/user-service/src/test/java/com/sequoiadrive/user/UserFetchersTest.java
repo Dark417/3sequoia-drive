@@ -18,7 +18,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /** register, login and me through DGS, with the rules and error codes of user.graphqls (P4-F3-T2). */
-@SpringBootTest(properties = {UserTestProps.DB, UserTestProps.SECRET})
+@SpringBootTest(properties = {UserTestProps.DB, UserTestProps.SECRET, UserTestProps.GRPC_PORT})
 class UserFetchersTest {
     private static final String REGISTER = "mutation($e: String!, $p: String!) { register(email: $e, password: $p) { token user { id email } } }";
     private static final String LOGIN = "mutation($e: String!, $p: String!) { login(email: $e, password: $p) { token user { id email } } }";

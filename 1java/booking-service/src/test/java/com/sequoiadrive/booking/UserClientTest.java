@@ -1,0 +1,48 @@
+package com.sequoiadrive.booking;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.sequoiadrive.user.v1.Customer;
+import com.sequoiadrive.user.v1.GetCustomerRequest;
+import com.sequoiadrive.user.v1.UserServiceGrpc;
+import io.grpc.Server;
+import io.grpc.Status;
+import io.grpc.netty.shaded.io.grpc.netty.NettyServerBuilder;
+import io.grpc.stub.StreamObserver;
+import java.net.InetSocketAddress;
+import org.junit.jupiter.api.Test;
+
+/** The status table of UserClient: the request's id is the status the fake answers with, "OK" a customer. */
+class UserClientTest {
+    @Test
+    void statusTable() throws Exception {
+        Server server = NettyServerBuilder.forAddress(new InetSocketAddress("127.0.0.1", 0))
+                .addService(new UserServiceGrpc.UserServiceImplBase() {
+                    @Override
+                    public void getCustomer(GetCustomerRequest request, StreamObserver<Customer> response) {
+                        if (!request.getId().equals("OK")) {
+                            response.onError(Status.fromCode(Status.Code.valueOf(request.getId())).asRuntimeException());
+                            return;
+                        }
+                        response.onNext(Customer.newBuilder().setId("7").setLicenseExpiresOn("2031-01-01").build());
+                        response.onCompleted();
+                    }
+                }).build().start();
+        UserClient client = new UserClient("127.0.0.1:" + server.getPort());
+        try {
+            assertEquals("2031-01-01", client.getCustomer("OK").orElseThrow().getLicenseExpiresOn());
+            assertTrue(client.getCustomer("NOT_FOUND").isEmpty());
+            for (String unreachable : new String[] {"UNAVAILABLE", "DEADLINE_EXCEEDED"}) {
+                assertTrue(assertThrows(UserClient.UserServiceException.class, () -> client.getCustomer(unreachable)).isUnreachable());
+            }
+            UserClient.UserServiceException e = assertThrows(UserClient.UserServiceException.class, () -> client.getCustomer("INTERNAL"));
+            assertEquals("GetCustomer failed: INTERNAL", e.getMessage());
+            assertTrue(!e.isUnreachable());
+        } finally {
+            client.destroy();
+            server.shutdownNow();
+        }
+    }
+}
