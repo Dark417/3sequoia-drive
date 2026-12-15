@@ -12,6 +12,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.Semaphore;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -22,6 +23,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 class ConcurrencyTest {
     private static final int LIMIT = 50;
     private static final int HITS = 400;
+    private static final int IN_FLIGHT = 64;
     private static final int STORE_LIMIT = 2000;
     private static final int STORE_HITS = 40_000;
 
@@ -59,14 +61,22 @@ class ConcurrencyTest {
         String body = "{\"key\":\"http-parallel\",\"rules\":[{\"limit\":" + LIMIT + ",\"window_ms\":600000}]}";
         HttpRequest req = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/v1/record"))
                 .header("content-type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body)).build();
+        // More in flight than LIMIT (so the limit boundary is raced), fewer than Tomcat's accept backlog (100):
+        // Windows refuses connects past a full backlog, where Linux queues them.
+        Semaphore inFlight = new Semaphore(IN_FLIGHT);
         int allowed = 0;
         try (ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor()) {
             List<Future<String>> results = new ArrayList<>();
             for (int i = 0; i < HITS; i++) {
                 results.add(pool.submit(() -> {
-                    HttpResponse<String> r = client.send(req, HttpResponse.BodyHandlers.ofString());
-                    assertEquals(200, r.statusCode());
-                    return r.body();
+                    inFlight.acquire();
+                    try {
+                        HttpResponse<String> r = client.send(req, HttpResponse.BodyHandlers.ofString());
+                        assertEquals(200, r.statusCode());
+                        return r.body();
+                    } finally {
+                        inFlight.release();
+                    }
                 }));
             }
             for (Future<String> f : results) {

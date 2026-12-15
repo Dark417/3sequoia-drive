@@ -16,6 +16,16 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 22:40 · Fix #2: Java ConcurrencyTest on Windows (PC verify run) · Claude Code on PC (x-voyager, Windows 11)
+- Goal: PR #2 (P3 + P4) needs one green `STACK=java` phase P3 run on the PC (the burst test is CPU-bound in the cloud).
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: 7c49074 + this fix · `STACK=java python scripts/verify.py phase P3` → red. Run 1 (7c49074): java unit tests red, `ConcurrencyTest.parallelRequestsOverHttpAllowExactlyTheLimit` failed with `ConnectException`/`ClosedChannelException` 3/3 runs. Cause: 400 simultaneous HTTP connects overflow the loopback accept backlog; Windows refuses (RST) where Linux queues, so the cloud was green. Fix: a `Semaphore(64)` caps requests in flight (still > limit 50, so the boundary is raced; all 400 hits still sent); test now 3/3 green. Run 2 (with fix): java unit tests 92/92 green, ui typecheck + ui unit 30/30 green, then the gateway failed to start: port 8080 held by another app on this PC (`onboarding-desk.jar`, not this repo). Port 8080 is fixed by the locked `tests/acceptance/conftest.py`.
+- Review: PR #2 needs-review (PC, round 4)
+- Next: free port 8080 (user's call, Jarvis Decide round `261214-2238-p3-verify-port-8080`), rerun `STACK=java python scripts/verify.py phase P3`, add the result as a new entry.
+- Blocked: PC green run: port 8080 taken by another app
+- Watch out: on this PC `JAVA_HOME` (`C:\Program Files\Java\jdk-17`) is a leftover folder with only `lib/`; gradlew fails "JAVA_HOME is set to an invalid directory". Use `JAVA_HOME=C:\Users\darks.X-VOYAGER\.gradle\jdks\eclipse_adoptium-21-amd64-windows\jdk-21.0.9+10` (Gradle 8.14.3 cannot run on the other JDK here, 25.0.1). Python: put `.venv/Scripts` first on PATH (system python has no grpc_tools).
+- For the user: (1) Jarvis round: may the agent stop `onboarding-desk` (PID 42780) on port 8080? (2) Your system `JAVA_HOME` points at a removed JDK 17. (3) Still open from 20:23: PC review round 4 and merge of PR #2; P5 licence card (A: keep "no").
+
 ## 2026-12-14 20:23 · handoff: review round 3 fixed, P5 tasks written · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: PR #2 (P3 + P4, both stacks) ready for the PC re-review after Codex round 3; P5 is planned and waits for the merge.
 - Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
