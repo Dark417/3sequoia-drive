@@ -116,13 +116,18 @@ public class FleetClient implements DisposableBean {
     }
 
     public void createHold(String vehicleId, Instant startAt, Instant endAt, String reservationId) {
-        createHold(vehicleId, startAt, endAt, reservationId, "", usual());
+        createHold(vehicleId, startAt, endAt, reservationId, "", "", usual());
     }
 
-    public void createHold(String vehicleId, Instant startAt, Instant endAt, String reservationId, String confirmationCode, Deadline deadline) {
+    /**
+     * @param confirmationCode P6: shown to an Admin whose maintenance is refused
+     * @param replaces P6: the key of the hold the caller releases next; it is no overlap. Empty: none
+     */
+    public void createHold(String vehicleId, Instant startAt, Instant endAt, String reservationId, String confirmationCode, String replaces,
+            Deadline deadline) {
         CreateHoldRequest request = CreateHoldRequest.newBuilder().setVehicleId(vehicleId)
                 .setStartAt(DateTimes.format(startAt)).setEndAt(DateTimes.format(endAt))
-                .setReservationId(reservationId).setConfirmationCode(confirmationCode).build();
+                .setReservationId(reservationId).setConfirmationCode(confirmationCode).setReplaces(replaces).build();
         try {
             stub.withDeadline(deadline).createHold(request);
         } catch (StatusRuntimeException e) {

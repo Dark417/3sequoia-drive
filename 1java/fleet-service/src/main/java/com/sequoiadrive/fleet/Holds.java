@@ -44,12 +44,13 @@ public class Holds {
     private EntityManager em;
 
     /**
-     * Check and insert in one transaction. [SWITCH: HOLD_LOCK] local SQLite: every connection begins its transaction
+     * Check and insert in one transaction. {@code replaces} (P6): the key of the hold the caller will release next; it is no
+     * overlap. Same vehicle, or same class and location. [SWITCH: HOLD_LOCK] local SQLite: every connection begins its transaction
      * with BEGIN IMMEDIATE (transaction_mode=IMMEDIATE in application.properties), so writers are serialised across
      * threads and processes before the check. dev Postgres (P8): an exclusion constraint rejects the overlapping row.
      */
     @Transactional
-    public void create(long vehicleId, Instant startAt, Instant endAt, String reservationId, String confirmationCode) {
+    public void create(long vehicleId, Instant startAt, Instant endAt, String reservationId, String confirmationCode, String replaces) {
         if (!endAt.isAfter(startAt)) {
             throw new IllegalArgumentException("end_at must be after start_at");
         }
@@ -72,7 +73,16 @@ public class Holds {
         if (vehicle.getRetiredAt() != null) {
             throw new NotAllowedException("vehicle " + vehicleId + " is retired");
         }
-        if (!overlapping(vehicleId, startAt, endAt).isEmpty()) {
+        if (!replaces.isEmpty()) {
+            boolean fits = !em.createQuery("select h.id from VehicleHold h join Vehicle v on v.id = h.vehicleId where h.reservationId = :r"
+                            + " and h.kind = 'RESERVATION' and v.vehicleClass = :c and v.location.id = :l", Long.class)
+                    .setParameter("r", replaces).setParameter("c", vehicle.getVehicleClass()).setParameter("l", vehicle.getLocation().getId())
+                    .getResultList().isEmpty();
+            if (!fits) {
+                throw new NotAllowedException("vehicle " + vehicleId + " cannot take the place of hold " + replaces);
+            }
+        }
+        if (overlapping(vehicleId, startAt, endAt).stream().anyMatch(h -> !h.getReservationId().equals(replaces))) {
             throw new HoldOverlapException("vehicle " + vehicleId + " is held during that window");
         }
         em.persist(new VehicleHold(vehicleId, startAt, endAt, reservationId, confirmationCode));

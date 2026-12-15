@@ -97,7 +97,8 @@ public class NoShows implements SmartLifecycle {
         int marked = 0;
         // close() waits for every release, also when an UPDATE fails: what is marked is released.
         try (ExecutorService releases = Executors.newVirtualThreadPerTaskExecutor();
-                PreparedStatement update = connection.prepareStatement("UPDATE reservations SET status = 'NO_SHOW' WHERE id = ? AND status = 'CONFIRMED'")) {
+                PreparedStatement update = connection.prepareStatement("UPDATE reservations SET status = 'NO_SHOW' WHERE id = ?"
+                        + " AND status = 'CONFIRMED' AND pickup_at < ? RETURNING coalesce(hold_key, id)")) {
             sqlite.setBusyTimeout(millisUntil(stopAt));
             for (String id : late(connection, before)) {
                 slots.acquireUninterruptibly();
@@ -107,14 +108,19 @@ public class NoShows implements SmartLifecycle {
                 }
                 sqlite.setBusyTimeout(left);
                 update.setString(1, id);
-                if (update.executeUpdate() != 1) {
+                update.setString(2, before);
+                String hold; // as it is now: the customer may have changed the dates meanwhile (P6)
+                try (ResultSet row = update.executeQuery()) {
+                    hold = row.next() ? row.getString(1) : null;
+                }
+                if (hold == null) {
                     slots.release();
                     continue;
                 }
                 marked++;
                 releases.execute(() -> {
                     try {
-                        release(id);
+                        release(hold);
                     } finally {
                         slots.release();
                     }
@@ -148,12 +154,12 @@ public class NoShows implements SmartLifecycle {
     }
 
     /** Design Doc 4.4: the status is committed first, then the hold is released. */
-    private void release(String id) {
+    private void release(String hold) {
         try {
-            fleet.releaseHold(id, RELEASE_TIMEOUT);
+            fleet.releaseHold(hold, RELEASE_TIMEOUT);
         } catch (FleetClient.FleetException e) {
             // Not retried: the reservation is no longer CONFIRMED. The hold is an orphan, never a double booking.
-            log.error("ReleaseHold failed for no-show reservation {}", id, e);
+            log.error("ReleaseHold failed for no-show reservation {}", hold, e);
         }
     }
 

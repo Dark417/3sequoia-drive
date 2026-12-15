@@ -41,6 +41,7 @@ public class Reservation {
     private Integer fuelIn;
     private Long lateFeeCents;
     private Long finalTotalCents;
+    private String holdKey; // P6: the key of the hold in fleet this reservation relies on; null: its own id, as at booking time
 
     protected Reservation() {}
 
@@ -63,8 +64,8 @@ public class Reservation {
 
     void setConfirmationCode(String confirmationCode) { this.confirmationCode = confirmationCode; }
 
-    /** Only a CONFIRMED reservation can be cancelled, and only before pickup. */
-    public boolean canCancel(Instant now) {
+    /** Only a CONFIRMED reservation can be cancelled or get other dates, and only before pickup. */
+    public boolean canChange(Instant now) {
         return status == ReservationStatus.CONFIRMED && now.isBefore(pickupAt);
     }
 
@@ -90,5 +91,5 @@ public class Reservation {
     public Long getLateFeeCents() { return lateFeeCents; }
     public Long getFinalTotalCents() { return finalTotalCents; }
 
-    void markCancelled() { this.status = ReservationStatus.CANCELLED; }
+    public String getHold() { return holdKey == null ? id : holdKey; }
 }

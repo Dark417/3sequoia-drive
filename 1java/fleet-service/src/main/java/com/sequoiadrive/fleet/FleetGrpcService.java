@@ -72,7 +72,7 @@ class FleetGrpcService extends FleetServiceGrpc.FleetServiceImplBase {
             return;
         }
         try {
-            holds.create(vehicleId, startAt, endAt, request.getReservationId(), request.getConfirmationCode());
+            holds.create(vehicleId, startAt, endAt, request.getReservationId(), request.getConfirmationCode(), request.getReplaces());
         } catch (Holds.VehicleNotFoundException e) {
             response.onError(notFound(request.getVehicleId()));
             return;

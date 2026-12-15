@@ -37,6 +37,7 @@ final class FakeFleet extends FleetServiceGrpc.FleetServiceImplBase {
     final List<String> codes = new ArrayList<>(); // CreateHold, in order: "<reservation id> <confirmation code>"
     final List<String> released = new ArrayList<>();
     final Map<String, Status> fail = new HashMap<>();
+    final Map<String, Status> loseAnswer = new HashMap<>(); // the method does its work, then answers with this
     volatile long delayMillis;
     volatile int calls; // GetVehicle and CreateHold
     int releasing;
@@ -61,6 +62,7 @@ final class FakeFleet extends FleetServiceGrpc.FleetServiceImplBase {
         codes.clear();
         released.clear();
         fail.clear();
+        loseAnswer.clear();
         delayMillis = 0;
         calls = 0;
         mostAtOnce = 0;
@@ -136,13 +138,23 @@ final class FakeFleet extends FleetServiceGrpc.FleetServiceImplBase {
             codes.add(request.getReservationId() + " " + request.getConfirmationCode());
             boolean repeat = holds.contains(wanted);
             boolean overlap = holds.stream().anyMatch(h -> h.vehicleId().equals(wanted.vehicleId())
+                    && !h.reservationId().equals(request.getReplaces())
                     && h.start().isBefore(end) && start.isBefore(h.end()));
+            if (!repeat && !request.getReplaces().isEmpty()
+                    && holds.stream().noneMatch(h -> h.reservationId().equals(request.getReplaces()))) {
+                response.onError(Status.FAILED_PRECONDITION.asRuntimeException());
+                return;
+            }
             if (!repeat && overlap) {
                 response.onError(Status.ALREADY_EXISTS.asRuntimeException());
                 return;
             }
             if (!repeat) {
                 holds.add(wanted);
+            }
+            if (loseAnswer.containsKey("CreateHold")) {
+                response.onError(loseAnswer.get("CreateHold").asRuntimeException());
+                return;
             }
         }
         response.onNext(CreateHoldResponse.getDefaultInstance());

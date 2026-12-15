@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS reservations (
 	fuel_in INTEGER, 
 	late_fee_cents INTEGER, 
 	final_total_cents INTEGER, 
+	hold_key VARCHAR, 
 	PRIMARY KEY (id), 
 	UNIQUE (confirmation_code)
 );

@@ -38,16 +38,18 @@ public class BookingFetchers {
 
     private final Reservations reservations;
     private final Counter counter;
+    private final Changes changes;
     private final NoShows noShows;
     private final FleetClient fleet;
     private final UserClient users;
     private final Clock clock;
     private final Tokens tokens;
 
-    BookingFetchers(Reservations reservations, Counter counter, NoShows noShows, FleetClient fleet, UserClient users,
+    BookingFetchers(Reservations reservations, Counter counter, Changes changes, NoShows noShows, FleetClient fleet, UserClient users,
             Clock clock, Tokens tokens) {
         this.reservations = reservations;
         this.counter = counter;
+        this.changes = changes;
         this.noShows = noShows;
         this.fleet = fleet;
         this.users = users;
@@ -156,8 +158,59 @@ public class BookingFetchers {
         returnAt = Pricing.wholeSeconds(returnAt);
         checkTimes(pickupAt, returnAt);
         Pricing.Price p = price(vehicleId, pickupAt, returnAt, after(FleetClient.TIMEOUT));
+        return quote(vehicleId, pickupAt, returnAt, p);
+    }
+
+    private static Quote quote(String vehicleId, Instant pickupAt, Instant returnAt, Pricing.Price p) {
         return new Quote(Map.of("id", vehicleId), pickupAt, returnAt, p.days(), p.dailyRateCents(), p.subtotalCents(),
                 p.taxCents(), p.totalCents());
+    }
+
+    private static BusinessException cannotChange() {
+        return new BusinessException("CANNOT_CHANGE", "only a confirmed reservation before pickup can be changed");
+    }
+
+    /** What quoteChange and changeReservationDates check first, in the contract's order; the times are in whole seconds already. */
+    private Reservation changeable(String customerId, String confirmationCode, Instant pickupAt, Instant returnAt) {
+        checkTimes(pickupAt, returnAt);
+        Reservation row = reservations.find(confirmationCode, customerId).orElseThrow(
+                () -> new BusinessException("RESERVATION_NOT_FOUND", "no reservation '" + confirmationCode + "'"));
+        if (!row.canChange(clock.instant())) {
+            throw cannotChange();
+        }
+        return row;
+    }
+
+    @DgsQuery
+    public Quote quoteChange(@InputArgument("confirmationCode") String confirmationCode, @InputArgument("pickupAt") Instant pickupAt,
+            @InputArgument("returnAt") Instant returnAt, DgsDataFetchingEnvironment dfe) {
+        String customerId = signedIn(dfe);
+        pickupAt = Pricing.wholeSeconds(pickupAt);
+        returnAt = Pricing.wholeSeconds(returnAt);
+        Reservation row = changeable(customerId, confirmationCode, pickupAt, returnAt);
+        return quote(row.getVehicleId(), pickupAt, returnAt, Pricing.quote(row.getDailyRateCents(), pickupAt, returnAt));
+    }
+
+    @DgsMutation
+    public Reservation changeReservationDates(@InputArgument("confirmationCode") String confirmationCode,
+            @InputArgument("pickupAt") Instant pickupAt, @InputArgument("returnAt") Instant returnAt, DgsDataFetchingEnvironment dfe) {
+        String customerId = signedIn(dfe);
+        pickupAt = Pricing.wholeSeconds(pickupAt);
+        returnAt = Pricing.wholeSeconds(returnAt);
+        Reservation row = changeable(customerId, confirmationCode, pickupAt, returnAt);
+        Deadline commitBy = after(CREATE); // the same two limits as createReservation
+        Deadline deadline = after(CREATE_CALLS);
+        checkLicence(customerId, pickupAt, deadline);
+        Pricing.Price p = Pricing.quote(row.getDailyRateCents(), pickupAt, returnAt); // card D2: the rate of the reservation
+        try {
+            return changes.replaceHold(row, row.getVehicleId(), pickupAt, returnAt, deadline, commitBy, Map.of("pickupAt", pickupAt,
+                    "returnAt", returnAt, "days", p.days(), "subtotalCents", p.subtotalCents(), "taxCents", p.taxCents(), "totalCents", p.totalCents()))
+                    .orElseThrow(BookingFetchers::cannotChange); // cancelled, handed over or changed at the same moment
+        } catch (FleetClient.VehicleUnavailableException | FleetClient.VehicleNotFoundException e) {
+            throw new BusinessException("VEHICLE_UNAVAILABLE", "the vehicle is not free for the new time");
+        } catch (FleetClient.FleetException e) {
+            throw fleetDown(e);
+        }
     }
 
     @DgsQuery
@@ -173,7 +226,7 @@ public class BookingFetchers {
     /** The same CreateHold again, with the confirmation code the reservation has now (P6, card D4). */
     private void tellTheHold(Reservation row) {
         try {
-            fleet.createHold(row.getVehicleId(), row.getPickupAt(), row.getReturnAt(), row.getId(), row.getConfirmationCode(), after(UNDO));
+            fleet.createHold(row.getVehicleId(), row.getPickupAt(), row.getReturnAt(), row.getId(), row.getConfirmationCode(), "", after(UNDO));
         } catch (FleetClient.FleetException e) {
             throw fleetDown(e);
         }
@@ -195,7 +248,7 @@ public class BookingFetchers {
         String reservationId = UUID.randomUUID().toString(); // step 4: the id exists before the hold
         String confirmationCode = reservations.newCode();
         try {
-            fleet.createHold(vehicleId, pickupAt, returnAt, reservationId, confirmationCode, deadline); // step 5
+            fleet.createHold(vehicleId, pickupAt, returnAt, reservationId, confirmationCode, "", deadline); // step 5
         } catch (FleetClient.VehicleUnavailableException e) {
             throw new BusinessException("VEHICLE_UNAVAILABLE", "the vehicle is not free for that time");
         } catch (FleetClient.VehicleNotFoundException e) {
@@ -230,7 +283,7 @@ public class BookingFetchers {
         // Design Doc 4.4: commit CANCELLED first, then release the hold.
         Reservation row = reservations.cancel(confirmationCode, customerId, clock.instant());
         try {
-            fleet.releaseHold(row.getId());
+            fleet.releaseHold(row.getHold());
         } catch (FleetClient.FleetException e) {
             // The cancel is committed and cannot be repeated; the hold stays as an orphan (known issue, Design Doc 4.4).
             log.warn("ReleaseHold failed for cancelled reservation {}", row.getId(), e);

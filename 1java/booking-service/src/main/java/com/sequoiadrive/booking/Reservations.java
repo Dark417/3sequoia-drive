@@ -113,18 +113,20 @@ public class Reservations {
     public Reservation cancel(String confirmationCode, String customerId, Instant now) {
         Reservation row = find(confirmationCode, customerId).orElseThrow(
                 () -> new BusinessException("RESERVATION_NOT_FOUND", "no reservation '" + confirmationCode + "'"));
-        if (!row.canCancel(now)) {
+        if (!row.canChange(now)) {
             throw cannotCancel();
         }
-        int updated = tx.execute(status -> em.createQuery("update Reservation r set r.status = :to"
-                        + " where r.id = :id and r.customerId = :u and r.status = :from")
-                .setParameter("to", ReservationStatus.CANCELLED).setParameter("from", ReservationStatus.CONFIRMED)
-                .setParameter("id", row.getId()).setParameter("u", customerId).executeUpdate());
-        if (updated != 1) {
-            throw cannotCancel();
-        }
-        row.markCancelled();
-        return row;
+        return tx.execute(status -> {
+            int updated = em.createQuery("update Reservation r set r.status = :to"
+                            + " where r.id = :id and r.customerId = :u and r.status = :from")
+                    .setParameter("to", ReservationStatus.CANCELLED).setParameter("from", ReservationStatus.CONFIRMED)
+                    .setParameter("id", row.getId()).setParameter("u", customerId).executeUpdate();
+            if (updated != 1) {
+                throw cannotCancel();
+            }
+            // As it is now, with the hold to release: the dates may have changed since the read above (P6).
+            return findById(row.getId(), customerId).orElseThrow();
+        });
     }
 
     private static BusinessException cannotCancel() {
