@@ -1,4 +1,5 @@
 import asyncio
+import sqlite3
 from datetime import date, datetime, timedelta, timezone
 
 import grpc
@@ -354,5 +355,18 @@ async def test_a_hold_without_an_answer_is_released(ctx, monkeypatch):
     monkeypatch.setattr(ctx["fleet"], "create_hold", written_but_no_answer)
     result = await schema.execute(CREATE, variable_values={"v": "1", "p": P, "r": R}, context_value=ctx)
     assert "fleet-service is not reachable" in result.errors[0].message
+    monkeypatch.undo()
+    assert (await run(ctx, CREATE, v="1", p=P, r=R))["createReservation"]["status"] == "CONFIRMED", "the retry gets the vehicle"
+
+
+async def test_a_database_that_was_busy_for_too_long_books_nothing(ctx, monkeypatch):  # review round 4, finding 1
+    monkeypatch.setattr(booking_schema, "CREATE_SECONDS", 0.3)
+    other = sqlite3.connect(ctx["session_factory"].kw["bind"].url.database, isolation_level=None, check_same_thread=False)
+    other.execute("BEGIN IMMEDIATE")
+    asyncio.get_running_loop().call_later(0.6, other.execute, "ROLLBACK")  # sooner than SQLite gives up (5 s)
+    result = await schema.execute(CREATE, variable_values={"v": "1", "p": P, "r": R}, context_value=ctx)
+    other.close()
+    assert "busy for too long" in result.errors[0].message
+    assert (await run(ctx, LIST))["reservations"] == [] and len(ctx["fleet"].released) == 1
     monkeypatch.undo()
     assert (await run(ctx, CREATE, v="1", p=P, r=R))["createReservation"]["status"] == "CONFIRMED", "the retry gets the vehicle"

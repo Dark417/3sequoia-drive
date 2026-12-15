@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.sequoiadrive.common.BusinessException;
 import com.sequoiadrive.common.DateTimes;
+import io.grpc.Deadline;
 import jakarta.persistence.EntityManager;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -14,6 +15,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -31,6 +33,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 class ReservationsTest {
     static final Instant PICKUP = Instant.parse("2030-06-01T10:00:00Z");
     static final Pricing.Price PRICE = Pricing.quote(5000, PICKUP, PICKUP.plusSeconds(2 * 86400));
+
+    private static final Deadline SOON = Deadline.after(600, TimeUnit.SECONDS);
 
     @Autowired Reservations reservations;
     @Autowired JdbcTemplate jdbc;
@@ -62,7 +66,7 @@ class ReservationsTest {
     @Test
     void rowIsStoredTheWayPythonStoresIt() {
         Reservation r = reservations.insert("row-1", "7", "3", PICKUP, PICKUP.plusSeconds(2 * 86400), PRICE,
-                Instant.parse("2030-01-01T00:00:00Z"));
+                Instant.parse("2030-01-01T00:00:00Z"), SOON);
         Map<String, Object> row = jdbc.queryForMap("select * from reservations where id = 'row-1'");
         assertEquals("2030-06-01 10:00:00.000000", row.get("pickup_at"));
         assertEquals("2030-06-03 10:00:00.000000", row.get("return_at"));
@@ -100,7 +104,7 @@ class ReservationsTest {
     private void checkTransition(String id, JsonNode v) {
         Instant pickup = DateTimes.parse(v.get("pickupAt").asText());
         Reservation row = reservations.insert(id, v.get("rowCustomer").asText(), "1", pickup, pickup.plusSeconds(2 * 86400),
-                PRICE, pickup.minusSeconds(30 * 86400));
+                PRICE, pickup.minusSeconds(30 * 86400), SOON);
         jdbc.update("update reservations set status = ? where id = ?", v.get("status").asText(), id);
         String code = v.get("codeKnown").asBoolean() ? row.getConfirmationCode() : "SQ-NOPE22";
         Instant now = pickup.plusSeconds(v.get("nowOffsetSeconds").asLong());
@@ -119,7 +123,7 @@ class ReservationsTest {
 
     @Test
     void concurrentCancelsHaveOneWinner() throws Exception {
-        Reservation r = reservations.insert("race", "9", "1", PICKUP, PICKUP.plusSeconds(86400), PRICE, PICKUP.minusSeconds(86400));
+        Reservation r = reservations.insert("race", "9", "1", PICKUP, PICKUP.plusSeconds(86400), PRICE, PICKUP.minusSeconds(86400), SOON);
         Instant now = PICKUP.minusSeconds(3600);
         ExecutorService pool = Executors.newFixedThreadPool(8);
         try {
@@ -146,25 +150,25 @@ class ReservationsTest {
     @Test
     void listIsNewestFirstThenIdAndOnlyMine() {
         Instant t0 = Instant.parse("2030-01-01T00:00:00Z");
-        reservations.insert("l-b", "list-user", "1", PICKUP, PICKUP.plusSeconds(86400), PRICE, t0);
-        reservations.insert("l-a", "list-user", "1", PICKUP, PICKUP.plusSeconds(86400), PRICE, t0);
-        reservations.insert("l-c", "list-user", "1", PICKUP, PICKUP.plusSeconds(86400), PRICE, t0.plusSeconds(60));
-        reservations.insert("l-x", "other-user", "1", PICKUP, PICKUP.plusSeconds(86400), PRICE, t0.plusSeconds(120));
+        reservations.insert("l-b", "list-user", "1", PICKUP, PICKUP.plusSeconds(86400), PRICE, t0, SOON);
+        reservations.insert("l-a", "list-user", "1", PICKUP, PICKUP.plusSeconds(86400), PRICE, t0, SOON);
+        reservations.insert("l-c", "list-user", "1", PICKUP, PICKUP.plusSeconds(86400), PRICE, t0.plusSeconds(60), SOON);
+        reservations.insert("l-x", "other-user", "1", PICKUP, PICKUP.plusSeconds(86400), PRICE, t0.plusSeconds(120), SOON);
         assertEquals(List.of("l-c", "l-a", "l-b"), reservations.list("list-user").stream().map(Reservation::getId).toList());
     }
 
     @Test
     void takenConfirmationCodeIsDrawnAgainFiveTimesAtMost() {
-        reservations.insert("c-1", "5", "1", PICKUP, PICKUP.plusSeconds(86400), PRICE, PICKUP);
+        reservations.insert("c-1", "5", "1", PICKUP, PICKUP.plusSeconds(86400), PRICE, PICKUP, SOON);
         String taken = jdbc.queryForObject("select confirmation_code from reservations where id = 'c-1'", String.class);
         Iterator<String> draws = List.of(taken, taken, "SQ-FRESH2").iterator();
         Reservations twice = new Reservations(em, transaction, draws::next);
-        assertEquals("SQ-FRESH2", twice.insert("c-2", "5", "1", PICKUP, PICKUP.plusSeconds(86400), PRICE, PICKUP).getConfirmationCode());
+        assertEquals("SQ-FRESH2", twice.insert("c-2", "5", "1", PICKUP, PICKUP.plusSeconds(86400), PRICE, PICKUP, SOON).getConfirmationCode());
 
         int[] attempts = {0};
         Reservations always = new Reservations(em, transaction, () -> { attempts[0]++; return taken; });
         assertThrows(RuntimeException.class,
-                () -> always.insert("c-3", "5", "1", PICKUP, PICKUP.plusSeconds(86400), PRICE, PICKUP));
+                () -> always.insert("c-3", "5", "1", PICKUP, PICKUP.plusSeconds(86400), PRICE, PICKUP, SOON));
         assertEquals(Reservations.CODE_ATTEMPTS, attempts[0]);
     }
 }

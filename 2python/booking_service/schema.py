@@ -27,6 +27,7 @@ log = logging.getLogger(__name__)
 CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # no I, L, O, 0, 1
 CODE_ATTEMPTS = 5
 CREATE_CALLS_SECONDS = 4  # all gRPC calls of one createReservation; with SQLite's 5 s wait for the write lock below the gateway's 10 s
+CREATE_SECONDS = 9  # after this no reservation is committed: the gateway has answered 504, or is about to
 UNDO_SECONDS = 1  # ReleaseHold after a CreateHold without an answer
 
 
@@ -275,7 +276,8 @@ class Mutation:
         # Design Doc 4.2 and 4.4: hold first, then the row; a hold may outlive a reservation, never the reverse.
         pickup_at, return_at = _whole_seconds(pickup_at), _whole_seconds(return_at)
         _check_times(info, pickup_at, return_at)  # step 1
-        stop_at = time.monotonic() + CREATE_CALLS_SECONDS  # shared: a slow call leaves less for the next, never for the commit
+        began = time.monotonic()
+        stop_at = began + CREATE_CALLS_SECONDS  # shared: a slow call leaves less for the next, never for the commit
         await _check_licence(info, customer_id, pickup_at, stop_at - time.monotonic())
         price = await _price(info, vehicle_id, pickup_at, return_at, stop_at - time.monotonic())  # steps 2 and 3
         reservation_id = str(uuid.uuid4())  # step 4: the id exists before the hold, so the hold can be retried
@@ -292,7 +294,7 @@ class Mutation:
                     await fleet.release_hold(reservation_id, UNDO_SECONDS)
             raise _fleet_down(e) from e
         try:
-            row = await _insert(info, customer_id, reservation_id, vehicle_id, pickup_at, return_at, price)  # step 6
+            row = await _insert(info, customer_id, reservation_id, vehicle_id, pickup_at, return_at, price, began + CREATE_SECONDS)  # step 6
         except Exception:
             with contextlib.suppress(FleetError):  # then the hold is an orphan (known issue), not a double booking
                 await fleet.release_hold(reservation_id)
@@ -343,8 +345,8 @@ class Mutation:
 
 
 async def _insert(info: Info, customer_id: str, reservation_id: str, vehicle_id: str, pickup_at: datetime, return_at: datetime,
-                  price: pricing.Price) -> models.Reservation:
-    """Insert the CONFIRMED row; a confirmation code that is already taken is drawn again."""
+                  price: pricing.Price, stop_at: float) -> models.Reservation:
+    """Insert the CONFIRMED row; a confirmation code that is already taken is drawn again. Nothing is committed after `stop_at`."""
     for attempt in range(1, CODE_ATTEMPTS + 1):
         row = models.Reservation(
             id=reservation_id, confirmation_code=new_confirmation_code(), vehicle_id=vehicle_id,
@@ -356,6 +358,9 @@ async def _insert(info: Info, customer_id: str, reservation_id: str, vehicle_id:
         async with info.context["session_factory"]() as session:
             session.add(row)
             try:
+                await session.flush()  # waits for a connection and for the write lock
+                if time.monotonic() >= stop_at:
+                    raise TimeoutError("the database was busy for too long; nothing is booked")
                 await session.commit()
                 return row
             except IntegrityError:

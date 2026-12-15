@@ -331,7 +331,7 @@ class BookingFetchersTest {
     @Test
     void insertFailureReleasesTheHold() {
         doThrow(new IllegalStateException("disk full")).when(reservations)
-                .insert(anyString(), anyString(), anyString(), any(), any(), any(), any());
+                .insert(anyString(), anyString(), anyString(), any(), any(), any(), any(), any());
         GraphQLError e = errorOf(CREATE, vars("v", "2", "p", P, "r", R));
         assertTrue(e.getExtensions() == null || !e.getExtensions().containsKey("code"), String.valueOf(e.getExtensions()));
         assertEquals(1, FLEET.released().size());
@@ -342,7 +342,7 @@ class BookingFetchersTest {
     @Test
     void insertFailureStillFailsWhenTheReleaseFailsToo() {
         doThrow(new IllegalStateException("disk full")).when(reservations)
-                .insert(anyString(), anyString(), anyString(), any(), any(), any(), any());
+                .insert(anyString(), anyString(), anyString(), any(), any(), any(), any(), any());
         FLEET.fail.put("ReleaseHold", Status.UNAVAILABLE);
         GraphQLError e = errorOf(CREATE, vars("v", "2", "p", P, "r", R));
         assertTrue(e.getMessage().contains("disk full"), e.getMessage()); // the insert's error, not the release's
@@ -444,6 +444,20 @@ class BookingFetchersTest {
         long ms = (System.nanoTime() - began) / 1_000_000;
         assertTrue(ms < BookingFetchers.CREATE_CALLS.toMillis() + 900, "took " + ms + " ms");
         assertEquals(0, rows());
+    }
+
+    @Test
+    void nothingIsCommittedAfterTheDeadline() { // review round 4, finding 1
+        org.mockito.Mockito.doAnswer(call -> {
+            Object[] a = call.getArguments();
+            long left = ((io.grpc.Deadline) a[7]).timeRemaining(java.util.concurrent.TimeUnit.MILLISECONDS);
+            assertTrue(left > 0 && left <= BookingFetchers.CREATE.toMillis(), "left: " + left);
+            return new Reservations(em, transaction).insert((String) a[0], (String) a[1], (String) a[2], (Instant) a[3], (Instant) a[4],
+                    (Pricing.Price) a[5], (Instant) a[6], io.grpc.Deadline.after(-1, java.util.concurrent.TimeUnit.SECONDS)); // as if the waits had used it up
+        }).when(reservations).insert(anyString(), anyString(), anyString(), any(), any(), any(), any(), any());
+        assertEquals("the database was busy for too long; nothing is booked", errorOf(CREATE, vars("v", "1", "p", P, "r", R)).getMessage());
+        assertEquals(0, rows());
+        assertEquals(1, FLEET.released().size());
     }
 
     @Test
@@ -640,7 +654,8 @@ class BookingFetchersTest {
     void backlog(int n, long delayMillis) {
         Instant pickup = Instant.parse(P);
         for (int i = 0; i < n; i++) {
-            reservations.insert("late-" + i, CUSTOMER, "1", pickup, Instant.parse(R), Pricing.quote(5000, pickup, Instant.parse(R)), NOW);
+            reservations.insert("late-" + i, CUSTOMER, "1", pickup, Instant.parse(R), Pricing.quote(5000, pickup, Instant.parse(R)), NOW,
+                    io.grpc.Deadline.after(60, java.util.concurrent.TimeUnit.SECONDS));
         }
         clock.now = pickup.plus(java.time.Duration.ofDays(2));
         FLEET.delayMillis = delayMillis;

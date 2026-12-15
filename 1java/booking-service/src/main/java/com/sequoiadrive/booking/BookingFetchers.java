@@ -32,6 +32,8 @@ public class BookingFetchers {
 
     /** All gRPC calls of one createReservation; with SQLite's 5 s wait for the write lock below the gateway's 10 s. */
     static final Duration CREATE_CALLS = Duration.ofSeconds(4);
+    /** After this no reservation is committed: the gateway has answered 504, or is about to. */
+    static final Duration CREATE = Duration.ofSeconds(9);
     static final Duration UNDO = Duration.ofSeconds(1); // ReleaseHold after a CreateHold without an answer
 
     private final Reservations reservations;
@@ -177,6 +179,7 @@ public class BookingFetchers {
         pickupAt = Pricing.wholeSeconds(pickupAt);
         returnAt = Pricing.wholeSeconds(returnAt);
         checkTimes(pickupAt, returnAt); // step 1
+        Deadline commitBy = after(CREATE);
         Deadline deadline = after(CREATE_CALLS); // shared: a slow call leaves less for the next, never for the commit
         checkLicence(customerId, pickupAt, deadline);
         Pricing.Price price = price(vehicleId, pickupAt, returnAt, deadline); // steps 2 and 3
@@ -199,7 +202,7 @@ public class BookingFetchers {
         }
         try {
             return reservations.insert(reservationId, customerId, vehicleId, pickupAt, returnAt, price,
-                    clock.instant()); // step 6
+                    clock.instant(), commitBy); // step 6
         } catch (RuntimeException e) {
             try {
                 fleet.releaseHold(reservationId);
