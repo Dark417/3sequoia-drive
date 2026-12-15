@@ -18,7 +18,15 @@ interface Vehicle {
   location: Location;
 }
 
+interface Offer {
+  vehicleClass: string;
+  dailyRateCents: number;
+  example: { make: string; model: string };
+}
+
 const LOCATIONS_QUERY = `{ locations { id code name } }`;
+const OFFERS_QUERY = `query Offers($l: ID!, $p: DateTime!, $r: DateTime!) { classOffers(locationId: $l, pickupAt: $p, returnAt: $r) {
+  vehicleClass dailyRateCents example { make model } } }`;
 const VEHICLES_QUERY = `query Vehicles($locationId: ID, $vehicleClass: VehicleClass, $pickupAt: DateTime, $returnAt: DateTime,
   $minSeats: Int, $transmission: Transmission, $sort: VehicleSort) {
   vehicles(locationId: $locationId, vehicleClass: $vehicleClass, pickupAt: $pickupAt, returnAt: $returnAt,
@@ -42,6 +50,7 @@ export default function BrowsePage({ params }: { params: URLSearchParams }) {
   const [transmission, setTransmission] = useState(known('transmission', TRANSMISSIONS));
   const [sort, setSort] = useState(known('sort', SORTS));
   const [vehicles, setVehicles] = useState<Vehicle[] | null>(null);
+  const [offers, setOffers] = useState<Offer[]>([]);
   const [failed, setFailed] = useState('');
   const [pickup, setPickup] = useState(instant('pickupAt'));
   const [ret, setRet] = useState(instant('returnAt'));
@@ -88,6 +97,22 @@ export default function BrowsePage({ params }: { params: URLSearchParams }) {
       current = false;
     };
   }, [locationId, vehicleClass, minSeats, transmission, sort, dates.pickupAt, dates.returnAt, dateError]);
+
+  // Booking by class needs a location and both times. An extra: when it fails, the vehicles below still work.
+  useEffect(() => {
+    setOffers([]);
+    if (!locationId || !dates.pickupAt || !dates.returnAt) return;
+    let current = true;
+    gql<{ classOffers: Offer[] }>(OFFERS_QUERY, { l: locationId, p: dates.pickupAt, r: dates.returnAt })
+      .then((d) => current && setOffers(d.classOffers))
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [locationId, dates.pickupAt, dates.returnAt]);
+
+  const classHash = (c: string) =>
+    `#/classes/${encodeURIComponent(locationId)}/${c}?${new URLSearchParams({ pickupAt: dates.pickupAt ?? '', returnAt: dates.returnAt ?? '' })}`;
 
   const detailHash = (id: string) => {
     const q = new URLSearchParams();
@@ -173,6 +198,23 @@ export default function BrowsePage({ params }: { params: URLSearchParams }) {
           <p className="meta" data-testid="date-hint">
             Choose both pickup and return times to see availability.
           </p>
+        )}
+
+        {offers.length > 0 && (
+          <section aria-label="Book a class">
+            <h2 className="section">Book a class, we choose the vehicle</h2>
+            <ul className="offers">
+              {offers.map((o) => (
+                <li key={o.vehicleClass}>
+                  <a className="offer" data-testid="class-offer" href={classHash(o.vehicleClass)}>
+                    <strong data-testid="class-offer-name">{formatClass(o.vehicleClass)}</strong>
+                    <span className="meta" data-testid="class-offer-example">{`${o.example.make} ${o.example.model} or similar`}</span>
+                    <span className="rate" data-testid="class-offer-rate">{formatRate(o.dailyRateCents)}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
 
         {dateError !== null ? (
