@@ -584,9 +584,9 @@ class BookingFetchersTest {
         data(staff(PICK_UP, reading(active, 1, 1)), "pickUp");
         run(CANCEL, vars("c", cancelled));
         clock.now = Instant.parse(P);
-        assertEquals(0, noShows.mark(java.time.Duration.ZERO));
+        assertEquals(0, noShows.mark(java.time.Duration.ZERO, NoShows.MARK_TIME));
         clock.now = clock.now.plusSeconds(1);
-        assertEquals(1, noShows.mark(java.time.Duration.ZERO));
+        assertEquals(1, noShows.mark(java.time.Duration.ZERO, NoShows.MARK_TIME));
         assertEquals(List.of("ACTIVE", "CANCELLED", "NO_SHOW"), List.of(statusOf(active), statusOf(cancelled), statusOf(late)));
     }
 
@@ -603,6 +603,36 @@ class BookingFetchersTest {
         clock.now = null; // the next round fails inside
         noShows.round();
         clock.now = NOW;
+    }
+
+    /** `n` CONFIRMED reservations that are due, straight into the table; fleet answers every call after `delayMillis`. */
+    void backlog(int n, long delayMillis) {
+        Instant pickup = Instant.parse(P);
+        for (int i = 0; i < n; i++) {
+            reservations.insert("late-" + i, CUSTOMER, "1", pickup, Instant.parse(R), Pricing.quote(5000, pickup, Instant.parse(R)), NOW);
+        }
+        clock.now = pickup.plus(java.time.Duration.ofDays(2));
+        FLEET.delayMillis = delayMillis;
+    }
+
+    @Test
+    void holdsAreReleasedSideBySide() { // review PR #12: one at a time, 100 of them took longer than the gateway waits
+        backlog(2 * NoShows.RELEASES_AT_ONCE, 300);
+        assertEquals(2 * NoShows.RELEASES_AT_ONCE, (Integer) data(staff(MARK, Map.of()), "markNoShows"));
+        assertEquals(2 * NoShows.RELEASES_AT_ONCE, FLEET.released().size());
+        assertTrue(FLEET.mostAtOnce > 1 && FLEET.mostAtOnce <= NoShows.RELEASES_AT_ONCE, "at once: " + FLEET.mostAtOnce);
+    }
+
+    @Test
+    void aCallStopsMarkingInTimeAndTheNextOneGoesOn() {
+        backlog(30, 500);
+        java.time.Duration grace = java.time.Duration.ofHours(24);
+        int first = noShows.mark(grace, java.time.Duration.ofMillis(200)); // over while the first releases still run
+        assertTrue(first >= 1 && first <= NoShows.RELEASES_AT_ONCE, "first: " + first);
+        assertEquals(first, FLEET.answered, "every hold of a marked reservation is released before the answer");
+        FLEET.delayMillis = 0;
+        assertEquals(30 - first, noShows.mark(grace, NoShows.MARK_TIME));
+        assertEquals(30, FLEET.released().stream().distinct().count());
     }
 
     @Test

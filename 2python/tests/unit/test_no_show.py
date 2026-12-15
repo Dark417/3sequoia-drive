@@ -8,6 +8,7 @@ from test_booking_schema import CANCEL, CREATE, ctx, error_of, run  # noqa: F401
 
 from booking_service import no_show
 from booking_service.fleet_client import FleetUnreachableError
+from booking_service.models import Reservation
 from sequoia_common.scalars import parse_datetime
 
 MARK = "mutation { markNoShows }"
@@ -55,7 +56,7 @@ async def test_other_statuses_are_left_alone(ctx, staff, code):  # noqa: F811
 async def test_a_failed_release_is_an_error_line_and_is_not_retried(ctx, staff, code, monkeypatch, caplog):  # noqa: F811
     seen = []
 
-    async def down(reservation_id):
+    async def down(reservation_id, _timeout):
         seen.append(await status(ctx, code))
         raise FleetUnreachableError("ReleaseHold failed: UNAVAILABLE")
 
@@ -116,7 +117,7 @@ async def test_a_stop_lets_the_round_in_progress_finish(monkeypatch):
 async def test_a_release_cut_off_by_the_stop_is_an_error_line(ctx, staff, code, monkeypatch, caplog):  # noqa: F811
     releasing = asyncio.Event()
 
-    async def hang(_):
+    async def hang(*_):
         releasing.set()
         await asyncio.Event().wait()
 
@@ -128,6 +129,69 @@ async def test_a_release_cut_off_by_the_stop_is_an_error_line(ctx, staff, code, 
     with pytest.raises(asyncio.CancelledError):
         await task
     assert [r.levelname for r in caplog.records if "ReleaseHold failed for no-show" in r.getMessage()] == ["ERROR"]
+
+
+async def backlog(ctx, n: int) -> None:  # noqa: F811
+    """`n` CONFIRMED reservations of long ago, straight into the table."""
+    ctx["clock"].now = PICKUP_AT
+    async with ctx["session_factory"]() as session:
+        session.add_all(Reservation(
+            id=f"late-{i}", confirmation_code=f"SQ-L{i:05}", vehicle_id="1", customer_id="1", pickup_at=PICKUP_AT - timedelta(days=99),
+            return_at=PICKUP_AT - timedelta(days=98), status="CONFIRMED", days=1, daily_rate_cents=1, subtotal_cents=1, tax_cents=0,
+            total_cents=1, created_at=PICKUP_AT) for i in range(n))
+        await session.commit()
+
+
+async def test_holds_are_released_side_by_side(ctx, staff, monkeypatch):  # noqa: F811
+    await backlog(ctx, 2 * no_show.RELEASES_AT_ONCE)
+    together = asyncio.Barrier(no_show.RELEASES_AT_ONCE)  # one at a time would wait here for ever
+
+    async def release(_, timeout):
+        assert timeout == no_show.RELEASE_TIMEOUT_SECONDS
+        await together.wait()
+
+    monkeypatch.setattr(ctx["fleet"], "release_hold", release)
+    async with asyncio.timeout(10):
+        assert (await run(staff, MARK))["markNoShows"] == 2 * no_show.RELEASES_AT_ONCE
+
+
+async def test_a_call_stops_marking_in_time_and_the_next_one_goes_on(ctx, staff, monkeypatch):  # noqa: F811
+    await backlog(ctx, 30)
+    released = []
+
+    async def slow(reservation_id, _):
+        await asyncio.sleep(0.2)
+        released.append(reservation_id)
+
+    monkeypatch.setattr(ctx["fleet"], "release_hold", slow)
+    monkeypatch.setattr(no_show, "MARK_SECONDS", 0.1)  # over while the first releases still run
+    first = (await run(staff, MARK))["markNoShows"]
+    assert 1 <= first <= no_show.RELEASES_AT_ONCE
+    assert len(released) == first, "every hold of a marked reservation is released before the answer"
+    total = first
+    while more := (await run(staff, MARK))["markNoShows"]:
+        total += more
+    assert total == 30 and len(set(released)) == 30
+
+
+async def test_what_is_marked_is_released_when_a_later_update_fails(ctx, staff, monkeypatch):  # noqa: F811
+    await backlog(ctx, 3)
+    sessions, opened, released = ctx["session_factory"], [], []
+
+    def failing():
+        opened.append(1)
+        if len(opened) == 3:  # the read, the first UPDATE, then this one
+            raise RuntimeError("database is locked")
+        return sessions()
+
+    async def release(reservation_id, _):
+        await asyncio.sleep(0.05)
+        released.append(reservation_id)
+
+    monkeypatch.setattr(ctx["fleet"], "release_hold", release)
+    with pytest.raises(RuntimeError, match="locked"):
+        await no_show.mark_no_shows(failing, ctx["fleet"], PICKUP_AT, timedelta(0))
+    assert len(released) == 1
 
 
 def test_the_grace_period_comes_from_the_environment(monkeypatch):

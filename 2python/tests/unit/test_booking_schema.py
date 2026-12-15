@@ -36,9 +36,9 @@ class SpyFleet(FleetClient):
         self.calls += 1
         return await super().create_hold(*args)
 
-    async def release_hold(self, reservation_id):
+    async def release_hold(self, reservation_id, *timeout):
         self.released.append(reservation_id)
-        await super().release_hold(reservation_id)
+        await super().release_hold(reservation_id, *timeout)
 
 
 class FakeUsers:

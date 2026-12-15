@@ -60,8 +60,8 @@ class FleetClient:
                 raise VehicleNotFoundError(vehicle_id) from e
             raise _failure("CreateHold", e) from e
 
-    async def release_hold(self, reservation_id: str) -> None:
+    async def release_hold(self, reservation_id: str, timeout: float = TIMEOUT_SECONDS) -> None:
         try:
-            await self._stub.ReleaseHold(fleet_pb2.ReleaseHoldRequest(reservation_id=reservation_id), timeout=TIMEOUT_SECONDS)
+            await self._stub.ReleaseHold(fleet_pb2.ReleaseHoldRequest(reservation_id=reservation_id), timeout=timeout)
         except grpc.aio.AioRpcError as e:
             raise _failure("ReleaseHold", e) from e

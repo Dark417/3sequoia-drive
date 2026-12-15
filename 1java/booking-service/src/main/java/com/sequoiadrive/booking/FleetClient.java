@@ -121,8 +121,12 @@ public class FleetClient implements DisposableBean {
     }
 
     public void releaseHold(String reservationId) {
+        releaseHold(reservationId, timeout);
+    }
+
+    public void releaseHold(String reservationId, Duration timeout) {
         try {
-            call().releaseHold(ReleaseHoldRequest.newBuilder().setReservationId(reservationId).build());
+            stub.withDeadlineAfter(timeout.toMillis(), TimeUnit.MILLISECONDS).releaseHold(ReleaseHoldRequest.newBuilder().setReservationId(reservationId).build());
         } catch (StatusRuntimeException e) {
             throw failure("ReleaseHold", e);
         }

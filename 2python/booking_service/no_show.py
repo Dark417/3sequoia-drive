@@ -3,6 +3,7 @@ import asyncio
 import contextlib
 import logging
 import os
+import time
 from datetime import datetime, timedelta
 
 from sqlalchemy import select, update
@@ -14,6 +15,9 @@ from booking_service.models import Reservation
 log = logging.getLogger(__name__)
 
 EVERY_SECONDS = 60
+MARK_SECONDS = 4  # with RELEASE_TIMEOUT_SECONDS at most about 7 s, below the gateway's 10 s (1java: the same three)
+RELEASE_TIMEOUT_SECONDS = 3
+RELEASES_AT_ONCE = 10
 STOP_SECONDS = 5  # how long a stopping service waits for the round in progress (1java: NoShows.stop)
 
 
@@ -26,27 +30,45 @@ def load_grace() -> timedelta:
 
 
 async def mark_no_shows(sessions: async_sessionmaker[AsyncSession], fleet: FleetClient, now: datetime, grace: timedelta) -> int:
-    """How many this call marked. A pick-up or cancel at the same moment wins or loses on the status in the UPDATE."""
+    """How many this call marked. A pick-up or cancel at the same moment wins or loses on the status in the UPDATE.
+
+    Bounded, so that Staff get an answer before the gateway's 10 s are over: after MARK_SECONDS no further reservation is
+    marked (the next call or the next minute takes the rest), and everything this call marked is released before it returns.
+    """
     async with sessions() as session:
         late = (await session.scalars(select(Reservation.id).where(
             Reservation.status == "CONFIRMED", Reservation.pickup_at < now - grace))).all()
-    marked = 0
-    for reservation_id in late:
-        async with sessions() as session:
-            result = await session.execute(update(Reservation).where(
-                Reservation.id == reservation_id, Reservation.status == "CONFIRMED").values(status="NO_SHOW"))
-            await session.commit()
-        if result.rowcount != 1:
-            continue
-        marked += 1
+    stop_at = time.monotonic() + MARK_SECONDS
+    slots = asyncio.Semaphore(RELEASES_AT_ONCE)
+    releases: list[asyncio.Task] = []
+
+    async def release(reservation_id: str) -> None:
         try:  # Design Doc 4.4: the status is committed first, then the hold is released
-            await fleet.release_hold(reservation_id)
+            await fleet.release_hold(reservation_id, RELEASE_TIMEOUT_SECONDS)
         except (FleetError, asyncio.CancelledError) as e:
             # Not retried: the reservation is no longer CONFIRMED. The hold is an orphan, never a double booking.
             log.error("ReleaseHold failed for no-show reservation %s", reservation_id, exc_info=True)
             if isinstance(e, asyncio.CancelledError):  # the service gave up waiting for this round
                 raise
-    return marked
+        finally:
+            slots.release()
+
+    try:
+        for reservation_id in late:
+            await slots.acquire()
+            if time.monotonic() >= stop_at:
+                break
+            async with sessions() as session:
+                result = await session.execute(update(Reservation).where(
+                    Reservation.id == reservation_id, Reservation.status == "CONFIRMED").values(status="NO_SHOW"))
+                await session.commit()
+            if result.rowcount == 1:
+                releases.append(asyncio.create_task(release(reservation_id)))
+            else:
+                slots.release()
+    finally:  # also when an UPDATE fails: what is marked is released
+        await asyncio.gather(*releases)
+    return len(releases)
 
 
 async def run_every_minute(sessions: async_sessionmaker[AsyncSession], fleet: FleetClient, clock, grace: timedelta,

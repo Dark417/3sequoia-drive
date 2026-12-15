@@ -5,8 +5,10 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,6 +24,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 public class NoShows implements SmartLifecycle {
     private static final Logger log = LoggerFactory.getLogger(NoShows.class);
+    static final Duration MARK_TIME = Duration.ofSeconds(4); // with RELEASE_TIMEOUT at most about 7 s, below the gateway's 10 s
+    static final Duration RELEASE_TIMEOUT = Duration.ofSeconds(3);
+    static final int RELEASES_AT_ONCE = 10;
 
     private final EntityManager em;
     private final TransactionTemplate tx;
@@ -50,32 +55,58 @@ public class NoShows implements SmartLifecycle {
         return Duration.ofHours(Long.parseLong(text));
     }
 
-    /** How many this call marked. A pick-up or cancel at the same moment wins or loses on the status in the UPDATE. */
+    /**
+     * How many this call marked. A pick-up or cancel at the same moment wins or loses on the status in the UPDATE.
+     *
+     * <p>Bounded, so that Staff get an answer before the gateway's 10 s are over: after MARK_TIME no further reservation
+     * is marked (the next call or the next minute takes the rest), and everything this call marked is released before it returns.
+     */
     public int mark() {
-        return mark(grace);
+        return mark(grace, MARK_TIME);
     }
 
-    int mark(Duration after) {
+    int mark(Duration after, Duration markTime) {
         Instant before = clock.instant().minus(after);
         List<String> late = em.createQuery("select r.id from Reservation r where r.status = :from and r.pickupAt < :before", String.class)
                 .setParameter("from", ReservationStatus.CONFIRMED).setParameter("before", before).getResultList();
+        long started = System.nanoTime();
+        Semaphore slots = new Semaphore(RELEASES_AT_ONCE);
         int marked = 0;
-        for (String id : late) {
-            int updated = tx.execute(status -> em.createQuery("update Reservation r set r.status = :to where r.id = :id and r.status = :from")
-                    .setParameter("to", ReservationStatus.NO_SHOW).setParameter("from", ReservationStatus.CONFIRMED)
-                    .setParameter("id", id).executeUpdate());
-            if (updated != 1) {
-                continue;
-            }
-            marked++;
-            try { // Design Doc 4.4: the status is committed first, then the hold is released
-                fleet.releaseHold(id);
-            } catch (FleetClient.FleetException e) {
-                // Not retried: the reservation is no longer CONFIRMED. The hold is an orphan, never a double booking.
-                log.error("ReleaseHold failed for no-show reservation {}", id, e);
+        // close() waits for every release, also when an UPDATE fails: what is marked is released.
+        try (ExecutorService releases = Executors.newVirtualThreadPerTaskExecutor()) {
+            for (String id : late) {
+                slots.acquireUninterruptibly();
+                if (System.nanoTime() - started >= markTime.toNanos()) {
+                    break;
+                }
+                int updated = tx.execute(status -> em.createQuery("update Reservation r set r.status = :to where r.id = :id and r.status = :from")
+                        .setParameter("to", ReservationStatus.NO_SHOW).setParameter("from", ReservationStatus.CONFIRMED)
+                        .setParameter("id", id).executeUpdate());
+                if (updated != 1) {
+                    slots.release();
+                    continue;
+                }
+                marked++;
+                releases.execute(() -> {
+                    try {
+                        release(id);
+                    } finally {
+                        slots.release();
+                    }
+                });
             }
         }
         return marked;
+    }
+
+    /** Design Doc 4.4: the status is committed first, then the hold is released. */
+    private void release(String id) {
+        try {
+            fleet.releaseHold(id, RELEASE_TIMEOUT);
+        } catch (FleetClient.FleetException e) {
+            // Not retried: the reservation is no longer CONFIRMED. The hold is an orphan, never a double booking.
+            log.error("ReleaseHold failed for no-show reservation {}", id, e);
+        }
     }
 
     /** One round of the job. It must not throw: a ScheduledExecutorService drops a task that does. */
