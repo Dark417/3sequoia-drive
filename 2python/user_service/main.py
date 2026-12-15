@@ -19,6 +19,7 @@ from sequoia_common.auth import load_secret, normalize_email
 from sequoia_common.ratelimit import (DEFAULT_POLICY_FILE, InProcessCounterStore, LocalCacheCounterStore,
                                       RateLimitCounterStore, load_policy_file)
 from user_service.db import init_db, make_engine, make_session_factory
+from user_service.grpc_server import start_grpc_server
 from user_service.models import User
 from user_service.schema import schema
 
@@ -68,7 +69,9 @@ async def lifespan(app: FastAPI):
     app.state.login_rules = load_policy_file(policy_file)["login"].rules()
     cache_client = httpx.AsyncClient(timeout=1.0)
     app.state.login_store = build_login_store(cache_client)
+    grpc_server, _ = await start_grpc_server(app.state.session_factory, int(os.environ.get("USER_GRPC_PORT", "50062")))
     yield
+    await grpc_server.stop(grace=1)
     await cache_client.aclose()
     await engine.dispose()
 

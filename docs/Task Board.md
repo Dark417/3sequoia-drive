@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 58 / 71**
+**Done 59 / 71**
 
 - [x] **P0** (4/4)
   - [x] `P0-1` Harness: scripts/verify.py, scripts/dev.py, 2python project, fleet-service with /healthz
@@ -71,13 +71,13 @@
     - [x] `P4-F5-T1` Parity probe: record 2python responses for a fixed request set, compare the Java responses after normalising; differences fixed in Java
     - [x] `P4-F5-T2` Phase exit: both stacks green, latency probe on STACK=java, docs and commands synced, playtest and self-check evaluation
     - [x] `P4-F5-T3` GitHub Actions: verify.py logic for both stacks on ubuntu and windows, on every pull request
-- [ ] **P5** (2/15)
+- [ ] **P5** (3/15)
   - [ ] **P5-F1** (1/2)
     - [x] `P5-F1-T1` Planner: contracts (user and booking graphqls, user.proto GetCustomer and FindCustomerByEmail), locked tests/acceptance/P5 (API and browser), testid table
     - [ ] `P5-F1-T2` User.role in the GraphQL contract (enum Role): needs a change to a locked P2 test, or a String · blocked
-  - [ ] **P5-F2** (1/4)
+  - [ ] **P5-F2** (2/4)
     - [x] `P5-F2-T1` 2python user-service: role and profile columns, updateProfile (INVALID_PROFILE), role in the token, SEED_STAFF_EMAIL (local only)
-    - [ ] `P5-F2-T2` 2python: user-service gRPC on 50062 (GetCustomer, FindCustomerByEmail); createReservation refuses an expired licence (LICENSE_EXPIRED, no hold)
+    - [x] `P5-F2-T2` 2python: user-service gRPC on 50062 (GetCustomer, FindCustomerByEmail); createReservation refuses an expired licence (LICENSE_EXPIRED, no hold)
     - [ ] `P5-F2-T3` 1java: the same as P5-F2-T1; common Tokens and the gateway's TokenCheck change together
     - [ ] `P5-F2-T4` 1java: the same as P5-F2-T2; user-service gRPC on 50052 (grpc-java, SmartLifecycle)
   - [ ] **P5-F3** (0/2)

@@ -9,6 +9,7 @@ from strawberry.fastapi import GraphQLRouter
 from booking_service.db import init_db, make_engine, make_session_factory
 from booking_service.fleet_client import FleetClient
 from booking_service.schema import schema
+from booking_service.user_client import UserClient
 from sequoia_common.auth import bearer, load_secret, verify_identity
 
 
@@ -24,8 +25,11 @@ async def lifespan(app: FastAPI):
     app.state.session_factory = make_session_factory(engine)
     channel = grpc.aio.insecure_channel(os.environ.get("FLEET_GRPC_TARGET", "localhost:50063"))
     app.state.fleet = FleetClient(channel)
+    user_channel = grpc.aio.insecure_channel(os.environ.get("USER_GRPC_TARGET", "localhost:50062"))
+    app.state.users = UserClient(user_channel)
     app.state.clock = utc_now
     yield
+    await user_channel.close()
     await channel.close()
     await engine.dispose()
 
@@ -38,7 +42,7 @@ def get_context(request: Request) -> dict:
     s = request.app.state
     # None for a missing, malformed, expired or forged token (Design Doc 4.8). customer_id is the token's sub.
     who = verify_identity(bearer(request.headers.get("authorization")), s.secret, s.clock())
-    return {"session_factory": s.session_factory, "fleet": s.fleet, "clock": s.clock,
+    return {"session_factory": s.session_factory, "fleet": s.fleet, "users": s.users, "clock": s.clock,
             "customer_id": who.sub if who else None, "is_staff": who is not None and who.is_staff}
 
 

@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import grpc
 import pytest
@@ -7,6 +7,7 @@ from booking_service import schema as booking_schema
 from booking_service.db import init_db, make_engine, make_session_factory
 from booking_service.fleet_client import FleetClient
 from booking_service.schema import schema
+from booking_service.user_client import Customer, UserServiceError, UserServiceUnreachableError
 
 NOW = datetime(2030, 1, 1, tzinfo=timezone.utc)
 ALICE, BOB = "1", "2"  # customer ids, as the token's sub would carry them
@@ -40,6 +41,26 @@ class SpyFleet(FleetClient):
         await super().release_hold(reservation_id)
 
 
+class FakeUsers:
+    """user-service's answers: every id and email is a customer, unless `missing`; `expires` is the licence date."""
+
+    def __init__(self):
+        self.expires = None
+        self.missing = False
+        self.error = None
+        self.emails: dict[str, str] = {}
+
+    async def get_customer(self, customer_id):
+        if self.error:
+            raise self.error
+        return None if self.missing else Customer(customer_id, self.expires)
+
+    async def find_by_email(self, email):
+        if self.error:
+            raise self.error
+        return Customer(self.emails[email], None) if email in self.emails else None
+
+
 class Clock:
     def __init__(self, now):
         self.now = now
@@ -52,7 +73,7 @@ class Clock:
 async def ctx(tmp_path, fleet_channel):
     engine = make_engine(f"sqlite+aiosqlite:///{(tmp_path / 'booking.db').as_posix()}")
     await init_db(engine)
-    yield {"session_factory": make_session_factory(engine), "fleet": SpyFleet(fleet_channel), "clock": Clock(NOW), "customer_id": ALICE}
+    yield {"session_factory": make_session_factory(engine), "fleet": SpyFleet(fleet_channel), "users": FakeUsers(), "clock": Clock(NOW), "customer_id": ALICE}
     await engine.dispose()
 
 
@@ -254,3 +275,43 @@ async def test_unexpected_error_keeps_its_traceback(ctx, monkeypatch, caplog):
     result = await schema.execute(CREATE, variable_values={"v": "2", "p": P, "r": R}, context_value=ctx)
     assert result.errors
     assert "Traceback" in caplog.text
+
+
+# --- P5-F2-T2: the licence check -------------------------------------------------------------------
+
+@pytest.mark.parametrize("expires, code", [
+    (date(2030, 5, 31), "LICENSE_EXPIRED"), (date(2030, 6, 1), None), (date(2030, 6, 2), None), (None, None)])
+async def test_only_a_licence_date_before_the_pickup_day_blocks(ctx, expires, code):
+    ctx["users"].expires = expires
+    if code is None:
+        assert (await run(ctx, CREATE, v="1", p=P, r=R))["createReservation"]["status"] == "CONFIRMED"
+    else:
+        assert await error_of(ctx, CREATE, v="1", p=P, r=R) == code
+        assert ctx["fleet"].calls == 0, "fleet is not even asked"
+
+
+async def test_the_pickup_day_is_the_utc_day(ctx):
+    ctx["users"].expires = date(2030, 6, 1)
+    late_evening = "2030-06-01T20:00:00-06:00"  # 02:00Z on June 2
+    assert await error_of(ctx, CREATE, v="1", p=late_evening, r=R) == "LICENSE_EXPIRED"
+
+
+async def test_licence_errors_come_after_the_time_rules(ctx):
+    ctx["users"].expires = date(2000, 1, 1)
+    assert await error_of(ctx, CREATE, v="1", p=R, r=P) == "INVALID_DATES"
+    assert await error_of(ctx, CREATE, v="999999", p=P, r=R) == "LICENSE_EXPIRED"
+
+
+@pytest.mark.parametrize("error, text", [
+    (UserServiceUnreachableError("GetCustomer failed: UNAVAILABLE"), "user-service is not reachable"),
+    (UserServiceError("GetCustomer failed: INTERNAL"), "user-service gave an unexpected answer")])
+async def test_without_user_service_nothing_is_booked(ctx, error, text):
+    ctx["users"].error = error
+    result = await schema.execute(CREATE, variable_values={"v": "1", "p": P, "r": R}, context_value=ctx)
+    assert text in result.errors[0].message and not result.errors[0].extensions
+    assert ctx["fleet"].calls == 0
+
+
+async def test_a_token_that_outlived_its_account_cannot_book(ctx):
+    ctx["users"].missing = True
+    assert await error_of(ctx, CREATE, v="1", p=P, r=R) == "UNAUTHENTICATED"

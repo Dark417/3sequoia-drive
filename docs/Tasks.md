@@ -1057,6 +1057,8 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
 - **每个实现任务**：两边行为一样，`scripts/probes/parity.py` 在 F7 加步骤；Java 任务跑 `STACK=java`。
 - **界面的 data-testid（P5 新增，F1-T1 定稿）**：`profile-name`、`profile-phone`、`profile-license-number`、`profile-license-expires`、`profile-save`、`profile-error`、`staff-search-code`、`staff-search-email`、`staff-search`、`staff-result`、`staff-status`、`staff-odometer`、`staff-fuel`、`staff-pickup`、`staff-return`、`staff-late-fee`、`staff-final-total`、`staff-error`、`staff-no-show`、`staff-forbidden`；定稿时加的：`nav-account`（到 `#/account`，登录后才有）、`nav-staff`（只有 Staff 和 Admin 有）、`profile-saved`、`reserve-license-link`、`staff-empty`（没找到）、`staff-no-show-result`（"N …"，这次标了几单）。状态的文字：`Confirmed`、`Active`、`Completed`、`Cancelled`、`No-show`（`staff-status` 和 `trip-status` 一样）。`staff-status` 到 `staff-final-total` 在每个 `staff-result` 里面；`staff-fuel` 是 `<select>`。
 
+- **端口和环境变量（P5 新增）**：user-service 的 gRPC `USER_GRPC_PORT`（`2python` 50062、`1java` 50052）；booking-service 找它用 `USER_GRPC_TARGET`；`SEED_STAFF_EMAIL` 和 `APP_ENV`（`dev.py` 默认给 `local`）给 user-service；`NO_SHOW_GRACE_HOURS` 给 booking-service。
+
 ### P5-F1-T1
 
 **Planner：合同、proto、锁定验收测试。（`tier: hard`）**

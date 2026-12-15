@@ -6,6 +6,12 @@ from fleet_service.grpc_server import start_grpc_server
 from sequoia_proto.fleet.v1 import fleet_pb2_grpc
 
 
+@pytest.fixture(autouse=True)
+def free_user_grpc_port(monkeypatch):
+    """user-service's lifespan opens a gRPC port: never the real one in a unit test."""
+    monkeypatch.setenv("USER_GRPC_PORT", "0")
+
+
 @pytest.fixture
 async def fleet_channel(tmp_path):
     """A real fleet gRPC server on a free port with its own seeded database, and a channel to it."""

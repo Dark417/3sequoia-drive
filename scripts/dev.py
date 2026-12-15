@@ -146,13 +146,13 @@ def _services(stack: str) -> list[dict]:
         "url": f"http://localhost:{fleet_port + 1}/healthz",
         "cmd": [sys.executable, "-m", "uvicorn", "booking_service.main:app", "--host", "localhost", "--port", str(fleet_port + 1)],
         "cwd": REPO / "2python",
-        "env": {"FLEET_GRPC_TARGET": "localhost:50063", **jwt},
+        "env": {"FLEET_GRPC_TARGET": "localhost:50063", "USER_GRPC_TARGET": "localhost:50062", **jwt},
     }, {
         "name": "user-service",
         "url": f"http://localhost:{user_port}/healthz",
         "cmd": [sys.executable, "-m", "uvicorn", "user_service.main:app", "--host", "localhost", "--port", str(user_port)],
         "cwd": REPO / "2python",
-        "env": {"LOCAL_CACHE_URL": f"http://localhost:{cache_port}", **APP_ENV, **jwt},
+        "env": {"LOCAL_CACHE_URL": f"http://localhost:{cache_port}", "USER_GRPC_PORT": "50062", **APP_ENV, **jwt},
     }]
     services += _graphql_gateways(PORT_BASE[stack], fleet_port, fleet_port + 1, user_port)
     gateway_port, replica_b_port = PORT_BASE[stack] + 1, PORT_BASE[stack] + 5

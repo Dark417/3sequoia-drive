@@ -3,7 +3,7 @@ import enum
 import logging
 import secrets
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Self
 
 import strawberry
@@ -16,6 +16,7 @@ from strawberry.types import Info
 
 from booking_service import models, pricing
 from booking_service.fleet_client import FleetError, FleetUnreachableError, VehicleNotFoundError, VehicleUnavailableError
+from booking_service.user_client import UserServiceError, UserServiceUnreachableError
 from sequoia_common.gql import Schema
 from sequoia_common.scalars import SCALAR_MAP, DateTime
 
@@ -133,11 +134,33 @@ def _fleet_down(e: FleetError) -> GraphQLError:
     return GraphQLError(f"fleet-service gave an unexpected answer: {e}")
 
 
-async def _price(info: Info, vehicle_id: str, pickup_at: datetime, return_at: datetime) -> pricing.Price:
-    """Steps 1 to 3 of Design Doc 4.2, shared by quote and createReservation."""
+def _users_down(e: UserServiceError) -> GraphQLError:
+    """As _fleet_down: no extensions.code. An unknown licence never lets a booking through."""
+    if isinstance(e, UserServiceUnreachableError):
+        return GraphQLError(f"user-service is not reachable: {e}")
+    return GraphQLError(f"user-service gave an unexpected answer: {e}")
+
+
+def _check_times(info: Info, pickup_at: datetime, return_at: datetime) -> None:
     code = pricing.validate_times(pickup_at, return_at, info.context["clock"]())
     if code:
         raise business_error(code, "the rental times are not allowed")
+
+
+async def _check_licence(info: Info, customer_id: str, pickup_at: datetime) -> None:
+    """Only a date on file that is before the pick-up date (UTC) blocks; no date does not (user's card, 2026-12-15)."""
+    try:
+        customer = await info.context["users"].get_customer(customer_id)
+    except UserServiceError as e:
+        raise _users_down(e) from e
+    if customer is None:  # the token outlived its account
+        raise business_error("UNAUTHENTICATED", "sign in first")
+    if customer.license_expires_on is not None and customer.license_expires_on < pickup_at.astimezone(timezone.utc).date():
+        raise business_error("LICENSE_EXPIRED", "the driving licence on file expires before the pick-up date")
+
+
+async def _price(info: Info, vehicle_id: str, pickup_at: datetime, return_at: datetime) -> pricing.Price:
+    """Steps 2 and 3 of Design Doc 4.2, shared by quote and createReservation; the times are already checked."""
     try:
         rate = await info.context["fleet"].get_daily_rate(vehicle_id)
     except VehicleNotFoundError:
@@ -177,6 +200,7 @@ class Query:
     @strawberry.field(description="Price for renting one vehicle for a time range. Reads only; holds nothing.")
     async def quote(self, info: Info, vehicle_id: strawberry.ID, pickup_at: DateTime, return_at: DateTime) -> Quote:
         pickup_at, return_at = _whole_seconds(pickup_at), _whole_seconds(return_at)
+        _check_times(info, pickup_at, return_at)
         p = await _price(info, vehicle_id, pickup_at, return_at)
         return Quote(
             vehicle=Vehicle(id=vehicle_id), pickup_at=pickup_at, return_at=return_at, days=p.days,
@@ -212,7 +236,9 @@ class Mutation:
         customer_id = signed_in(info)  # before any input check or call to fleet
         # Design Doc 4.2 and 4.4: hold first, then the row; a hold may outlive a reservation, never the reverse.
         pickup_at, return_at = _whole_seconds(pickup_at), _whole_seconds(return_at)
-        price = await _price(info, vehicle_id, pickup_at, return_at)  # steps 1-3
+        _check_times(info, pickup_at, return_at)  # step 1
+        await _check_licence(info, customer_id, pickup_at)
+        price = await _price(info, vehicle_id, pickup_at, return_at)  # steps 2 and 3
         reservation_id = str(uuid.uuid4())  # step 4: the id exists before the hold, so the hold can be retried
         fleet = info.context["fleet"]
         try:
