@@ -9,8 +9,18 @@ const PASSWORD = 'correct horse battery';
 const newEmail = () => `t-${Date.now()}-${Math.floor(Math.random() * 1e9)}@example.com`;
 const pad = (n: number) => String(n).padStart(2, '0');
 
-function randomWindow() {
-  const start = new Date(Date.UTC(2035, 0, 1, 10) + Math.floor(Math.random() * 50 * 365) * 86_400_000);
+async function randomWindow(page: Page) {
+  let start: Date;
+  let taken: number;
+  let tries = 0;
+  do { // drawn again when an earlier test booked a vehicle for these days (user, 2026-12-15: card "P5 locked test flaky" = A)
+    expect(tries++, 'no free days found').toBeLessThan(50);
+    start = new Date(Date.UTC(2035, 0, 1, 10) + Math.floor(Math.random() * 50 * 365) * 86_400_000);
+    const at = (days: number) => new Date(start.getTime() + days * 86_400_000).toISOString().replace('.000Z', 'Z');
+    const query = `{ all: vehicles { id } free: vehicles(pickupAt: "${at(-1)}", returnAt: "${at(4)}") { id } }`;
+    const { data } = await (await page.request.post('/graphql', { data: { query } })).json();
+    taken = data.all.length - data.free.length;
+  } while (taken !== 0);
   const end = new Date(start.getTime() + 3 * 86_400_000);
   const local = (d: Date) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}T${pad(d.getUTCHours())}:00`;
   const iso = (d: Date) => d.toISOString().replace('.000Z', 'Z');
@@ -100,7 +110,7 @@ test('register and log in explain what is wrong', async ({ page }) => {
 
 test('Reserve while signed out goes to Log in and comes back to the same vehicle and dates', async ({ page }) => {
   const me = await registerByApi(page);
-  const w = randomWindow();
+  const w = await randomWindow(page);
   await page.goto(`/#/vehicles/4?pickupAt=${w.pickupIso}&returnAt=${w.returnIso}`);
   await expect(page.getByTestId('quote-total')).toBeVisible(); // the price needs no account
   const name = await page.getByTestId('detail-name').textContent();
@@ -141,7 +151,7 @@ test('a token the server no longer accepts signs the customer out instead of bre
 test('isolation: one customer never sees another customer\'s trips', async ({ page }) => {
   const a = await registerByApi(page);
   const b = await registerByApi(page);
-  const w = randomWindow();
+  const w = await randomWindow(page);
   const made = await api(page, 'mutation($v: ID!, $p: DateTime!, $r: DateTime!) { createReservation(vehicleId: $v, pickupAt: $p, returnAt: $r) { confirmationCode } }',
     { v: '7', p: w.pickupIso, r: w.returnIso }, a.token);
   const code = made.data.createReservation.confirmationCode as string;
@@ -161,7 +171,7 @@ test('isolation: one customer never sees another customer\'s trips', async ({ pa
 
 test('isolation: logging out on My trips leaves no trips on the screen', async ({ page }) => {
   const a = await registerByApi(page);
-  const w = randomWindow();
+  const w = await randomWindow(page);
   await api(page, 'mutation($v: ID!, $p: DateTime!, $r: DateTime!) { createReservation(vehicleId: $v, pickupAt: $p, returnAt: $r) { confirmationCode } }',
     { v: '9', p: w.pickupIso, r: w.returnIso }, a.token);
   await page.goto('/#/trips');

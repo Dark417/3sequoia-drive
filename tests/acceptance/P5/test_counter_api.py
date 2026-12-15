@@ -12,7 +12,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from conftest import new_customer, set_time
+from conftest import free_start, new_customer, set_time
 
 HOUR, DAY = timedelta(hours=1), timedelta(days=1)
 PROFILE = "fullName phone licenseNumber licenseExpiresOn"
@@ -40,7 +40,7 @@ def parsed(text: str) -> datetime:
 
 
 def window(days: int = 3) -> dict:
-    start = datetime(2035, 1, 1, tzinfo=timezone.utc) + random.randrange(50 * 365 * 24) * HOUR
+    start = free_start(days)
     return {"p": z(start), "r": z(start + days * DAY)}
 
 

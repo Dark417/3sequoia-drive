@@ -9,8 +9,18 @@ const PASSWORD = 'correct horse battery';
 const pad = (n: number) => String(n).padStart(2, '0');
 const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
-function randomWindow() {
-  const start = new Date(Date.UTC(2035, 0, 1, 10) + Math.floor(Math.random() * 50 * 365) * 86_400_000);
+async function randomWindow(page: Page) {
+  let start: Date;
+  let taken: number;
+  let tries = 0;
+  do { // drawn again when an earlier test booked a vehicle for these days (user, 2026-12-15: card "P5 locked test flaky" = A)
+    expect(tries++, 'no free days found').toBeLessThan(50);
+    start = new Date(Date.UTC(2035, 0, 1, 10) + Math.floor(Math.random() * 50 * 365) * 86_400_000);
+    const at = (days: number) => new Date(start.getTime() + days * 86_400_000).toISOString().replace('.000Z', 'Z');
+    const query = `{ all: vehicles { id } free: vehicles(pickupAt: "${at(-1)}", returnAt: "${at(4)}") { id } }`;
+    const { data } = await (await page.request.post('/graphql', { data: { query } })).json();
+    taken = data.all.length - data.free.length;
+  } while (taken !== 0);
   const iso = (d: Date) => d.toISOString().replace('.000Z', 'Z');
   return { p: iso(start), r: iso(new Date(start.getTime() + 3 * 86_400_000)), day: `${start.getUTCFullYear()}-${pad(start.getUTCMonth() + 1)}-${pad(start.getUTCDate())}` };
 }
@@ -43,7 +53,7 @@ async function open(page: Page, hash: string, token: string | null) {
 }
 
 async function book(page: Page, token: string, vehicle = '3') {
-  const w = randomWindow();
+  const w = await randomWindow(page);
   const d = await api(page, 'mutation($v: ID!, $p: DateTime!, $r: DateTime!) { createReservation(vehicleId: $v, pickupAt: $p, returnAt: $r) { confirmationCode totalCents } }', { v: vehicle, p: w.p, r: w.r }, token);
   return d.createReservation as { confirmationCode: string; totalCents: number };
 }
@@ -75,7 +85,7 @@ test('profile: save it, see it again after a reload, see why it was refused', as
 test('an expired licence: the booking page says so and links to the profile', async ({ page }) => {
   const c = await newCustomer(page);
   await api(page, 'mutation($i: ProfileInput!) { updateProfile(input: $i) { id } }', { i: { fullName: 'Jane', phone: '1', licenseExpiresOn: '2030-01-01' } }, c.token);
-  const w = randomWindow();
+  const w = await randomWindow(page);
   await open(page, `#/vehicles/4?pickupAt=${encodeURIComponent(w.p)}&returnAt=${encodeURIComponent(w.r)}`, c.token);
   await page.getByTestId('reserve-button').click();
   await expect(page.getByTestId('reserve-error')).toContainText(/licen[cs]e/i);

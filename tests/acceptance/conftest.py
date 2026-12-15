@@ -5,6 +5,7 @@ so the same files check both backends.
 """
 import os
 import pathlib
+import random
 import sqlite3
 import uuid
 from contextlib import closing
@@ -96,6 +97,19 @@ def anon_gw() -> Gql:
 def anon_booking() -> Gql:
     """The booking subgraph with nobody signed in."""
     return Gql(BOOKING)
+
+
+def free_start(days: float) -> datetime:
+    """A random whole hour between 2035 and 2085 from which no vehicle is held, from a day before until a day after `days`.
+    Drawn again when an earlier test is in the way (user, 2026-12-15: card "P5 locked test flaky" = A)."""
+    fleet = Gql(FLEET)
+    everything = len(fleet("{ vehicles { id } }")["vehicles"])
+    for _ in range(50):
+        start = datetime(2035, 1, 1, tzinfo=timezone.utc) + timedelta(hours=random.randrange(50 * 365 * 24))
+        around = {"p": (start - timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ"), "r": (start + timedelta(days=days + 1)).strftime("%Y-%m-%dT%H:%M:%SZ")}
+        if len(fleet("query($p: DateTime, $r: DateTime) { vehicles(pickupAt: $p, returnAt: $r) { id } }", around)["vehicles"]) == everything:
+            return start
+    raise AssertionError("no free days found in 50 tries")
 
 
 # --- P3: the edge. ui-web talks only to api-gateway; the fixtures above keep calling graphql-gateway directly. ---
