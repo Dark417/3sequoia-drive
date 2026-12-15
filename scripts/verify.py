@@ -13,7 +13,7 @@ import uuid
 REPO = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import gen_proto  # noqa: E402
-from dev import PORT_BASE, start_stack  # noqa: E402
+from dev import PORT_BASE, Stack, start_stack  # noqa: E402
 from probes import failover, xff_spoof  # noqa: E402
 
 UI = REPO / "ui-web"
@@ -83,8 +83,11 @@ def fresh_databases():
 STAFF_PASSWORD = "correct horse battery"  # the P5 acceptance tests sign in with it (tests/acceptance/conftest.py PASSWORD)
 
 
-def seed_staff(stack, email: str | None = None) -> None:
+def seed_staff(stack: Stack, email: str | None = None) -> None:
     """P5: register an account, then restart user-service with SEED_STAFF_EMAIL, which makes it STAFF (card D7)."""
+    if not stack.owns("user-service"):  # before any request: its database is not ours
+        sys.exit("the staff account needs a user-service of this run, but the one on this port is reused (SEQUOIA_REUSE=1).\n"
+                 "Stop it, or run without SEQUOIA_REUSE while no other stack is on these ports.")
     email = email or f"staff-{uuid.uuid4().hex[:12]}@example.com"
     base = PORT_BASE[os.environ.get("STACK", "python")]
     query = "mutation($e: String!, $p: String!) { register(email: $e, password: $p) { user { id } } }"

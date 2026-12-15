@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 08:41 · in progress: review PR #12 round 1, finding 1 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter; fix the Codex findings of `reports/review/Codex Review P5 Round 1.md`. Status: in progress
+- Steps: ✅ 1 seed_staff with a reused user-service · ⬜ 2 Java counter reads its row inside the transaction · ⬜ 3 markNoShows bounded, releases in parallel, both stacks · ⬜ 5 invalid email is an empty list · ⬜ 4 decision card only (locked test) · ⬜ phase P5 check on both stacks, parity, handoff
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-review · Base: main@4d929ab
+- Verified: finding 1 · `pytest 2python/tests/unit` 484 passed
+- Review: round 1 done on the PC (0 P1, 3 P2, 2 P3); being fixed
+- Next: finding 2
+- Blocked: P5-F1-T2 (User.role): decision card in `docs/Tasks.md`
+- Watch out: No P6 work before the user's approval (Jarvis `261215-0816-seq-p6-plan`). Do not edit `tests/acceptance/**` or `contracts/`. Test guard: `git diff 368190a -- contracts tests/acceptance` must be empty. New container: run `pip install -e "2python[dev]"` again after `scripts/gen_proto.py` (else "No module named sequoia_proto"); wait a minute after a Maven 429.
+- For the user: P6 plan cards D1 to D8; card P5-F1-T2
+
 ## 2026-12-15 08:40 · in progress: review findings PR #12 round 1 · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P5 counter; fix the Codex findings of `reports/review/Codex Review P5 Round 1.md`. Status: in progress
 - Steps: ⬜ 1 seed_staff with a reused user-service · ⬜ 2 Java counter reads its row inside the transaction · ⬜ 3 markNoShows bounded, releases in parallel, both stacks · ⬜ 5 invalid email is an empty list · ⬜ 4 decision card only (locked test) · ⬜ phase P5 check on both stacks, parity, handoff
