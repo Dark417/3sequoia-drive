@@ -161,6 +161,16 @@ def counter_steps(login: str, create: str, vehicles: str) -> list[tuple[str, dic
         ("profile lone surrogate", {"method": "POST", "path": "/graphql", "token": "b", "type": "application/json",
                                     "content": json.dumps({"query": update, "variables": {"i": {"fullName": "a\ud800", "phone": "1"}}}).encode()}),
     ]
+    quote = "query($v: ID!, $p: DateTime!, $r: DateTime!) { quote(vehicleId: $v, pickupAt: $p, returnAt: $r) { days } }"
+    one = "query($c: String!) { reservation(confirmationCode: $c) { id } }"
+    cancel = "mutation($c: String!) { cancelReservation(confirmationCode: $c) { id } }"
+    for name, q, v, who in (
+            ("quote", quote, {"v": "1'\ud800", "p": P, "r": R}, None), ("book", create, {"v": "1\ud800", "p": P, "r": R}, "b"),
+            ("reservation", one, {"c": "SQ-'\ud800"}, "a"), ("cancel", cancel, {"c": "SQ-\ud800"}, "a"),
+            ("find", find, {"c": "SQ-'\ud800"}, "staff"), ("pick up", pick_up, at("SQ-\ud800"), "staff"),
+            ("return", give_back, at("SQ-'\ud800"), "staff")):
+        steps.append((f"{name} lone surrogate", {"method": "POST", "path": "/graphql", "token": who, "type": "application/json",
+                                                 "content": json.dumps({"query": q, "variables": v}).encode()}))
     for name, bad in (("blank name", {"fullName": "  "}), ("name too long", {"fullName": "x" * 101}), ("control character", {"phone": "1\t2"}),
                       ("c1 control", {"fullName": "a\u0085b"}), ("empty licence", {"licenseNumber": ""}), ("empty date", {"licenseExpiresOn": ""}),
                       ("no such date", {"licenseExpiresOn": "2031-02-29"}), ("short date", {"licenseExpiresOn": "20310201"}),

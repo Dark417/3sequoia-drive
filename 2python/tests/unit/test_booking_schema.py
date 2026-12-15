@@ -167,6 +167,7 @@ async def test_unknown_confirmation_code(ctx):
         ("999999", P, R, "VEHICLE_NOT_FOUND"),
         ("abc", P, R, "VEHICLE_NOT_FOUND"),
         ("", P, R, "VEHICLE_NOT_FOUND"),
+        ("1\ud800", P, R, "VEHICLE_NOT_FOUND"),
     ],
 )
 async def test_error_codes(ctx, operation, vehicle, pickup, ret, code):

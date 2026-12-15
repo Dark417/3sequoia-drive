@@ -4,7 +4,7 @@ import sqlite3
 from datetime import datetime, timedelta
 
 import pytest
-from test_booking_schema import ALICE, BOB, CREATE, NOW, R, as_customer, ctx, error_of, run  # noqa: F401
+from test_booking_schema import ALICE, BOB, CANCEL, CREATE, NOW, ONE, R, as_customer, ctx, error_of, run  # noqa: F401
 
 from booking_service.db import init_db, make_engine, make_session_factory
 from booking_service.models import Reservation
@@ -86,6 +86,17 @@ async def test_find(ctx, staff, code):  # noqa: F811
     assert await error_of(ctx, FIND) == "FORBIDDEN"
     ctx["users"].error = UserServiceUnreachableError("x")
     assert await error_of(staff, FIND, e="alice@example.com") is None  # an error without a code, not an empty list
+
+
+async def test_a_code_that_is_not_valid_unicode_is_an_unknown_code(ctx, staff, code):  # noqa: F811
+    bad = code + "\ud800"  # JSON can carry a lone surrogate, SQLite cannot
+    assert (await run(staff, FIND, c=bad))["staffReservations"] == []
+    assert (await run(ctx, ONE, c=bad))["reservation"] is None
+    assert await error_of(ctx, CANCEL, c=bad) == "RESERVATION_NOT_FOUND"
+    for q in (PICK_UP, RETURN):
+        assert await error_of(staff, q, c=bad, o=1, f=1) == "RESERVATION_NOT_FOUND"
+    result = await schema.execute(CANCEL, variable_values={"c": "SQ-'"}, context_value=ctx)
+    assert result.errors[0].message == "no reservation 'SQ-''"  # the text as it came, as in 1java: not Python's repr
 
 
 async def test_a_database_from_before_p5_gets_the_columns(tmp_path):

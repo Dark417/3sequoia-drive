@@ -256,6 +256,7 @@ class BookingFetchersTest {
     void unknownConfirmationCode() {
         assertNull(run("{ reservation(confirmationCode: \"SQ-NOPE00\") { id } }", Map.of()).get("reservation"));
         assertEquals("RESERVATION_NOT_FOUND", codeOf(CANCEL, vars("c", "SQ-NOPE00")));
+        assertEquals("RESERVATION_NOT_FOUND", codeOf(CANCEL, vars("c", "SQ-\uD800")), "a lone surrogate is an unknown code, as in 2python");
         assertTrue(FLEET.released().isEmpty());
     }
 
@@ -492,6 +493,7 @@ class BookingFetchersTest {
             assertEquals("INVALID_READING", counterCode(staff(q, reading("SQ-NOPE00", -1, 1))));
             assertEquals("INVALID_READING", counterCode(staff(q, reading("SQ-NOPE00", 1, 9))));
             assertEquals("RESERVATION_NOT_FOUND", counterCode(staff(q, reading("SQ-NOPE00", 1, 1))));
+            assertEquals("RESERVATION_NOT_FOUND", counterCode(staff(q, reading("SQ-\uD800", 1, 1))), "a lone surrogate");
         }
         assertEquals("INVALID_TRANSITION", counterCode(staff(RETURN, reading(c, 1, 1))));
         data(staff(PICK_UP, reading(c, 100, 8)), "pickUp");

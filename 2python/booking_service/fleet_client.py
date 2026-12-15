@@ -3,6 +3,7 @@ from datetime import datetime
 
 import grpc
 
+from sequoia_common.ids import is_unicode
 from sequoia_common.scalars import format_datetime
 from sequoia_proto.fleet.v1 import fleet_pb2, fleet_pb2_grpc
 
@@ -37,6 +38,8 @@ class FleetClient:
         self._stub = fleet_pb2_grpc.FleetServiceStub(channel)
 
     async def get_daily_rate(self, vehicle_id: str) -> int:
+        if not is_unicode(vehicle_id):  # protobuf cannot encode it
+            raise VehicleNotFoundError(vehicle_id)
         try:
             reply = await self._stub.GetVehicle(fleet_pb2.GetVehicleRequest(vehicle_id=vehicle_id), timeout=TIMEOUT_SECONDS)
         except grpc.aio.AioRpcError as e:

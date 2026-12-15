@@ -16,6 +16,16 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 12:18 · Fix #12: lone surrogate in confirmationCode and vehicleId · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter waits for a second review; its known gap is closed. Status: fix done, next the P7 to P10 proposals (docs only)
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-review · Base: main@4d929ab
+- Verified: this commit · `python scripts/verify.py phase P5` green · `STACK=java python scripts/verify.py phase P5` green (Java tests as committed; only 2python messages and one probe changed after it) · `parity.py` 148 steps 0 different
+- Review: needs-review (round 2 on the PC: 67bf258 to the newest commit)
+- Next: inbox 2026-12-15 12:20 item 6 (proposals for P7 to P10). P6-F0-T1 only after PR #12 is merged, on a new lane from main
+- Blocked: every P6 task waits for the merge of PR #12
+- Watch out: no P6 code on this lane; `git diff 818c05d -- contracts tests/acceptance` must be empty. New container: after a Maven 429 wait about 90 s, then `./gradlew testClasses bootJar --max-workers=1` until it succeeds
+- For the user: (1) card "P5 锁定测试的偶发失败" in `docs/Tasks.md` 7.3 (A recommended); (2) PC review and merge of PR #12
+
 ## 2026-12-15 11:57 · start: confirmationCode with a lone surrogate (rest of review round 1, finding 5) · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P5 counter waits for a second review; close its one known gap. Status: in progress Fix #12 (surrogate in confirmationCode)
 - Steps: [ ] red unit test for the five lookups on 2python; [ ] one predicate used by all of them; [ ] Java test that pins the same answers; [ ] `verify.py phase P5` on both stacks, parity

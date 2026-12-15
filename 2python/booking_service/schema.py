@@ -175,7 +175,7 @@ async def _price(info: Info, vehicle_id: str, pickup_at: datetime, return_at: da
     try:
         rate = await info.context["fleet"].get_daily_rate(vehicle_id)
     except VehicleNotFoundError:
-        raise business_error("VEHICLE_NOT_FOUND", f"vehicle {vehicle_id!r} does not exist") from None
+        raise business_error("VEHICLE_NOT_FOUND", f"vehicle '{vehicle_id}' does not exist") from None
     except FleetError as e:
         raise _fleet_down(e) from e
     return pricing.quote(rate, pickup_at, return_at)
@@ -199,7 +199,7 @@ async def _at_the_counter(confirmation_code: str, change: Awaitable[models.Reser
     except counter.InvalidReadingError:
         raise business_error("INVALID_READING", "the odometer or fuel reading is not possible") from None
     except counter.NotFoundError:
-        raise business_error("RESERVATION_NOT_FOUND", f"no reservation {confirmation_code!r}") from None
+        raise business_error("RESERVATION_NOT_FOUND", f"no reservation '{confirmation_code}'") from None
     except counter.InvalidTransitionError:
         raise business_error("INVALID_TRANSITION", "the reservation's status does not allow this") from None
 
@@ -207,7 +207,7 @@ async def _at_the_counter(confirmation_code: str, change: Awaitable[models.Reser
 async def _find(info: Info, confirmation_code: str, customer_id: str) -> models.Reservation | None:
     async with info.context["session_factory"]() as session:
         return await session.scalar(select(models.Reservation).where(
-            models.Reservation.confirmation_code == confirmation_code, models.Reservation.customer_id == customer_id,
+            counter.has_code(confirmation_code), models.Reservation.customer_id == customer_id,
         ))
 
 
@@ -255,7 +255,7 @@ class Query:
         if (confirmation_code is None) == (email is None):
             raise business_error("BAD_USER_INPUT", "give a confirmation code or an email, not both")
         if email is None:
-            return await _list(info, models.Reservation.confirmation_code == confirmation_code)
+            return await _list(info, counter.has_code(confirmation_code))
         try:
             customer = await info.context["users"].find_by_email(email)
         except UserServiceError as e:
@@ -280,7 +280,7 @@ class Mutation:
         except VehicleUnavailableError:
             raise business_error("VEHICLE_UNAVAILABLE", "the vehicle is booked for an overlapping time") from None
         except VehicleNotFoundError:
-            raise business_error("VEHICLE_NOT_FOUND", f"vehicle {vehicle_id!r} does not exist") from None
+            raise business_error("VEHICLE_NOT_FOUND", f"vehicle '{vehicle_id}' does not exist") from None
         except FleetError as e:
             raise _fleet_down(e) from e
         try:
@@ -296,7 +296,7 @@ class Mutation:
         customer_id = signed_in(info)
         row = await _find(info, confirmation_code, customer_id)
         if row is None:
-            raise business_error("RESERVATION_NOT_FOUND", f"no reservation {confirmation_code!r}")
+            raise business_error("RESERVATION_NOT_FOUND", f"no reservation '{confirmation_code}'")
         if row.status != ReservationStatus.CONFIRMED.value or info.context["clock"]() >= row.pickup_at:
             raise business_error("CANNOT_CANCEL", "only a confirmed reservation before pickup can be cancelled")
         # Design Doc 4.4: commit CANCELLED first, then release the hold.
