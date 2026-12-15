@@ -17,6 +17,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.SmartLifecycle;
+import org.springframework.jdbc.CannotGetJdbcConnectionException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.sqlite.SQLiteConnection;
@@ -63,7 +64,7 @@ public class NoShows implements SmartLifecycle {
      * How many this call marked. A pick-up or cancel at the same moment wins or loses on the status in the UPDATE.
      *
      * <p>Bounded, so that Staff get an answer before the gateway's 10 s are over: MARK_TIME from the start of the call no
-     * further reservation is marked, waits for SQLite's lock included (the next call or the next minute takes the rest), and
+     * further reservation is marked, waits for a pooled connection and for SQLite's lock included (the next call or the next minute takes the rest), and
      * everything this call marked is released before it returns.
      */
     public int mark() {
@@ -74,15 +75,20 @@ public class NoShows implements SmartLifecycle {
         long stopAt = System.nanoTime() + markTime.toNanos();
         String before = new UtcDateTimeText().convertToDatabaseColumn(clock.instant().minus(after));
         // Java/Spring-specific: plain JDBC, one connection for the whole round, so that its wait for the lock can be set.
-        return jdbc.execute((Connection connection) -> {
-            SQLiteConnection sqlite = connection.unwrap(SQLiteConnection.class);
-            int usual = sqlite.getBusyTimeout();
-            try {
-                return mark(connection, sqlite, before, stopAt);
-            } finally { // the connection goes back to the pool
-                sqlite.setBusyTimeout(usual);
-            }
-        });
+        try {
+            return jdbc.execute((Connection connection) -> {
+                SQLiteConnection sqlite = connection.unwrap(SQLiteConnection.class);
+                int usual = sqlite.getBusyTimeout();
+                try {
+                    return mark(connection, sqlite, before, stopAt);
+                } finally { // the connection goes back to the pool
+                    sqlite.setBusyTimeout(usual);
+                }
+            });
+        } catch (CannotGetJdbcConnectionException e) { // after hikari.connection-timeout, which is MARK_TIME: nothing is marked yet
+            log.warn("the no-show round stopped early: no free database connection");
+            return 0;
+        }
     }
 
     /** Each statement is its own transaction and waits for SQLite's lock until `stopAt` at the latest, not for the usual 5 s. */

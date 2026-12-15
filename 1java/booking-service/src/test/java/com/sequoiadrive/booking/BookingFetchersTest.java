@@ -686,6 +686,28 @@ class BookingFetchersTest {
     }
 
     @Test
+    void theWaitForAPooledConnectionCounts() throws Exception { // review round 3, finding 2
+        backlog(3, 0);
+        var pool = (com.zaxxer.hikari.HikariDataSource) jdbc.getDataSource();
+        assertEquals(NoShows.MARK_TIME.toMillis(), pool.getConnectionTimeout());
+        var taken = new java.util.ArrayList<java.sql.Connection>();
+        try {
+            for (int i = 0; i < pool.getMaximumPoolSize(); i++) {
+                taken.add(pool.getConnection());
+            }
+            long began = System.nanoTime();
+            assertEquals(0, noShows.mark());
+            long ms = (System.nanoTime() - began) / 1_000_000;
+            assertTrue(ms < 6000, "took " + ms + " ms");
+        } finally {
+            for (var connection : taken) {
+                connection.close();
+            }
+        }
+        assertEquals(3, noShows.mark());
+    }
+
+    @Test
     void whatIsMarkedIsReleasedWhenALaterUpdateFails() {
         backlog(3, 50);
         jdbc.execute("CREATE TRIGGER fails BEFORE UPDATE ON reservations WHEN old.id = 'late-1' BEGIN SELECT RAISE(ABORT, 'disk'); END");

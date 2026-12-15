@@ -222,6 +222,19 @@ async def test_another_writer_does_not_stretch_the_call(ctx, staff, monkeypatch,
         assert await session.scalar(text("SELECT count(*) FROM reservations WHERE status = 'NO_SHOW'")) == marked
 
 
+async def test_the_wait_for_a_pooled_connection_counts(ctx, staff, monkeypatch):  # noqa: F811  (review round 3, finding 2)
+    await backlog(ctx, 3)
+    monkeypatch.setattr(no_show, "MARK_SECONDS", 0.3)
+    engine = ctx["session_factory"].kw["bind"]
+    taken = [await engine.connect() for _ in range(engine.pool.size() + engine.pool._max_overflow)]
+    began = time.monotonic()
+    assert (await run(staff, MARK))["markNoShows"] == 0
+    assert time.monotonic() - began < 2, "the pool's usual wait is 30 s"
+    for conn in taken:
+        await conn.close()
+    assert (await run(staff, MARK))["markNoShows"] == 3
+
+
 async def test_one_call_reads_a_bounded_number(ctx, staff, monkeypatch):  # noqa: F811
     await backlog(ctx, 3)
     monkeypatch.setattr(no_show, "MOST_AT_ONCE", 2)

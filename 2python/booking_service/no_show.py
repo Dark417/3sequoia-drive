@@ -34,9 +34,11 @@ def load_grace() -> timedelta:
 
 @contextlib.asynccontextmanager
 async def _until(sessions: async_sessionmaker[AsyncSession], stop_at: float):
-    """One connection for the whole round. Each statement is its own transaction and waits for SQLite's lock until
-    `stop_at` at the latest, not for the usual 5 s."""
-    async with sessions.kw["bind"].connect() as conn:
+    """One connection for the whole round; TimeoutError when the pool has none free before `stop_at`. Each statement is its
+    own transaction and waits for SQLite's lock until `stop_at` at the latest, not for the usual 5 s."""
+    async with asyncio.timeout(stop_at - time.monotonic()):
+        conn = await sessions.kw["bind"].connect()
+    async with contextlib.aclosing(conn):
         usual = (await conn.exec_driver_sql("PRAGMA busy_timeout")).scalar_one()
 
         async def execute(statement):
@@ -57,7 +59,7 @@ async def mark_no_shows(sessions: async_sessionmaker[AsyncSession], fleet: Fleet
     """How many this call marked. A pick-up or cancel at the same moment wins or loses on the status in the UPDATE.
 
     Bounded, so that Staff get an answer before the gateway's 10 s are over: MARK_SECONDS from the start of the call no
-    further reservation is marked, waits for SQLite's lock included (the next call or the next minute takes the rest), and
+    further reservation is marked, waits for a pooled connection and for SQLite's lock included (the next call or the next minute takes the rest), and
     everything this call marked is released before it returns.
     """
     stop_at = time.monotonic() + MARK_SECONDS
@@ -94,6 +96,8 @@ async def mark_no_shows(sessions: async_sessionmaker[AsyncSession], fleet: Fleet
         for task in releases:
             task.cancel()
         raise
+    except TimeoutError:
+        log.warning("the no-show round stopped early: no free database connection")
     except OperationalError as e:
         if getattr(e.orig, "sqlite_errorcode", None) != sqlite3.SQLITE_BUSY:
             raise
