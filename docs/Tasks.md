@@ -1053,7 +1053,7 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
 - **合同先改**：`contracts/**` 和 `tests/acceptance/P5/**` 只在 F1-T1 的 planner 提交里改；之后的任务不许动，觉得错了写进 `notes` 然后停。测试守卫的基准改成 F1-T1 的 commit。
 - **状态跳转**：只有 `CONFIRMED → ACTIVE → COMPLETED`、`CONFIRMED → CANCELLED`（已有）、`CONFIRMED → NO_SHOW`。每一步是一条带旧状态条件的 UPDATE（`WHERE status = 'CONFIRMED'`），改到 0 行就是 `INVALID_TRANSITION`（订单存在时）；所以并发只有一个赢。
 - **写的顺序**：`NO_SHOW` 和取消一样，先改状态再放车（Design Doc 4.4）；放车失败只留孤儿 hold，记 ERROR，下一轮后台任务不重试（订单已不是 `CONFIRMED`）。
-- **错误码**（加到 `booking.graphqls` / `user.graphqls` 头部的清单）：`FORBIDDEN`（登录了但角色不够）、`INVALID_PROFILE`、`LICENSE_EXPIRED`（只看填了的到期日；没填驾照照样能订，否则 P1 到 P3 锁定的验收测试会失败——要不要强制填，留给你定，见 Progress）、`INVALID_TRANSITION`、`INVALID_READING`（里程不是非负整数或还车小于交车；油量不是 0 到 8 的整数）。
+- **错误码**（加到 `booking.graphqls` / `user.graphqls` 头部的清单）：`FORBIDDEN`（登录了但角色不够）、`INVALID_PROFILE`、`LICENSE_EXPIRED`（只看填了的到期日；没填驾照照样能订，用户 2026-12-15 定的 A；也不用改 P1 到 P3 锁定的验收测试）、`INVALID_TRANSITION`、`INVALID_READING`（里程不是非负整数或还车小于交车；油量不是 0 到 8 的整数）。
 - **每个实现任务**：两边行为一样，`scripts/probes/parity.py` 在 F7 加步骤；Java 任务跑 `STACK=java`。
 - **界面的 data-testid（P5 新增，F1-T1 定稿）**：`profile-name`、`profile-phone`、`profile-license-number`、`profile-license-expires`、`profile-save`、`profile-error`、`staff-search-code`、`staff-search-email`、`staff-search`、`staff-result`、`staff-status`、`staff-odometer`、`staff-fuel`、`staff-pickup`、`staff-return`、`staff-late-fee`、`staff-final-total`、`staff-error`、`staff-no-show`、`staff-forbidden`。
 
