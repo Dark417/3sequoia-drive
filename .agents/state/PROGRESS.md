@@ -16,6 +16,16 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-14 08:20 · P3 planner (origin check, user card A) · Claude Code cloud session (user reply, Linux container)
+- Goal: close the last open review finding of PR #2: the P3 edge acceptance test also checks that `/graphql` goes to the page origin.
+- Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
+- Verified: this commit · `UI_PORT=5174 python scripts/verify.py phase P3` (STACK=python) → VERIFY OK (unit 405, e2e 48 + 11, acceptance P0 to P3 all green, P3 browser 2/2, burst test green); `STACK=java` phase P3: see the next entry or the run's last message.
+- Review: PR #2 needs-review (PC); Codex round 2: all 8 findings now fixed.
+- Next: Nothing an agent may do: after P5 approval and PR #2 merge, start P5 on a new lane from main.
+- Blocked: none (P5 needs the user's approval)
+- Watch out: Test guard base moves to this commit for `tests/acceptance` (planner edit, user-approved). Fresh container: `uv venv .venv`, run `python scripts/gen_proto.py` before `uv pip install -e "2python[dev]"` (an editable install made before `sequoia_proto/` exists cannot import it). In a 2-CPU container stop the gradle daemon before load tests. Playwright works with `UI_PORT=5174`.
+- For the user: approve or change docs/proposals/P5 Plan.md (cards D1 to D7); review and merge PR #2 on the PC; run `STACK=java python scripts/verify.py phase P3` on the PC once.
+
 ## 2026-12-14 07:50 · P4-F4-T6 done (tokens: jjwt signature + PyJWT rules, card A); run stopped · Claude Code cloud session (scheduled continue, Linux container)
 
 - Goal: P4 (Java) complete: the Java stack answers tokens exactly like 2python; P5 waits for your approval of docs/proposals/P5 Plan.md.

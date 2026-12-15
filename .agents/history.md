@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-14 · Claude Code cloud session (user reply) · phase/P3
+- Done: user chose card A for the P3 origin finding: planner commit adds the origin check to `tests/acceptance/P3/edge.acceptance.spec.ts`; review report marked fixed; python `verify.py phase P3` green.
+- Decisions: see docs/decisions.md (2026-12-14, P3 acceptance, card A).
+- Next: user: P5 plan approval, PR #2 PC review and merge.
+
 ## 2026-12-14 · Claude Code cloud session (Linux container, scheduled continue) · phase/P3 (P4 run 4)
 - Done: inbox 01:08 (user's card P4-F4-T6 answer A): `TokenCheck` (PyJWT pre-check on raw JSON + jjwt `Jwts.SIG.HS256` signature) in common and api-gateway; gateway verifier and `Tokens.verify` use it; 136/136 edge token vectors on both.
 - Decisions: see docs/decisions.md (2026-12-14, Java tokens, card A).

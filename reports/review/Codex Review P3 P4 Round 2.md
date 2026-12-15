@@ -46,4 +46,4 @@
 
 - [P3] 断言浏览器 GraphQL 请求的 origin — tests/acceptance/P3/edge.acceptance.spec.ts:9-11
   测试只比较 `pathname`，没有比较 `origin`。（这是锁定的验收测试：agent 不改，只标 `🟡 needs user`。）
-  - **Status**: 🟡 needs user: confirmed in the code (line 10 compares `pathname` only). Locked test, not edited. Decision card in the Progress entry of 2026-12-14 01:35: A add the origin check in a planner commit (recommended), B reject because `x-upstream` already proves the edge answered, C defer to the P5 retro.
+  - **Status**: ✅ fixed (user chose card A, 2026-12-14), planner commit `P3 planner: P3 edge acceptance test also checks the /graphql origin`. The test now records each `/graphql` response's origin and requires all of them to equal the page origin. `verify.py phase P3` (python) green, P3 browser 2/2.

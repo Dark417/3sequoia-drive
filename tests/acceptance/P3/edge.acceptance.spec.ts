@@ -6,12 +6,19 @@ const PASSWORD = 'correct horse battery';
 
 test('every request of the page goes to /graphql on the page origin and is answered by the edge', async ({ page }) => {
   const upstreams: (string | undefined)[] = [];
+  const origins: string[] = [];
   page.on('response', (r) => {
-    if (new URL(r.url()).pathname === '/graphql') upstreams.push(r.headers()['x-upstream']);
+    const url = new URL(r.url());
+    if (url.pathname === '/graphql') {
+      upstreams.push(r.headers()['x-upstream']);
+      origins.push(url.origin);
+    }
   });
   await page.goto('/');
   await expect(page.getByTestId('vehicle-card').first()).toBeVisible();
   expect(upstreams.length).toBeGreaterThan(0);
+  const pageOrigin = new URL(page.url()).origin;
+  expect(origins.every((o) => o === pageOrigin)).toBe(true); // no request bypasses the page origin
   expect(upstreams.every(Boolean)).toBe(true); // x-upstream is set by api-gateway only
 });
 
