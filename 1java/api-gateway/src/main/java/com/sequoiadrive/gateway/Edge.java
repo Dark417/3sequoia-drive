@@ -19,12 +19,26 @@ record Edge(RouteMatcher router, UpstreamBalancer balancer, HttpClient forwards,
     static final Duration UPSTREAM_TIMEOUT = Duration.ofSeconds(10);
     static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(2);
 
+    /**
+     * Java/Spring-specific: the JDK client keeps an idle connection for 30 s and ignores the server's `Keep-Alive: timeout`;
+     * graphql-gateway (Node) closes one after 5 s. A request sent into that close fails after it was sent, so it is a 502 that
+     * may not be retried. The property is read once, when the JVM creates its first client: every client starts from here or
+     * from LocalCacheClient, which sets it too.
+     */
+    static final String KEEP_ALIVE_SECONDS = "4";
+
+    static {
+        System.setProperty("jdk.httpclient.keepalive.timeout", KEEP_ALIVE_SECONDS);
+    }
+
+    static HttpClient.Builder clientBuilder() {
+        return HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).proxy(HttpClient.Builder.NO_PROXY);
+    }
+
     /** The forward client: HTTP/1.1 (no h2c upgrade), 2 s to connect, no proxy, virtual threads. */
     static HttpClient forwardClient() {
-        return HttpClient.newBuilder()
-                .version(HttpClient.Version.HTTP_1_1)
+        return clientBuilder()
                 .connectTimeout(CONNECT_TIMEOUT)
-                .proxy(HttpClient.Builder.NO_PROXY)
                 .executor(java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor())
                 .build();
     }
