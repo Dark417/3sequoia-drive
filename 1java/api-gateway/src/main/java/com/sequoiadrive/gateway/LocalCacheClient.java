@@ -24,7 +24,7 @@ import org.slf4j.LoggerFactory;
  * requests; after it one call probes and the others are allowed until it has answered. At most 10 calls are in
  * flight; the rest wait here (not for a connection), so they see a cool-down that opened meanwhile, and the 1 s
  * budget starts only when a call is sent. A success ends a cool-down only if no failure happened after its request
- * left (review PR #2 round 2). A copy of common's LocalCacheClient (user-service uses that one): api-gateway does
+ * was admitted (review PR #2 rounds 2 and 3). A copy of common's LocalCacheClient (user-service uses that one): api-gateway does
  * not depend on `common`, whose DGS starter would serve GraphQL inside the edge. Change both together.
  */
 final class LocalCacheClient {
@@ -76,7 +76,8 @@ final class LocalCacheClient {
         slots.acquireUninterruptibly();
         try {
             boolean probe;
-            synchronized (this) {
+            long failuresBefore;
+            synchronized (this) { // admission and the failure snapshot in one step (review PR #2 round 3)
                 if (cooling()) { // a call ahead of this one failed while it waited
                     return FAIL_OPEN;
                 }
@@ -85,9 +86,10 @@ final class LocalCacheClient {
                     return FAIL_OPEN;
                 }
                 probing = probe;
+                failuresBefore = failures;
             }
             try {
-                return call(key, rules);
+                return call(key, rules, failuresBefore);
             } finally {
                 if (probe) {
                     synchronized (this) {
@@ -104,11 +106,7 @@ final class LocalCacheClient {
         return retryAt != null && clockSeconds.getAsDouble() < retryAt;
     }
 
-    private Result call(String key, List<Rule> rules) {
-        long failuresBefore;
-        synchronized (this) {
-            failuresBefore = failures;
-        }
+    private Result call(String key, List<Rule> rules, long failuresBefore) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("key", key);
         body.put("rules", rules.stream().map(r -> Map.of("limit", r.limit(), "window_ms", r.windowMs())).toList());
