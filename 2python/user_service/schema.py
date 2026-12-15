@@ -1,3 +1,4 @@
+import enum
 import functools
 import hashlib
 import logging
@@ -38,6 +39,13 @@ def invalid_credentials() -> GraphQLError:
     return business_error("INVALID_CREDENTIALS", "Email or password is incorrect.")
 
 
+@strawberry.enum
+class Role(enum.Enum):
+    CUSTOMER = "CUSTOMER"
+    STAFF = "STAFF"
+    ADMIN = "ADMIN"
+
+
 @strawberry.type
 class Profile:
     full_name: str
@@ -62,13 +70,15 @@ class ProfileInput:
 class User:
     id: strawberry.ID
     email: str = strawberry.field(description="Trimmed and lowercased.")
+    role: Role = strawberry.field(
+        description="The role stored for this account now (P5). Services trust the role in the token, which is the one at the last login.")
     profile: Profile | None = strawberry.field(
         default=None, description="Null until it is saved once, and null when the viewer is neither this user nor STAFF or ADMIN.")
 
     @classmethod
     def from_model(cls, m: models.User, viewer: auth.Identity | None) -> Self:
         shown = viewer is not None and (viewer.is_staff or viewer.sub == str(m.id)) and m.full_name is not None
-        return cls(id=strawberry.ID(str(m.id)), email=m.email, profile=Profile(
+        return cls(id=strawberry.ID(str(m.id)), email=m.email, role=Role(m.role), profile=Profile(
             full_name=m.full_name, phone=m.phone, license_number=m.license_number,
             license_expires_on=m.license_expires_on.isoformat() if m.license_expires_on else None,
         ) if shown else None)

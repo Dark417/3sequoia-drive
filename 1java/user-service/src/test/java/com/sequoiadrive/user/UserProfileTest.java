@@ -150,7 +150,8 @@ class UserProfileTest {
         String email = email();
         startup.seedStaff(email, "local"); // not registered yet: nothing is created
         assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM users WHERE email = ?", Integer.class, email));
-        assertEquals("CUSTOMER", roleInToken(sign("register", email), "register"));
+        ExecutionResult made = sign("register", email);
+        assertEquals("CUSTOMER", roleInToken(made, "register"));
         startup.seedStaff(email, "dev");
         startup.seedStaff(email, null);
         assertEquals("CUSTOMER", roleInToken(sign("login", email), "login"));
@@ -159,6 +160,8 @@ class UserProfileTest {
         jdbc.update("UPDATE users SET role = 'ADMIN' WHERE email = ?", email);
         startup.seedStaff(email, "local");
         assertEquals("ADMIN", roleInToken(sign("login", email), "login"));
+        String oldToken = at(made, "register", "token");
+        assertEquals("ADMIN", at(run("{ me { role } }", Map.of(), oldToken), "me", "role"), "the stored role, also while the token still says CUSTOMER");
     }
 
     @Test

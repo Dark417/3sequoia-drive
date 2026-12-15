@@ -150,6 +150,8 @@ def counter_steps(login: str, create: str, vehicles: str) -> list[tuple[str, dic
 
     steps = [
         ("login staff", {**gql(login, {"e": STAFF_EMAIL, "p": PASSWORD}), "save_token": "staff"}),
+        ("role customer", gql("{ me { role } }", token="a")),
+        ("role staff", gql("{ me { role } }", token="staff")),
         ("profile before", gql("{ me { id " + profile + " } }", token="a")),
         ("profile nobody", gql(update, {"i": jane})),
         ("profile save", gql(update, {"i": jane}, "a")),

@@ -85,8 +85,10 @@ async def test_seed_staff_creates_nobody_and_keeps_an_admin(db, monkeypatch, cap
     assert role_of(made["data"]["register"]["token"]) == "CUSTOMER" and "no such account yet" in caplog.text
     with sqlite3.connect(db) as c:
         c.execute("UPDATE users SET role = 'ADMIN'")
-    [again] = await ask((LOGIN, {"e": "boss@example.com"}, None))
+    old_token = made["data"]["register"]["token"]
+    again, me = await ask((LOGIN, {"e": "boss@example.com"}, None), ("{ me { role } }", {}, old_token))
     assert role_of(again["data"]["login"]["token"]) == "ADMIN"
+    assert me["data"]["me"] == {"role": "ADMIN"}, "the stored role, also while the token still says CUSTOMER"
 
 
 async def test_a_database_from_before_p5_gets_the_columns_and_keeps_its_rows(db):

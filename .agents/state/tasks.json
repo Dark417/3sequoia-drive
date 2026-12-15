@@ -861,9 +861,9 @@
       ],
       "spec": "docs/Tasks.md#p5-f1-t2",
       "check": "python scripts/verify.py phase P3; STACK=java python scripts/verify.py phase P3",
-      "passes": false,
-      "status": "blocked",
-      "notes": "Decision card for the user in docs/Tasks.md P5-F1-T2 (A edit the locked P2 test, recommended; B String; C drop the field). Nothing depends on it."
+      "passes": true,
+      "status": "todo",
+      "notes": "Decision card for the user in docs/Tasks.md P5-F1-T2 (A edit the locked P2 test, recommended; B String; C drop the field). Nothing depends on it. Answered A by the user 2026-12-15 (inbox 08:55, Jarvis 261215-0816-seq-p6-plan). Contract and test branch 818c05d. Done 2026-12-15: all steps of `verify.py phase P5` green on python and java (P2 56 of 56), parity 141 steps 0 different. Earlier runs the same hour were red once on a random date collision (P2 test_customers_see_and_cancel_only_their_own, VEHICLE_UNAVAILABLE) and on the CPU-bound burst test (both stacks); neither touches this change."
     },
     {
       "id": "P5-F2-T1",

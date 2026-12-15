@@ -1072,7 +1072,7 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
 
 ### P5-F1-T2
 
-**`User.role` 进 GraphQL 合同（blocked：等用户选）。**
+**`User.role` 进 GraphQL 合同（用户 2026-12-15 选 A，已做）。**
 
 - **问题**：`enum Role` 加进 `user.graphqls` 以后，锁定的 P2 测试 `test_user_schema_matches_contract` 必然报错。
 - **A（推荐）**：批准改这一个锁定的测试：照 P1 的同名测试加 3 行 enum 分支。成本：约 10 分钟，两个 stack 各加一个字段。
@@ -1187,12 +1187,13 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
 - **交车不看时间**：提前交车由 Staff 判断；合同里写明。
 - **过去的时间怎么测**：没有 API 能订过去的时间，所以 P5 的验收测试用 `conftest.set_time` 直接改 booking 的 SQLite 里的 `pickup_at` / `return_at`；这样宽限期用默认的 24 小时就能测，不需要 `NO_SHOW_GRACE_HOURS=0` 另起一套（那会把别的测试里快到时间的订单也标掉）。`NO_SHOW_GRACE_HOURS` 本身由单元测试覆盖。
 - **Staff 账号**：`verify.py phase P5` 先注册一个账号，再带着 `SEED_STAFF_EMAIL` 重启 user-service。
-- **`enum Role` 和 `User.role` 先不进合同**（等用户，任务 P5-F1-T2）：锁定的 P2 测试 `test_user_schema_matches_contract` 没有 enum 的分支（P1 的同名测试有），`user.graphqls` 里一有 enum 它就报 `TypeError`。权限只看 token 里的 `role`（D2），页面也从 token 读 `role`，所以其他任务都不等它。
+- **`enum Role` 和 `User.role` 当时没进合同**（任务 P5-F1-T2，用户选 A 后已补上）：锁定的 P2 测试 `test_user_schema_matches_contract` 没有 enum 的分支（P1 的同名测试有），`user.graphqls` 里一有 enum 它就报 `TypeError`。权限只看 token 里的 `role`（D2），页面也从 token 读 `role`，所以其他任务都不等它。
 - **决策卡：P5 锁定测试的偶发失败**（评审第 1 轮 finding 4，等用户；在你回答之前不动测试）
   - **问题**：`test_a_no_show_frees_the_vehicle` 调完 `markNoShows` 立刻查车是否空闲。每分钟的后台任务可能刚把订单标成 `NO_SHOW`、还没放车：这时 mutation 返回 0，查到"车还占着"，测试误报。窗口约几毫秒到几十毫秒（估计，没测过），一分钟最多撞上一次。
   - **A（推荐）**：改这一行断言：最多等 5 秒，每 0.1 秒查一次车是否空闲。成本约 5 行；车真的不放时测试照样红。
   - **B**：不改；红了就重跑。零成本，代价是偶尔白查一次。
   - **C**：验收时关掉后台任务。要加一个只给测试用的开关，而且测的就不是真实的样子了。
+  - **顺带的另一处**：P1、P2、P3、P5 的锁定测试各自在 50 年里随机挑日期，偶尔会撞上同一辆车已有的订单，得到 `VEHICLE_UNAVAILABLE`（2026-12-15 在 P2 见过一次；按最多 9 条 hold 估算，每次全量运行约 1% 到 2%）。选 A 时可以一起改：撞上就换一个日期重试。
 - **还没实现的字段**：F1-T1 让 `2python` 的 schema 先和合同一致（P1、P2 锁定的测试会逐字段对照），还没做的 mutation 返回"未实现"的错误；`1java` 直接读合同文件，不用改。
 
 ## 8. 给实现者的风险清单

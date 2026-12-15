@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 09:28 · in progress: review PR #12 round 1, P5-F1-T2 done · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter; fix the Codex findings of `reports/review/Codex Review P5 Round 1.md`. Status: in progress
+- Steps: findings ✅ 1 2 3 5 fixed, ✅ 4 card · ✅ P5-F1-T2 User.role in both stacks · ⬜ P6 cards and task list (no P6 code) · ⬜ handoff
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-review · Base: main@4d929ab
+- Verified: P5-F1-T2 · `verify.py phase P5` VERIFY OK on python and java (P5 38 of 38 API, 6 of 6 browser on both), `parity.py` 141 steps 0 different, `concurrent_pickup.py` 50 of 50 on both
+- Review: round 1 done on the PC (0 P1, 3 P2, 2 P3); being fixed
+- Next: P6 decisions and task list
+- Blocked: none
+- Watch out: No P6 work before the user's approval (Jarvis `261215-0816-seq-p6-plan`). Do not edit `tests/acceptance/**` or `contracts/`. Test guard: `git diff 818c05d -- contracts tests/acceptance` must be empty. New container: run `pip install -e "2python[dev]"` again after `scripts/gen_proto.py` (else "No module named sequoia_proto"); wait a minute after a Maven 429.
+- For the user: the finding 4 card in `docs/Tasks.md` 7.3
+
 ## 2026-12-15 08:58 · in progress: review PR #12 round 1, P5-F1-T2 contract · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P5 counter; fix the Codex findings of `reports/review/Codex Review P5 Round 1.md`. Status: in progress
 - Steps: findings ✅ 1 2 3 5 fixed, ✅ 4 card · 🛠️ P5-F1-T2: ✅ contract and the P2 test's enum branch (this commit), ⬜ 2python, ⬜ 1java, ⬜ parity step, ⬜ check · ⬜ P6 cards and task list (no P6 code) · ⬜ phase P5 check on both stacks, handoff
