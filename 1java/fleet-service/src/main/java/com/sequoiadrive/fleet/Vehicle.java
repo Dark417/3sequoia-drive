@@ -1,10 +1,12 @@
 package com.sequoiadrive.fleet;
 
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.time.Instant;
 
 /** GraphQL type {@code Vehicle}. {@code vehicleClass} and {@code transmission} hold the enum names, as in 2python. */
 @Entity
@@ -22,6 +24,9 @@ public class Vehicle {
     @ManyToOne(optional = false)
     @JoinColumn(name = "location_id")
     private Location location;
+
+    @Convert(converter = UtcDateTimeText.class)
+    private Instant retiredAt; // P6; null: in use
 
     protected Vehicle() {}
 
@@ -46,5 +51,7 @@ public class Vehicle {
     public int getSeats() { return seats; }
     public String getTransmission() { return transmission; }
     public int getDailyRateCents() { return dailyRateCents; }
+    public int getOwnDailyRateCents() { return dailyRateCents; }
     public Location getLocation() { return location; }
+    public Instant getRetiredAt() { return retiredAt; }
 }

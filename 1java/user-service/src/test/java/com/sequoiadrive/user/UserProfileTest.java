@@ -191,6 +191,22 @@ class UserProfileTest {
     }
 
     @Test
+    void seedAdminPromotesCustomersAndStaffInLocalOnly() { // P6, card D6
+        for (String before : List.of("CUSTOMER", "STAFF", "ADMIN")) {
+            String email = email();
+            startup.seedAdmin(email, "local"); // not registered yet: nothing is created
+            sign("register", email);
+            jdbc.update("UPDATE users SET role = ? WHERE email = ?", before, email);
+            startup.seedAdmin(email, "dev");
+            assertEquals(before, roleInToken(sign("login", email), "login"));
+            startup.seedAdmin(" " + email.toUpperCase(), "local");
+            assertEquals("ADMIN", roleInToken(sign("login", email), "login"));
+            startup.seedStaff(email, "local");
+            assertEquals("ADMIN", roleInToken(sign("login", email), "login"));
+        }
+    }
+
+    @Test
     void aDatabaseFromBeforeP5GetsTheColumnsAndKeepsItsRows(@TempDir Path dir) {
         SQLiteDataSource old = new SQLiteDataSource();
         old.setUrl("jdbc:sqlite:" + dir.resolve("old.db"));

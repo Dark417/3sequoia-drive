@@ -27,6 +27,10 @@ public final class Tokens {
         public boolean isStaff() {
             return role.equals("STAFF") || role.equals("ADMIN");
         }
+
+        public boolean isAdmin() {
+            return role.equals("ADMIN");
+        }
     }
 
     private final SecretKey key;

@@ -41,7 +41,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * CreateHold, ReleaseHold and GetVehicle through the real gRPC server of the context (Netty on localhost), on a
  * SQLite file. Mirrors 2python/tests/unit/test_grpc_server.py and test_holds.py.
  */
-@SpringBootTest(properties = {FleetTestDb.URL, FleetTestDb.GRPC_PORT})
+@SpringBootTest(properties = {FleetTestDb.URL, FleetTestDb.GRPC_PORT, FleetTestDb.SECRET})
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class FleetGrpcTest {
     static final String START = "2030-06-01T10:00:00Z";

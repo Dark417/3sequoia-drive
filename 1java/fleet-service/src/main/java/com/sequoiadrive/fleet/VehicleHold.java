@@ -20,7 +20,10 @@ public class VehicleHold {
     private Instant startAt;
     @Convert(converter = UtcDateTimeText.class)
     private Instant endAt;
-    private String reservationId;
+    private String reservationId; // the hold's key: see fleet.proto, "Holds (P6)"
+    private String kind; // P6: RESERVATION or MAINTENANCE
+    @Convert(converter = UtcDateTimeText.class)
+    private Instant createdAt; // P6; null: from before P6
 
     protected VehicleHold() {}
 
@@ -29,6 +32,8 @@ public class VehicleHold {
         this.startAt = startAt;
         this.endAt = endAt;
         this.reservationId = reservationId;
+        this.kind = "RESERVATION";
+        this.createdAt = Instant.now();
     }
 
     public long getVehicleId() { return vehicleId; }
