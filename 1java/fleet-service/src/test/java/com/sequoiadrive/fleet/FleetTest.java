@@ -115,7 +115,7 @@ class FleetTest {
             assertEquals("INVALID_DATES", result.getErrors().get(0).getExtensions().get("code"), args);
         }
         transaction.executeWithoutResult(s -> em.persist(new VehicleHold(1,
-                Instant.parse("2040-05-02T10:00:00Z"), Instant.parse("2040-05-04T10:00:00Z"), "res-1")));
+                Instant.parse("2040-05-02T10:00:00Z"), Instant.parse("2040-05-04T10:00:00Z"), "res-1", "")));
         String free = "{ vehicles(locationId: \"1\", pickupAt: \"%s\", returnAt: \"%s\") { id } }";
         assertEquals(List.of("2", "3", "4", "5", "6"), graphql.executeAndExtractJsonPath(
                 free.formatted("2040-05-03T10:00:00Z", "2040-05-05T10:00:00Z"), "data.vehicles[*].id"));

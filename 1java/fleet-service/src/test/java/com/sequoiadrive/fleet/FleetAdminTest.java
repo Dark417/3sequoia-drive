@@ -7,6 +7,7 @@ import com.netflix.graphql.dgs.DgsQueryExecutor;
 import com.sequoiadrive.common.BusinessException;
 import com.sequoiadrive.fleet.v1.GetVehicleRequest;
 import com.sequoiadrive.fleet.v1.GetVehicleResponse;
+import graphql.ExecutionResult;
 import io.grpc.stub.StreamObserver;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -109,8 +110,8 @@ class FleetAdminTest {
 
     @Test
     void onlyAReservationThatIsNotOverFixesClassAndLocation() {
-        holds.create(2, day(-3), NOW, "over");
-        holds.create(2, NOW, day(1), "running");
+        holds.create(2, day(-3), NOW, "over", "");
+        holds.create(2, NOW, day(1), "running", "");
         assertEquals("VEHICLE_HAS_BOOKINGS", codeOf(() -> catalogue.updateVehicle("2", camry("seats", 5), NOW)));
         assertEquals("VEHICLE_NOT_FOUND", codeOf(() -> catalogue.updateVehicle("999", camry("locationId", "99"), NOW)));
         assertEquals("INVALID_VEHICLE", codeOf(() -> catalogue.updateVehicle("2", camry("locationId", "99"), NOW)));
@@ -123,16 +124,16 @@ class FleetAdminTest {
 
     @Test
     void aRetiredVehicleTakesNoNewHoldButARetryIsAnswered() {
-        holds.create(1, NOW, day(1), "r1");
+        holds.create(1, NOW, day(1), "r1", "");
         catalogue.setRetired("1", NOW);
-        holds.create(1, NOW, day(1), "r1"); // booking repeats a call whose answer was lost
-        assertThrows(Holds.NotAllowedException.class, () -> holds.create(1, day(1), day(2), "r2"));
+        holds.create(1, NOW, day(1), "r1", ""); // booking repeats a call whose answer was lost
+        assertThrows(Holds.NotAllowedException.class, () -> holds.create(1, day(1), day(2), "r2", ""));
         catalogue.setRetired("1", day(1));
         assertEquals(NOW, data.vehicle("1").getRetiredAt(), "the first time is kept");
         assertEquals(19, data.vehicles(null, null, null, null, null, null, null).size());
         assertEquals(20, data.allVehicles().size());
         catalogue.setRetired("1", null);
-        holds.create(1, day(1), day(2), "r2");
+        holds.create(1, day(1), day(2), "r2", "");
     }
 
     // --- locations ---
@@ -203,5 +204,38 @@ class FleetAdminTest {
         assertEquals(List.of("TRUCK", "ECONOMY", "SUV"), data.classRates().stream().map(ClassRate::getVehicleClass).toList());
         assertEquals(List.of(true, false), List.of(catalogue.clearRate("1", "SUV"), catalogue.clearRate("1", "SUV")));
         assertEquals(11500, rate("4"));
+    }
+
+    // --- maintenance ---
+
+    @Test
+    void maintenanceIsAHoldThatOnlyEndMaintenanceRemoves() {
+        long m = holds.addMaintenance(1, NOW, day(1));
+        assertThrows(Holds.HoldOverlapException.class, () -> holds.create(1, NOW, day(1), "r1", ""));
+        holds.release(jdbc.queryForObject("select reservation_id from vehicle_holds where id = ?", String.class, m));
+        assertThrows(Holds.HoldOverlapException.class, () -> holds.create(1, NOW, day(1), "r1", ""));
+        assertEquals(List.of(String.valueOf(m)), data.maintenance(day(1).minusSeconds(1)).stream().map(FleetData.Maintenance::id).toList());
+        assertEquals(List.of(), data.maintenance(day(1)), "it is over");
+        assertEquals(List.of(true, false), List.of(holds.endMaintenance(m), holds.endMaintenance(m)));
+        holds.create(1, NOW, day(1), "r1", "");
+        long booked = jdbc.queryForObject("select id from vehicle_holds where reservation_id = 'r1'", Long.class);
+        assertEquals(false, holds.endMaintenance(booked), "a reservation's hold is not maintenance");
+        assertThrows(Holds.VehicleNotFoundException.class, () -> holds.addMaintenance(999, NOW, day(1)));
+    }
+
+    @Test
+    void theConflictListsTheCodesByStartAndTheKeyOfAnOldHold() {
+        holds.create(1, day(4), day(5), "late", "SQ-LATE");
+        holds.create(1, NOW, day(1), "early", "SQ-FIRST");
+        holds.create(1, NOW, day(1), "early", "SQ-AGAIN"); // drawn again by booking
+        holds.create(1, NOW, day(1), "early", ""); // a retry from before P6 keeps it
+        holds.create(1, day(2), day(3), "from-before-p6", "");
+        assertEquals(List.of("SQ-AGAIN", "from-before-p6", "SQ-LATE"),
+                assertThrows(Holds.MaintenanceConflictException.class, () -> holds.addMaintenance(1, NOW, day(9))).codes);
+        holds.addMaintenance(1, day(1), day(2)); // touching is no conflict
+        assertEquals(List.of(), assertThrows(Holds.MaintenanceConflictException.class, () -> holds.addMaintenance(1, day(1), day(2))).codes);
+        ExecutionResult r = FleetBaseTest.ask(graphql, "mutation { addMaintenance(vehicleId: \"1\", startAt: \"2030-06-01T10:00:00Z\","
+                + " endAt: \"2030-06-02T10:00:00Z\") { id } }", "ADMIN");
+        assertEquals(Map.of("code", "MAINTENANCE_CONFLICT", "confirmationCodes", List.of("SQ-AGAIN")), r.getErrors().get(0).getExtensions());
     }
 }

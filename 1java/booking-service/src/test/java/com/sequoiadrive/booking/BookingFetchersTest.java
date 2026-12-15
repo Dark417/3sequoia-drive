@@ -331,7 +331,7 @@ class BookingFetchersTest {
     @Test
     void insertFailureReleasesTheHold() {
         doThrow(new IllegalStateException("disk full")).when(reservations)
-                .insert(anyString(), anyString(), anyString(), any(), any(), any(), any(), any());
+                .insert(any(), any(), any());
         GraphQLError e = errorOf(CREATE, vars("v", "2", "p", P, "r", R));
         assertTrue(e.getExtensions() == null || !e.getExtensions().containsKey("code"), String.valueOf(e.getExtensions()));
         assertEquals(1, FLEET.released().size());
@@ -342,7 +342,7 @@ class BookingFetchersTest {
     @Test
     void insertFailureStillFailsWhenTheReleaseFailsToo() {
         doThrow(new IllegalStateException("disk full")).when(reservations)
-                .insert(anyString(), anyString(), anyString(), any(), any(), any(), any(), any());
+                .insert(any(), any(), any());
         FLEET.fail.put("ReleaseHold", Status.UNAVAILABLE);
         GraphQLError e = errorOf(CREATE, vars("v", "2", "p", P, "r", R));
         assertTrue(e.getMessage().contains("disk full"), e.getMessage()); // the insert's error, not the release's
@@ -450,11 +450,10 @@ class BookingFetchersTest {
     void nothingIsCommittedAfterTheDeadline() { // review round 4, finding 1
         org.mockito.Mockito.doAnswer(call -> {
             Object[] a = call.getArguments();
-            long left = ((io.grpc.Deadline) a[7]).timeRemaining(java.util.concurrent.TimeUnit.MILLISECONDS);
+            long left = ((io.grpc.Deadline) a[1]).timeRemaining(java.util.concurrent.TimeUnit.MILLISECONDS);
             assertTrue(left > 0 && left <= BookingFetchers.CREATE.toMillis(), "left: " + left);
-            return new Reservations(em, transaction).insert((String) a[0], (String) a[1], (String) a[2], (Instant) a[3], (Instant) a[4],
-                    (Pricing.Price) a[5], (Instant) a[6], io.grpc.Deadline.after(-1, java.util.concurrent.TimeUnit.SECONDS)); // as if the waits had used it up
-        }).when(reservations).insert(anyString(), anyString(), anyString(), any(), any(), any(), any(), any());
+            return new Reservations(em, transaction).insert((Reservation) a[0], io.grpc.Deadline.after(-1, java.util.concurrent.TimeUnit.SECONDS), row -> { }); // as if the waits had used it up
+        }).when(reservations).insert(any(), any(), any());
         assertEquals("the database was busy for too long; nothing is booked", errorOf(CREATE, vars("v", "1", "p", P, "r", R)).getMessage());
         assertEquals(0, rows());
         assertEquals(1, FLEET.released().size());
@@ -468,6 +467,22 @@ class BookingFetchersTest {
         FLEET.fail.put("CreateHold", Status.INTERNAL);
         errorOf(CREATE, vars("v", "1", "p", P, "r", R));
         assertEquals(1, FLEET.released().size(), "an answer: there is no hold");
+    }
+
+    /** P6, card D4: fleet names the reservation to an Admin whose maintenance is refused. */
+    @Test
+    void aCodeDrawnAgainReachesTheHold() {
+        String first = (String) create("1", P, R).get("confirmationCode");
+        java.util.Iterator<String> codes = List.of(first, first, "SQ-THIRD2").iterator();
+        Reservations drawing = new Reservations(em, transaction, codes::next);
+        when(reservations.newCode()).thenAnswer(call -> drawing.newCode());
+        org.mockito.Mockito.doAnswer(call -> drawing.insert(call.getArgument(0), call.getArgument(1), call.getArgument(2)))
+                .when(reservations).insert(any(), any(), any());
+        FLEET.codes.clear();
+        Map<String, Object> r = create("2", P, R);
+        assertEquals("SQ-THIRD2", r.get("confirmationCode"));
+        assertEquals(List.of(r.get("id") + " " + first, r.get("id") + " " + first, r.get("id") + " SQ-THIRD2"), FLEET.codes);
+        assertEquals(1, FLEET.holds().stream().filter(h -> h.reservationId().equals(r.get("id"))).count());
     }
 
     // --- P5-F4-T2: the counter (2python: test_booking_counter.py) ---
@@ -654,8 +669,8 @@ class BookingFetchersTest {
     void backlog(int n, long delayMillis) {
         Instant pickup = Instant.parse(P);
         for (int i = 0; i < n; i++) {
-            reservations.insert("late-" + i, CUSTOMER, "1", pickup, Instant.parse(R), Pricing.quote(5000, pickup, Instant.parse(R)), NOW,
-                    io.grpc.Deadline.after(60, java.util.concurrent.TimeUnit.SECONDS));
+            reservations.insert(new Reservation("late-" + i, reservations.newCode(), "1", CUSTOMER, pickup, Instant.parse(R),
+                    Pricing.quote(5000, pickup, Instant.parse(R)), NOW), io.grpc.Deadline.after(60, java.util.concurrent.TimeUnit.SECONDS), row -> { });
         }
         clock.now = pickup.plus(java.time.Duration.ofDays(2));
         FLEET.delayMillis = delayMillis;

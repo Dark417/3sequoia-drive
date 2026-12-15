@@ -61,6 +61,8 @@ public class Reservation {
         this.createdAt = createdAt;
     }
 
+    void setConfirmationCode(String confirmationCode) { this.confirmationCode = confirmationCode; }
+
     /** Only a CONFIRMED reservation can be cancelled, and only before pickup. */
     public boolean canCancel(Instant now) {
         return status == ReservationStatus.CONFIRMED && now.isBefore(pickupAt);

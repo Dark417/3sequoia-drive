@@ -116,13 +116,13 @@ public class FleetClient implements DisposableBean {
     }
 
     public void createHold(String vehicleId, Instant startAt, Instant endAt, String reservationId) {
-        createHold(vehicleId, startAt, endAt, reservationId, usual());
+        createHold(vehicleId, startAt, endAt, reservationId, "", usual());
     }
 
-    public void createHold(String vehicleId, Instant startAt, Instant endAt, String reservationId, Deadline deadline) {
+    public void createHold(String vehicleId, Instant startAt, Instant endAt, String reservationId, String confirmationCode, Deadline deadline) {
         CreateHoldRequest request = CreateHoldRequest.newBuilder().setVehicleId(vehicleId)
                 .setStartAt(DateTimes.format(startAt)).setEndAt(DateTimes.format(endAt))
-                .setReservationId(reservationId).build();
+                .setReservationId(reservationId).setConfirmationCode(confirmationCode).build();
         try {
             stub.withDeadline(deadline).createHold(request);
         } catch (StatusRuntimeException e) {

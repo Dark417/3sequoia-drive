@@ -8,11 +8,14 @@ import com.netflix.graphql.dgs.InputArgument;
 import com.netflix.graphql.dgs.context.DgsContext;
 import com.sequoiadrive.common.Bearer;
 import com.sequoiadrive.common.BusinessException;
+import com.sequoiadrive.common.Ids;
 import com.sequoiadrive.common.Tokens;
-import com.sequoiadrive.common.UncodedException;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
+import java.util.OptionalLong;
 
 /** The operations of contracts/graphql/fleet.graphqls marked "Admin only" (P6). Each one calls {@link #adminOnly} first. */
 @DgsComponent
@@ -21,12 +24,14 @@ public class AdminFetchers {
     private final Clock clock;
     private final FleetData data;
     private final Catalogue catalogue;
+    private final Holds holds;
 
-    AdminFetchers(Tokens tokens, Clock clock, FleetData data, Catalogue catalogue) {
+    AdminFetchers(Tokens tokens, Clock clock, FleetData data, Catalogue catalogue, Holds holds) {
         this.tokens = tokens;
         this.clock = clock;
         this.data = data;
         this.catalogue = catalogue;
+        this.holds = holds;
     }
 
     /** UNAUTHENTICATED, then FORBIDDEN unless the token says ADMIN. A bad, expired or forged token is nobody. */
@@ -41,12 +46,6 @@ public class AdminFetchers {
         if (!who.isAdmin()) {
             throw new BusinessException("FORBIDDEN", "only an admin can do this");
         }
-    }
-
-    /** The tasks of P6 replace these one by one. */
-    private Object notYet(DgsDataFetchingEnvironment dfe) {
-        adminOnly(dfe);
-        throw new UncodedException("not implemented yet", null);
     }
 
     @DgsQuery
@@ -116,17 +115,37 @@ public class AdminFetchers {
     }
 
     @DgsQuery
-    public Object maintenance(DgsDataFetchingEnvironment dfe) {
-        return notYet(dfe);
+    public List<FleetData.Maintenance> maintenance(DgsDataFetchingEnvironment dfe) {
+        adminOnly(dfe);
+        return data.maintenance(clock.instant());
     }
 
     @DgsMutation
-    public Object addMaintenance(DgsDataFetchingEnvironment dfe) {
-        return notYet(dfe);
+    public FleetData.Maintenance addMaintenance(@InputArgument("vehicleId") String vehicleId, @InputArgument("startAt") Instant startAt,
+            @InputArgument("endAt") Instant endAt, DgsDataFetchingEnvironment dfe) {
+        adminOnly(dfe);
+        startAt = startAt.truncatedTo(ChronoUnit.SECONDS);
+        endAt = endAt.truncatedTo(ChronoUnit.SECONDS);
+        if (!endAt.isAfter(startAt)) {
+            throw new BusinessException("INVALID_DATES", "endAt must be after startAt");
+        }
+        Vehicle vehicle = data.vehicle(vehicleId); // a vehicle is never deleted, so reading it before the hold is safe
+        if (vehicle == null) {
+            throw new BusinessException("VEHICLE_NOT_FOUND", "vehicle '" + vehicleId + "' does not exist");
+        }
+        try {
+            long id = holds.addMaintenance(vehicle.getId(), startAt, endAt);
+            return new FleetData.Maintenance(Ids.format(id), vehicle, startAt, endAt);
+        } catch (Holds.MaintenanceConflictException e) {
+            throw new BusinessException("MAINTENANCE_CONFLICT", "the vehicle is booked or in maintenance during that time",
+                    Map.of("confirmationCodes", e.codes));
+        }
     }
 
     @DgsMutation
-    public Object endMaintenance(DgsDataFetchingEnvironment dfe) {
-        return notYet(dfe);
+    public boolean endMaintenance(@InputArgument("id") String id, DgsDataFetchingEnvironment dfe) {
+        adminOnly(dfe);
+        OptionalLong key = Ids.parse(id);
+        return key.isPresent() && holds.endMaintenance(key.getAsLong());
     }
 }

@@ -34,6 +34,7 @@ final class FakeFleet extends FleetServiceGrpc.FleetServiceImplBase {
     record Hold(String vehicleId, Instant start, Instant end, String reservationId) {}
 
     final List<Hold> holds = new ArrayList<>();
+    final List<String> codes = new ArrayList<>(); // CreateHold, in order: "<reservation id> <confirmation code>"
     final List<String> released = new ArrayList<>();
     final Map<String, Status> fail = new HashMap<>();
     volatile long delayMillis;
@@ -57,6 +58,7 @@ final class FakeFleet extends FleetServiceGrpc.FleetServiceImplBase {
 
     synchronized void reset() {
         holds.clear();
+        codes.clear();
         released.clear();
         fail.clear();
         delayMillis = 0;
@@ -131,6 +133,7 @@ final class FakeFleet extends FleetServiceGrpc.FleetServiceImplBase {
         }
         Hold wanted = new Hold(request.getVehicleId(), start, end, request.getReservationId());
         synchronized (this) {
+            codes.add(request.getReservationId() + " " + request.getConfirmationCode());
             boolean repeat = holds.contains(wanted);
             boolean overlap = holds.stream().anyMatch(h -> h.vehicleId().equals(wanted.vehicleId())
                     && h.start().isBefore(end) && start.isBefore(h.end()));

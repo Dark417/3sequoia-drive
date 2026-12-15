@@ -8,6 +8,7 @@ import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.sqlite.SQLiteException;
@@ -44,11 +45,17 @@ public class Reservations {
         return code.toString();
     }
 
-    /** Insert the CONFIRMED row; a confirmation code that is already taken is drawn again (up to 5 times). Nothing is committed after `deadline`. */
-    public Reservation insert(String id, String customerId, String vehicleId, Instant pickupAt, Instant returnAt,
-            Pricing.Price price, Instant now, Deadline deadline) {
+    /** A confirmation code for a new reservation; {@link #insert} draws another one when it is taken. */
+    public String newCode() {
+        return codes.get();
+    }
+
+    /**
+     * Insert the CONFIRMED row; a confirmation code that is already taken is drawn again (5 codes at most), and the hold is told
+     * with {@code redrawn} (fleet names it to an Admin whose maintenance is refused). Nothing is committed after `deadline`.
+     */
+    public Reservation insert(Reservation row, Deadline deadline, Consumer<Reservation> redrawn) {
         for (int attempt = 1; ; attempt++) {
-            Reservation row = new Reservation(id, codes.get(), vehicleId, customerId, pickupAt, returnAt, price, now);
             try {
                 tx.executeWithoutResult(status -> {
                     em.persist(row);
@@ -64,6 +71,8 @@ public class Reservations {
                     throw e;
                 }
             }
+            row.setConfirmationCode(codes.get());
+            redrawn.accept(row);
         }
     }
 

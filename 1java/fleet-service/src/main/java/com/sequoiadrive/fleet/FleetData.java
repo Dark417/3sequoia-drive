@@ -85,6 +85,19 @@ public class FleetData {
                 .toList();
     }
 
+    /** GraphQL type {@code Maintenance} (P6): a vehicle is out of service for [startAt, endAt). */
+    public record Maintenance(String id, Vehicle vehicle, Instant startAt, Instant endAt) {}
+
+    /** What ends after {@code now}, by start, then id. */
+    public List<Maintenance> maintenance(Instant now) {
+        return em.createQuery("select h, v from VehicleHold h join Vehicle v on v.id = h.vehicleId join fetch v.location"
+                        + " where h.kind = 'MAINTENANCE' and h.endAt > :now order by h.startAt, h.id", Object[].class)
+                .setParameter("now", now).getResultStream().map(row -> {
+                    VehicleHold hold = (VehicleHold) row[0];
+                    return new Maintenance(Ids.format(hold.getId()), (Vehicle) row[1], hold.getStartAt(), hold.getEndAt());
+                }).toList();
+    }
+
     private List<Vehicle> find(String condition, Map<String, Object> values, String sort) {
         String byPrice = sort == null ? "" : "v.dailyRateCents " + (sort.equals("PRICE_DESC") ? "desc" : "asc") + ", ";
         TypedQuery<Vehicle> query = em.createQuery("select v from Vehicle v join fetch v.location l where " + condition

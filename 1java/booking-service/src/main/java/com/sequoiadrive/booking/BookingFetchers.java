@@ -34,7 +34,7 @@ public class BookingFetchers {
     static final Duration CREATE_CALLS = Duration.ofSeconds(4);
     /** After this no reservation is committed: the gateway has answered 504, or is about to. */
     static final Duration CREATE = Duration.ofSeconds(9);
-    static final Duration UNDO = Duration.ofSeconds(1); // ReleaseHold after a CreateHold without an answer
+    static final Duration UNDO = Duration.ofSeconds(1); // ReleaseHold after a CreateHold without an answer, and CreateHold again with another confirmation code
 
     private final Reservations reservations;
     private final Counter counter;
@@ -170,6 +170,15 @@ public class BookingFetchers {
         return reservations.find(confirmationCode, signedIn(dfe)).orElse(null);
     }
 
+    /** The same CreateHold again, with the confirmation code the reservation has now (P6, card D4). */
+    private void tellTheHold(Reservation row) {
+        try {
+            fleet.createHold(row.getVehicleId(), row.getPickupAt(), row.getReturnAt(), row.getId(), row.getConfirmationCode(), after(UNDO));
+        } catch (FleetClient.FleetException e) {
+            throw fleetDown(e);
+        }
+    }
+
     @DgsMutation
     public Reservation createReservation(@InputArgument("vehicleId") String vehicleId,
             @InputArgument("pickupAt") Instant pickupAt, @InputArgument("returnAt") Instant returnAt,
@@ -184,8 +193,9 @@ public class BookingFetchers {
         checkLicence(customerId, pickupAt, deadline);
         Pricing.Price price = price(vehicleId, pickupAt, returnAt, deadline); // steps 2 and 3
         String reservationId = UUID.randomUUID().toString(); // step 4: the id exists before the hold
+        String confirmationCode = reservations.newCode();
         try {
-            fleet.createHold(vehicleId, pickupAt, returnAt, reservationId, deadline); // step 5
+            fleet.createHold(vehicleId, pickupAt, returnAt, reservationId, confirmationCode, deadline); // step 5
         } catch (FleetClient.VehicleUnavailableException e) {
             throw new BusinessException("VEHICLE_UNAVAILABLE", "the vehicle is not free for that time");
         } catch (FleetClient.VehicleNotFoundException e) {
@@ -201,8 +211,8 @@ public class BookingFetchers {
             throw fleetDown(e);
         }
         try {
-            return reservations.insert(reservationId, customerId, vehicleId, pickupAt, returnAt, price,
-                    clock.instant(), commitBy); // step 6
+            return reservations.insert(new Reservation(reservationId, confirmationCode, vehicleId, customerId, pickupAt, returnAt, price,
+                    clock.instant()), commitBy, this::tellTheHold); // step 6
         } catch (RuntimeException e) {
             try {
                 fleet.releaseHold(reservationId);

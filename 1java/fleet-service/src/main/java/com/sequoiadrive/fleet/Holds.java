@@ -30,6 +30,16 @@ public class Holds {
         }
     }
 
+    /** P6. {@code codes}: the confirmation codes of the reservations in the way, by start; empty when it is only maintenance. */
+    public static class MaintenanceConflictException extends RuntimeException {
+        final List<String> codes;
+
+        MaintenanceConflictException(List<String> codes) {
+            super("the vehicle is taken during that window");
+            this.codes = codes;
+        }
+    }
+
     @PersistenceContext
     private EntityManager em;
 
@@ -39,7 +49,7 @@ public class Holds {
      * threads and processes before the check. dev Postgres (P8): an exclusion constraint rejects the overlapping row.
      */
     @Transactional
-    public void create(long vehicleId, Instant startAt, Instant endAt, String reservationId) {
+    public void create(long vehicleId, Instant startAt, Instant endAt, String reservationId, String confirmationCode) {
         if (!endAt.isAfter(startAt)) {
             throw new IllegalArgumentException("end_at must be after start_at");
         }
@@ -48,6 +58,9 @@ public class Holds {
         if (!same.isEmpty()) {
             VehicleHold h = same.get(0);
             if (h.getVehicleId() == vehicleId && h.getStartAt().equals(startAt) && h.getEndAt().equals(endAt)) {
+                if (!confirmationCode.isEmpty()) { // booking had to draw another one
+                    h.setConfirmationCode(confirmationCode);
+                }
                 return; // idempotent retry
             }
             throw new HoldOverlapException("reservation " + reservationId + " already holds another window");
@@ -59,21 +72,46 @@ public class Holds {
         if (vehicle.getRetiredAt() != null) {
             throw new NotAllowedException("vehicle " + vehicleId + " is retired");
         }
-        // half-open windows: back to back is not an overlap
-        boolean taken = !em.createQuery("select h.id from VehicleHold h where h.vehicleId = :v"
-                        + " and h.startAt < :endAt and h.endAt > :startAt", Long.class)
-                .setParameter("v", vehicleId).setParameter("startAt", startAt).setParameter("endAt", endAt)
-                .setMaxResults(1).getResultList().isEmpty();
-        if (taken) {
+        if (!overlapping(vehicleId, startAt, endAt).isEmpty()) {
             throw new HoldOverlapException("vehicle " + vehicleId + " is held during that window");
         }
-        em.persist(new VehicleHold(vehicleId, startAt, endAt, reservationId));
+        em.persist(new VehicleHold(vehicleId, startAt, endAt, reservationId, confirmationCode));
+    }
+
+    /** The holds in the way, by start. Half-open windows: back to back is not an overlap. */
+    private List<VehicleHold> overlapping(long vehicleId, Instant startAt, Instant endAt) {
+        return em.createQuery("select h from VehicleHold h where h.vehicleId = :v and h.startAt < :endAt and h.endAt > :startAt"
+                        + " order by h.startAt, h.id", VehicleHold.class)
+                .setParameter("v", vehicleId).setParameter("startAt", startAt).setParameter("endAt", endAt).getResultList();
+    }
+
+    /** P6, card D4: the same overlap check and the same lock as {@link #create}. The id of the row. */
+    @Transactional
+    public long addMaintenance(long vehicleId, Instant startAt, Instant endAt) {
+        if (em.find(Vehicle.class, vehicleId) == null) {
+            throw new VehicleNotFoundException(vehicleId);
+        }
+        List<VehicleHold> inTheWay = overlapping(vehicleId, startAt, endAt);
+        if (!inTheWay.isEmpty()) {
+            throw new MaintenanceConflictException(inTheWay.stream().filter(VehicleHold::isReservation)
+                    .map(h -> h.getConfirmationCode() != null ? h.getConfirmationCode() : h.getReservationId()).toList());
+        }
+        VehicleHold row = VehicleHold.maintenance(vehicleId, startAt, endAt);
+        em.persist(row);
+        return row.getId();
+    }
+
+    /** False when there is none with this id; the hold of a reservation is never one. */
+    @Transactional
+    public boolean endMaintenance(long id) {
+        return em.createQuery("delete from VehicleHold h where h.id = :id and h.kind = 'MAINTENANCE'").setParameter("id", id)
+                .executeUpdate() == 1;
     }
 
     /** Delete the reservation's hold; no hold is also success. */
     @Transactional
     public void release(String reservationId) {
-        em.createQuery("delete from VehicleHold h where h.reservationId = :r").setParameter("r", reservationId)
+        em.createQuery("delete from VehicleHold h where h.reservationId = :r and h.kind = 'RESERVATION'").setParameter("r", reservationId)
                 .executeUpdate();
     }
 }
