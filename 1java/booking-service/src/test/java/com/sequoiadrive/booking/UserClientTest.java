@@ -37,7 +37,8 @@ class UserClientTest {
 
                     @Override
                     public void findCustomerByEmail(FindCustomerByEmailRequest request, StreamObserver<Customer> response) {
-                        response.onError(Status.NOT_FOUND.asRuntimeException());
+                        boolean known = request.getEmail().equals("ann@example.com");
+                        response.onError((known ? Status.NOT_FOUND : Status.UNAVAILABLE).asRuntimeException());
                     }
                 }).build().start();
         UserClient client = new UserClient("127.0.0.1:" + server.getPort());
@@ -45,6 +46,10 @@ class UserClientTest {
             assertEquals("2031-01-01", client.getCustomer("OK", SOON).orElseThrow().getLicenseExpiresOn());
             assertTrue(client.getCustomer("NOT_FOUND", SOON).isEmpty());
             assertTrue(client.findByEmail("a\uD800@example.com").isEmpty(), "a lone surrogate is nobody, as in 2python");
+            assertTrue(client.findByEmail(" Ann@Example.com ").isEmpty(), "asked with the stored form");
+            for (String invalid : new String[] {"", "ann", "ann@example", "\u212Aate@example.com"}) { // review round 4, finding 4
+                assertTrue(client.findByEmail(invalid).isEmpty(), "user-service is not even asked: " + invalid);
+            }
             for (String unreachable : new String[] {"UNAVAILABLE", "DEADLINE_EXCEEDED"}) {
                 assertTrue(assertThrows(UserClient.UserServiceException.class, () -> client.getCustomer(unreachable, SOON)).isUnreachable());
             }

@@ -1,5 +1,6 @@
 package com.sequoiadrive.user;
 
+import com.sequoiadrive.common.Emails;
 import com.sequoiadrive.common.SqliteColumns;
 import jakarta.annotation.PostConstruct;
 import java.util.LinkedHashMap;

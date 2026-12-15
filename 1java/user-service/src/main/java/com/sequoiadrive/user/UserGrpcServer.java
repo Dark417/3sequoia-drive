@@ -1,5 +1,6 @@
 package com.sequoiadrive.user;
 
+import com.sequoiadrive.common.Emails;
 import com.sequoiadrive.common.Ids;
 import com.sequoiadrive.common.LoopbackGrpcServer;
 import com.sequoiadrive.user.v1.Customer;

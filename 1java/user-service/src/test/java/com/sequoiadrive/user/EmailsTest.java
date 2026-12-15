@@ -2,6 +2,7 @@ package com.sequoiadrive.user;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.sequoiadrive.common.Emails;
 import org.junit.jupiter.api.Test;
 
 /** The same answers as 2python's sequoia_common.auth.normalize_email (cases checked there on 2026-12-13). */

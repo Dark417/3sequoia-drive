@@ -1,5 +1,6 @@
 package com.sequoiadrive.booking;
 
+import com.sequoiadrive.common.Emails;
 import com.sequoiadrive.user.v1.Customer;
 import com.sequoiadrive.user.v1.FindCustomerByEmailRequest;
 import com.sequoiadrive.user.v1.GetCustomerRequest;
@@ -52,7 +53,8 @@ public class UserClient implements DisposableBean {
     }
 
     public Optional<Customer> findByEmail(String email) {
-        return ask("FindCustomerByEmail", Deadline.after(TIMEOUT_SECONDS, TimeUnit.SECONDS), s -> s.findCustomerByEmail(FindCustomerByEmailRequest.newBuilder().setEmail(email).build()));
+        String normal = Emails.normalize(email); // first, as 2python: nobody has an invalid address, also when user-service is down
+        return normal == null ? Optional.empty() : ask("FindCustomerByEmail", Deadline.after(TIMEOUT_SECONDS, TimeUnit.SECONDS), s -> s.findCustomerByEmail(FindCustomerByEmailRequest.newBuilder().setEmail(normal).build()));
     }
 
     private Optional<Customer> ask(String call, Deadline deadline, Function<UserServiceGrpc.UserServiceBlockingStub, Customer> request) {
