@@ -1,7 +1,9 @@
 import pytest
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from fleet_service.db import init_db, make_engine, make_session_factory
+from fleet_service.models import Vehicle
 from fleet_service.schema import schema
 
 
@@ -83,3 +85,25 @@ async def test_naive_datetime_input_is_rejected(ctx):
     result = await schema.execute(AVAIL, variable_values={"p": "2030-06-01T10:00:00", "r": "2030-06-01T12:00:00Z"},
                                   context_value=ctx)
     assert result.errors and result.data is None
+
+
+@pytest.mark.parametrize("args, expected", [
+    ("minSeats: 7", [4, 6, 18, 20]),
+    ("minSeats: 7, sort: PRICE_ASC", [18, 6, 20, 4]),
+    ("minSeats: 7, sort: PRICE_DESC", [4, 20, 6, 18]),
+    ("transmission: MANUAL", [11]),
+    ("vehicleClass: LUXURY, transmission: AUTOMATIC, sort: PRICE_ASC", [10, 5]),
+    ('locationId: "1", minSeats: 6, vehicleClass: SUV', [4]),
+])
+async def test_seats_transmission_and_sort(ctx, args, expected):
+    """P6, F1.6; the ids are the ones of contracts/seed/fleet.json."""
+    assert [int(v["id"]) for v in (await run(ctx, "{ vehicles(" + args + ") { id } }"))["vehicles"]] == expected
+
+
+async def test_the_same_price_is_ordered_by_id_both_ways(ctx):
+    async with ctx["session_factory"]() as session:
+        await session.execute(update(Vehicle).where(Vehicle.id.in_([2, 9, 14])).values(daily_rate_cents=100))
+        await session.commit()
+    up = [int(v["id"]) for v in (await run(ctx, "{ vehicles(sort: PRICE_ASC) { id } }"))["vehicles"]]
+    down = [int(v["id"]) for v in (await run(ctx, "{ vehicles(sort: PRICE_DESC) { id } }"))["vehicles"]]
+    assert up[:3] == [2, 9, 14] and down[-3:] == [2, 9, 14]

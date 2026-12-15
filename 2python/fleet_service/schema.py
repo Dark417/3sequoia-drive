@@ -53,8 +53,17 @@ def admin_only(info: Info) -> None:
         raise business_error("FORBIDDEN", "only an admin can do this")
 
 
-async def _fetch_vehicles(info: Info, *conditions) -> list["Vehicle"]:
-    stmt = select(models.Vehicle).options(joinedload(models.Vehicle.location)).where(*conditions).order_by(models.Vehicle.id)
+_ORDER = {
+    None: [],
+    VehicleSort.PRICE_ASC: [models.Vehicle.daily_rate_cents.asc()],
+    VehicleSort.PRICE_DESC: [models.Vehicle.daily_rate_cents.desc()],
+}
+
+
+async def _fetch_vehicles(info: Info, *conditions, sort: VehicleSort | None = None) -> list["Vehicle"]:
+    """Ordered by id; with a sort, by price and then by id."""
+    stmt = (select(models.Vehicle).options(joinedload(models.Vehicle.location)).where(*conditions)
+            .order_by(*_ORDER[sort], models.Vehicle.id))
     async with info.context["session_factory"]() as session:
         return [Vehicle.from_model(v) for v in (await session.scalars(stmt)).all()]
 
@@ -190,8 +199,6 @@ class Query:
         transmission: Transmission | None = None,
         sort: VehicleSort | None = None,
     ) -> list[Vehicle]:
-        if min_seats is not None or transmission is not None or sort is not None:
-            raise _not_implemented("vehicles with minSeats, transmission or sort")
         conditions = []
         if (pickup_at is None) != (return_at is None) or (pickup_at is not None and return_at <= pickup_at):
             raise GraphQLError("pickupAt and returnAt go together, and returnAt must be after pickupAt",
@@ -207,7 +214,11 @@ class Query:
             conditions.append(models.Vehicle.location_id == key)
         if vehicle_class is not None:
             conditions.append(models.Vehicle.vehicle_class == vehicle_class.value)
-        return await _fetch_vehicles(info, *conditions)
+        if min_seats is not None:
+            conditions.append(models.Vehicle.seats >= min_seats)
+        if transmission is not None:
+            conditions.append(models.Vehicle.transmission == transmission.value)
+        return await _fetch_vehicles(info, *conditions, sort=sort)
 
     @strawberry.field(description="One vehicle, or null when the id is unknown. A retired vehicle is still found here: old reservations show it.")
     async def vehicle(self, info: Info, id: strawberry.ID) -> Vehicle | None:
