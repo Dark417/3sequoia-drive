@@ -114,11 +114,30 @@ const COUNTER_TEXT: Record<string, string> = {
   INVALID_READING: 'Check the odometer: it must be a whole number, and not lower than at pickup.',
   INVALID_TRANSITION: 'This reservation has changed. Search for it again.',
   RESERVATION_NOT_FOUND: 'This reservation no longer exists.',
+  INVALID_SWAP: 'That vehicle cannot be handed over for this reservation.',
+  VEHICLE_UNAVAILABLE: 'That vehicle is not free until the return. Choose another one.',
   FORBIDDEN: 'Your account has no access to the counter. Log in again if your role has changed.',
 };
 
 export function counterErrorText(code: string | undefined): string {
   return (code && COUNTER_TEXT[code]) || 'Something went wrong. Please try again.';
+}
+
+/** What a trip is called: until the pick-up, a class booking is "Midsize or similar", because Staff may still swap the vehicle. */
+export function formatTripVehicle(t: { status: string; bookedClass: string | null; vehicle: { year: number; make: string; model: string } }): string {
+  const handedOver = t.status === 'ACTIVE' || t.status === 'COMPLETED';
+  return t.bookedClass && !handedOver ? `${formatClass(t.bookedClass)} or similar` : `${t.vehicle.year} ${t.vehicle.make} ${t.vehicle.model}`;
+}
+
+const CHANGE_TEXT: Record<string, string> = {
+  VEHICLE_UNAVAILABLE: 'The vehicle is not free for these dates. Your trip stays as it was.',
+  CANNOT_CHANGE: 'This trip can no longer be changed.',
+  LICENSE_EXPIRED: 'Your driving license expires before the new pickup date.',
+  RESERVATION_NOT_FOUND: 'This trip no longer exists.',
+};
+
+export function changeErrorText(code: string | undefined, pickupIso: string, returnIso: string): string {
+  return (code && CHANGE_TEXT[code]) || dateErrorText(code, pickupIso, returnIso) || 'Could not change the dates. Your trip stays as it was.';
 }
 
 export function cancelErrorText(code: string | undefined): string {
