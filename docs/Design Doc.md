@@ -129,7 +129,7 @@
 | 服务 | `STACK=python` | `STACK=java` | 库 |
 |---|---|---|---|
 | `graphql-gateway` | `9081` | `8081` | 无 |
-| `fleet-service` | HTTP `9083`、gRPC `50063` | `8083`、`50053` | `fleet.db`：`locations`、`vehicles`、`vehicle_holds` |
+| `fleet-service` | HTTP `9083`、gRPC `50063` | `8083`、`50053` | `fleet.db`：`locations`、`vehicles`、`vehicle_holds`、`class_rates`（P6） |
 | `booking-service` | HTTP `9084` | `8084` | `booking.db`：`reservations` |
 | `user-service`（gRPC 从 P5 起） | HTTP `9082`、gRPC `50062` | `8082`、`50052` | `user.db`：`users` |
 

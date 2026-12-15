@@ -82,6 +82,8 @@ These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
 | Build & test `1java` | `cd 1java && ./gradlew test` (`gradlew.bat` on Windows) |
 | Compare the two stacks | `python scripts/probes/parity.py` (starts each stack in turn; exit 0 = same answers) |
 | Two Staff, one pick-up | `python scripts/probes/concurrent_pickup.py` (starts its own stack; exit 0 = exactly one won every time) |
+| Twenty customers, one class | `python scripts/probes/concurrent_class.py` (starts its own stack; exit 0 = exactly as many booked as vehicles were free) |
+| Change the dates and cancel at once | `python scripts/probes/change_vs_cancel.py` (starts its own stack; exit 0 = no hold missing, none left over) |
 
 - `STACK=python` (default) or `STACK=java` selects which backend the scripts start and test.
 - `SEED_STAFF_EMAIL`: `user-service` makes that registered account `STAFF` when it starts (`APP_ENV=local` only, which `dev.py` sets). `verify.py phase P5` and later set it themselves.

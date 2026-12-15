@@ -141,7 +141,7 @@ function Result({ row, busy, onMove, onInvalid }: ResultProps) {
   const [fuel, setFuel] = useState(''); // no default: a reading nobody took must not be saved
   const [free, setFree] = useState<Vehicle[]>([]);
   const [swap, setSwap] = useState('');
-  const canSwap = row.status === 'CONFIRMED' && row.bookedClass !== null; // a vehicle the customer chose is not swapped
+  const canSwap = row.status === 'CONFIRMED' && !!row.bookedClass; // a vehicle the customer chose is not swapped
   const operation = row.status === 'CONFIRMED' ? 'pickUp' : row.status === 'ACTIVE' ? 'returnVehicle' : null;
 
   useEffect(() => {

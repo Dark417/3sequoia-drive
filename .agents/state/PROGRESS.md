@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 17:12 · WIP P6-F10-T1 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P6 fleet. Status: in progress P6-F10-T1 (phase exit); 24 of 25 P6 tasks done
+- Steps: [x] parity steps for P6 (265 in all), probes `concurrent_class.py` and `change_vs_cancel.py`, docs; [ ] `verify.py phase P6` python; [ ] the same with STACK=java; [ ] parity; [ ] both probes on both stacks; [ ] label `needs-review`
+- Branch: claude/p6-f1-fleet · PR: #13 draft · Base: main@7a6c0cb
+- Verified: unit tests of the probes green; the first full python run was red on two e2e tests of the counter page (their answers have no `bookedClass`), fixed here, `tests/e2e/counter.spec.ts` green
+- Review: n.a. until P6 is done
+- Next: run the checks above, fix what they find
+- Blocked: none
+- Watch out: contracts and `tests/acceptance` are locked since 9e5ef95. The tag `p5-done` could not be pushed from the cloud (403)
+- For the user: (1) `git tag p5-done 7a6c0cb && git push origin p5-done`. (2) Cards in `docs/Tasks.md` 7.3. (3) Approve P7 to P10 in `docs/proposals/`
+
 ## 2026-12-15 17:09 · P6-F8-T1 · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P6 fleet: Admin manages vehicles, locations, rates and maintenance; customers book by class and change dates. Status: P6-F8-T1 done (ui-web Admin page); 24 of 25 P6 tasks done
 - Branch: claude/p6-f1-fleet · PR: #13 draft · Base: main@7a6c0cb

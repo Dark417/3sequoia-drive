@@ -85,6 +85,7 @@ North-south client traffic uses GraphQL over HTTP; synchronous east-west command
                                         +------+  +-------+  +------+
 ```
 
+- `book -> fleet` calls: `GetVehicle`, `CreateHold`, `ReleaseHold`; from P6 also `GetClassOffer`, `CreateClassHold` (pick a free vehicle of a class and hold it) and `ListReservationHolds` (the hourly clean-up). `fleet-service` verifies the token itself for Admin operations, so it needs `JWT_SECRET` from P6 on.
 - Notice: `ui-web` talks only to `api-gateway` (`/graphql`), `graphql-gw/BFF` fans out subgraph queries, and `book -> fleet` uses gRPC to lock vehicle availability atomically.
 
 ---
