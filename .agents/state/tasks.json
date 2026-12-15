@@ -836,6 +836,220 @@
       "passes": true,
       "status": "done",
       "notes": "User rule 2026-12-13: use a framework or library wherever one exists; do not hand-write security code. The interim JDK Mac verifier was only for before D1. | 2026-12-13 run 3: BLOCKED (needs the user). Tried: HmacTokenVerifier rebuilt on Jwts.parser() (verifyWith, HS256-only sig set, clock), then 2python's claim rules on the claims. 25 of 137 vectors differ. jjwt accepts what PyJWT refuses (12): latin-1 letter in token, signature not canonical base64, crit empty, b64 false, payload trailing garbage, lifetime float 86400.5, iat float, iat string, exp string, nbf string empty, nbf null, nbf list, jti null. jjwt refuses what PyJWT accepts (12): alg duplicate last wins, crit b64 with b64 true, exp float just after, exp NaN, aud zero, aud zero float, aud false, nbf string with spaces/underscore, nbf true, iss any, duplicate sub last wins. Reverted; HmacTokenVerifier unchanged. Decision card in PROGRESS 2026-12-13 23:45. | 2026-12-14 P4 eval: the same divergence is already live in common's Tokens (user-service and booking-service verify with jjwt): 27 of 136 edge vectors differ from PyJWT there (e.g. accepts iat float/string, exp string, lifetime 86400.5, aud string/list, b64 false, trailing garbage, non-canonical signature; refuses iss any, aud zero, exp float, duplicate sub). No forgery (all need the secret or are malleability). The decision covers both: the gateway verifier and common's Tokens. | 2026-12-14 user answered the card: A (inbox 01:08). jjwt checks the HS256 signature; our pre-check keeps PyJWT's token shape and claim rules on the raw JSON; gateway verifier and common Tokens; all edge token vectors on both. | 2026-12-14 done: TokenCheck (common, package-private copy in api-gateway, TokenCheckCopyTest keeps them equal) = PyJWT pre-check on raw JSON + jjwt Jwts.SIG.HS256.verify for the signature (a VerifySecureDigestRequest record; jjwt throws IllegalArgumentException on an empty signature, caught). HmacTokenVerifier and Tokens.verify delegate; issuing stays plain jjwt. Edge vectors: 136/136 on the gateway (VectorsTest) and on Tokens (common TokensVectorsTest, via Bearer.token). Checks: gradle common 296, api-gateway 240, user-service 22, booking-service 722 tests green; STACK=java verify.py logic VERIFY OK; STACK=java verify.py phase P3: all green except P3 api test_a_burst_over_the_limit (0 of 400 limited) - environment: this container has 2 CPUs, 400 one-connection-per-request httpx posts reach only ~65-77/s, below the 100/s burst; the code before this task (stash, fresh stack) fails it 3/3 too, this task's code 2/3; with the stack warm and no gradle daemon it passed 3/3. P3 browser acceptance 2/2 on a separate fresh stack."
+    },
+    {
+      "id": "P5-F1-T1",
+      "phase": "P5",
+      "group": "P5-F1",
+      "title": "Planner: contracts (user and booking graphqls, user.proto GetCustomer and FindCustomerByEmail), locked tests/acceptance/P5 (API and browser), testid table",
+      "tier": "hard",
+      "depends": [],
+      "spec": "docs/Tasks.md#p5-f1-t1",
+      "check": "python scripts/verify.py logic; python scripts/verify.py phase P3",
+      "passes": false,
+      "status": "todo",
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3."
+    },
+    {
+      "id": "P5-F2-T1",
+      "phase": "P5",
+      "group": "P5-F2",
+      "title": "2python user-service: role and profile columns, updateProfile (INVALID_PROFILE), role in the token, SEED_STAFF_EMAIL (local only)",
+      "tier": "normal",
+      "depends": [
+        "P5-F1-T1"
+      ],
+      "spec": "docs/Tasks.md#p5-f2-t1",
+      "check": "python scripts/verify.py phase P3",
+      "passes": false,
+      "status": "todo",
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3."
+    },
+    {
+      "id": "P5-F2-T2",
+      "phase": "P5",
+      "group": "P5-F2",
+      "title": "2python: user-service gRPC on 50062 (GetCustomer, FindCustomerByEmail); createReservation refuses an expired licence (LICENSE_EXPIRED, no hold)",
+      "tier": "normal",
+      "depends": [
+        "P5-F2-T1"
+      ],
+      "spec": "docs/Tasks.md#p5-f2-t2",
+      "check": "python scripts/verify.py phase P3",
+      "passes": false,
+      "status": "todo",
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3."
+    },
+    {
+      "id": "P5-F2-T3",
+      "phase": "P5",
+      "group": "P5-F2",
+      "title": "1java: the same as P5-F2-T1; common Tokens and the gateway's TokenCheck change together",
+      "tier": "normal",
+      "depends": [
+        "P5-F2-T1"
+      ],
+      "spec": "docs/Tasks.md#p5-f2-t3",
+      "check": "STACK=java python scripts/verify.py phase P3",
+      "passes": false,
+      "status": "todo",
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3."
+    },
+    {
+      "id": "P5-F2-T4",
+      "phase": "P5",
+      "group": "P5-F2",
+      "title": "1java: the same as P5-F2-T2; user-service gRPC on 50052 (grpc-java, SmartLifecycle)",
+      "tier": "normal",
+      "depends": [
+        "P5-F2-T2",
+        "P5-F2-T3"
+      ],
+      "spec": "docs/Tasks.md#p5-f2-t4",
+      "check": "STACK=java python scripts/verify.py phase P3",
+      "passes": false,
+      "status": "todo",
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3."
+    },
+    {
+      "id": "P5-F3-T1",
+      "phase": "P5",
+      "group": "P5-F3",
+      "title": "2python: late fee pure function (D1: 29 min grace, 1/6 day rate per started hour, 6 h = a day) and the table test; vectors file for Java",
+      "tier": "normal",
+      "depends": [
+        "P5-F1-T1"
+      ],
+      "spec": "docs/Tasks.md#p5-f3-t1",
+      "check": "python scripts/verify.py logic",
+      "passes": false,
+      "status": "todo",
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3."
+    },
+    {
+      "id": "P5-F3-T2",
+      "phase": "P5",
+      "group": "P5-F3",
+      "title": "1java: the same late fee function, checked against the 2python vectors",
+      "tier": "normal",
+      "depends": [
+        "P5-F3-T1"
+      ],
+      "spec": "docs/Tasks.md#p5-f3-t2",
+      "check": "STACK=java python scripts/verify.py logic",
+      "passes": false,
+      "status": "todo",
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3."
+    },
+    {
+      "id": "P5-F4-T1",
+      "phase": "P5",
+      "group": "P5-F4",
+      "title": "2python booking: staffReservations (code or email, all locations), pickUp and returnVehicle as conditional updates (INVALID_TRANSITION, INVALID_READING, FORBIDDEN), final total with the late fee",
+      "tier": "hard",
+      "depends": [
+        "P5-F2-T2",
+        "P5-F3-T1"
+      ],
+      "spec": "docs/Tasks.md#p5-f4-t1",
+      "check": "python scripts/verify.py phase P3",
+      "passes": false,
+      "status": "todo",
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3."
+    },
+    {
+      "id": "P5-F4-T2",
+      "phase": "P5",
+      "group": "P5-F4",
+      "title": "1java booking: the same as P5-F4-T1 (updates that return the changed row count)",
+      "tier": "hard",
+      "depends": [
+        "P5-F4-T1",
+        "P5-F2-T4",
+        "P5-F3-T2"
+      ],
+      "spec": "docs/Tasks.md#p5-f4-t2",
+      "check": "STACK=java python scripts/verify.py phase P3",
+      "passes": false,
+      "status": "todo",
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3."
+    },
+    {
+      "id": "P5-F5-T1",
+      "phase": "P5",
+      "group": "P5-F5",
+      "title": "2python: NO_SHOW after NO_SHOW_GRACE_HOURS (default 24): background job every minute in booking-service, then release the hold; markNoShows for Staff",
+      "tier": "normal",
+      "depends": [
+        "P5-F4-T1"
+      ],
+      "spec": "docs/Tasks.md#p5-f5-t1",
+      "check": "python scripts/verify.py phase P3",
+      "passes": false,
+      "status": "todo",
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3."
+    },
+    {
+      "id": "P5-F5-T2",
+      "phase": "P5",
+      "group": "P5-F5",
+      "title": "1java: the same as P5-F5-T1 (ScheduledExecutorService under SmartLifecycle)",
+      "tier": "normal",
+      "depends": [
+        "P5-F5-T1",
+        "P5-F4-T2"
+      ],
+      "spec": "docs/Tasks.md#p5-f5-t2",
+      "check": "STACK=java python scripts/verify.py phase P3",
+      "passes": false,
+      "status": "todo",
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3."
+    },
+    {
+      "id": "P5-F6-T1",
+      "phase": "P5",
+      "group": "P5-F6",
+      "title": "ui-web: profile form (profile-* testids); LICENSE_EXPIRED points to it",
+      "tier": "normal",
+      "depends": [
+        "P5-F2-T4"
+      ],
+      "spec": "docs/Tasks.md#p5-f6-t1",
+      "check": "python scripts/verify.py phase P3",
+      "passes": false,
+      "status": "todo",
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3."
+    },
+    {
+      "id": "P5-F6-T2",
+      "phase": "P5",
+      "group": "P5-F6",
+      "title": "ui-web: counter page #/staff (find, pick up, return, late fee and final total, mark no-shows); Customer sees staff-forbidden",
+      "tier": "normal",
+      "depends": [
+        "P5-F6-T1",
+        "P5-F5-T2"
+      ],
+      "spec": "docs/Tasks.md#p5-f6-t2",
+      "check": "python scripts/verify.py phase P5; STACK=java python scripts/verify.py phase P5",
+      "passes": false,
+      "status": "todo",
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3."
+    },
+    {
+      "id": "P5-F7-T1",
+      "phase": "P5",
+      "group": "P5-F7",
+      "title": "Phase exit: parity.py P5 steps with 0 differences, concurrent pick-up probe, README / AGENTS / architecture ports and variables",
+      "tier": "normal",
+      "depends": [
+        "P5-F6-T2"
+      ],
+      "spec": "docs/Tasks.md#p5-f7-t1",
+      "check": "python scripts/verify.py phase P5; STACK=java python scripts/verify.py phase P5; python scripts/probes/parity.py",
+      "passes": false,
+      "status": "todo",
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3."
     }
   ]
 }

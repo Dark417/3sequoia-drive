@@ -1,4 +1,4 @@
-# Sequoia Drive Tasks：P0 到 P4
+# Sequoia Drive Tasks：P0 到 P5
 
 > 把 Roadmap 的 P0（找车）和 P1（预订）拆成一个 task 一个 commit 的清单，给 implementer 照着做。
 > 和 `.agents/state/tasks.json` 一致。P4 起编号是三级（`P4-F1-T1`）。
@@ -21,7 +21,10 @@
 - [6. P4 Java](#6-p4-java)
   - [6.1 通用约定（P4）](#61-通用约定p4)
   - [6.2 等你定的事](#62-等你定的事)
-- [7. 给实现者的风险清单](#7-给实现者的风险清单)
+- [7. P5 柜台](#7-p5-柜台)
+  - [7.1 用户定下的规则（P5 Plan 的决策卡）](#71-用户定下的规则p5-plan-的决策卡)
+  - [7.2 通用约定（P5）](#72-通用约定p5)
+- [8. 给实现者的风险清单](#8-给实现者的风险清单)
 
 ---
 
@@ -1020,7 +1023,152 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
 - 失败时 PR 上显示红叉；不加自动合并。
 - **Check**：在一个 pull request 上看到两个平台都绿（没有 `gh` 的 session：写进 `notes`，交给 PC 确认）。
 
-## 7. 给实现者的风险清单
+## 7. P5 柜台
+
+目标见 [Roadmap](Roadmap.md) 的 P5 和 [P5 Plan](proposals/P5%20Plan.md)（2026-12-14 用户批准，Jarvis `261214-1601-seq-p5-plan`）：一个订单能从预订走到还车结束；Staff 找单、交车、收车；晚还加收；没来取车的订单自动 `NO_SHOW` 并放车。**两个 stack 一起做**：每个 feature 先 `2python` 再 `1java`，同一套验收测试。编号三级：`P5-F<feature>-T<task>`。
+
+| Feature | 做完的标志 | 任务 |
+|---|---|---|
+| F1 契约和验收测试 | `contracts/` 改完，`tests/acceptance/P5/` 锁定（这时是红的） | T1 |
+| F2 角色和个人资料（F3.4、F3.5） | 两个 stack 上 `updateProfile`、token 里的 `role`、`LICENSE_EXPIRED`、`FORBIDDEN` 的验收测试通过 | T1 到 T4 |
+| F3 晚还费（F5.4） | 两边同一张表格的样例逐条一样 | T1、T2 |
+| F4 找单、交车、收车（F5.1 到 F5.3） | 两个 stack 上状态机和金额的验收测试通过 | T1、T2 |
+| F5 没来取车（F5.5） | 两个 stack 上宽限期后 `NO_SHOW`、车能再订 | T1、T2 |
+| F6 页面 | Playwright 走完 订 → 交 → 收；Customer 看到"没有权限" | T1、T2 |
+| F7 收尾 | `verify.py phase P5` 两个 stack 都过；parity 零差异；并发交车 probe | T1 |
+
+### 7.1 用户定下的规则（P5 Plan 的决策卡）
+
+- **D1 晚还费 = A**：迟还 29 分钟以内不收。超过以后：`整天数 = floor(迟还 / 24 h)`，每个整天收一天日租；余下部分按开始的小时数算（不满一小时按一小时），费用 `min(日租, ceil(日租 × 小时数 / 6))`，满 6 小时就是一整天。按真实经过的时间算（UTC），夏令时不影响，和租期天数的算法一致。日租是下单时的 `dailyRateCents`。
+- **D2 = A**：token 的 claims 加 `role`（`CUSTOMER` / `STAFF` / `ADMIN`）。改角色要重新登录才生效。Staff 的接口只看 token 里的 `role`，不再问 user-service。
+- **D3 = A**：Staff 看所有门店的订单。
+- **D4 = C**：宽限期可配置，环境变量 `NO_SHOW_GRACE_HOURS`，默认 24；两个 stack 同名同默认值。
+- **D5 = A**：booking-service 里每分钟跑一次的后台任务（两个 stack 各一个），另加 Staff 的手动按钮（mutation）兜底。
+- **D6 = A**：booking 在 `createReservation` 时用 gRPC `GetCustomer` 问 user-service（新 proto `contracts/proto/user/v1/user.proto`）；user-service 第一次开 gRPC 端口：`2python` 50062、`1java` 50052。
+- **D7 = A**：`SEED_STAFF_EMAIL`：user-service 启动时把这个邮箱的账号提升为 `STAFF`（账号要先注册过；没有就记一条 INFO，不建账号）。只在 `APP_ENV=local` 生效。
+
+### 7.2 通用约定（P5）
+
+- **interfaces are add-only**：只加字段、类型、枚举值、错误码，不改已有的。数据库只加列（默认值让旧行照样能读），两个 stack 建出来的表结构逐列一致。
+- **合同先改**：`contracts/**` 和 `tests/acceptance/P5/**` 只在 F1-T1 的 planner 提交里改；之后的任务不许动，觉得错了写进 `notes` 然后停。测试守卫的基准改成 F1-T1 的 commit。
+- **状态跳转**：只有 `CONFIRMED → ACTIVE → COMPLETED`、`CONFIRMED → CANCELLED`（已有）、`CONFIRMED → NO_SHOW`。每一步是一条带旧状态条件的 UPDATE（`WHERE status = 'CONFIRMED'`），改到 0 行就是 `INVALID_TRANSITION`（订单存在时）；所以并发只有一个赢。
+- **写的顺序**：`NO_SHOW` 和取消一样，先改状态再放车（Design Doc 4.4）；放车失败只留孤儿 hold，记 ERROR，下一轮后台任务不重试（订单已不是 `CONFIRMED`）。
+- **错误码**（加到 `booking.graphqls` / `user.graphqls` 头部的清单）：`FORBIDDEN`（登录了但角色不够）、`INVALID_PROFILE`、`LICENSE_EXPIRED`（只看填了的到期日；没填驾照照样能订，否则 P1 到 P3 锁定的验收测试会失败——要不要强制填，留给你定，见 Progress）、`INVALID_TRANSITION`、`INVALID_READING`（里程不是非负整数或还车小于交车；油量不是 0 到 8 的整数）。
+- **每个实现任务**：两边行为一样，`scripts/probes/parity.py` 在 F7 加步骤；Java 任务跑 `STACK=java`。
+- **界面的 data-testid（P5 新增，F1-T1 定稿）**：`profile-name`、`profile-phone`、`profile-license-number`、`profile-license-expires`、`profile-save`、`profile-error`、`staff-search-code`、`staff-search-email`、`staff-search`、`staff-result`、`staff-status`、`staff-odometer`、`staff-fuel`、`staff-pickup`、`staff-return`、`staff-late-fee`、`staff-final-total`、`staff-error`、`staff-no-show`、`staff-forbidden`。
+
+### P5-F1-T1
+
+**Planner：合同、proto、锁定验收测试。（`tier: hard`）**
+
+- `contracts/graphql/user.graphqls`：`enum Role`；`User.role`、`User.profile: Profile`（`fullName`、`phone`、`licenseNumber`、`licenseExpiresOn`，日期是 `YYYY-MM-DD` 字符串）；`Mutation.updateProfile(input: ProfileInput!): User!`；错误码 `FORBIDDEN`、`INVALID_PROFILE`。
+- `contracts/graphql/booking.graphqls`：`ReservationStatus` 加 `ACTIVE`、`COMPLETED`、`NO_SHOW`；`Reservation` 加 `pickedUpAt`、`returnedAt`、`odometerOut`、`odometerIn`、`fuelOut`、`fuelIn`、`lateFeeCents`、`finalTotalCents`（都可空）；`Query.staffReservations(confirmationCode: String, email: String): [Reservation!]!`；`Mutation.pickUp(confirmationCode, odometer, fuel)`、`returnVehicle(confirmationCode, odometer, fuel)`、`markNoShows: Int!`（返回这次标记的数量）；错误码见 7.2。
+- `contracts/proto/user/v1/user.proto`：`GetCustomer(id) → {id, email, license_expires_on}`；按邮箱找单要邮箱到 id，同一个 service 加 `FindCustomerByEmail(email)`（找不到返回 `NOT_FOUND` 状态）。
+- `tests/acceptance/P5/`：API 测试（每条 7.1、7.2 的规则一条以上，包括并发交车只有一个成功、晚还费表格里的 3 个点、`NO_SHOW` 后车能再订——宽限期用 `NO_SHOW_GRACE_HOURS=0` 的启动参数）和浏览器测试（订 → 交 → 收；Customer 打开 `#/staff` 看到 `staff-forbidden`）。逐行对照 Requirements F3.4、F3.5、F5.1 到 F5.5 和上面的 testid 表。
+- `docs/decisions.md` 一行；Progress 的 "Watch out" 写新的测试守卫基准。
+- **Check**：`python scripts/verify.py logic`（supergraph 能组出来）；`python scripts/verify.py phase P3` 仍然全过（P5 的测试红是预期的）。
+
+### P5-F2-T1
+
+**`2python`：角色、个人资料、token 里的 `role`、`SEED_STAFF_EMAIL`。**
+
+- `user.users` 加 `role`（默认 `CUSTOMER`）、`full_name`、`phone`、`license_number`、`license_expires_on`。
+- `updateProfile`：要登录；四个字段都校验（名字和电话非空、长度上限、日期合法），不合法 `INVALID_PROFILE`。`me` 返回 `role` 和 `profile`。
+- `sequoia_common/auth`：签发时 claims 加 `role`；校验时 `role` 必须是三个值之一，否则 token 无效（旧 token 没有 `role` 时按 `CUSTOMER`）。api-gateway 只验签名和时间，不看 `role`。
+- `SEED_STAFF_EMAIL`（7.1 D7）；`scripts/dev.py` 在 local 默认不设。
+- **Check**：`python scripts/verify.py phase P3`；P5 测试里 profile 和 role 那几条通过（报告里列出）。
+
+### P5-F2-T2
+
+**`2python`：user-service 的 gRPC，booking 订车时查驾照。**
+
+- user-service 起 gRPC 50062（`GetCustomer`、`FindCustomerByEmail`），和 fleet 的写法一致；`dev.py` 传端口。
+- `createReservation`：先问 `GetCustomer`，驾照到期日早于取车日 → `LICENSE_EXPIRED`（没填不拦，见 7.2），**不建 hold**。user-service 不可用时返回已有的服务不可用错误码，不放行。
+- **Check**：`python scripts/verify.py phase P3`；P5 的 `LICENSE_EXPIRED` 测试通过。
+
+### P5-F2-T3
+
+**`1java`：同 F2-T1。** `common` 的 `Tokens` 和 api-gateway 的 `TokenCheck` 一起改（两份必须一样，`TokenCheckCopyTest`）。
+
+- **Check**：`STACK=java python scripts/verify.py phase P3`；和 F2-T1 同样的 P5 测试通过。
+
+### P5-F2-T4
+
+**`1java`：同 F2-T2。** user-service 开 gRPC 50052，直接用 `grpc-java`、`SmartLifecycle` 启停（P4 的写法）。
+
+- **Check**：`STACK=java python scripts/verify.py phase P3`；`LICENSE_EXPIRED` 测试通过。
+
+### P5-F3-T1
+
+**`2python`：晚还费的纯函数和表格测试。**
+
+- `sequoia_common/` 一个函数 `late_fee_cents(return_at, returned_at, daily_rate_cents)`，规则见 7.1 D1。
+- `tests/unit` 的表格至少覆盖：准时、早还、晚 29 分钟（0）、晚 30 分钟（1 小时）、晚 59 分钟、晚 1 小时整、晚 5 小时 1 分（6 小时 = 一天）、晚 1 天、晚 1 天 3 小时、跨夏令时（按真实小时）、日租除不尽 6。
+- 把表格写成 `contracts/` 以外的样例文件（`2python` 生成，`1java` 读），给 F3-T2 用。
+- **Check**：`python scripts/verify.py logic`。
+
+### P5-F3-T2
+
+**`1java`：同 F3-T1，读同一份样例逐条对。**
+
+- **Check**：`STACK=java python scripts/verify.py logic`。
+
+### P5-F4-T1
+
+**`2python`：`staffReservations`、`pickUp`、`returnVehicle`。（`tier: hard`）**
+
+- 权限：没登录 `UNAUTHENTICATED`；`role` 不是 `STAFF` 或 `ADMIN` → `FORBIDDEN`。
+- `staffReservations`：按确认号，或按邮箱（邮箱先规范化，再 `FindCustomerByEmail`，再按客户 id 查）；两个都给或都不给 → `BAD_USER_INPUT`；所有门店（D3）。
+- `booking.reservations` 加 P5 Plan 第 3 节的列。`pickUp`：`CONFIRMED → ACTIVE`，记 `picked_up_at`、里程、油量。`returnVehicle`：`ACTIVE → COMPLETED`，记还车数据，`late_fee_cents` 用 F3-T1 的函数，`final_total_cents = total_cents + late_fee_cents`。条件更新见 7.2；读数不合法 `INVALID_READING`，状态不变。
+- 已完成的订单不放车（hold 本来就在租期内结束）；`COMPLETED` 不改 fleet。
+- **Check**：`python scripts/verify.py phase P3`；P5 的状态机、金额、并发交车测试通过。
+
+### P5-F4-T2
+
+**`1java`：同 F4-T1。（`tier: hard`）** 条件更新用 JPA 的 `@Modifying` 查询或 `JdbcTemplate`，返回改到的行数。
+
+- **Check**：`STACK=java python scripts/verify.py phase P3`；同样的 P5 测试通过。
+
+### P5-F5-T1
+
+**`2python`：没来取车。**
+
+- `NO_SHOW_GRACE_HOURS`（默认 24，可以是 0）；booking-service 的 lifespan 里一个每分钟一次的任务：`pickup_at + 宽限期 < 现在` 且 `CONFIRMED` 的订单，逐个条件更新成 `NO_SHOW`，然后 gRPC 放车（7.2 的顺序）。
+- `markNoShows`：Staff 手动跑同一个函数，返回数量；Customer `FORBIDDEN`。
+- 宽限期内交车照常。测试用注入的时钟，不睡。
+- **Check**：`python scripts/verify.py phase P3`；P5 的 `NO_SHOW` 测试通过。
+
+### P5-F5-T2
+
+**`1java`：同 F5-T1。** 后台任务用 `ScheduledExecutorService`（`SmartLifecycle` 启停），不引入 Spring 的 `@Scheduled` 以外的依赖。
+
+- **Check**：`STACK=java python scripts/verify.py phase P3`；`NO_SHOW` 测试通过。
+
+### P5-F6-T1
+
+**`ui-web`：个人资料。**
+
+- "我的账户"里一个表单（7.2 的 `profile-*`），保存后显示；`LICENSE_EXPIRED` 时预订页提示去填驾照，链到这个表单。
+- **Check**：`python scripts/verify.py phase P3`（两个 stack 的 e2e 用同一个 UI）。
+
+### P5-F6-T2
+
+**`ui-web`：柜台页面 `#/staff`。**
+
+- 找单（确认号或邮箱）、结果列表、交车、收车（里程、油量 0 到 8 的选择），显示晚还费和最终金额；"标记没来取车"按钮调 `markNoShows`。Customer 或没登录：只显示 `staff-forbidden`，不发 Staff 请求。导航里只有 Staff 和 Admin 看到入口。
+- 375 px 宽能用（P2 的教训）。
+- **Check**：`python scripts/verify.py phase P5` 和 `STACK=java python scripts/verify.py phase P5`。
+
+### P5-F7-T1
+
+**收尾：parity、并发交车 probe、文档。**
+
+- `scripts/probes/parity.py` 加 P5 的步骤（Staff 账号用 `SEED_STAFF_EMAIL`；晚还费用注入时间或 `NO_SHOW_GRACE_HOURS=0` 能测到的部分），零差异。
+- 新 probe `scripts/probes/concurrent_pickup.py`：两个 Staff 同时交同一单 50 次，每次恰好一个成功。
+- `README.md`、`AGENTS.md`、`docs/architecture.md` 的端口表（user gRPC 50052 / 50062）和环境变量同步。
+- **Check**：`python scripts/verify.py phase P5`、`STACK=java python scripts/verify.py phase P5`、`python scripts/probes/parity.py` 都是 0。
+
+## 8. 给实现者的风险清单
 
 - **Strawberry 的字段名**：Python 里写 `daily_rate_cents`，默认会自动变成 `dailyRateCents`；`ID` 类型用 `strawberry.ID`。验收测试会用 introspection 逐字段对照 contract，包括可空性和参数。
 - **Strawberry Federation 的 `@link` 版本**：contract 写的是 v2.3，`strawberry.federation.Schema(enable_federation_2=True)` 生成的版本可能不同。验收测试只要求 SDL 里有 `@key`，不比版本号。

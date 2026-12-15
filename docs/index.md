@@ -13,6 +13,6 @@
 | [Requirements](Requirements.md) | Deciding what a customer, staff member, admin or host sees and does: F1 to F8, non-functional requirements, out of scope, open assumptions |
 | [Roadmap](Roadmap.md) | Planning or starting a phase: goals, tasks and exit criteria for P0 to P10 (rental company first, Turo-style hosts from P9) |
 | [Design Doc](Design%20Doc.md) | Before any code work: directory layout, domain model, the P1 booking path (hold atomicity, write order, pricing, error codes, gateway), service rules, test layers, invariants, command contract, pre-approved dependencies |
-| [Tasks](Tasks.md) | Building the current phase (P0 done, P1 in progress): one task per commit, ports, seed, UI test ids |
+| [Tasks](Tasks.md) | Building a phase (P0 to P5; P5 in section 7): one task per commit, ports, seed, UI test ids |
 | [Dev Loop](Dev%20Loop.md) | Starting or resuming a phase (`开工 P<n>`): roles, steps 0 to 6, task order, stop conditions, when to ask the user |
-| [P5 Plan](proposals/P5%20Plan.md) | Proposal, waiting for your approval: P5 counter (roles, profile, pick-up, return, late fee, no-show): features, acceptance, data model and API changes, decision cards D1 to D7 |
+| [P5 Plan](proposals/P5%20Plan.md) | Approved 2026-12-14 (tasks in Tasks section 7): P5 counter (roles, profile, pick-up, return, late fee, no-show): features, acceptance, data model and API changes, decision cards D1 to D7 |

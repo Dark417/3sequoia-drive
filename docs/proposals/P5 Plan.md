@@ -1,6 +1,7 @@
 # P5 Plan（提案）：柜台
 
-> 状态：提案（2026-12-14，Claude Code 云端会话写），**等你批准**。批准前不写 P5 的代码；本 branch（`phase/P3`）的 phase gate 也不收 P5 的提交。
+> 状态：**已批准**（2026-12-14，用户在 Jarvis `261214-1601-seq-p5-plan` 确认：按提案；D1 A、D2 A、D3 A、D4 C、D5 A、D6 A、D7 A）。任务在 `docs/Tasks.md` 第 7 节和 `tasks.json`。P5 的代码在 PR #2 合并后从 `main` 开新 lane 写。
+> 原状态：提案（2026-12-14，Claude Code 云端会话写）。
 > 来源：`docs/Roadmap.md` 的 P5、`docs/Requirements.md` 的 F3.4、F3.5、F5.1 到 F5.5、`docs/Design Doc.md` 第 3 节的状态机。
 
 ## Index
