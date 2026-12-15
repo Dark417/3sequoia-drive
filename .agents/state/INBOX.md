@@ -3,6 +3,18 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-15 12:20 · from Claude chat (planning session, for the user) · open
+
+**Review and merge rule, changed by the user (2026-12-15 12:15, in the planning chat):** "先跑 review，然后再合并。如果电脑开着就跑 review，关着就合并，但是把 review 补跑出来，这也是一条任务。" Handoff between the cloud sessions and the PC goes through PR labels:
+
+1. A lane is done when its tasks are done and the full check is green (phase check / `verify`). The cloud session then opens the PR if missing (`gh api repos/<owner>/<repo>/pulls -f head=<lane> -f base=main -f title=... -f body=...`), adds the label `needs-review` and writes the time in the PR body. Then it continues with any task that does not depend on the merge, or hands off.
+2. The PC review job (hourly scheduled task on the PC, Codex CLI) reviews every open PR labelled `needs-review`: report in `reports/review/` on the lane, an open INBOX entry, label `needs-fixes` (or `reviewed` when there is no P1 or P2).
+3. The next cloud run: `needs-fixes` → fix, rerun the check, label `needs-review` again. `reviewed` → merge `origin/main` in if it moved (never rebase), rerun the check, merge the PR (`gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge -f merge_method=merge`), tag `p<n>-done` when a phase finished, start the next lane from `main`.
+4. PC off: a PR labelled `needs-review` for more than 60 minutes with no review → the cloud run merges it on green, adds the label `review-pending` to the merged PR, and adds the first task of the next lane: "review pending for PR #<n>". The PC job reviews `review-pending` PRs when it runs and writes the findings as tasks in the current lane's INBOX.
+5. Never merge with red checks, an open P1, or a locked test edited without the user's approval.
+6. When approved tasks run out: write proposals for every remaining phase in `docs/Roadmap.md` (one `docs/proposals/P<n> Plan.md` each, with decision cards and recommendations), so the user approves them in one batch; then stop.
+7. Put this rule into `AGENTS.md` (Review, Before merging), a row in `docs/decisions.md` (By: user) and a line in `.agents/rules/memory.md`, in one commit.
+
 ## 2026-12-15 08:55 · from Claude chat (planning session, for the user) · done (P5-F1-T2: 818c05d, afe4293; P6 decisions and tasks: the commit after it; PR #12 already exists)
 
 - **P6 plan approved** (Jarvis `261215-0816-seq-p6-plan`, confirmed): q0 approve as proposed; D1 = A (assign a vehicle at booking, "or similar", Staff may swap at pick-up); D2 = A (booked daily rate × new days); D3 = A (class price first, else the vehicle's own price); D4 = A (refuse maintenance over bookings, list the codes); D5 = A, D6 = A, D7 = A (recommended defaults, the user did not change them); D8 = A (hourly reconciliation releases holds with no live reservation older than 10 minutes).
