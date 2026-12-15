@@ -16,6 +16,16 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 03:12 · session start: P5 lane · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: a reservation goes from booking to return, on both stacks. Status: in progress inbox 2026-12-15 02:54 item 4. Steps: [ ] find the cause of the bystander's 502 on Java [ ] fix with a failing test first [ ] then P5-F1-T1
+- Branch: claude/p5-f1-roles · PR: none yet (opened after the first push) · Base: main@4d929ab
+- Verified: 4d929ab (main) · not run on this lane yet
+- Review: n.a. until the lane is done (PC review of PR #2 round 6 is still open)
+- Next: inbox item 4 (Java edge 502), then P5-F1-T1
+- Blocked: none
+- Watch out: cloud only: `STACK=java` phase P3 is red on `test_a_burst_over_the_limit` (2 CPUs, the test client cannot pass 100 requests per second). `gh pr` is refused in the cloud, use `gh api`. Windows PC: LF checkout, real JDK 21, `UI_PORT=5174`.
+- For the user: none
+
 ## 2026-12-15 01:31 · handoff: review round 5 fixed (5/5), P5 licence card A recorded · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: PR #2 (P3 + P4, both stacks) ready for the PC re-review after Codex round 5. Status: done, waiting for review and merge.
 - Branch: phase/P3 · PR: #2 needs-review into main · Base: main@906afac
