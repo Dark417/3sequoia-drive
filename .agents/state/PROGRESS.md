@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 08:57 · in progress: review PR #12 round 1, finding 4 card · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter; fix the Codex findings of `reports/review/Codex Review P5 Round 1.md`. Status: in progress
+- Steps: ✅ 1 · ✅ 2 · ✅ 3 · ✅ 5 (all fixed, one commit each) · ✅ 4 decision card written · ⬜ inbox 08:55: P5-F1-T2 = A, P6 cards and task list (no P6 code) · ⬜ phase P5 check on both stacks, parity, handoff
+- Branch: claude/p5-f1-roles · PR: #12 draft, label needs-review · Base: main@4d929ab
+- Verified: docs only since finding 5
+- Review: round 1 done on the PC (0 P1, 3 P2, 2 P3); being fixed
+- Next: P5-F1-T2
+- Blocked: P5-F1-T2 (User.role): decision card in `docs/Tasks.md`
+- Watch out: No P6 work before the user's approval (Jarvis `261215-0816-seq-p6-plan`). Do not edit `tests/acceptance/**` or `contracts/`. Test guard: `git diff 368190a -- contracts tests/acceptance` must be empty. New container: run `pip install -e "2python[dev]"` again after `scripts/gen_proto.py` (else "No module named sequoia_proto"); wait a minute after a Maven 429.
+- For the user: P6 plan cards D1 to D8; card P5-F1-T2
+
 ## 2026-12-15 08:57 · in progress: review PR #12 round 1, finding 5 · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P5 counter; fix the Codex findings of `reports/review/Codex Review P5 Round 1.md`. Status: in progress
 - Steps: ✅ 1 · ✅ 2 · ✅ 3 · ✅ 5 (all fixed, one commit each) · ⬜ 4 decision card only (locked test) · ⬜ inbox 08:55: P5-F1-T2 = A, P6 cards and task list (no P6 code) · ⬜ phase P5 check on both stacks, parity, handoff
