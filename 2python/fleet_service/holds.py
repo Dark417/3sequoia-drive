@@ -1,5 +1,6 @@
 """The only place that writes vehicle_holds (Design Doc 4.3, invariant I3)."""
-from datetime import datetime
+import uuid
+from datetime import datetime, timezone
 
 from sqlalchemy import delete, exists, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -10,6 +11,14 @@ from fleet_service.models import Vehicle, VehicleHold
 
 class VehicleNotFoundError(Exception):
     pass
+
+
+class MaintenanceConflictError(Exception):
+    """P6. `codes`: the confirmation codes of the reservations in the way, by start; empty when it is only maintenance."""
+
+    def __init__(self, codes: list[str]):
+        super().__init__("the vehicle is taken during that window")
+        self.codes = codes
 
 
 class NotAllowedError(Exception):
@@ -31,6 +40,7 @@ async def create_hold(
     start_at: datetime,
     end_at: datetime,
     reservation_id: str,
+    confirmation_code: str = "",
 ) -> None:
     if end_at <= start_at:
         raise ValueError("end_at must be after start_at")
@@ -41,6 +51,9 @@ async def create_hold(
         same = await session.scalar(select(VehicleHold).where(VehicleHold.reservation_id == reservation_id))
         if same is not None:
             if (same.vehicle_id, same.start_at, same.end_at) == (vehicle_id, start_at, end_at):
+                if confirmation_code:  # booking had to draw another one
+                    same.confirmation_code = confirmation_code
+                    await session.commit()
                 return  # idempotent retry
             raise HoldOverlapError(f"reservation {reservation_id} already holds another window")
         vehicle = await session.get(Vehicle, vehicle_id)
@@ -53,12 +66,38 @@ async def create_hold(
         )
         if taken:
             raise HoldOverlapError(f"vehicle {vehicle_id} is held during that window")
-        session.add(VehicleHold(vehicle_id=vehicle_id, start_at=start_at, end_at=end_at, reservation_id=reservation_id))
+        session.add(VehicleHold(vehicle_id=vehicle_id, start_at=start_at, end_at=end_at, reservation_id=reservation_id,
+                                kind="RESERVATION", created_at=datetime.now(timezone.utc), confirmation_code=confirmation_code or None))
         await session.commit()
 
 
 async def release_hold(session_factory: async_sessionmaker[AsyncSession], reservation_id: str) -> None:
     """Delete the reservation's hold; no hold is also success."""
     async with session_factory() as session:
-        await session.execute(delete(VehicleHold).where(VehicleHold.reservation_id == reservation_id))
+        await session.execute(delete(VehicleHold).where(VehicleHold.reservation_id == reservation_id, VehicleHold.kind == "RESERVATION"))
         await session.commit()
+
+
+async def add_maintenance(session_factory: async_sessionmaker[AsyncSession], vehicle_id: int, start_at: datetime, end_at: datetime) -> int:
+    """P6, card D4: the same overlap check and the same lock as create_hold. Returns the id of the row."""
+    async with session_factory() as session:
+        await session.connection(execution_options=IMMEDIATE)
+        if await session.get(Vehicle, vehicle_id) is None:
+            raise VehicleNotFoundError(vehicle_id)
+        in_the_way = (await session.scalars(select(VehicleHold).where(
+            VehicleHold.vehicle_id == vehicle_id, overlaps(start_at, end_at)).order_by(VehicleHold.start_at, VehicleHold.id))).all()
+        if in_the_way:
+            raise MaintenanceConflictError([h.confirmation_code or h.reservation_id for h in in_the_way if h.kind == "RESERVATION"])
+        row = VehicleHold(vehicle_id=vehicle_id, start_at=start_at, end_at=end_at, reservation_id=f"maintenance:{uuid.uuid4()}",
+                          kind="MAINTENANCE", created_at=datetime.now(timezone.utc))
+        session.add(row)
+        await session.commit()
+        return row.id
+
+
+async def end_maintenance(session_factory: async_sessionmaker[AsyncSession], maintenance_id: int) -> bool:
+    """False when there is none with this id; the hold of a reservation is never one."""
+    async with session_factory() as session:
+        done = await session.execute(delete(VehicleHold).where(VehicleHold.id == maintenance_id, VehicleHold.kind == "MAINTENANCE"))
+        await session.commit()
+        return done.rowcount == 1

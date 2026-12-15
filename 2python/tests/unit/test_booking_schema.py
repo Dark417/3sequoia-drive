@@ -36,10 +36,10 @@ class SpyFleet(FleetClient):
         self.timeouts += timeout
         return await super().get_daily_rate(vehicle_id, *timeout)
 
-    async def create_hold(self, *args):
+    async def create_hold(self, *args, **more):
         self.calls += 1
         self.timeouts += args[4:]
-        return await super().create_hold(*args)
+        return await super().create_hold(*args, **more)
 
     async def release_hold(self, reservation_id, *timeout):
         self.released.append(reservation_id)
@@ -138,6 +138,24 @@ async def test_insert_failure_releases_the_hold(ctx, monkeypatch):
     assert len(ctx["fleet"].released) == 1
     monkeypatch.undo()
     assert (await run(ctx, CREATE, v="2", p=P, r=R))["createReservation"]["status"] == "CONFIRMED"  # vehicle 2 is free
+
+
+async def test_a_code_drawn_again_reaches_the_hold(ctx, monkeypatch):
+    """P6, card D4: fleet names the reservation to an Admin whose maintenance is refused."""
+    first = (await run(ctx, CREATE, v="1", p=P, r=R))["createReservation"]["confirmationCode"]
+    codes = iter([first, first, "SQ-THIRD2"])
+    monkeypatch.setattr(booking_schema, "new_confirmation_code", lambda: next(codes))
+    sent = []
+    create_hold = ctx["fleet"].create_hold
+
+    async def spy(*args, **more):
+        sent.append((args[3], more["confirmation_code"]))
+        await create_hold(*args, **more)
+
+    monkeypatch.setattr(ctx["fleet"], "create_hold", spy)
+    r = (await run(ctx, CREATE, v="2", p=P, r=R))["createReservation"]
+    assert r["confirmationCode"] == "SQ-THIRD2"
+    assert sent == [(r["id"], first), (r["id"], first), (r["id"], "SQ-THIRD2")]
 
 
 async def test_cancel_frees_the_vehicle(ctx):
@@ -348,8 +366,8 @@ async def test_a_licence_answer_that_used_up_the_time_books_nothing(ctx, monkeyp
 async def test_a_hold_without_an_answer_is_released(ctx, monkeypatch):
     create_hold = ctx["fleet"].create_hold
 
-    async def written_but_no_answer(*args):
-        await create_hold(*args)
+    async def written_but_no_answer(*args, **more):
+        await create_hold(*args, **more)
         raise FleetUnreachableError("CreateHold failed: DEADLINE_EXCEEDED")
 
     monkeypatch.setattr(ctx["fleet"], "create_hold", written_but_no_answer)

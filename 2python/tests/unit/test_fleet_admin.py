@@ -3,10 +3,11 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 from graphql import GraphQLError
+from sqlalchemy import select
 
 from fleet_service import catalogue, holds
 from fleet_service.db import init_db, make_engine, make_session_factory
-from fleet_service.models import Location, Vehicle
+from fleet_service.models import Location, Vehicle, VehicleHold
 
 NOW = datetime(2030, 6, 1, 10, tzinfo=timezone.utc)
 DAY = timedelta(days=1)
@@ -71,3 +72,33 @@ async def test_a_location_code_that_is_taken_changes_nothing(sf):
     async with sf() as session:
         assert (await session.get(Location, 5)).name == "Waco" and await session.get(Location, 6) is None
     assert (await catalogue.save_location(sf, "5", {**waco, "opening_hours": "Daily"})).opening_hours == "Daily", "its own code is no conflict"
+
+
+async def test_maintenance_is_a_hold_that_only_end_maintenance_removes(sf):
+    m = await holds.add_maintenance(sf, 1, NOW, NOW + DAY)
+    with pytest.raises(holds.HoldOverlapError):
+        await holds.create_hold(sf, 1, NOW, NOW + DAY, "r1")
+    async with sf() as session:
+        key = (await session.get(VehicleHold, m)).reservation_id
+    await holds.release_hold(sf, key)
+    with pytest.raises(holds.HoldOverlapError):
+        await holds.create_hold(sf, 1, NOW, NOW + DAY, "r1")
+    assert await holds.end_maintenance(sf, m) is True and await holds.end_maintenance(sf, m) is False
+    await holds.create_hold(sf, 1, NOW, NOW + DAY, "r1")
+    async with sf() as session:
+        booked = await session.scalar(select(VehicleHold.id).where(VehicleHold.reservation_id == "r1"))
+    assert await holds.end_maintenance(sf, booked) is False, "a reservation's hold is not maintenance"
+
+
+async def test_the_conflict_lists_the_codes_by_start_and_the_key_of_an_old_hold(sf):
+    await holds.create_hold(sf, 1, NOW + 4 * DAY, NOW + 5 * DAY, "late", "SQ-LATE")
+    await holds.create_hold(sf, 1, NOW, NOW + DAY, "early", "SQ-FIRST")
+    await holds.create_hold(sf, 1, NOW, NOW + DAY, "early", "SQ-AGAIN")  # drawn again by booking
+    await holds.create_hold(sf, 1, NOW + 2 * DAY, NOW + 3 * DAY, "from-before-p6")
+    with pytest.raises(holds.MaintenanceConflictError) as e:
+        await holds.add_maintenance(sf, 1, NOW, NOW + 9 * DAY)
+    assert e.value.codes == ["SQ-AGAIN", "from-before-p6", "SQ-LATE"]
+    await holds.add_maintenance(sf, 1, NOW + DAY, NOW + 2 * DAY)  # touching is no conflict
+    with pytest.raises(holds.MaintenanceConflictError) as e:
+        await holds.add_maintenance(sf, 1, NOW + DAY, NOW + 2 * DAY)
+    assert e.value.codes == []

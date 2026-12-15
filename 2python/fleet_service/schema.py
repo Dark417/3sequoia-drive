@@ -8,7 +8,7 @@ from sqlalchemy.orm import joinedload
 from strawberry.schema.config import StrawberryConfig
 from strawberry.types import Info
 
-from fleet_service import catalogue, models
+from fleet_service import catalogue, holds, models
 from fleet_service.holds import overlaps
 from fleet_service.rates import daily_rate
 from sequoia_common.gql import Schema, business_error
@@ -154,6 +154,15 @@ class Maintenance:
     end_at: DateTime
 
 
+async def _maintenance(info: Info, *conditions) -> list[Maintenance]:
+    stmt = (select(models.VehicleHold).where(models.VehicleHold.kind == "MAINTENANCE", *conditions)
+            .order_by(models.VehicleHold.start_at, models.VehicleHold.id))
+    async with info.context["session_factory"]() as session:
+        rows = (await session.scalars(stmt)).all()
+    vehicles = {v.id: v for v in await _fetch_vehicles(info, models.Vehicle.id.in_({r.vehicle_id for r in rows}))}
+    return [Maintenance(id=strawberry.ID(str(r.id)), vehicle=vehicles[str(r.vehicle_id)], start_at=r.start_at, end_at=r.end_at) for r in rows]
+
+
 @strawberry.input(description=(
     "P6. Text fields here and in LocationInput follow the rule of ProfileInput (user.graphqls): spaces (U+0020) at both ends are\n"
     "dropped, then the length is counted in Unicode code points; control characters (U+0000 to U+001F, U+007F to U+009F) and\n"
@@ -266,7 +275,7 @@ class Query:
     @strawberry.field(description="Admin only (P6): maintenance that is not over yet, ordered by startAt, then id.")
     async def maintenance(self, info: Info) -> list[Maintenance]:
         admin_only(info)
-        raise _not_implemented("maintenance")
+        return await _maintenance(info, models.VehicleHold.end_at > info.context["clock"]())
 
 
 @strawberry.type
@@ -325,12 +334,26 @@ class Mutation:
     ))
     async def add_maintenance(self, info: Info, vehicle_id: strawberry.ID, start_at: DateTime, end_at: DateTime) -> Maintenance:
         admin_only(info)
-        raise _not_implemented("addMaintenance")
+        start_at, end_at = start_at.replace(microsecond=0), end_at.replace(microsecond=0)
+        if end_at <= start_at:
+            raise business_error("INVALID_DATES", "endAt must be after startAt")
+        key = parse_id(vehicle_id)
+        try:
+            if key is None:
+                raise holds.VehicleNotFoundError
+            added = await holds.add_maintenance(info.context["session_factory"], key, start_at, end_at)
+        except holds.VehicleNotFoundError:
+            raise business_error("VEHICLE_NOT_FOUND", f"vehicle '{vehicle_id}' does not exist") from None
+        except holds.MaintenanceConflictError as e:
+            raise business_error("MAINTENANCE_CONFLICT", "the vehicle is booked or in maintenance during that time",
+                                 confirmationCodes=e.codes) from None
+        return Maintenance(id=strawberry.ID(str(added)), vehicle=await _vehicle(info, key), start_at=start_at, end_at=end_at)
 
     @strawberry.mutation(description="Admin only (P6): removes the maintenance, so the vehicle is free again at once. False when the id is unknown.")
     async def end_maintenance(self, info: Info, id: strawberry.ID) -> bool:
         admin_only(info)
-        raise _not_implemented("endMaintenance")
+        key = parse_id(id)
+        return key is not None and await holds.end_maintenance(info.context["session_factory"], key)
 
 
 schema = Schema(query=Query, mutation=Mutation, config=StrawberryConfig(scalar_map=SCALAR_MAP))

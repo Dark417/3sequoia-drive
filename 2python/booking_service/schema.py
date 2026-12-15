@@ -28,7 +28,7 @@ CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # no I, L, O, 0, 1
 CODE_ATTEMPTS = 5
 CREATE_CALLS_SECONDS = 4  # all gRPC calls of one createReservation; with SQLite's 5 s wait for the write lock below the gateway's 10 s
 CREATE_SECONDS = 9  # after this no reservation is committed: the gateway has answered 504, or is about to
-UNDO_SECONDS = 1  # ReleaseHold after a CreateHold without an answer
+UNDO_SECONDS = 1  # ReleaseHold after a CreateHold without an answer, and CreateHold again with another confirmation code
 
 
 def business_error(code: str, message: str) -> GraphQLError:
@@ -317,9 +317,11 @@ class Mutation:
         await _check_licence(info, customer_id, pickup_at, stop_at - time.monotonic())
         price = await _price(info, vehicle_id, pickup_at, return_at, stop_at - time.monotonic())  # steps 2 and 3
         reservation_id = str(uuid.uuid4())  # step 4: the id exists before the hold, so the hold can be retried
+        confirmation_code = new_confirmation_code()
         fleet = info.context["fleet"]
         try:
-            await fleet.create_hold(vehicle_id, pickup_at, return_at, reservation_id, stop_at - time.monotonic())  # step 5
+            await fleet.create_hold(vehicle_id, pickup_at, return_at, reservation_id, stop_at - time.monotonic(),  # step 5
+                                    confirmation_code=confirmation_code)
         except VehicleUnavailableError:
             raise business_error("VEHICLE_UNAVAILABLE", "the vehicle is booked for an overlapping time") from None
         except VehicleNotFoundError:
@@ -330,7 +332,8 @@ class Mutation:
                     await fleet.release_hold(reservation_id, UNDO_SECONDS)
             raise _fleet_down(e) from e
         try:
-            row = await _insert(info, customer_id, reservation_id, vehicle_id, pickup_at, return_at, price, began + CREATE_SECONDS)  # step 6
+            row = await _insert(info, customer_id, reservation_id, confirmation_code, vehicle_id, pickup_at, return_at, price,
+                                began + CREATE_SECONDS)  # step 6
         except Exception:
             with contextlib.suppress(FleetError):  # then the hold is an orphan (known issue), not a double booking
                 await fleet.release_hold(reservation_id)
@@ -403,12 +406,17 @@ class Mutation:
         return await no_show.mark_no_shows(ctx["session_factory"], ctx["fleet"], ctx["clock"](), ctx["no_show_grace"])
 
 
-async def _insert(info: Info, customer_id: str, reservation_id: str, vehicle_id: str, pickup_at: datetime, return_at: datetime,
-                  price: pricing.Price, stop_at: float) -> models.Reservation:
-    """Insert the CONFIRMED row; a confirmation code that is already taken is drawn again. Nothing is committed after `stop_at`."""
+async def _insert(info: Info, customer_id: str, reservation_id: str, confirmation_code: str, vehicle_id: str, pickup_at: datetime,
+                  return_at: datetime, price: pricing.Price, stop_at: float) -> models.Reservation:
+    """Insert the CONFIRMED row; a confirmation code that is already taken is drawn again, and the hold is told (fleet names it
+    to an Admin whose maintenance is refused). Nothing is committed after `stop_at`."""
     for attempt in range(1, CODE_ATTEMPTS + 1):
+        if attempt > 1:
+            confirmation_code = new_confirmation_code()
+            await info.context["fleet"].create_hold(vehicle_id, pickup_at, return_at, reservation_id, UNDO_SECONDS,
+                                                    confirmation_code=confirmation_code)
         row = models.Reservation(
-            id=reservation_id, confirmation_code=new_confirmation_code(), vehicle_id=vehicle_id,
+            id=reservation_id, confirmation_code=confirmation_code, vehicle_id=vehicle_id,
             customer_id=customer_id, pickup_at=pickup_at, return_at=return_at,
             status=ReservationStatus.CONFIRMED.value, days=price.days, daily_rate_cents=price.daily_rate_cents,
             subtotal_cents=price.subtotal_cents, tax_cents=price.tax_cents, total_cents=price.total_cents,
