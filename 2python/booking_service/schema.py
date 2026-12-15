@@ -2,6 +2,7 @@ import contextlib
 import enum
 import logging
 import secrets
+import time
 import uuid
 from collections.abc import Awaitable
 from datetime import datetime, timezone
@@ -16,7 +17,7 @@ from strawberry.schema.config import StrawberryConfig
 from strawberry.types import Info
 
 from booking_service import counter, models, no_show, pricing
-from booking_service.fleet_client import FleetError, FleetUnreachableError, VehicleNotFoundError, VehicleUnavailableError
+from booking_service.fleet_client import TIMEOUT_SECONDS, FleetError, FleetUnreachableError, VehicleNotFoundError, VehicleUnavailableError
 from booking_service.user_client import UserServiceError, UserServiceUnreachableError
 from sequoia_common.gql import Schema
 from sequoia_common.scalars import SCALAR_MAP, DateTime
@@ -25,6 +26,8 @@ log = logging.getLogger(__name__)
 
 CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # no I, L, O, 0, 1
 CODE_ATTEMPTS = 5
+CREATE_CALLS_SECONDS = 4  # all gRPC calls of one createReservation; with SQLite's 5 s wait for the write lock below the gateway's 10 s
+UNDO_SECONDS = 1  # ReleaseHold after a CreateHold without an answer
 
 
 def business_error(code: str, message: str) -> GraphQLError:
@@ -158,10 +161,10 @@ def _check_times(info: Info, pickup_at: datetime, return_at: datetime) -> None:
         raise business_error(code, "the rental times are not allowed")
 
 
-async def _check_licence(info: Info, customer_id: str, pickup_at: datetime) -> None:
+async def _check_licence(info: Info, customer_id: str, pickup_at: datetime, timeout: float) -> None:
     """Only a date on file that is before the pick-up date (UTC) blocks; no date does not (user's card, 2026-12-15)."""
     try:
-        customer = await info.context["users"].get_customer(customer_id)
+        customer = await info.context["users"].get_customer(customer_id, timeout)
     except UserServiceError as e:
         raise _users_down(e) from e
     if customer is None:  # the token outlived its account
@@ -170,10 +173,11 @@ async def _check_licence(info: Info, customer_id: str, pickup_at: datetime) -> N
         raise business_error("LICENSE_EXPIRED", "the driving licence on file expires before the pick-up date")
 
 
-async def _price(info: Info, vehicle_id: str, pickup_at: datetime, return_at: datetime) -> pricing.Price:
+async def _price(info: Info, vehicle_id: str, pickup_at: datetime, return_at: datetime,
+                 timeout: float = TIMEOUT_SECONDS) -> pricing.Price:
     """Steps 2 and 3 of Design Doc 4.2, shared by quote and createReservation; the times are already checked."""
     try:
-        rate = await info.context["fleet"].get_daily_rate(vehicle_id)
+        rate = await info.context["fleet"].get_daily_rate(vehicle_id, timeout)
     except VehicleNotFoundError:
         raise business_error("VEHICLE_NOT_FOUND", f"vehicle '{vehicle_id}' does not exist") from None
     except FleetError as e:
@@ -271,17 +275,21 @@ class Mutation:
         # Design Doc 4.2 and 4.4: hold first, then the row; a hold may outlive a reservation, never the reverse.
         pickup_at, return_at = _whole_seconds(pickup_at), _whole_seconds(return_at)
         _check_times(info, pickup_at, return_at)  # step 1
-        await _check_licence(info, customer_id, pickup_at)
-        price = await _price(info, vehicle_id, pickup_at, return_at)  # steps 2 and 3
+        stop_at = time.monotonic() + CREATE_CALLS_SECONDS  # shared: a slow call leaves less for the next, never for the commit
+        await _check_licence(info, customer_id, pickup_at, stop_at - time.monotonic())
+        price = await _price(info, vehicle_id, pickup_at, return_at, stop_at - time.monotonic())  # steps 2 and 3
         reservation_id = str(uuid.uuid4())  # step 4: the id exists before the hold, so the hold can be retried
         fleet = info.context["fleet"]
         try:
-            await fleet.create_hold(vehicle_id, pickup_at, return_at, reservation_id)  # step 5
+            await fleet.create_hold(vehicle_id, pickup_at, return_at, reservation_id, stop_at - time.monotonic())  # step 5
         except VehicleUnavailableError:
             raise business_error("VEHICLE_UNAVAILABLE", "the vehicle is booked for an overlapping time") from None
         except VehicleNotFoundError:
             raise business_error("VEHICLE_NOT_FOUND", f"vehicle '{vehicle_id}' does not exist") from None
         except FleetError as e:
+            if isinstance(e, FleetUnreachableError):  # no answer: fleet may have written the hold all the same
+                with contextlib.suppress(FleetError):
+                    await fleet.release_hold(reservation_id, UNDO_SECONDS)
             raise _fleet_down(e) from e
         try:
             row = await _insert(info, customer_id, reservation_id, vehicle_id, pickup_at, return_at, price)  # step 6

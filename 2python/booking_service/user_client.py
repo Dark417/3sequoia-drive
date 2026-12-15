@@ -28,17 +28,17 @@ class UserClient:
     def __init__(self, channel: grpc.aio.Channel):
         self._stub = user_pb2_grpc.UserServiceStub(channel)
 
-    async def get_customer(self, customer_id: str) -> Customer | None:
-        return await self._ask("GetCustomer", user_pb2.GetCustomerRequest(id=customer_id))
+    async def get_customer(self, customer_id: str, timeout: float = TIMEOUT_SECONDS) -> Customer | None:
+        return await self._ask("GetCustomer", user_pb2.GetCustomerRequest(id=customer_id), timeout)
 
     async def find_by_email(self, email: str) -> Customer | None:
         normal = normalize_email(email)  # first: protobuf cannot encode a lone surrogate
         return await self._ask("FindCustomerByEmail", user_pb2.FindCustomerByEmailRequest(email=normal)) if normal else None
 
-    async def _ask(self, call: str, request) -> Customer | None:
+    async def _ask(self, call: str, request, timeout: float = TIMEOUT_SECONDS) -> Customer | None:
         """None when there is no such account."""
         try:
-            reply = await getattr(self._stub, call)(request, timeout=TIMEOUT_SECONDS)
+            reply = await getattr(self._stub, call)(request, timeout=timeout)
         except grpc.aio.AioRpcError as e:
             if e.code() == grpc.StatusCode.NOT_FOUND:
                 return None

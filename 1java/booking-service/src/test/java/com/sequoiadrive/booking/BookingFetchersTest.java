@@ -122,7 +122,7 @@ class BookingFetchersTest {
     }
 
     void licence(String expiresOn) {
-        when(users.getCustomer(anyString())).thenAnswer(call -> Optional.of(
+        when(users.getCustomer(anyString(), any())).thenAnswer(call -> Optional.of(
                 Customer.newBuilder().setId(call.getArgument(0)).setLicenseExpiresOn(expiresOn).build()));
     }
 
@@ -414,7 +414,7 @@ class BookingFetchersTest {
     @ParameterizedTest
     @CsvSource({"true, user-service is not reachable: x", "false, user-service gave an unexpected answer: x"})
     void withoutUserServiceNothingIsBooked(boolean unreachable, String message) {
-        when(users.getCustomer(anyString())).thenThrow(new UserClient.UserServiceException("x", unreachable, null));
+        when(users.getCustomer(anyString(), any())).thenThrow(new UserClient.UserServiceException("x", unreachable, null));
         GraphQLError e = errorOf(CREATE, vars("v", "1", "p", P, "r", R));
         assertEquals(message, e.getMessage());
         assertNull(e.getExtensions());
@@ -423,8 +423,37 @@ class BookingFetchersTest {
 
     @Test
     void aTokenThatOutlivedItsAccountCannotBook() {
-        when(users.getCustomer(anyString())).thenReturn(Optional.empty());
+        when(users.getCustomer(anyString(), any())).thenReturn(Optional.empty());
         assertEquals("UNAUTHENTICATED", codeOf(CREATE, vars("v", "1", "p", P, "r", R)));
+    }
+
+    // --- review PR #12 (2026-12-15), finding 1: the gateway gives up after 10 s ---
+
+    @Test
+    void theCallsOfOneBookingShareOneDeadline() {
+        assertTrue(BookingFetchers.CREATE_CALLS.plusSeconds(5).toSeconds() < 10, "SQLite waits up to 5 s for the lock after the calls");
+        when(users.getCustomer(anyString(), any())).thenAnswer(call -> {
+            long left = call.<io.grpc.Deadline>getArgument(1).timeRemaining(java.util.concurrent.TimeUnit.MILLISECONDS);
+            assertTrue(left <= BookingFetchers.CREATE_CALLS.toMillis(), "left: " + left);
+            Thread.sleep(left - 500);
+            return Optional.of(Customer.newBuilder().setId("7").build());
+        });
+        FLEET.delayMillis = 1500; // fine by itself, too long for what is left
+        long began = System.nanoTime();
+        assertEquals("fleet-service is not reachable: GetVehicle failed: DEADLINE_EXCEEDED", errorOf(CREATE, vars("v", "1", "p", P, "r", R)).getMessage());
+        long ms = (System.nanoTime() - began) / 1_000_000;
+        assertTrue(ms < BookingFetchers.CREATE_CALLS.toMillis() + 900, "took " + ms + " ms");
+        assertEquals(0, rows());
+    }
+
+    @Test
+    void aHoldWithoutAnAnswerIsReleased() {
+        FLEET.fail.put("CreateHold", Status.DEADLINE_EXCEEDED);
+        errorOf(CREATE, vars("v", "1", "p", P, "r", R));
+        assertEquals(1, FLEET.released().size());
+        FLEET.fail.put("CreateHold", Status.INTERNAL);
+        errorOf(CREATE, vars("v", "1", "p", P, "r", R));
+        assertEquals(1, FLEET.released().size(), "an answer: there is no hold");
     }
 
     // --- P5-F4-T2: the counter (2python: test_booking_counter.py) ---

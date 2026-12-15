@@ -37,11 +37,11 @@ class FleetClient:
     def __init__(self, channel: grpc.aio.Channel):
         self._stub = fleet_pb2_grpc.FleetServiceStub(channel)
 
-    async def get_daily_rate(self, vehicle_id: str) -> int:
+    async def get_daily_rate(self, vehicle_id: str, timeout: float = TIMEOUT_SECONDS) -> int:
         if not is_unicode(vehicle_id):  # protobuf cannot encode it
             raise VehicleNotFoundError(vehicle_id)
         try:
-            reply = await self._stub.GetVehicle(fleet_pb2.GetVehicleRequest(vehicle_id=vehicle_id), timeout=TIMEOUT_SECONDS)
+            reply = await self._stub.GetVehicle(fleet_pb2.GetVehicleRequest(vehicle_id=vehicle_id), timeout=timeout)
         except grpc.aio.AioRpcError as e:
             # INVALID_ARGUMENT here means a malformed id ("abc", ""): no such vehicle either.
             if e.code() in (grpc.StatusCode.NOT_FOUND, grpc.StatusCode.INVALID_ARGUMENT):
@@ -49,13 +49,14 @@ class FleetClient:
             raise _failure("GetVehicle", e) from e
         return reply.daily_rate_cents
 
-    async def create_hold(self, vehicle_id: str, start_at: datetime, end_at: datetime, reservation_id: str) -> None:
+    async def create_hold(self, vehicle_id: str, start_at: datetime, end_at: datetime, reservation_id: str,
+                          timeout: float = TIMEOUT_SECONDS) -> None:
         request = fleet_pb2.CreateHoldRequest(
             vehicle_id=vehicle_id, start_at=format_datetime(start_at), end_at=format_datetime(end_at),
             reservation_id=reservation_id,
         )
         try:
-            await self._stub.CreateHold(request, timeout=TIMEOUT_SECONDS)
+            await self._stub.CreateHold(request, timeout=timeout)
         except grpc.aio.AioRpcError as e:
             if e.code() == grpc.StatusCode.ALREADY_EXISTS:
                 raise VehicleUnavailableError(vehicle_id) from e

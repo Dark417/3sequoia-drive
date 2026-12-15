@@ -12,13 +12,16 @@ import com.sequoiadrive.common.Bearer;
 import com.sequoiadrive.common.BusinessException;
 import com.sequoiadrive.common.Tokens;
 import com.sequoiadrive.common.UncodedException;
+import io.grpc.Deadline;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -26,6 +29,10 @@ import org.slf4j.LoggerFactory;
 @DgsComponent
 public class BookingFetchers {
     private static final Logger log = LoggerFactory.getLogger(BookingFetchers.class);
+
+    /** All gRPC calls of one createReservation; with SQLite's 5 s wait for the write lock below the gateway's 10 s. */
+    static final Duration CREATE_CALLS = Duration.ofSeconds(4);
+    static final Duration UNDO = Duration.ofSeconds(1); // ReleaseHold after a CreateHold without an answer
 
     private final Reservations reservations;
     private final Counter counter;
@@ -84,6 +91,10 @@ public class BookingFetchers {
         return new BusinessException("UNAUTHENTICATED", "sign in first");
     }
 
+    private static Deadline after(Duration time) {
+        return Deadline.after(time.toMillis(), TimeUnit.MILLISECONDS);
+    }
+
     /** Quote's GraphQL shape; money stays long (integer cents) and is served as Int. */
     public record Quote(Map<String, String> vehicle, Instant pickupAt, Instant returnAt, int days, long dailyRateCents,
             long subtotalCents, long taxCents, long totalCents) {}
@@ -111,10 +122,10 @@ public class BookingFetchers {
     }
 
     /** Only a date on file that is before the pick-up date (UTC) blocks; no date does not (user's card, 2026-12-15). */
-    private void checkLicence(String customerId, Instant pickupAt) {
+    private void checkLicence(String customerId, Instant pickupAt, Deadline deadline) {
         String expires;
         try {
-            expires = users.getCustomer(customerId).orElseThrow(BookingFetchers::unauthenticated).getLicenseExpiresOn(); // no account left
+            expires = users.getCustomer(customerId, deadline).orElseThrow(BookingFetchers::unauthenticated).getLicenseExpiresOn(); // no account left
         } catch (UserClient.UserServiceException e) {
             throw usersDown(e);
         }
@@ -124,10 +135,10 @@ public class BookingFetchers {
     }
 
     /** Steps 2 and 3 of Design Doc 4.2, shared by quote and createReservation; the times are already checked. */
-    private Pricing.Price price(String vehicleId, Instant pickupAt, Instant returnAt) {
+    private Pricing.Price price(String vehicleId, Instant pickupAt, Instant returnAt, Deadline deadline) {
         long rate;
         try {
-            rate = fleet.getDailyRate(vehicleId);
+            rate = fleet.getDailyRate(vehicleId, deadline);
         } catch (FleetClient.VehicleNotFoundException e) {
             throw vehicleNotFound(vehicleId);
         } catch (FleetClient.FleetException e) {
@@ -142,7 +153,7 @@ public class BookingFetchers {
         pickupAt = Pricing.wholeSeconds(pickupAt);
         returnAt = Pricing.wholeSeconds(returnAt);
         checkTimes(pickupAt, returnAt);
-        Pricing.Price p = price(vehicleId, pickupAt, returnAt);
+        Pricing.Price p = price(vehicleId, pickupAt, returnAt, after(FleetClient.TIMEOUT));
         return new Quote(Map.of("id", vehicleId), pickupAt, returnAt, p.days(), p.dailyRateCents(), p.subtotalCents(),
                 p.taxCents(), p.totalCents());
     }
@@ -166,16 +177,24 @@ public class BookingFetchers {
         pickupAt = Pricing.wholeSeconds(pickupAt);
         returnAt = Pricing.wholeSeconds(returnAt);
         checkTimes(pickupAt, returnAt); // step 1
-        checkLicence(customerId, pickupAt);
-        Pricing.Price price = price(vehicleId, pickupAt, returnAt); // steps 2 and 3
+        Deadline deadline = after(CREATE_CALLS); // shared: a slow call leaves less for the next, never for the commit
+        checkLicence(customerId, pickupAt, deadline);
+        Pricing.Price price = price(vehicleId, pickupAt, returnAt, deadline); // steps 2 and 3
         String reservationId = UUID.randomUUID().toString(); // step 4: the id exists before the hold
         try {
-            fleet.createHold(vehicleId, pickupAt, returnAt, reservationId); // step 5
+            fleet.createHold(vehicleId, pickupAt, returnAt, reservationId, deadline); // step 5
         } catch (FleetClient.VehicleUnavailableException e) {
             throw new BusinessException("VEHICLE_UNAVAILABLE", "the vehicle is booked for an overlapping time");
         } catch (FleetClient.VehicleNotFoundException e) {
             throw vehicleNotFound(vehicleId);
         } catch (FleetClient.FleetException e) {
+            if (e.isUnreachable()) { // no answer: fleet may have written the hold all the same
+                try {
+                    fleet.releaseHold(reservationId, UNDO);
+                } catch (FleetClient.FleetException ignored) {
+                    // Then it may be an orphan (known issue), not a double booking.
+                }
+            }
             throw fleetDown(e);
         }
         try {

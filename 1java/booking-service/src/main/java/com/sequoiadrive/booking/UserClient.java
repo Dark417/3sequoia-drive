@@ -4,6 +4,7 @@ import com.sequoiadrive.user.v1.Customer;
 import com.sequoiadrive.user.v1.FindCustomerByEmailRequest;
 import com.sequoiadrive.user.v1.GetCustomerRequest;
 import com.sequoiadrive.user.v1.UserServiceGrpc;
+import io.grpc.Deadline;
 import io.grpc.Grpc;
 import io.grpc.InsecureChannelCredentials;
 import io.grpc.ManagedChannel;
@@ -46,17 +47,17 @@ public class UserClient implements DisposableBean {
         }
     }
 
-    public Optional<Customer> getCustomer(String id) {
-        return ask("GetCustomer", s -> s.getCustomer(GetCustomerRequest.newBuilder().setId(id).build()));
+    public Optional<Customer> getCustomer(String id, Deadline deadline) {
+        return ask("GetCustomer", deadline, s -> s.getCustomer(GetCustomerRequest.newBuilder().setId(id).build()));
     }
 
     public Optional<Customer> findByEmail(String email) {
-        return ask("FindCustomerByEmail", s -> s.findCustomerByEmail(FindCustomerByEmailRequest.newBuilder().setEmail(email).build()));
+        return ask("FindCustomerByEmail", Deadline.after(TIMEOUT_SECONDS, TimeUnit.SECONDS), s -> s.findCustomerByEmail(FindCustomerByEmailRequest.newBuilder().setEmail(email).build()));
     }
 
-    private Optional<Customer> ask(String call, Function<UserServiceGrpc.UserServiceBlockingStub, Customer> request) {
+    private Optional<Customer> ask(String call, Deadline deadline, Function<UserServiceGrpc.UserServiceBlockingStub, Customer> request) {
         try {
-            return Optional.of(request.apply(stub.withDeadlineAfter(TIMEOUT_SECONDS, TimeUnit.SECONDS)));
+            return Optional.of(request.apply(stub.withDeadline(deadline)));
         } catch (StatusRuntimeException e) {
             Status.Code code = e.getStatus().getCode();
             if (code == Status.Code.NOT_FOUND) {

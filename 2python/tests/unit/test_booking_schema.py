@@ -1,3 +1,4 @@
+import asyncio
 from datetime import date, datetime, timedelta, timezone
 
 import grpc
@@ -5,7 +6,7 @@ import pytest
 
 from booking_service import schema as booking_schema
 from booking_service.db import init_db, make_engine, make_session_factory
-from booking_service.fleet_client import FleetClient
+from booking_service.fleet_client import FleetClient, FleetUnreachableError
 from booking_service.schema import schema
 from booking_service.user_client import Customer, UserServiceError, UserServiceUnreachableError
 
@@ -27,13 +28,16 @@ class SpyFleet(FleetClient):
         super().__init__(channel)
         self.released: list[str] = []
         self.calls = 0
+        self.timeouts: list[float] = []  # of GetVehicle and CreateHold, when the caller gave one
 
-    async def get_daily_rate(self, vehicle_id):
+    async def get_daily_rate(self, vehicle_id, *timeout):
         self.calls += 1
-        return await super().get_daily_rate(vehicle_id)
+        self.timeouts += timeout
+        return await super().get_daily_rate(vehicle_id, *timeout)
 
     async def create_hold(self, *args):
         self.calls += 1
+        self.timeouts += args[4:]
         return await super().create_hold(*args)
 
     async def release_hold(self, reservation_id, *timeout):
@@ -47,10 +51,13 @@ class FakeUsers:
     def __init__(self):
         self.expires = None
         self.missing = False
+        self.delay = 0.0
         self.error = None
         self.emails: dict[str, str] = {}
 
-    async def get_customer(self, customer_id):
+    async def get_customer(self, customer_id, timeout):
+        self.timeout = timeout
+        await asyncio.sleep(self.delay)
         if self.error:
             raise self.error
         return None if self.missing else Customer(customer_id, self.expires)
@@ -316,3 +323,36 @@ async def test_without_user_service_nothing_is_booked(ctx, error, text):
 async def test_a_token_that_outlived_its_account_cannot_book(ctx):
     ctx["users"].missing = True
     assert await error_of(ctx, CREATE, v="1", p=P, r=R) == "UNAUTHENTICATED"
+
+
+# --- review PR #12 (2026-12-15), finding 1: the gateway gives up after 10 s ---------------------------
+
+async def test_the_calls_of_one_booking_share_one_deadline(ctx):
+    assert booking_schema.CREATE_CALLS_SECONDS + 5 < 10, "SQLite waits up to 5 s for the lock after the calls"
+    ctx["users"].delay = 0.3
+    await run(ctx, CREATE, v="1", p=P, r=R)
+    total = booking_schema.CREATE_CALLS_SECONDS
+    rate, hold = ctx["fleet"].timeouts
+    assert ctx["users"].timeout <= total and hold < rate <= total - 0.3
+
+
+async def test_a_licence_answer_that_used_up_the_time_books_nothing(ctx, monkeypatch):
+    monkeypatch.setattr(booking_schema, "CREATE_CALLS_SECONDS", 0.1)
+    ctx["users"].delay = 0.2
+    result = await schema.execute(CREATE, variable_values={"v": "1", "p": P, "r": R}, context_value=ctx)
+    assert "GetVehicle failed: DEADLINE_EXCEEDED" in result.errors[0].message
+    assert (await run(ctx, LIST))["reservations"] == []
+
+
+async def test_a_hold_without_an_answer_is_released(ctx, monkeypatch):
+    create_hold = ctx["fleet"].create_hold
+
+    async def written_but_no_answer(*args):
+        await create_hold(*args)
+        raise FleetUnreachableError("CreateHold failed: DEADLINE_EXCEEDED")
+
+    monkeypatch.setattr(ctx["fleet"], "create_hold", written_but_no_answer)
+    result = await schema.execute(CREATE, variable_values={"v": "1", "p": P, "r": R}, context_value=ctx)
+    assert "fleet-service is not reachable" in result.errors[0].message
+    monkeypatch.undo()
+    assert (await run(ctx, CREATE, v="1", p=P, r=R))["createReservation"]["status"] == "CONFIRMED", "the retry gets the vehicle"

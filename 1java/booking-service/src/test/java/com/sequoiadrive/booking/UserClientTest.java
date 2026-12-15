@@ -8,15 +8,19 @@ import com.sequoiadrive.user.v1.Customer;
 import com.sequoiadrive.user.v1.FindCustomerByEmailRequest;
 import com.sequoiadrive.user.v1.GetCustomerRequest;
 import com.sequoiadrive.user.v1.UserServiceGrpc;
+import io.grpc.Deadline;
 import io.grpc.Server;
 import io.grpc.Status;
 import io.grpc.netty.shaded.io.grpc.netty.NettyServerBuilder;
 import io.grpc.stub.StreamObserver;
 import java.net.InetSocketAddress;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 
 /** The status table of UserClient: the request's id is the status the fake answers with, "OK" a customer. */
 class UserClientTest {
+    private static final Deadline SOON = Deadline.after(60, TimeUnit.SECONDS);
+
     @Test
     void statusTable() throws Exception {
         Server server = NettyServerBuilder.forAddress(new InetSocketAddress("127.0.0.1", 0))
@@ -38,13 +42,13 @@ class UserClientTest {
                 }).build().start();
         UserClient client = new UserClient("127.0.0.1:" + server.getPort());
         try {
-            assertEquals("2031-01-01", client.getCustomer("OK").orElseThrow().getLicenseExpiresOn());
-            assertTrue(client.getCustomer("NOT_FOUND").isEmpty());
+            assertEquals("2031-01-01", client.getCustomer("OK", SOON).orElseThrow().getLicenseExpiresOn());
+            assertTrue(client.getCustomer("NOT_FOUND", SOON).isEmpty());
             assertTrue(client.findByEmail("a\uD800@example.com").isEmpty(), "a lone surrogate is nobody, as in 2python");
             for (String unreachable : new String[] {"UNAVAILABLE", "DEADLINE_EXCEEDED"}) {
-                assertTrue(assertThrows(UserClient.UserServiceException.class, () -> client.getCustomer(unreachable)).isUnreachable());
+                assertTrue(assertThrows(UserClient.UserServiceException.class, () -> client.getCustomer(unreachable, SOON)).isUnreachable());
             }
-            UserClient.UserServiceException e = assertThrows(UserClient.UserServiceException.class, () -> client.getCustomer("INTERNAL"));
+            UserClient.UserServiceException e = assertThrows(UserClient.UserServiceException.class, () -> client.getCustomer("INTERNAL", SOON));
             assertEquals("GetCustomer failed: INTERNAL", e.getMessage());
             assertTrue(!e.isUnreachable());
         } finally {
