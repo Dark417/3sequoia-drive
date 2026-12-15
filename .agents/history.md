@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-15 · Claude Code cloud session (Linux container, scheduled continue, run 6) · claude/p6-f1-fleet
+- Done: merged PR #12 by the user's rule (label 65 minutes old, no review, CI green), label `review-pending`. All of P6 on both stacks: contracts and locked tests, Admin vehicles, locations, class rates, maintenance, search sort and filters, date changes, booking by class with a swap at pick-up, the hourly clean-up of orphan holds, `#/admin` and the customer pages, parity steps, two probes. From the inbox of 17:15: `VEHICLE_NOT_RETURNED`, the locked tests no longer collide on random dates, and the tasks of P7, P9 and P10. Self-check by a separate agent: no S1, its two confirmed findings fixed.
+- Decisions: user (via defaults, inbox 17:15): P7, P9 and P10 approved, P8 not; two P5 cards A. Agent: a random hold key per attempt, the confirmation code on the hold, 8 s limit for changes (docs/decisions.md).
+- Next: PC review of PR #13 (and of PR #12), merge, tag p6-done, then P7-F0-T1 on `claude/p7-f1-pricing`.
+
 ## 2026-12-15 · Claude Code cloud session (Linux container, scheduled continue, run 5) · claude/p5-f1-roles
 - Done: PC reviews of 12:26, 13:26 and 14:26 of PR #12. Fixed, each with a test: one deadline for the calls of `createReservation`; `markNoShows` bounded from the wait for a connection to the last release, with an index; the counter page survives a display service that is down and drops the old result on a new search; Java `updateProfile` answers what it wrote; `verify.py` fixes the grace period; no reservation is committed after 9 s; Java checks the staff search email first; test stacks promote Staff whatever `APP_ENV` says; the pick-up probe uses two accounts. The user's review and merge rule is in AGENTS.md. `verify.py phase P5` green on both stacks, parity 148 steps with 0 differences.
 - Decisions: user: who merges (AGENTS.md section 8). Agent: the limits above (docs/decisions.md). Card for the user: a vehicle whose previous rental is not returned.

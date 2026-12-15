@@ -24,6 +24,9 @@
 - 2026-12-13 (user): use a framework or library wherever one exists; never hand-write security code (hashing, tokens, crypto). The hand-written load balancer, router and rate limiter stay hand-written: they are the point of the project.
 - 2026-12-15 (user): PC on = review, then merge; PC off for 60 minutes = a cloud session merges on green, labels `review-pending`, and the review follows as a task (`AGENTS.md` section 8).
 
+- 2026-12-15: a hold replaces another in three steps (new hold, row, old hold), with a random key per attempt; only `booking_service/changes.py` and `Changes.java` do it. The price of a vehicle or class is computed in one place in `fleet` (`rates.py`; the `@Formula` on `Vehicle.java`).
+- 2026-12-15 (user): P7, P9 and P10 approved with every recommended option; P8 (cloud) is not approved.
+
 ## Gotchas
 
 - `scripts/dev.py` refuses to start when something already answers on a service port (stale servers once served old code); `SEQUOIA_REUSE=1` opts in to reuse.
@@ -35,6 +38,9 @@
 - Load-test the edge with keep-alive connections (300 or more from one client) and a bystander; threads with a new connection per request did not show E1.
 - Never add REST business endpoints yet (GraphQL north-south only; `/healthz` is the sole plain HTTP probe).
 - Rate limiter separates policy control plane (in-memory, seeded on startup via `etcd`/ZooKeeper adapter port) from counter data plane (`Local Cache` on `local`, `Redis` on `dev`).
+
+- Acceptance tests of P6 on need `SEED_STAFF_EMAIL` and `SEED_ADMIN_EMAIL` accounts (`verify.py phase P6` makes them) and log in once per account: more than 10 logins a minute are refused.
+- A cloud session cannot push tags (403): leave `p<n>-done` to the PC or the planning chat.
 
 ## Commands That Work
 

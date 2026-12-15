@@ -1133,9 +1133,9 @@
       "depends": [],
       "spec": "docs/Tasks.md#p6-f0-t5",
       "check": "python scripts/verify.py phase P5",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option)."
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Done 2026-12-15: both phase P6 runs (P0 to P6) green at 46066fb; only the date helpers changed, no assertion"
     },
     {
       "id": "P6-F1-T1",
