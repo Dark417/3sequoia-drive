@@ -3,7 +3,7 @@
 Run from the repo root after changing an input list or the Python behaviour, then commit the JSON:
     python 1java/tools/make_vectors.py
 Output: 1java/common/src/test/resources/vectors/{datetime,ids}.json and
-        1java/booking-service/src/test/resources/vectors/{quote,transitions}.json
+        1java/booking-service/src/test/resources/vectors/{quote,transitions,late_fee}.json
         1java/local-cache/src/test/resources/vectors/{counters,http}.json
         1java/api-gateway/src/test/resources/vectors/{tokens,http,ratelimit}.json
 """
@@ -28,6 +28,7 @@ import httpx  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from local_cache.main import create_app  # noqa: E402
 from sequoia_common.ids import parse_id  # noqa: E402
+from sequoia_common.late_fee import late_fee_cents  # noqa: E402
 from sequoia_common.ratelimit import Rule, SlidingWindowLog  # noqa: E402
 from sequoia_common.scalars import format_datetime, parse_datetime  # noqa: E402
 
@@ -710,6 +711,15 @@ def ratelimit_vectors() -> dict:
             "scenarios": [{"name": n, "steps": asyncio.run(run(s))} for n, s in scenarios]}
 
 
+def late_fee_vectors() -> list:
+    """Seconds late around every border of the rule, at rates that divide by 6 and rates that do not."""
+    due = datetime(2030, 6, 4, 10, tzinfo=timezone.utc)
+    borders = [0, 29 * 60, 30 * 60, *(h * 3600 for h in range(1, 8)), *(86400 * n + x for n in (1, 2, 30) for x in (0, 1740, 3600, 10800, 18000, 21600))]
+    late = sorted({-86400, *(b + x for b in borders for x in (-1, 0, 1))})
+    return [{"returnAt": format_datetime(due), "returnedAt": format_datetime(due + timedelta(seconds=s)), "dailyRateCents": rate,
+             "lateFeeCents": late_fee_cents(due, due + timedelta(seconds=s), rate)} for rate in (6000, 5000, 4999, 1, 1_000_000) for s in late]
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     BOOKING_OUT.mkdir(parents=True, exist_ok=True)
@@ -717,6 +727,7 @@ def main() -> None:
     GATEWAY_OUT.mkdir(parents=True, exist_ok=True)
     for directory, name, data in ((OUT, "datetime", datetime_vectors()), (OUT, "ids", id_vectors()),
                                   (BOOKING_OUT, "quote", quote_vectors()), (BOOKING_OUT, "transitions", transition_vectors()),
+                                  (BOOKING_OUT, "late_fee", late_fee_vectors()),
                                   (CACHE_OUT, "counters", counter_vectors()), (CACHE_OUT, "http", http_vectors()),
                                   (GATEWAY_OUT, "tokens", token_vectors()), (GATEWAY_OUT, "http", gateway_http_vectors()),
                                   (GATEWAY_OUT, "ratelimit", ratelimit_vectors())):

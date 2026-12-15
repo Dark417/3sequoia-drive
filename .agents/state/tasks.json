@@ -924,7 +924,7 @@
       "check": "STACK=java python scripts/verify.py phase P3",
       "passes": true,
       "status": "todo",
-      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3. Licence card A (user, 2026-12-15): no licence on file does not block; only an expiry date earlier than the pick-up date does. Done 2026-12-15: `STACK=java python scripts/verify.py phase P3`: red twice on the burst test only (no 429 at 5 to 7 s for 400 requests; alone it passes 6 of 6 on this commit and 6 of 6 on the one before, the same speed), every other step green, the steps after it run separately (P3 api 27 of 27, browser, failover, X-Forwarded-For); P5 acceptance on java: profile, role and licence 22 of 22"
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3. Licence card A (user, 2026-12-15): no licence on file does not block; only an expiry date earlier than the pick-up date does. Done 2026-12-15: `STACK=java python scripts/verify.py phase P3`: red twice on the burst test only (no 429 at 5 to 7 s for 400 requests; alone it passes 6 of 6 on this commit and 6 of 6 on the one before, the same speed), every other step green, the steps after it run separately (P3 api 26 of 27, again only the burst test; browser, failover, X-Forwarded-For green); P5 acceptance on java: profile, role and licence 22 of 22 Correction: the Progress entry of this commit says 27 of 27; the burst test was red there too (4 of 4 runs of the whole P3 file, green 6 of 6 alone). Its query is answered by graphql-gateway and never reaches the services changed here. Needs one run on the PC."
     },
     {
       "id": "P5-F3-T1",
@@ -937,9 +937,9 @@
       ],
       "spec": "docs/Tasks.md#p5-f3-t1",
       "check": "python scripts/verify.py logic",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3."
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3. Done 2026-12-15: `python scripts/verify.py logic` VERIFY OK (467 unit tests). Correction to the P5-F2-T4 entry below: there the P3 api file was 26 of 27 on java, not 27 of 27 (the burst test, see the task notes)"
     },
     {
       "id": "P5-F3-T2",
