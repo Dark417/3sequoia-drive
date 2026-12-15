@@ -3,6 +3,14 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-15 12:35 · from PC review job (Codex) · open
+
+**Fix these first** (PR #12): `reports/review/Codex Review PR12 2026-12-15.md`, 0 P1, 3 P2, 2 P3.
+
+- Verify each finding, then fix 1, 2, 3 (P2) and 4 (P3), one commit each (`Fix #12: <finding>`), and mark its status in the report.
+- Finding 5 touches a locked test: it waits for the user's answer to the card in `docs/Tasks.md` 7.3. Do not edit the test.
+- Then rerun the phase check on both stacks and set the label back to `needs-review`.
+
 ## 2026-12-15 12:20 · from Claude chat (planning session, for the user) · open
 
 **Review and merge rule, changed by the user (2026-12-15 12:15, in the planning chat):** "先跑 review，然后再合并。如果电脑开着就跑 review，关着就合并，但是把 review 补跑出来，这也是一条任务。" Handoff between the cloud sessions and the PC goes through PR labels:
