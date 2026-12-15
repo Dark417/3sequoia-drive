@@ -81,8 +81,12 @@ These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
 | Validate Terraform | `terraform -chdir=infra/aws validate` |
 | Build & test `1java` | `cd 1java && ./gradlew test` (`gradlew.bat` on Windows) |
 | Compare the two stacks | `python scripts/probes/parity.py` (starts each stack in turn; exit 0 = same answers) |
+| Two Staff, one pick-up | `python scripts/probes/concurrent_pickup.py` (starts its own stack; exit 0 = exactly one won every time) |
 
 - `STACK=python` (default) or `STACK=java` selects which backend the scripts start and test.
+- `SEED_STAFF_EMAIL`: `user-service` makes that registered account `STAFF` when it starts (`APP_ENV=local` only, which `dev.py` sets). `verify.py phase P5` and later set it themselves.
+- `NO_SHOW_GRACE_HOURS` (default `24`, whole hours, `0` allowed): how long after the pick-up time `booking-service` marks a reservation `NO_SHOW`.
+- gRPC ports and targets: `FLEET_GRPC_PORT` / `FLEET_GRPC_TARGET` (50063 python, 50053 java), `USER_GRPC_PORT` / `USER_GRPC_TARGET` (50062 python, 50052 java); `dev.py` sets them.
 
 ## 5. Architecture Guardrails
 

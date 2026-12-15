@@ -83,9 +83,9 @@ def fresh_databases():
 STAFF_PASSWORD = "correct horse battery"  # the P5 acceptance tests sign in with it (tests/acceptance/conftest.py PASSWORD)
 
 
-def seed_staff(stack) -> None:
+def seed_staff(stack, email: str | None = None) -> None:
     """P5: register an account, then restart user-service with SEED_STAFF_EMAIL, which makes it STAFF (card D7)."""
-    email = f"staff-{uuid.uuid4().hex[:12]}@example.com"
+    email = email or f"staff-{uuid.uuid4().hex[:12]}@example.com"
     base = PORT_BASE[os.environ.get("STACK", "python")]
     query = "mutation($e: String!, $p: String!) { register(email: $e, password: $p) { user { id } } }"
     request = urllib.request.Request(f"http://localhost:{base + 2}/graphql", headers={"content-type": "application/json"},

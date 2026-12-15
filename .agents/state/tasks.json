@@ -1062,9 +1062,9 @@
       ],
       "spec": "docs/Tasks.md#p5-f7-t1",
       "check": "python scripts/verify.py phase P5; STACK=java python scripts/verify.py phase P5; python scripts/probes/parity.py",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3."
+      "notes": "P5 plan approved by the user 2026-12-14 (Jarvis 261214-1601-seq-p5-plan). Start on a new lane from main after PR #2 merges; no P5 code on phase/P3. Done 2026-12-15: `verify.py phase P5` VERIFY OK on python and on java; `python scripts/probes/parity.py` 139 steps, 0 different, 0 not run; `concurrent_pickup.py` 50 rounds on each stack, exactly one winner every time"
     }
   ]
 }

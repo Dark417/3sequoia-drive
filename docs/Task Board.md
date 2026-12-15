@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 69 / 71**
+**Done 70 / 71**
 
 - [x] **P0** (4/4)
   - [x] `P0-1` Harness: scripts/verify.py, scripts/dev.py, 2python project, fleet-service with /healthz
@@ -71,7 +71,7 @@
     - [x] `P4-F5-T1` Parity probe: record 2python responses for a fixed request set, compare the Java responses after normalising; differences fixed in Java
     - [x] `P4-F5-T2` Phase exit: both stacks green, latency probe on STACK=java, docs and commands synced, playtest and self-check evaluation
     - [x] `P4-F5-T3` GitHub Actions: verify.py logic for both stacks on ubuntu and windows, on every pull request
-- [ ] **P5** (13/15)
+- [ ] **P5** (14/15)
   - [ ] **P5-F1** (1/2)
     - [x] `P5-F1-T1` Planner: contracts (user and booking graphqls, user.proto GetCustomer and FindCustomerByEmail), locked tests/acceptance/P5 (API and browser), testid table
     - [ ] `P5-F1-T2` User.role in the GraphQL contract (enum Role): needs a change to a locked P2 test, or a String · blocked
@@ -92,5 +92,5 @@
   - [x] **P5-F6** (2/2)
     - [x] `P5-F6-T1` ui-web: profile form (profile-* testids); LICENSE_EXPIRED points to it
     - [x] `P5-F6-T2` ui-web: counter page #/staff (find, pick up, return, late fee and final total, mark no-shows); Customer sees staff-forbidden
-  - [ ] **P5-F7** (0/1)
-    - [ ] `P5-F7-T1` Phase exit: parity.py P5 steps with 0 differences, concurrent pick-up probe, README / AGENTS / architecture ports and variables
+  - [x] **P5-F7** (1/1)
+    - [x] `P5-F7-T1` Phase exit: parity.py P5 steps with 0 differences, concurrent pick-up probe, README / AGENTS / architecture ports and variables

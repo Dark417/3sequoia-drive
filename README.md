@@ -88,3 +88,4 @@ Pick: Run `2python` for rapid iteration on systems algorithms, or `1java` to com
 | Phase check | `python scripts/verify.py phase P0` |
 | Run `1java` (`local`) | `STACK=java python scripts/dev.py` (the page talks to the Java `api-gateway` on `:8080`); every check above takes `STACK=java` |
 | Compare the two stacks | `python scripts/probes/parity.py` |
+| Try the counter as Staff | register an account in the app, stop the stack, then `SEED_STAFF_EMAIL=<that email> python scripts/dev.py`, log in again and open Counter (PowerShell: `$env:SEED_STAFF_EMAIL="<that email>"` first) |
