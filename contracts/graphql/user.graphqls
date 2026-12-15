@@ -49,8 +49,16 @@ type User @key(fields: "id") {
   id: ID!
   "Trimmed and lowercased."
   email: String!
+  "The role stored for this account now (P5). Services trust the role in the token, which is the one at the last login."
+  role: Role!
   "Null until it is saved once, and null when the viewer is neither this user nor STAFF or ADMIN."
   profile: Profile
+}
+
+enum Role {
+  CUSTOMER
+  STAFF
+  ADMIN
 }
 
 type Profile {
