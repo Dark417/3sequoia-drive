@@ -16,6 +16,16 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 04:47 · handoff: P5 done on both stacks, needs review · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P5 counter: a reservation goes from booking to return, on both stacks. Status: done, waiting for review. READY (self-check): 14 P5 tasks built; the self-check found no S1 or S2, its 4 S3 findings are fixed in this commit (Python job finishes its round on stop, two tests tightened, no default fuel reading)
+- Branch: claude/p5-f1-roles · PR: #12 draft · Base: main@4d929ab
+- Verified: this commit · `python scripts/verify.py phase P5` VERIFY OK; java: `STACK=java python scripts/verify.py phase P5` VERIFY OK at e6862ff, after it only Python, docs, probes and the fuel select changed (P5 browser tests rerun on java, green) · `parity.py` 139 steps, 0 different · `concurrent_pickup.py` 50 of 50 on both
+- Review: n.a. until the lane is done (PC review of PR #2 round 6 is still open)
+- Next: nothing an agent may do: no approved task is left. After the card: P5-F1-T2. After the review: fixes, merge, tag p5-done, then a P6 proposal
+- Blocked: P5-F1-T2 (User.role): decision card
+- Watch out: Test guard: `git diff 368190a -- contracts tests/acceptance` must be empty (P5 tests are locked since P5-F1-T1). The burst test `test_a_burst_over_the_limit` is CPU-bound: red on a slow cloud container, green on this one (2026-12-15). `gh pr` is refused in the cloud, use `gh api`. Windows PC: LF checkout, real JDK 21, `UI_PORT=5174`.
+- For the user: (1) Decision card P5-F1-T2 (`docs/Tasks.md`): `enum Role` in the user contract breaks a locked P2 test. A: allow a 3-line enum branch in that test (recommended, 10 min). B: `role: String!`. C: no such field in P5. Nothing waits for it. (2) Review PR #12 on the PC (skill review-code, another vendor); PR #2 round 6 is still open too. (3) Try it: README section 5, 'Try the counter as Staff'. (4) Known gap: 'My trips' shows the booked total, not the final total with the late fee; say if you want it changed
+
 ## 2026-12-15 04:40 · P5-F7-T1 · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P5 counter: a reservation goes from booking to return, on both stacks. Status: P5-F7-T1 done
 - Branch: claude/p5-f1-roles · PR: #12 draft · Base: main@4d929ab

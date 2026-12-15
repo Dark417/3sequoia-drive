@@ -8,6 +8,7 @@ from test_booking_schema import ALICE, BOB, CREATE, NOW, R, as_customer, ctx, er
 
 from booking_service.db import init_db, make_engine, make_session_factory
 from booking_service.models import Reservation
+from booking_service.schema import schema
 from booking_service.user_client import UserServiceUnreachableError
 from sequoia_common.scalars import parse_datetime
 
@@ -64,8 +65,12 @@ async def test_order_of_the_checks(ctx, staff, code):  # noqa: F811
 
 async def test_of_many_returns_at_once_one_wins(staff, code):
     await run(staff, PICK_UP, c=code, o=1, f=1)
-    answers = await asyncio.gather(*(run(staff, RETURN, c=code, o=10 + i, f=1) for i in range(8)), return_exceptions=True)
-    assert sum(not isinstance(a, BaseException) for a in answers) == 1
+    answers = await asyncio.gather(*(schema.execute(RETURN, variable_values={"c": code, "o": 10 + i, "f": 1}, context_value=staff)
+                                     for i in range(8)))
+    [won] = [a.data["returnVehicle"] for a in answers if not a.errors]
+    assert [a.errors[0].extensions["code"] for a in answers if a.errors] == ["INVALID_TRANSITION"] * 7
+    [kept] = (await run(staff, "query($c: String) { staffReservations(confirmationCode: $c) { odometerIn } }", c=code))["staffReservations"]
+    assert kept["odometerIn"] == won["odometerIn"]
 
 
 async def test_find(ctx, staff, code):  # noqa: F811

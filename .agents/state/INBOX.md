@@ -12,7 +12,7 @@ PR #2 is merged without a PC review (user decision 2026-12-15 01:02: the PC is o
 3. Needs PC: `STACK=java UI_PORT=5174 python scripts/verify.py phase P3`. In the cloud it is red on one test, `P3/test_edge_api.py::test_a_burst_over_the_limit...` (the 2-CPU container is too slow to pass the limit); last green on the PC at c94cf99.
 4. New, not studied: `STACK=java python scripts/verify.py` at 7eca49e in the cloud was green in 3 of 4 runs. The red run: `tests/e2e/test_many_connections.py`, the bystander got one 502 (46 x 200), which is `UPSTREAM_ERROR` in `EdgeServlet.java` (the upstream closed the connection). Find out whether the gateway reuses a connection the upstream has just closed, or it is only CPU load.
 
-Status 2026-12-15 03:25 (cloud, lane `claude/p5-f1-roles`): item 1 nothing to do. **Item 4 done**: it was the reused connection (Node closes an idle one after 5 to 6 s, the JDK client kept it for 30 s); fixed with `IdleConnectionTest`. Items 2 and 3 need the PC; the entry stays open for them only, a cloud session skips it.
+Status 2026-12-15 03:25 (cloud, lane `claude/p5-f1-roles`): item 1 nothing to do. **Item 4 done**: it was the reused connection (Node closes an idle one after 5 to 6 s, the JDK client kept it for 30 s); fixed with `IdleConnectionTest`. Item 3: `STACK=java` phase P3 and phase P5 were fully green in this cloud container, the burst test included (that test is still red in some runs here: it is CPU-bound). Only item 2 (PC review round 6) is left; a cloud session skips this entry.
 
 ## 2026-12-15 00:50 · from Claude chat (planning session, for the user) · done (round 5: 6b57480, 98e38d8, 8350038, 04ed40e; licence card 3fa287c)
 

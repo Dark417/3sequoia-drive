@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-15 · Claude Code cloud session (Linux container, scheduled continue) · claude/p5-f1-roles
+- Done: inbox item 4 (Java edge reused connections Node had just closed: 502 for a bystander; now dropped after 4 s idle). P5 on both stacks: P5-F1-T1, F2-T1 to T4, F3-T1 and T2, F4-T1 and T2, F5-T1 and T2, F6-T1 and T2, F7-T1 (profile, roles, licence check, pick-up, return, late fee, no-show, account and counter pages). `verify.py phase P5` green on both, parity 139 steps with 0 differences, concurrent pick-up 50 of 50 on both. Self-check: READY (self-check), no S1 or S2, its 4 S3 findings fixed.
+- Decisions: see docs/decisions.md (2026-12-15, five agent or planner rows).
+- Next: user: card P5-F1-T2, PC review of this lane and PR #2 round 6. No approved task is left.
+
 ## 2026-12-15 · Claude Code cloud session (Linux container, scheduled continue) · phase/P3
 - Done: Codex review round 5 for PR #2, all 5 fixed: parity probe fails on steps that were not run; SQLite url parsing (memory only from the URI query, drive letters only on Windows); Argon2 limit test with a real hash, sees both calls queue; monotonic clock in the rate limit probe. Two probe mistakes found while running them, also fixed: `createdAt` numbered per reservation (false parity difference), burst clock stopped before waiting for the bystander. Python phase P3 green; Java green except the burst test (client CPU-bound here, measured).
 - Decisions: P5 licence card A by the user (docs/decisions.md, 2026-12-15).

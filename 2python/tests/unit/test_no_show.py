@@ -81,12 +81,53 @@ async def test_the_job_survives_a_failed_round(monkeypatch):
             raise RuntimeError("database is locked")
         return 1
 
-    monkeypatch.setattr(no_show, "EVERY_SECONDS", 0)
+    monkeypatch.setattr(no_show, "EVERY_SECONDS", 0.001)
     monkeypatch.setattr(no_show, "mark_no_shows", mark)
-    job = asyncio.create_task(no_show.run_every_minute(None, None, lambda: None, None))
-    while len(rounds) < 3:
-        await asyncio.sleep(0)
-    job.cancel()
+    stop = asyncio.Event()
+    job = asyncio.create_task(no_show.run_every_minute(None, None, lambda: None, None, stop))
+    async with asyncio.timeout(5):
+        while len(rounds) < 3:
+            await asyncio.sleep(0.001)
+        stop.set()
+        await job
+
+
+async def test_a_stop_lets_the_round_in_progress_finish(monkeypatch):
+    began, go_on, finished = asyncio.Event(), asyncio.Event(), []
+
+    async def mark(*_):
+        began.set()
+        await go_on.wait()
+        finished.append(1)
+        return 0
+
+    monkeypatch.setattr(no_show, "EVERY_SECONDS", 0.001)
+    monkeypatch.setattr(no_show, "mark_no_shows", mark)
+    stop = asyncio.Event()
+    job = asyncio.create_task(no_show.run_every_minute(None, None, lambda: None, None, stop))
+    async with asyncio.timeout(5):
+        await began.wait()
+        stop.set()
+        go_on.set()
+        await job
+    assert finished == [1]
+
+
+async def test_a_release_cut_off_by_the_stop_is_an_error_line(ctx, staff, code, monkeypatch, caplog):  # noqa: F811
+    releasing = asyncio.Event()
+
+    async def hang(_):
+        releasing.set()
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(ctx["fleet"], "release_hold", hang)
+    now = PICKUP_AT + timedelta(days=2)
+    task = asyncio.create_task(no_show.mark_no_shows(ctx["session_factory"], ctx["fleet"], now, timedelta(hours=24)))
+    await releasing.wait()
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert [r.levelname for r in caplog.records if "ReleaseHold failed for no-show" in r.getMessage()] == ["ERROR"]
 
 
 def test_the_grace_period_comes_from_the_environment(monkeypatch):

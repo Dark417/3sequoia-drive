@@ -119,12 +119,16 @@ interface ResultProps {
 
 function Result({ row, busy, onMove, onInvalid }: ResultProps) {
   const [odometer, setOdometer] = useState('');
-  const [fuel, setFuel] = useState('8');
+  const [fuel, setFuel] = useState(''); // no default: a reading nobody took must not be saved
   const operation = row.status === 'CONFIRMED' ? 'pickUp' : row.status === 'ACTIVE' ? 'returnVehicle' : null;
 
   function go() {
     if (!/^\d{1,9}$/.test(odometer.trim())) {
       onInvalid('Enter the odometer reading as a whole number.');
+      return;
+    }
+    if (!fuel) {
+      onInvalid('Choose the fuel level.');
       return;
     }
     onMove(row, operation!, Number(odometer), Number(fuel));
@@ -152,6 +156,7 @@ function Result({ row, busy, onMove, onInvalid }: ResultProps) {
             <label>
               Fuel
               <select data-testid="staff-fuel" value={fuel} onChange={(e) => setFuel(e.target.value)}>
+                <option value="" disabled>Choose</option>
                 {[8, 7, 6, 5, 4, 3, 2, 1, 0].map((n) => (
                   <option key={n} value={n}>{n === 8 ? 'Full' : n === 0 ? 'Empty' : `${n}/8`}</option>
                 ))}

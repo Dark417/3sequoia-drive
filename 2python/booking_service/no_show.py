@@ -1,5 +1,6 @@
 """Nobody came for the vehicle (P5, cards D4 and D5): CONFIRMED -> NO_SHOW after the grace period, then release the hold."""
 import asyncio
+import contextlib
 import logging
 import os
 from datetime import datetime, timedelta
@@ -13,6 +14,7 @@ from booking_service.models import Reservation
 log = logging.getLogger(__name__)
 
 EVERY_SECONDS = 60
+STOP_SECONDS = 5  # how long a stopping service waits for the round in progress (1java: NoShows.stop)
 
 
 def load_grace() -> timedelta:
@@ -39,16 +41,22 @@ async def mark_no_shows(sessions: async_sessionmaker[AsyncSession], fleet: Fleet
         marked += 1
         try:  # Design Doc 4.4: the status is committed first, then the hold is released
             await fleet.release_hold(reservation_id)
-        except FleetError:
+        except (FleetError, asyncio.CancelledError) as e:
             # Not retried: the reservation is no longer CONFIRMED. The hold is an orphan, never a double booking.
             log.error("ReleaseHold failed for no-show reservation %s", reservation_id, exc_info=True)
+            if isinstance(e, asyncio.CancelledError):  # the service gave up waiting for this round
+                raise
     return marked
 
 
-async def run_every_minute(sessions: async_sessionmaker[AsyncSession], fleet: FleetClient, clock, grace: timedelta) -> None:
-    """The background job; cancelled when the service stops. One failed round does not end it."""
+async def run_every_minute(sessions: async_sessionmaker[AsyncSession], fleet: FleetClient, clock, grace: timedelta,
+                           stop: asyncio.Event) -> None:
+    """The background job, until `stop` is set; a round that has begun is finished first. One failed round does not end it."""
     while True:
-        await asyncio.sleep(EVERY_SECONDS)
+        with contextlib.suppress(TimeoutError):
+            await asyncio.wait_for(stop.wait(), EVERY_SECONDS)
+        if stop.is_set():
+            return
         try:
             marked = await mark_no_shows(sessions, fleet, clock(), grace)
             if marked:
