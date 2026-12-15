@@ -5,7 +5,10 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.OptionalLong;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,43 +31,49 @@ public class FleetData {
 
     public Vehicle vehicle(String id) {
         OptionalLong key = Ids.parse(id);
-        return key.isPresent() ? find(key.getAsLong(), null, null, null, null).stream().findFirst().orElse(null) : null;
+        return key.isPresent()
+                ? find("v.id = :id", Map.of("id", key.getAsLong()), null).stream().findFirst().orElse(null) : null;
     }
 
-    /** Filters combine with AND; with {@code pickupAt}/{@code returnAt} a vehicle with an overlapping hold is left out. */
-    public List<Vehicle> vehicles(Long locationId, String vehicleClass, Instant pickupAt, Instant returnAt) {
-        return find(null, locationId, vehicleClass, pickupAt, returnAt);
-    }
-
-    private List<Vehicle> find(Long vehicleId, Long locationId, String vehicleClass, Instant pickupAt, Instant returnAt) {
-        StringBuilder jpql = new StringBuilder("select v from Vehicle v join fetch v.location l where 1 = 1");
-        if (vehicleId != null) {
-            jpql.append(" and v.id = :id");
-        }
+    /**
+     * Every filter may be null; they combine with AND. With {@code pickupAt}/{@code returnAt} a vehicle with an overlapping
+     * hold is left out. Ordered by id, or by the price and then the id with {@code sort} (PRICE_ASC, PRICE_DESC).
+     */
+    public List<Vehicle> vehicles(Long locationId, String vehicleClass, Instant pickupAt, Instant returnAt, Integer minSeats,
+            String transmission, String sort) {
+        List<String> conditions = new ArrayList<>(List.of("1 = 1"));
+        Map<String, Object> values = new HashMap<>();
         if (locationId != null) {
-            jpql.append(" and l.id = :location");
+            conditions.add("l.id = :location");
+            values.put("location", locationId);
         }
         if (vehicleClass != null) {
-            jpql.append(" and v.vehicleClass = :vehicleClass");
+            conditions.add("v.vehicleClass = :vehicleClass");
+            values.put("vehicleClass", vehicleClass);
         }
         if (pickupAt != null) {
             // half-open windows: back to back is not an overlap
-            jpql.append(" and not exists (select 1 from VehicleHold h where h.vehicleId = v.id"
+            conditions.add("not exists (select 1 from VehicleHold h where h.vehicleId = v.id"
                     + " and h.startAt < :returnAt and h.endAt > :pickupAt)");
+            values.put("pickupAt", pickupAt);
+            values.put("returnAt", returnAt);
         }
-        TypedQuery<Vehicle> query = em.createQuery(jpql.append(" order by v.id").toString(), Vehicle.class);
-        if (vehicleId != null) {
-            query.setParameter("id", vehicleId);
+        if (minSeats != null) {
+            conditions.add("v.seats >= :minSeats");
+            values.put("minSeats", minSeats);
         }
-        if (locationId != null) {
-            query.setParameter("location", locationId);
+        if (transmission != null) {
+            conditions.add("v.transmission = :transmission");
+            values.put("transmission", transmission);
         }
-        if (vehicleClass != null) {
-            query.setParameter("vehicleClass", vehicleClass);
-        }
-        if (pickupAt != null) {
-            query.setParameter("pickupAt", pickupAt).setParameter("returnAt", returnAt);
-        }
+        return find(String.join(" and ", conditions), values, sort);
+    }
+
+    private List<Vehicle> find(String condition, Map<String, Object> values, String sort) {
+        String byPrice = sort == null ? "" : "v.dailyRateCents " + (sort.equals("PRICE_DESC") ? "desc" : "asc") + ", ";
+        TypedQuery<Vehicle> query = em.createQuery("select v from Vehicle v join fetch v.location l where " + condition
+                + " order by " + byPrice + "v.id", Vehicle.class);
+        values.forEach(query::setParameter);
         return query.getResultList();
     }
 }

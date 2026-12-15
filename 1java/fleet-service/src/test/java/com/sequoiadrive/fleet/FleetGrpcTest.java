@@ -182,7 +182,7 @@ class FleetGrpcTest {
                 codeOf(() -> stub.createHold(hold("2", "2030-06-03T10:00:00Z", "2030-06-05T10:00:00Z", "r2"))));
         stub.createHold(hold("2", END, "2030-06-05T10:00:00Z", "r3"));
         List<Long> free = data.vehicles(1L, null, Instant.parse("2030-06-02T00:00:00Z"),
-                Instant.parse("2030-06-03T00:00:00Z")).stream().map(Vehicle::getId).toList();
+                Instant.parse("2030-06-03T00:00:00Z"), null, null, null).stream().map(Vehicle::getId).toList();
         assertTrue(!free.contains(1L) && !free.contains(2L) && free.contains(3L), free.toString());
     }
 

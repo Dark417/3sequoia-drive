@@ -28,7 +28,8 @@ public class FleetFetchers {
     @DgsQuery
     public List<Vehicle> vehicles(@InputArgument("locationId") String locationId,
             @InputArgument("vehicleClass") String vehicleClass, @InputArgument("pickupAt") Instant pickupAt,
-            @InputArgument("returnAt") Instant returnAt) {
+            @InputArgument("returnAt") Instant returnAt, @InputArgument("minSeats") Integer minSeats,
+            @InputArgument("transmission") String transmission, @InputArgument("sort") String sort) {
         if ((pickupAt == null) != (returnAt == null) || (pickupAt != null && !returnAt.isAfter(pickupAt))) {
             throw new BusinessException("INVALID_DATES",
                     "pickupAt and returnAt go together, and returnAt must be after pickupAt");
@@ -41,7 +42,7 @@ public class FleetFetchers {
             }
             location = key.getAsLong();
         }
-        return data.vehicles(location, vehicleClass, pickupAt, returnAt);
+        return data.vehicles(location, vehicleClass, pickupAt, returnAt, minSeats, transmission, sort);
     }
 
     @DgsQuery
