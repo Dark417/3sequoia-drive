@@ -189,6 +189,8 @@ def run(stack, rounds: int, staff_email: str) -> dict[str, int]:
         kill(stack)
         sending.join()
         left[operation] += left_behind() > before
+        if operation == "return":  # killed before it was written: Staff click again, or the vehicle is never back for the next round
+            httpx.post(f"{invariants.GATEWAY}/graphql", json={"query": query, "variables": variables}, headers={"Authorization": f"Bearer {who}"}, timeout=30)
     return left
 
 

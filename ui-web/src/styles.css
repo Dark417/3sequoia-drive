@@ -112,7 +112,7 @@ body { margin: 0; background: var(--bg); line-height: 1.4; }
 .change { display: grid; gap: 10px; justify-items: start; max-width: 260px; margin-top: 12px; }
 .change label { display: grid; gap: 4px; width: 100%; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
 .change input { width: 100%; padding: 8px 10px; font: inherit; color: var(--ink); background: #fff; border: 1px solid #c3cfc8; border-radius: 6px; }
-@media (max-width: 600px) { .trip:has(.change) { flex-direction: column; } .trip:has(.change) .trip-side { align-items: flex-start; } }
+@media (max-width: 600px) { .trip:has(.change, .trip-price) { flex-direction: column; } .trip:has(.change, .trip-price) .trip-side { align-items: flex-start; } }
 
 .admin .filters { margin: 12px 0; }
 .admin .filters input, .admin .filters select { min-width: 0; width: 170px; }
