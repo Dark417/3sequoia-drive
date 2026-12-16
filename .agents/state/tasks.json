@@ -1706,9 +1706,9 @@
       ],
       "spec": "docs/Tasks.md#p7-f5-t3",
       "check": "P7 的付款测试；单元测试停在每一步之后",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges. Done 2026-12-15: code in 9d2428b; test_payments_api.py green, test_booking_payments.py stops after each step."
     },
     {
       "id": "P7-F5-T4",
