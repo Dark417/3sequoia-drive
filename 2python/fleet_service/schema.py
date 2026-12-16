@@ -151,11 +151,11 @@ class Maintenance:
 
 async def _maintenance(info: Info, *conditions) -> list[Maintenance]:
     stmt = (select(models.VehicleHold).where(models.VehicleHold.kind == "MAINTENANCE", *conditions)
-            .order_by(models.VehicleHold.start_at, models.VehicleHold.id))
+            .order_by(models.VehicleHold.start_at, models.VehicleHold.reservation_id))  # the order of the ids: holds.maintenance_id
     async with info.context["session_factory"]() as session:
         rows = (await session.scalars(stmt)).all()
     vehicles = {v.id: v for v in await _fetch_vehicles(info, models.Vehicle.id.in_({r.vehicle_id for r in rows}))}
-    return [Maintenance(id=strawberry.ID(str(r.id)), vehicle=vehicles[str(r.vehicle_id)], start_at=r.start_at, end_at=r.end_at) for r in rows]
+    return [Maintenance(id=strawberry.ID(str(holds.maintenance_id(r.reservation_id))), vehicle=vehicles[str(r.vehicle_id)], start_at=r.start_at, end_at=r.end_at) for r in rows]
 
 
 @strawberry.input(description=(

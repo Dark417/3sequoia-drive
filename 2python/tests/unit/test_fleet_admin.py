@@ -79,7 +79,7 @@ async def test_maintenance_is_a_hold_that_only_end_maintenance_removes(sf):
     with pytest.raises(holds.HoldOverlapError):
         await holds.create_hold(sf, 1, NOW, NOW + DAY, "r1")
     async with sf() as session:
-        key = (await session.get(VehicleHold, m)).reservation_id
+        key = await session.scalar(select(VehicleHold.reservation_id))
     await holds.release_hold(sf, key)
     with pytest.raises(holds.HoldOverlapError):
         await holds.create_hold(sf, 1, NOW, NOW + DAY, "r1")
@@ -88,6 +88,19 @@ async def test_maintenance_is_a_hold_that_only_end_maintenance_removes(sf):
     async with sf() as session:
         booked = await session.scalar(select(VehicleHold.id).where(VehicleHold.reservation_id == "r1"))
     assert await holds.end_maintenance(sf, booked) is False, "a reservation's hold is not maintenance"
+
+
+async def test_the_id_of_an_ended_maintenance_never_ends_another(sf):
+    """Review PR #13, finding 1: SQLite gives the highest row id out again."""
+    old = await holds.add_maintenance(sf, 1, NOW, NOW + DAY)
+    assert await holds.end_maintenance(sf, old)
+    new = await holds.add_maintenance(sf, 1, NOW, NOW + DAY)
+    assert new != old and await holds.end_maintenance(sf, old) is False
+    with pytest.raises(holds.HoldOverlapError):
+        await holds.create_hold(sf, 1, NOW, NOW + DAY, "r1")
+    for other in (0, 2**60, 2**63 - 1):
+        assert await holds.end_maintenance(sf, other) is False
+    assert await holds.end_maintenance(sf, new)
 
 
 async def test_the_conflict_lists_the_codes_by_start_and_the_key_of_an_old_hold(sf):

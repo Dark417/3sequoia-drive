@@ -16,6 +16,16 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 18:48 · Fix #13-1 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P6 fleet, PC review fixes. Status: in progress; #13-1 done (an ended maintenance's id never ends another)
+- Branch: claude/p6-f1-fleet · PR: #13 (draft) · Base: main@7a6c0cb
+- Verified: this commit · unit tests of fleet-service, both stacks → green
+- Review: needs-fixes (PR #13, PC review of 2026-12-15 18:49)
+- Next: Fix #13-2 and #13-5
+- Blocked: #13-3 (decision card); #13-6 waits for P7, whose approved plan stores the pick-up location
+- Watch out: no P7 code on this lane
+- For the user: finding 3 of the PR #13 review needs a contract change: decision card in docs/Tasks.md 8.4 (recommendation A)
+
 ## 2026-12-15 18:46 · start: Fix #13 and Fix #12 (PC review) · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P6 fleet: fix the PC review of PR #13 (1, 2, 4, 5) and of the merged PR #12 (1, 2, 6). Status: in progress. Steps: #13-1 maintenance ids; #13-2 deadlines; #13-5 pick-up time again; #13-4 unedited times; #12-1 commit deadline; #12-2 late CreateHold; #12-6 parity grace; phase check on both stacks; label needs-review
 - Branch: claude/p6-f1-fleet · PR: #13 (draft) · Base: main@7a6c0cb

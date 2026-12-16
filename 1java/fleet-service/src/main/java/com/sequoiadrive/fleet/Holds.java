@@ -139,7 +139,7 @@ public class Holds {
                 rows.size() == HOLDS_PER_PAGE ? rows.get(rows.size() - 1).getId() : null);
     }
 
-    /** P6, card D4: the same overlap check and the same lock as {@link #create}. The id of the row. */
+    /** P6, card D4: the same overlap check and the same lock as {@link #create}. Its {@link #maintenanceId}. */
     @Transactional
     public long addMaintenance(long vehicleId, Instant startAt, Instant endAt) {
         if (em.find(Vehicle.class, vehicleId) == null) {
@@ -152,13 +152,28 @@ public class Holds {
         }
         VehicleHold row = VehicleHold.maintenance(vehicleId, startAt, endAt);
         em.persist(row);
-        return row.getId();
+        return maintenanceId(row.getReservationId());
+    }
+
+    private static final int ID_DIGITS = 15; // hexadecimal, 60 bits: within the ids Ids.parse accepts
+
+    /**
+     * The id of a maintenance for the API, from the random UUID in its key. Not the row's id: SQLite gives the highest one out
+     * again after a delete, and an old id would then end a new maintenance (review PR #13, finding 1).
+     */
+    static long maintenanceId(String key) {
+        return Long.parseLong(key.substring("maintenance:".length()).replace("-", "").substring(0, ID_DIGITS), 16);
     }
 
     /** False when there is none with this id; the hold of a reservation is never one. */
     @Transactional
     public boolean endMaintenance(long id) {
-        return em.createQuery("delete from VehicleHold h where h.id = :id and h.kind = 'MAINTENANCE'").setParameter("id", id)
+        String digits = String.format("%0" + ID_DIGITS + "x", id);
+        if (digits.length() > ID_DIGITS) {
+            return false;
+        }
+        String key = "maintenance:" + digits.substring(0, 8) + "-" + digits.substring(8, 12) + "-" + digits.substring(12);
+        return em.createQuery("delete from VehicleHold h where h.reservationId like :key and h.kind = 'MAINTENANCE'").setParameter("key", key + "%")
                 .executeUpdate() == 1;
     }
 

@@ -126,8 +126,17 @@ async def reservation_holds(session_factory: async_sessionmaker[AsyncSession], c
     return [key for _, key in rows], rows[-1].id if len(rows) == HOLDS_PER_PAGE else None
 
 
+def maintenance_id(key: str) -> int:
+    """The id of a maintenance for the API, from the random UUID in its key. Not the row's id: SQLite gives the highest one out
+    again after a delete, and an old id would then end a new maintenance (review PR #13, finding 1)."""
+    return int(key.removeprefix("maintenance:").replace("-", "")[:ID_DIGITS], 16)
+
+
+ID_DIGITS = 15  # hexadecimal, 60 bits: within the ids parse_id accepts
+
+
 async def add_maintenance(session_factory: async_sessionmaker[AsyncSession], vehicle_id: int, start_at: datetime, end_at: datetime) -> int:
-    """P6, card D4: the same overlap check and the same lock as create_hold. Returns the id of the row."""
+    """P6, card D4: the same overlap check and the same lock as create_hold. Returns its maintenance_id."""
     async with session_factory() as session:
         await session.connection(execution_options=IMMEDIATE)
         if await session.get(Vehicle, vehicle_id) is None:
@@ -140,12 +149,16 @@ async def add_maintenance(session_factory: async_sessionmaker[AsyncSession], veh
                           kind="MAINTENANCE", created_at=datetime.now(timezone.utc))
         session.add(row)
         await session.commit()
-        return row.id
+        return maintenance_id(row.reservation_id)
 
 
 async def end_maintenance(session_factory: async_sessionmaker[AsyncSession], maintenance_id: int) -> bool:
     """False when there is none with this id; the hold of a reservation is never one."""
+    digits = f"{maintenance_id:0{ID_DIGITS}x}"
+    if len(digits) > ID_DIGITS:
+        return False
+    key = f"maintenance:{digits[:8]}-{digits[8:12]}-{digits[12:]}"
     async with session_factory() as session:
-        done = await session.execute(delete(VehicleHold).where(VehicleHold.id == maintenance_id, VehicleHold.kind == "MAINTENANCE"))
+        done = await session.execute(delete(VehicleHold).where(VehicleHold.reservation_id.startswith(key), VehicleHold.kind == "MAINTENANCE"))
         await session.commit()
         return done.rowcount == 1

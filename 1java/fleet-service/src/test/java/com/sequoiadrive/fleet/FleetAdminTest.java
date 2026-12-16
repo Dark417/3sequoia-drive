@@ -208,11 +208,23 @@ class FleetAdminTest {
 
     // --- maintenance ---
 
+    /** Review PR #13, finding 1: SQLite gives the highest row id out again. */
+    @Test
+    void theIdOfAnEndedMaintenanceNeverEndsAnother() {
+        long old = holds.addMaintenance(1, NOW, day(1));
+        assertEquals(true, holds.endMaintenance(old));
+        long now = holds.addMaintenance(1, NOW, day(1));
+        assertEquals(List.of(false, false, false, false), List.of(holds.endMaintenance(old), holds.endMaintenance(0), holds.endMaintenance(1L << 60),
+                holds.endMaintenance(Long.MAX_VALUE)));
+        assertThrows(Holds.HoldOverlapException.class, () -> holds.create(1, NOW, day(1), "r1", "", ""));
+        assertEquals(true, holds.endMaintenance(now));
+    }
+
     @Test
     void maintenanceIsAHoldThatOnlyEndMaintenanceRemoves() {
         long m = holds.addMaintenance(1, NOW, day(1));
         assertThrows(Holds.HoldOverlapException.class, () -> holds.create(1, NOW, day(1), "r1", "", ""));
-        holds.release(jdbc.queryForObject("select reservation_id from vehicle_holds where id = ?", String.class, m));
+        holds.release(jdbc.queryForObject("select reservation_id from vehicle_holds", String.class));
         assertThrows(Holds.HoldOverlapException.class, () -> holds.create(1, NOW, day(1), "r1", "", ""));
         assertEquals(List.of(String.valueOf(m)), data.maintenance(day(1).minusSeconds(1)).stream().map(FleetData.Maintenance::id).toList());
         assertEquals(List.of(), data.maintenance(day(1)), "it is over");

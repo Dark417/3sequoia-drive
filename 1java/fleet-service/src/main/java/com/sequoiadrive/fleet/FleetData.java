@@ -92,10 +92,10 @@ public class FleetData {
     /** What ends after {@code now}, by start, then id. */
     public List<Maintenance> maintenance(Instant now) {
         return em.createQuery("select h, v from VehicleHold h join Vehicle v on v.id = h.vehicleId join fetch v.location"
-                        + " where h.kind = 'MAINTENANCE' and h.endAt > :now order by h.startAt, h.id", Object[].class)
+                        + " where h.kind = 'MAINTENANCE' and h.endAt > :now order by h.startAt, h.reservationId", Object[].class) // the order of the ids
                 .setParameter("now", now).getResultStream().map(row -> {
                     VehicleHold hold = (VehicleHold) row[0];
-                    return new Maintenance(Ids.format(hold.getId()), (Vehicle) row[1], hold.getStartAt(), hold.getEndAt());
+                    return new Maintenance(Ids.format(Holds.maintenanceId(hold.getReservationId())), (Vehicle) row[1], hold.getStartAt(), hold.getEndAt());
                 }).toList();
     }
 
