@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from booking_service.pricing import Price, quote, validate_times
+from booking_service.pricing import Item, Price, quote, validate_times
 
 T0 = datetime(2030, 6, 1, 10, tzinfo=timezone.utc)
 DAY = timedelta(days=1)
@@ -19,7 +19,14 @@ def test_days_round_up_and_at_least_one(length, days):
 
 
 def test_price_fields():
-    assert quote(4500, T0, T0 + 3 * DAY) == Price(days=3, daily_rate_cents=4500, subtotal_cents=13500, tax_cents=1114, total_cents=14614)
+    assert quote(4500, T0, T0 + 3 * DAY) == Price(days=3, daily_rate_cents=4500, subtotal_cents=13500, tax_cents=1114, total_cents=14614,
+                                                       items=(Item("RENTAL", 13500), Item("TAX", 1114)))
+
+
+def test_the_airport_fee_is_a_line_of_its_own_and_taxed():
+    p = quote(5000, T0, T0 + 2 * DAY, airport_fee_cents=2500)
+    assert (p.subtotal_cents, p.tax_cents, p.total_cents) == (10000, 1031, 13531)  # 12500 * 8.25% = 1031.25
+    assert p.items == (Item("RENTAL", 10000), Item("AIRPORT_FEE", 2500), Item("TAX", 1031))
 
 
 def test_half_cent_rounds_up():

@@ -7,12 +7,23 @@ MAX_RENTAL = timedelta(days=30)
 
 
 @dataclass(frozen=True)
+class Item:
+    """One line of the price (P7). `kind` is a LineItemKind enum name of contracts/graphql/booking.graphqls, which has the rules."""
+
+    kind: str
+    amount_cents: int
+    option_code: str | None = None
+    quantity: int = 1
+
+
+@dataclass(frozen=True)
 class Price:
     days: int
     daily_rate_cents: int
     subtotal_cents: int
     tax_cents: int
     total_cents: int
+    items: tuple[Item, ...]
 
 
 def validate_times(pickup_at: datetime, return_at: datetime, now: datetime) -> str | None:
@@ -26,8 +37,18 @@ def validate_times(pickup_at: datetime, return_at: datetime, now: datetime) -> s
     return None
 
 
-def quote(daily_rate_cents: int, pickup_at: datetime, return_at: datetime) -> Price:
+def percent(cents: int, basis_points: int) -> int:
+    return (cents * basis_points + 5000) // 10000  # half up, integers only
+
+
+TAX = 825  # 8.25 %
+
+
+def quote(daily_rate_cents: int, pickup_at: datetime, return_at: datetime, *, airport_fee_cents: int = 0) -> Price:
     days = max(1, -((pickup_at - return_at) // DAY))  # ceil of a timedelta ratio, exact
     subtotal = days * daily_rate_cents
-    tax = (subtotal * 825 + 5000) // 10000  # 8.25 %, half up, integers only
-    return Price(days, daily_rate_cents, subtotal, tax, subtotal + tax)
+    items = [Item("RENTAL", subtotal), Item("AIRPORT_FEE", airport_fee_cents)]
+    before_tax = sum(i.amount_cents for i in items)
+    tax = percent(before_tax, TAX)  # card D6: on everything, after the discount
+    shown = tuple(i for i in items if i.kind == "RENTAL" or i.amount_cents)
+    return Price(days, daily_rate_cents, subtotal, tax, before_tax + tax, (*shown, Item("TAX", tax)))

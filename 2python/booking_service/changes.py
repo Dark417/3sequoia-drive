@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from booking_service import db
 from booking_service.fleet_client import FleetClient, FleetError, FleetUnreachableError
-from booking_service.models import Reservation
+from booking_service.models import LineItem, Reservation
 
 log = logging.getLogger(__name__)
 
@@ -28,7 +28,7 @@ def holds_with(hold: str):
 
 async def replace_hold(sessions: async_sessionmaker[AsyncSession], fleet: FleetClient, row: Reservation, vehicle_id: str, start_at: datetime,
                        end_at: datetime, hold_by: float, commit_by: float, *only_if: ColumnElement[bool], still_allowed: Callable[[], bool] = lambda: True,
-                       **values) -> Reservation | None:
+                       line_items: list[LineItem] | None = None, **values) -> Reservation | None:
     """The changed row; None when the reservation is not CONFIRMED with `row`'s hold any more, or a condition of `only_if` does
     not hold, or `still_allowed` says no once the write lock is there (nothing is changed then).
 
@@ -51,6 +51,8 @@ async def replace_hold(sessions: async_sessionmaker[AsyncSession], fleet: FleetC
             if changed is not None and not still_allowed():
                 changed = None  # and the session rolls back
             elif changed is not None:
+                if line_items is not None:  # P7: the new price has lines of its own
+                    changed.line_items = line_items
                 await db.commit_by(session, commit_by, "changed")
     except TimeoutError:
         changed = None  # nothing is written

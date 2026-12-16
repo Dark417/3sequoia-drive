@@ -16,6 +16,16 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 21:04 · WIP P7-F1-T1: line items, airport fee, PRICE_CHANGED on 2python · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: Status: in progress P7-F0-T1 (its phase P6 runs on both stacks) and P7-F1-T1 (code and unit tests written)
+- Branch: claude/p7-f1-pricing · PR: #14 (draft) · Base: main@e29fad5
+- Verified: this commit: 2python unit tests green; ledger acceptance tests green on python; phase P6 on python and java running at b52f5f7
+- Review: P7 not reviewed; PR #13 (P6) merged without a PC review of its fixes: review-pending
+- Next: tick P7-F0-T1 when phase P6 is green, then P7 price tests for F1-T1
+- Blocked: none
+- Watch out: Maven Central answers 429 to this container: warm the Gradle cache with --max-workers=1 and retry
+- For the user: push the tag p6-done on e29fad5 (the cloud gets 403)
+
 ## 2026-12-15 20:59 · WIP P7-F0-T1: PRICE_CHANGED in the contract · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: Status: in progress P7-F0-T1: [x] card P6-C1 (expectedTotalCents, PRICE_CHANGED) in the contract and the P7 tests, [ ] phase P6 on both stacks, [ ] tick F0-T1, F0-T2, F0-T3, F5-T1, F5-T2, then F1
 - Branch: claude/p7-f1-pricing · PR: #14 (draft) · Base: main@e29fad5
