@@ -153,6 +153,11 @@
 - **时间预算**：网关等 10 秒。驾照检查（P5）、第 2 步和第 5 步共用一个 4 秒的 deadline，剩下的留给第 6 步（SQLite 等写锁最多 5 秒）。第 6 步等到数据库连接和写锁以后再看一次时间：从开始算超过 9 秒就不提交，走"这一步失败"那条路。否则网关已经回了 504，订单却还能提交成功，顾客拿不到确认号。
 - `CreateHold` 没有回答（连不上或超时）：hold 可能已经写进去了，所以再调一次 `ReleaseHold`（最多 1 秒）。
 
+- **P7 的第 5.5 步，预授权**：占到车以后、写订单以前，用 key `<订单 id>:auth:1` 调 payment 的 `Authorize`，最多等 3 秒。
+  - 被拒 → `PAYMENT_DECLINED`；没有回答或连不上 → 对同一个 key 调 `Void`（先到也有效），再答 `PAYMENT_TIMEOUT`。两种都放车。
+  - 第 6 步失败：放车和作废预授权同时做，各最多 1 秒。
+- **P7 的其他检查**：选项在本地检查；还车门店在第 2 步之后问 `GetLocation`；`expectedTotalCents` 在占到车以后比，不同就放车、答 `PRICE_CHANGED`。
+
 - **确认号**：`SQ-` 加 6 位，字符集 `ABCDEFGHJKMNPQRSTUVWXYZ23456789`（去掉了容易看错的 `I`、`L`、`O`、`0`、`1`）。随机生成，撞了唯一约束就重新生成。
 - **`quote` query** 走第 1 到 3 步，不占车。所以"报价"和"下单的价格"是同一个函数算的，不会不一致。
 
@@ -184,6 +189,16 @@
 | 没来取车（P5） | 先把订单改成 `NO_SHOW`，再放车；一次调用最多标记 4 秒（从查询开始算，等 SQLite 的锁也算在内），最多 1000 个，同时放 10 辆，剩下的留给下一次 | 同上；记 ERROR，不重试 |
 | 改日期、柜台换车（P6） | 先占新的，再改订单（条件：还是 `CONFIRMED`，`hold_key` 没变），最后放旧的；第 2 步改到 0 行就放新的。`booking_service/changes.py` | 多一条 hold，不会少一条 |
 
+- **P7：预授权守同一条规矩**，它也可以比订单多活一会儿，反过来不行。
+
+| 操作 | 预授权在哪一步 | 中间崩了会怎样 |
+|---|---|---|
+| 订车 | 占车之后、写订单之前 | 没有订单的预授权：每小时的对账作废它 |
+| 改日期 | 占新的之后先授权新金额，再改订单，最后作废旧的 | 多一笔预授权，同上 |
+| 取消、没来取车 | 改状态的同一个 UPDATE 写 `payment_pending`，然后作废 | 标记还在：每分钟的任务再试 |
+| 还车 | 同上，扣 `finalTotalCents`（key `<订单 id>:capture`）；异地还车同时写 `move_pending`，让 fleet 搬车 | 同上；没搬成之前对账不放这条 hold |
+
+- 代码：`booking_service/pending.py`（Java `Pending`）和 `orphans.py`（`Orphans`）。每个调用都是幂等的，重复没有作用。
 - 反过来的顺序（先写订单再占车、先放车再改订单）中间崩了，会出现"有效订单没有 hold"，别人就能订走同一辆车。这是 S1，所以不许。
 - 孤儿 hold 怎么清（P6，`booking_service/orphans.py`）：`booking-service` 每小时问 `fleet` 要超过 10 分钟的订单 hold（每页 500 条），没有 `CONFIRMED` 或 `ACTIVE` 的订单在用的就放掉。先问 `fleet` 再查自己的表；一轮最多 60 秒，剩下的等下一小时。停用的 hold 不在这个列表里。
 
@@ -195,6 +210,9 @@ subtotalCents = days * dailyRateCents
 taxCents      = (subtotalCents * 825 + 5000) // 10000      # 8.25%，四舍五入到分，全程整数
 totalCents    = subtotalCents + taxCents
 ```
+
+- **P7 起**：合计是全部分项的和，税算在税前全部分项上；没有折扣、选项和费用时和上面逐分相同。规则写在 `contracts/graphql/booking.graphqls` 的 `LineItem`，分项存在 `reservation_line_items`，改日期时整组换掉。
+- **异地还车（P7）**：有还车门店的 hold 在查重叠时当作没有结束时间，直到还车时 `MoveVehicle` 在一个写事务里搬车并让它恢复普通。
 
 - **时间检查**，按这个顺序，第一个不过就返回它：
   1. `returnAt <= pickupAt` → `INVALID_DATES`

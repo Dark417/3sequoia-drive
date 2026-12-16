@@ -16,6 +16,16 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 21:31 · WIP P7-F7-T1: parity steps for P7, design doc; P7-F2 blocked · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: Status: in progress P7: everything but the discount (P7-F2) is written on both stacks and in ui-web; phase P6 runs on both before the tasks are ticked
+- Branch: claude/p7-f1-pricing · PR: #14 (draft) · Base: main@e29fad5
+- Verified: 9ae8567: tests/acceptance/P7 on java: api 50 passed, 7 red, browser 7 passed, 1 red, all red ones are the discount of P7-F2; api on python the same at 9d2428b
+- Review: P7 not reviewed; PR #13 (P6) merged without a PC review of its fixes: review-pending
+- Next: phase P6 on both stacks, parity.py, then tick P7-F0, F1, F3, F4, F5, F6
+- Blocked: P7-F2-T1, P7-F2-T2: the 30-day case of the locked P1 test must become 6 days (card P7-C1 = A); this cloud session was refused that edit (auto mode), so the user or a PC session makes it
+- Watch out: Maven Central answers 429 to a cold container: warm the Gradle cache with --max-workers=1 and retry; run scripts/gen_proto.py before pip install -e 2python
+- For the user: 1) change 30 * DAY to 6 * DAY in the parametrize line of test_quote_follows_the_formula (tests/acceptance/P1/test_booking_api.py line 133), or allow the cloud session to; until then the discount stays out and 7 P7 price tests and one browser test are red; 2) push the tag p6-done on e29fad5
+
 ## 2026-12-15 21:28 · WIP P7-F6-T1, P7-F6-T2: ui-web; fix: SQLite transactions of the Java services · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: Status: in progress P7: both stacks have line items, options, one-way rentals and payments; ui-web written, its browser tests not run yet; phase P6 runs on both again before the tasks are ticked
 - Branch: claude/p7-f1-pricing · PR: #14 (draft) · Base: main@e29fad5

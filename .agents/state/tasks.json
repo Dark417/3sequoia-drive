@@ -1587,8 +1587,8 @@
       "spec": "docs/Tasks.md#p7-f2-t1",
       "check": "样例逐条；P7 的折扣测试",
       "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges. Card P7-C1 = A (inbox 2026-12-15 19:50): the 30 * DAY case of the locked P1 quote test becomes 6 * DAY in this task."
+      "status": "blocked",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges. Card P7-C1 = A (inbox 2026-12-15 19:50): the 30 * DAY case of the locked P1 quote test becomes 6 * DAY in this task. Blocked 2026-12-15 21:05: the cloud session was refused the edit of the locked P1 test (auto mode: the approval is in the repo, not from the user in the session). Nothing of the discount is written: it would turn test_quote_follows_the_formula red. Either the user or a PC session changes 30 * DAY to 6 * DAY in its parametrize line, then this task adds the discount to pricing.py / Pricing.java and shared vectors."
     },
     {
       "id": "P7-F2-T2",
@@ -1602,8 +1602,8 @@
       "spec": "docs/Tasks.md#p7-f2-t2",
       "check": "同 F2-T1，STACK=java",
       "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges. Card P7-C1 = A (inbox 2026-12-15 19:50): the 30 * DAY case of the locked P1 quote test becomes 6 * DAY in this task."
+      "status": "blocked",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges. Card P7-C1 = A (inbox 2026-12-15 19:50): the 30 * DAY case of the locked P1 quote test becomes 6 * DAY in this task. Blocked 2026-12-15 21:05: the cloud session was refused the edit of the locked P1 test (auto mode: the approval is in the repo, not from the user in the session). Nothing of the discount is written: it would turn test_quote_follows_the_formula red. Either the user or a PC session changes 30 * DAY to 6 * DAY in its parametrize line, then this task adds the discount to pricing.py / Pricing.java and shared vectors."
     },
     {
       "id": "P7-F3-T1",
