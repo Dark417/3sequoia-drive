@@ -143,8 +143,8 @@
     - [ ] `P7-F1-T1` 2python line items and airport fee
     - [ ] `P7-F1-T2` 1java line items and airport fee: the same
   - [ ] **P7-F2** (0/2)
-    - [ ] `P7-F2-T1` 2python weekly and monthly discounts, shared vectors · blocked
-    - [ ] `P7-F2-T2` 1java discounts: the same vectors · blocked
+    - [ ] `P7-F2-T1` 2python weekly and monthly discounts, shared vectors
+    - [ ] `P7-F2-T2` 1java discounts: the same vectors
   - [ ] **P7-F3** (0/2)
     - [ ] `P7-F3-T1` 2python options
     - [ ] `P7-F3-T2` 1java options: the same
