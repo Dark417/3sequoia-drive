@@ -83,12 +83,12 @@ def fresh_databases():
 STAFF_PASSWORD = "correct horse battery"  # the P5 acceptance tests sign in with it (tests/acceptance/conftest.py PASSWORD)
 
 
-def seed_staff(stack: Stack, email: str | None = None) -> None:
-    """P5: register an account, then restart user-service with SEED_STAFF_EMAIL, which makes it STAFF (card D7)."""
+def _seed_account(stack: Stack, role: str, email: str | None) -> None:
+    """Register an account, then restart user-service with SEED_<role>_EMAIL, which gives it the role (cards P5 D7, P6 D6)."""
     if not stack.owns("user-service"):  # before any request: its database is not ours
-        sys.exit("the staff account needs a user-service of this run, but the one on this port is reused (SEQUOIA_REUSE=1).\n"
+        sys.exit(f"the {role.lower()} account needs a user-service of this run, but the one on this port is reused (SEQUOIA_REUSE=1).\n"
                  "Stop it, or run without SEQUOIA_REUSE while no other stack is on these ports.")
-    email = email or f"staff-{uuid.uuid4().hex[:12]}@example.com"
+    email = email or f"{role.lower()}-{uuid.uuid4().hex[:12]}@example.com"
     base = PORT_BASE[os.environ.get("STACK", "python")]
     query = "mutation($e: String!, $p: String!) { register(email: $e, password: $p) { user { id } } }"
     request = urllib.request.Request(f"http://localhost:{base + 2}/graphql", headers={"content-type": "application/json"},
@@ -96,11 +96,19 @@ def seed_staff(stack: Stack, email: str | None = None) -> None:
     with urllib.request.urlopen(request, timeout=20) as r:
         body = json.load(r)
     if body.get("errors"):
-        sys.exit(f"could not register the staff account: {body}")
-    os.environ["SEED_STAFF_EMAIL"] = email  # also read by the acceptance tests
-    print("== seed the staff account (restart user-service)", flush=True)
+        sys.exit(f"could not register the {role.lower()} account: {body}")
+    os.environ[f"SEED_{role}_EMAIL"] = email  # also read by the acceptance tests
+    print(f"== seed the {role.lower()} account (restart user-service)", flush=True)
     stack.stop("user-service")
     stack.start("user-service", {"APP_ENV": "local"})  # the promotion works in local only, and this shell may say dev
+
+
+def seed_staff(stack: Stack, email: str | None = None) -> None:
+    _seed_account(stack, "STAFF", email)
+
+
+def seed_admin(stack: Stack, email: str | None = None) -> None:
+    _seed_account(stack, "ADMIN", email)
 
 
 def main(argv: list[str]) -> None:
@@ -117,6 +125,8 @@ def main(argv: list[str]) -> None:
         with fresh_databases(), start_stack(os.environ.get("STACK", "python")) as stack:
             if mode == "phase" and int(args[1].lstrip("Pp")) >= 5:
                 seed_staff(stack)
+            if mode == "phase" and int(args[1].lstrip("Pp")) >= 6:
+                seed_admin(stack)
             pytest("e2e api tests", "tests/e2e")
             if playwright:
                 step("e2e browser tests", npx_playwright("tests/e2e"))

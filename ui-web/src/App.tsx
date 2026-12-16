@@ -1,9 +1,11 @@
 import { Component, useEffect, useState, type ReactNode } from 'react';
 import AccountPage from './AccountPage';
+import AdminPage from './AdminPage';
 import AuthPage from './AuthPage';
-import { clearSession, getToken, isStaff, loginHash, safeNext, setEmail, setIdentityFailed, useSession } from './auth';
+import { clearSession, getToken, isAdmin, isStaff, loginHash, safeNext, setEmail, setIdentityFailed, useSession } from './auth';
 import { gql } from './graphql';
 import BrowsePage from './BrowsePage';
+import ClassPage from './ClassPage';
 import DetailPage from './DetailPage';
 import StaffPage from './StaffPage';
 import TripsPage from './TripsPage';
@@ -67,6 +69,7 @@ export default function App() {
   }, [needsLogin, path]);
 
   const detail = path.match(/^\/vehicles\/([^/]+)$/);
+  const byClass = path.match(/^\/classes\/([^/]+)\/([^/]+)$/);
   return (
     <>
       <header className="site-header">
@@ -78,6 +81,7 @@ export default function App() {
             <a href="#/trips" data-testid="nav-trips">My trips</a>
             {token && <a href="#/account" data-testid="nav-account">My account</a>}
             {isStaff(token) && <a href="#/staff" data-testid="nav-staff">Counter</a>}
+            {isAdmin(token) && <a href="#/admin" data-testid="nav-admin">Fleet</a>}
             <span className="nav-session">
               {token ? (
                 <>
@@ -97,6 +101,8 @@ export default function App() {
         <ErrorBoundary key={path + params.toString()}>
           {detail ? (
             <DetailPage key={detail[1] + params.toString()} id={detail[1]} pickupAt={params.get('pickupAt')} returnAt={params.get('returnAt')} />
+          ) : byClass ? (
+            <ClassPage locationId={byClass[1]} vehicleClass={byClass[2]} pickupAt={params.get('pickupAt')} returnAt={params.get('returnAt')} />
           ) : path === '/login' || path === '/register' ? (
             <AuthPage key={path} mode={path === '/login' ? 'login' : 'register'} next={params.get('next')} />
           ) : path === '/trips' ? (
@@ -105,8 +111,10 @@ export default function App() {
             needsLogin ? null : <AccountPage key={token} />
           ) : path === '/staff' ? (
             isStaff(token) ? <StaffPage key={token} /> : <p className="notice error" data-testid="staff-forbidden" role="alert">Only staff can open this page.</p>
+          ) : path === '/admin' ? (
+            isAdmin(token) ? <AdminPage key={token} /> : <p className="notice error" data-testid="admin-forbidden" role="alert">Only an admin can open this page.</p>
           ) : (
-            <BrowsePage />
+            <BrowsePage params={params} />
           )}
         </ErrorBoundary>
       </main>

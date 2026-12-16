@@ -5,7 +5,12 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalLong;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,6 +19,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional(readOnly = true)
 public class FleetData {
+    /** The GraphQL enum VehicleClass, in the order of the contract. */
+    static final List<String> CLASSES = List.of("ECONOMY", "COMPACT", "MIDSIZE", "FULLSIZE", "SUV", "LUXURY", "MINIVAN", "TRUCK");
+
     @PersistenceContext
     private EntityManager em;
 
@@ -28,43 +36,115 @@ public class FleetData {
 
     public Vehicle vehicle(String id) {
         OptionalLong key = Ids.parse(id);
-        return key.isPresent() ? find(key.getAsLong(), null, null, null, null).stream().findFirst().orElse(null) : null;
+        return key.isPresent()
+                ? find("v.id = :id", Map.of("id", key.getAsLong()), null).stream().findFirst().orElse(null) : null;
     }
 
-    /** Filters combine with AND; with {@code pickupAt}/{@code returnAt} a vehicle with an overlapping hold is left out. */
-    public List<Vehicle> vehicles(Long locationId, String vehicleClass, Instant pickupAt, Instant returnAt) {
-        return find(null, locationId, vehicleClass, pickupAt, returnAt);
+    /** Retired ones too, ordered by id. */
+    public List<Vehicle> allVehicles() {
+        return find("1 = 1", Map.of(), null);
     }
 
-    private List<Vehicle> find(Long vehicleId, Long locationId, String vehicleClass, Instant pickupAt, Instant returnAt) {
-        StringBuilder jpql = new StringBuilder("select v from Vehicle v join fetch v.location l where 1 = 1");
-        if (vehicleId != null) {
-            jpql.append(" and v.id = :id");
-        }
+    /**
+     * The vehicles in use. Every filter may be null; they combine with AND. With {@code pickupAt}/{@code returnAt} a vehicle with an overlapping
+     * hold is left out. Ordered by id, or by the price and then the id with {@code sort} (PRICE_ASC, PRICE_DESC).
+     */
+    public List<Vehicle> vehicles(Long locationId, String vehicleClass, Instant pickupAt, Instant returnAt, Integer minSeats,
+            String transmission, String sort) {
+        List<String> conditions = new ArrayList<>(List.of("v.retiredAt is null"));
+        Map<String, Object> values = new HashMap<>();
         if (locationId != null) {
-            jpql.append(" and l.id = :location");
+            conditions.add("l.id = :location");
+            values.put("location", locationId);
         }
         if (vehicleClass != null) {
-            jpql.append(" and v.vehicleClass = :vehicleClass");
+            conditions.add("v.vehicleClass = :vehicleClass");
+            values.put("vehicleClass", vehicleClass);
         }
         if (pickupAt != null) {
             // half-open windows: back to back is not an overlap
-            jpql.append(" and not exists (select 1 from VehicleHold h where h.vehicleId = v.id"
+            conditions.add("not exists (select 1 from VehicleHold h where h.vehicleId = v.id"
                     + " and h.startAt < :returnAt and h.endAt > :pickupAt)");
+            values.put("pickupAt", pickupAt);
+            values.put("returnAt", returnAt);
         }
-        TypedQuery<Vehicle> query = em.createQuery(jpql.append(" order by v.id").toString(), Vehicle.class);
-        if (vehicleId != null) {
-            query.setParameter("id", vehicleId);
+        if (minSeats != null) {
+            conditions.add("v.seats >= :minSeats");
+            values.put("minSeats", minSeats);
         }
-        if (locationId != null) {
-            query.setParameter("location", locationId);
+        if (transmission != null) {
+            conditions.add("v.transmission = :transmission");
+            values.put("transmission", transmission);
         }
-        if (vehicleClass != null) {
-            query.setParameter("vehicleClass", vehicleClass);
+        return find(String.join(" and ", conditions), values, sort);
+    }
+
+    /** The rates that are set, by location code, then in the order of the enum. */
+    public List<ClassRate> classRates() {
+        return em.createQuery("select r from ClassRate r join fetch r.location", ClassRate.class).getResultStream()
+                .sorted(Comparator.comparing((ClassRate r) -> r.getLocation().getCode()).thenComparing(r -> CLASSES.indexOf(r.getVehicleClass())))
+                .toList();
+    }
+
+    /** GraphQL type {@code Maintenance} (P6): a vehicle is out of service for [startAt, endAt). */
+    public record Maintenance(String id, Vehicle vehicle, Instant startAt, Instant endAt) {}
+
+    /** What ends after {@code now}, by start, then id. */
+    public List<Maintenance> maintenance(Instant now) {
+        return em.createQuery("select h, v from VehicleHold h join Vehicle v on v.id = h.vehicleId join fetch v.location"
+                        + " where h.kind = 'MAINTENANCE' and h.endAt > :now order by h.startAt, h.reservationId", Object[].class) // the order of the ids
+                .setParameter("now", now).getResultStream().map(row -> {
+                    VehicleHold hold = (VehicleHold) row[0];
+                    return new Maintenance(Ids.format(Holds.maintenanceId(hold.getReservationId())), (Vehicle) row[1], hold.getStartAt(), hold.getEndAt());
+                }).toList();
+    }
+
+    /** A vehicle of a class, and the rate of the class (not of that vehicle). */
+    record Offer(long vehicleId, int dailyRateCents) {}
+
+    /**
+     * P6: the vehicle in use with the lowest id that is free for the whole window; empty when there is none. Counting free
+     * vehicles per day is not enough (docs/proposals/P6 Plan.md 2.2). Called by {@link Holds#createClass} inside its transaction.
+     */
+    public Optional<Offer> classOffer(long locationId, String vehicleClass, Instant startAt, Instant endAt) {
+        Long vehicleId = em.createQuery("select min(v.id) from Vehicle v where v.location.id = :location and v.vehicleClass = :vehicleClass"
+                        + " and v.retiredAt is null and not exists (select 1 from VehicleHold h where h.vehicleId = v.id"
+                        + " and h.startAt < :endAt and h.endAt > :startAt)", Long.class)
+                .setParameter("location", locationId).setParameter("vehicleClass", vehicleClass)
+                .setParameter("startAt", startAt).setParameter("endAt", endAt).getSingleResult();
+        return vehicleId == null ? Optional.empty() : Optional.of(new Offer(vehicleId, classDailyRate(locationId, vehicleClass)));
+    }
+
+    /**
+     * The class rate when one is set, else the lowest own rate of its vehicles in use, free or not (card D3); null without any.
+     * It reads {@code Vehicle.dailyRateCents}, so the price still comes from one place.
+     */
+    Integer classDailyRate(long locationId, String vehicleClass) {
+        return em.createQuery("select min(v.dailyRateCents) from Vehicle v where v.location.id = :location"
+                        + " and v.vehicleClass = :vehicleClass and v.retiredAt is null", Integer.class)
+                .setParameter("location", locationId).setParameter("vehicleClass", vehicleClass).getSingleResult();
+    }
+
+    /** GraphQL type {@code ClassOffer} (P6). */
+    public record ClassOffer(String vehicleClass, Location location, int dailyRateCents, Vehicle example) {}
+
+    /** The classes with a free vehicle, in the order of the enum. */
+    public List<ClassOffer> classOffers(long locationId, Instant pickupAt, Instant returnAt) {
+        List<ClassOffer> offers = new ArrayList<>();
+        for (String vehicleClass : CLASSES) {
+            classOffer(locationId, vehicleClass, pickupAt, returnAt).ifPresent(offer -> {
+                Vehicle example = em.find(Vehicle.class, offer.vehicleId());
+                offers.add(new ClassOffer(vehicleClass, example.getLocation(), offer.dailyRateCents(), example));
+            });
         }
-        if (pickupAt != null) {
-            query.setParameter("pickupAt", pickupAt).setParameter("returnAt", returnAt);
-        }
+        return offers;
+    }
+
+    private List<Vehicle> find(String condition, Map<String, Object> values, String sort) {
+        String byPrice = sort == null ? "" : "v.dailyRateCents " + (sort.equals("PRICE_DESC") ? "desc" : "asc") + ", ";
+        TypedQuery<Vehicle> query = em.createQuery("select v from Vehicle v join fetch v.location l where " + condition
+                + " order by " + byPrice + "v.id", Vehicle.class);
+        values.forEach(query::setParameter);
         return query.getResultList();
     }
 }

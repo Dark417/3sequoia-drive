@@ -13,6 +13,7 @@ dependencies {
     api libs.grpc.protobuf
     api libs.grpc.stub
     api libs.protobuf.java
+    api libs.sqlite.jdbc // SqliteDriver
     // The transport for the services' gRPC servers and clients.
     api libs.grpc.netty.shaded
     // Tokens (HS256, D1): user-service issues them, booking-service and user-service verify them.

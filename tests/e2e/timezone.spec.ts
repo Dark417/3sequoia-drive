@@ -58,3 +58,31 @@ test('dates show as typed (browser time zone) on detail, confirmation and trips'
     if (code) await cancel(code);
   }
 });
+
+// Review PR #13, finding 4: on 2040-11-04 the clock in Chicago shows 01:30 twice; the trip starts at the second one, and 15 s later.
+test('a time the customer did not edit stays the same instant', async ({ page }) => {
+  const token = await signedIn(page);
+  const gql = async (query: string, variables: object) =>
+    (await (await page.request.post('/graphql', { data: { query, variables }, headers: { Authorization: `Bearer ${token}` } })).json()).data;
+  const pickupAt = '2040-11-04T07:30:15Z';
+  const free = await gql('query($p: DateTime, $r: DateTime) { vehicles(pickupAt: $p, returnAt: $r) { id } }', { p: pickupAt, r: '2040-11-07T18:00:00Z' });
+  const made = await gql('mutation($v: ID!, $p: DateTime!, $r: DateTime!) { createReservation(vehicleId: $v, pickupAt: $p, returnAt: $r) { confirmationCode } }',
+    { v: free.vehicles[0].id, p: pickupAt, r: '2040-11-06T18:00:00Z' });
+  const code = made.createReservation.confirmationCode as string;
+  try {
+    await page.goto('/#/trips');
+    const trip = page.getByTestId('trip-row').filter({ hasText: code });
+    await trip.getByTestId('change-button').click();
+    await expect(trip.getByTestId('change-pickup')).toHaveValue('2040-11-04T01:30');
+    await trip.getByTestId('change-return').fill('2040-11-07T12:00');
+    const asked = page.waitForRequest((q) => (q.postData() ?? '').includes('quoteChange'));
+    await trip.getByTestId('change-check').click();
+    expect((await asked).postDataJSON().variables).toMatchObject({ p: pickupAt, r: '2040-11-07T18:00:00Z' });
+    await trip.getByTestId('change-confirm').click();
+    await expect(trip.getByTestId('change-pickup')).toHaveCount(0);
+    const now = await gql('query($c: String!) { reservation(confirmationCode: $c) { pickupAt returnAt } }', { c: code });
+    expect(now.reservation).toEqual({ pickupAt, returnAt: '2040-11-07T18:00:00Z' });
+  } finally {
+    await gql('mutation($c: String!) { cancelReservation(confirmationCode: $c) { status } }', { c: code });
+  }
+});

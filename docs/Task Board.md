@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 71 / 96**
+**Done 99 / 147**
 
 - [x] **P0** (4/4)
   - [x] `P0-1` Harness: scripts/verify.py, scripts/dev.py, 2python project, fleet-service with /healthz
@@ -94,40 +94,117 @@
     - [x] `P5-F6-T2` ui-web: counter page #/staff (find, pick up, return, late fee and final total, mark no-shows); Customer sees staff-forbidden
   - [x] **P5-F7** (1/1)
     - [x] `P5-F7-T1` Phase exit: parity.py P5 steps with 0 differences, concurrent pick-up probe, README / AGENTS / architecture ports and variables
-- [ ] **P6** (0/25)
-  - [ ] **P6-F0** (0/3)
-    - [ ] `P6-F0-T1` Planner: contracts (fleet, booking, fleet.proto), locked tests/acceptance/P6, testids, Admin account in verify.py
-    - [ ] `P6-F0-T2` 2python fleet base: missing columns at start-up, JWT_SECRET and admin_only, SEED_ADMIN_EMAIL
-    - [ ] `P6-F0-T3` 1java fleet base: the same
-  - [ ] **P6-F1** (0/3)
-    - [ ] `P6-F1-T1` 2python search: minSeats, transmission, sort
-    - [ ] `P6-F1-T2` 1java search: the same
-    - [ ] `P6-F1-T3` ui-web: sort and the two filters, kept in the URL
-  - [ ] **P6-F2** (0/2)
-    - [ ] `P6-F2-T1` 2python Admin vehicles: add, update, retire, restore; retired is checked inside CreateHold
-    - [ ] `P6-F2-T2` 1java Admin vehicles: the same
-  - [ ] **P6-F3** (0/2)
-    - [ ] `P6-F3-T1` 2python locations: add, update, opening hours
-    - [ ] `P6-F3-T2` 1java locations: the same
-  - [ ] **P6-F4** (0/2)
-    - [ ] `P6-F4-T1` 2python class rates; one function for the rate in GraphQL and gRPC
-    - [ ] `P6-F4-T2` 1java class rates: the same
-  - [ ] **P6-F5** (0/2)
-    - [ ] `P6-F5-T1` 2python maintenance as a hold; refused over bookings with their codes
-    - [ ] `P6-F5-T2` 1java maintenance: the same
-  - [ ] **P6-F6** (0/3)
-    - [ ] `P6-F6-T1` 2python hold_key and changeReservationDates: new hold, row, old hold
-    - [ ] `P6-F6-T2` 1java changeReservationDates: the same
-    - [ ] `P6-F6-T3` ui-web: change the dates in My trips
-  - [ ] **P6-F7** (0/3)
-    - [ ] `P6-F7-T1` 2python book by class, swap the vehicle at pick-up
-    - [ ] `P6-F7-T2` 1java book by class: the same
-    - [ ] `P6-F7-T3` ui-web: book by class, swap at the counter
-  - [ ] **P6-F8** (0/2)
-    - [ ] `P6-F8-T1` ui-web: #/admin (vehicles, locations, rates, maintenance)
-    - [ ] `P6-F8-T2` ui-web: My trips shows the final total after the return
-  - [ ] **P6-F9** (0/2)
-    - [ ] `P6-F9-T1` 2python hourly reconciliation releases orphan holds older than 10 minutes
-    - [ ] `P6-F9-T2` 1java reconciliation: the same
-  - [ ] **P6-F10** (0/1)
-    - [ ] `P6-F10-T1` Phase exit: parity P6 steps, two concurrency probes, docs
+- [x] **P6** (28/28)
+  - [x] **P6-F0** (5/5)
+    - [x] `P6-F0-T1` Planner: contracts (fleet, booking, fleet.proto), locked tests/acceptance/P6, testids, Admin account in verify.py
+    - [x] `P6-F0-T2` 2python fleet base: missing columns at start-up, JWT_SECRET and admin_only, SEED_ADMIN_EMAIL
+    - [x] `P6-F0-T3` 1java fleet base: the same
+    - [x] `P6-F0-T4` Planner: VEHICLE_NOT_RETURNED in the contract and the tests; the no-show test waits for the release
+    - [x] `P6-F0-T5` Planner: the locked P1 to P5 tests retry when a random date hits another booking
+  - [x] **P6-F1** (3/3)
+    - [x] `P6-F1-T1` 2python search: minSeats, transmission, sort
+    - [x] `P6-F1-T2` 1java search: the same
+    - [x] `P6-F1-T3` ui-web: sort and the two filters, kept in the URL
+  - [x] **P6-F2** (2/2)
+    - [x] `P6-F2-T1` 2python Admin vehicles: add, update, retire, restore; retired is checked inside CreateHold
+    - [x] `P6-F2-T2` 1java Admin vehicles: the same
+  - [x] **P6-F3** (2/2)
+    - [x] `P6-F3-T1` 2python locations: add, update, opening hours
+    - [x] `P6-F3-T2` 1java locations: the same
+  - [x] **P6-F4** (2/2)
+    - [x] `P6-F4-T1` 2python class rates; one function for the rate in GraphQL and gRPC
+    - [x] `P6-F4-T2` 1java class rates: the same
+  - [x] **P6-F5** (2/2)
+    - [x] `P6-F5-T1` 2python maintenance as a hold; refused over bookings with their codes
+    - [x] `P6-F5-T2` 1java maintenance: the same
+  - [x] **P6-F6** (3/3)
+    - [x] `P6-F6-T1` 2python hold_key and changeReservationDates: new hold, row, old hold
+    - [x] `P6-F6-T2` 1java changeReservationDates: the same
+    - [x] `P6-F6-T3` ui-web: change the dates in My trips
+  - [x] **P6-F7** (4/4)
+    - [x] `P6-F7-T1` 2python book by class, swap the vehicle at pick-up
+    - [x] `P6-F7-T2` 1java book by class: the same
+    - [x] `P6-F7-T3` ui-web: book by class, swap at the counter
+    - [x] `P6-F7-T4` Both stacks: no hand-over of a vehicle that another reservation still has (VEHICLE_NOT_RETURNED)
+  - [x] **P6-F8** (2/2)
+    - [x] `P6-F8-T1` ui-web: #/admin (vehicles, locations, rates, maintenance)
+    - [x] `P6-F8-T2` ui-web: My trips shows the final total after the return
+  - [x] **P6-F9** (2/2)
+    - [x] `P6-F9-T1` 2python hourly reconciliation releases orphan holds older than 10 minutes
+    - [x] `P6-F9-T2` 1java reconciliation: the same
+  - [x] **P6-F10** (1/1)
+    - [x] `P6-F10-T1` Phase exit: parity P6 steps, two concurrency probes, docs
+- [ ] **P7** (0/20)
+  - [ ] **P7-F0** (0/3)
+    - [ ] `P7-F0-T1` Planner: contracts (booking, fleet, payment.proto), locked tests/acceptance/P7, testids
+    - [ ] `P7-F0-T2` 2python payment-service skeleton: ports, ledger table, /healthz, dev.py
+    - [ ] `P7-F0-T3` 1java payment-service skeleton: the same
+  - [ ] **P7-F1** (0/2)
+    - [ ] `P7-F1-T1` 2python line items and airport fee
+    - [ ] `P7-F1-T2` 1java line items and airport fee: the same
+  - [ ] **P7-F2** (0/2)
+    - [ ] `P7-F2-T1` 2python weekly and monthly discounts, shared vectors
+    - [ ] `P7-F2-T2` 1java discounts: the same vectors
+  - [ ] **P7-F3** (0/2)
+    - [ ] `P7-F3-T1` 2python options
+    - [ ] `P7-F3-T2` 1java options: the same
+  - [ ] **P7-F4** (0/2)
+    - [ ] `P7-F4-T1` 2python one-way rentals
+    - [ ] `P7-F4-T2` 1java one-way rentals: the same
+  - [ ] **P7-F5** (0/6)
+    - [ ] `P7-F5-T1` 2python payment-service: Authorize, Capture, Void, ListEntries
+    - [ ] `P7-F5-T2` 1java payment-service: the same
+    - [ ] `P7-F5-T3` 2python booking: authorize, capture and void along the reservation
+    - [ ] `P7-F5-T4` 1java booking: the same
+    - [ ] `P7-F5-T5` 2python background: late captures within a minute, orphan authorizations voided hourly
+    - [ ] `P7-F5-T6` 1java background: the same
+  - [ ] **P7-F6** (0/2)
+    - [ ] `P7-F6-T1` ui-web: options, drop-off location, line items
+    - [ ] `P7-F6-T2` ui-web: test card at booking, payment steps in My trips
+  - [ ] **P7-F7** (0/1)
+    - [ ] `P7-F7-T1` Phase exit: parity P7 steps, crash probe, ledger invariants, docs
+- [ ] **P9** (0/16)
+  - [ ] **P9-F0** (0/1)
+    - [ ] `P9-F0-T1` Planner: contracts (fleet, booking, user, fleet.proto), locked tests/acceptance/P9, testids
+  - [ ] **P9-F1** (0/2)
+    - [ ] `P9-F1-T1` 2python listing a vehicle: list, update, retire one's own
+    - [ ] `P9-F1-T2` 1java listing a vehicle: the same
+  - [ ] **P9-F2** (0/2)
+    - [ ] `P9-F2-T1` 2python calendar: blockDates, unblockDates
+    - [ ] `P9-F2-T2` 1java calendar: the same
+  - [ ] **P9-F3** (0/2)
+    - [ ] `P9-F3-T1` 2python mixed search: ownerType filter, public display name
+    - [ ] `P9-F3-T2` 1java mixed search: the same
+  - [ ] **P9-F4** (0/4)
+    - [ ] `P9-F4-T1` 2python PENDING requests: hold and authorization at the request
+    - [ ] `P9-F4-T2` 1java PENDING requests: the same
+    - [ ] `P9-F4-T3` 2python accept, decline, expire, host cancels
+    - [ ] `P9-F4-T4` 1java accept, decline, expire, host cancels: the same
+  - [ ] **P9-F5** (0/2)
+    - [ ] `P9-F5-T1` 2python hand-over by the host
+    - [ ] `P9-F5-T2` 1java hand-over by the host: the same
+  - [ ] **P9-F6** (0/2)
+    - [ ] `P9-F6-T1` ui-web: host pages (my vehicles, calendar, requests, hand-over)
+    - [ ] `P9-F6-T2` ui-web: guest side (whose vehicle, waiting for the host)
+  - [ ] **P9-F7** (0/1)
+    - [ ] `P9-F7-T1` Phase exit: parity P9 steps, accept against cancel probe, docs
+- [ ] **P10** (0/12)
+  - [ ] **P10-F0** (0/1)
+    - [ ] `P10-F0-T1` Planner: contracts (booking, payment.proto), locked tests/acceptance/P10, testids
+  - [ ] **P10-F1** (0/2)
+    - [ ] `P10-F1-T1` 2python submitReview, double blind
+    - [ ] `P10-F1-T2` 1java submitReview: the same
+  - [ ] **P10-F2** (0/2)
+    - [ ] `P10-F2-T1` 2python ratings on Vehicle
+    - [ ] `P10-F2-T2` 1java ratings on Vehicle: the same
+  - [ ] **P10-F3** (0/2)
+    - [ ] `P10-F3-T1` 2python guest rating for the host who got the request
+    - [ ] `P10-F3-T2` 1java guest rating: the same
+  - [ ] **P10-F4** (0/2)
+    - [ ] `P10-F4-T1` 2python host earnings in the ledger
+    - [ ] `P10-F4-T2` 1java host earnings: the same
+  - [ ] **P10-F5** (0/2)
+    - [ ] `P10-F5-T1` ui-web: reviews and ratings
+    - [ ] `P10-F5-T2` ui-web: earnings page
+  - [ ] **P10-F6** (0/1)
+    - [ ] `P10-F6-T1` Phase exit: parity P10 steps, ledger invariant, docs

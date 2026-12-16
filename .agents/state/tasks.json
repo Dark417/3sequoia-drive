@@ -1075,9 +1075,9 @@
       "depends": [],
       "spec": "docs/Tasks.md#p6-f0-t1",
       "check": "python scripts/verify.py logic; python scripts/verify.py phase P5",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles. Done 2026-12-15: `verify.py phase P5` VERIFY OK on python. tests/acceptance/P6: 1 API file, 1 browser file, red by design"
     },
     {
       "id": "P6-F0-T2",
@@ -1090,9 +1090,9 @@
       ],
       "spec": "docs/Tasks.md#p6-f0-t2",
       "check": "python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F0-T2",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles. Done 2026-12-15: unit tests green (509): a database from before P6 starts and keeps its rows; nobody, CUSTOMER, STAFF refused on all 13 Admin operations, ADMIN passes"
     },
     {
       "id": "P6-F0-T3",
@@ -1105,9 +1105,37 @@
       ],
       "spec": "docs/Tasks.md#p6-f0-t3",
       "check": "STACK=java python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F0-T3",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles. Done 2026-12-15: gradlew :common:test :user-service:test :fleet-service:test green; live run later"
+    },
+    {
+      "id": "P6-F0-T4",
+      "phase": "P6",
+      "group": "P6-F0",
+      "title": "Planner: VEHICLE_NOT_RETURNED in the contract and the tests; the no-show test waits for the release",
+      "tier": "normal",
+      "depends": [
+        "P6-F7-T2"
+      ],
+      "spec": "docs/Tasks.md#p6-f0-t4",
+      "check": "python scripts/verify.py logic",
+      "passes": true,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Done 2026-12-15: contract, P5 tests (3 places) and P6 tests (3 new, 1 reordered)"
+    },
+    {
+      "id": "P6-F0-T5",
+      "phase": "P6",
+      "group": "P6-F0",
+      "title": "Planner: the locked P1 to P5 tests retry when a random date hits another booking",
+      "tier": "normal",
+      "depends": [],
+      "spec": "docs/Tasks.md#p6-f0-t5",
+      "check": "python scripts/verify.py phase P5",
+      "passes": true,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Done 2026-12-15: both phase P6 runs (P0 to P6) green at 46066fb; only the date helpers changed, no assertion"
     },
     {
       "id": "P6-F1-T1",
@@ -1120,9 +1148,9 @@
       ],
       "spec": "docs/Tasks.md#p6-f1-t1",
       "check": "python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F1-T1",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles. Done 2026-12-15: unit tests green (8 new cases); acceptance after F2-T1, which it needs for its vehicles"
     },
     {
       "id": "P6-F1-T2",
@@ -1136,9 +1164,9 @@
       ],
       "spec": "docs/Tasks.md#p6-f1-t2",
       "check": "STACK=java python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F1-T2",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles. Done 2026-12-15: gradlew :fleet-service:test green"
     },
     {
       "id": "P6-F1-T3",
@@ -1151,9 +1179,9 @@
       ],
       "spec": "docs/Tasks.md#p6-f1-t3",
       "check": "python scripts/verify.py phase P5; STACK=java python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F1-T3",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles. Done 2026-12-15: P6 browser test \"search\" green on python; java with the phase exit"
     },
     {
       "id": "P6-F2-T1",
@@ -1166,9 +1194,9 @@
       ],
       "spec": "docs/Tasks.md#p6-f2-t1",
       "check": "python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F2-T1",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles. Done 2026-12-15: unit tests green; retired is checked in the write transaction of CreateHold (FAILED_PRECONDITION, booking answers VEHICLE_UNAVAILABLE)"
     },
     {
       "id": "P6-F2-T2",
@@ -1182,9 +1210,9 @@
       ],
       "spec": "docs/Tasks.md#p6-f2-t2",
       "check": "STACK=java python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F2-T2",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles. Done 2026-12-15: gradlew common, user, fleet, booking :test green"
     },
     {
       "id": "P6-F3-T1",
@@ -1197,9 +1225,9 @@
       ],
       "spec": "docs/Tasks.md#p6-f3-t1",
       "check": "python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F3-T1",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles. Done 2026-12-15: unit tests green; the unique constraint decides LOCATION_CODE_TAKEN"
     },
     {
       "id": "P6-F3-T2",
@@ -1213,9 +1241,9 @@
       ],
       "spec": "docs/Tasks.md#p6-f3-t2",
       "check": "STACK=java python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F3-T2",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles. Done 2026-12-15: gradlew :fleet-service:test green"
     },
     {
       "id": "P6-F4-T1",
@@ -1228,9 +1256,9 @@
       ],
       "spec": "docs/Tasks.md#p6-f4-t1",
       "check": "python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F4-T1",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles. Done 2026-12-15: unit tests green; fleet_service/rates.py is the one place for the price (GraphQL, gRPC GetVehicle, sort)"
     },
     {
       "id": "P6-F4-T2",
@@ -1244,9 +1272,9 @@
       ],
       "spec": "docs/Tasks.md#p6-f4-t2",
       "check": "STACK=java python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F4-T2",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles. Done 2026-12-15: gradlew :fleet-service:test green"
     },
     {
       "id": "P6-F5-T1",
@@ -1259,9 +1287,9 @@
       ],
       "spec": "docs/Tasks.md#p6-f5-t1",
       "check": "python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F5-T1",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles. Done 2026-12-15: unit tests green; conflicts name the confirmation codes, which booking sends with CreateHold"
     },
     {
       "id": "P6-F5-T2",
@@ -1275,9 +1303,9 @@
       ],
       "spec": "docs/Tasks.md#p6-f5-t2",
       "check": "STACK=java python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F5-T2",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles. Done 2026-12-15: gradlew common, user, fleet, booking :test green"
     },
     {
       "id": "P6-F6-T1",
@@ -1290,9 +1318,9 @@
       ],
       "spec": "docs/Tasks.md#p6-f6-t1",
       "check": "python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F6-T1",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles. Done 2026-12-15: unit tests green: test_changes.py stops after every step; it caught a release of the old hold when the row had not changed"
     },
     {
       "id": "P6-F6-T2",
@@ -1306,9 +1334,9 @@
       ],
       "spec": "docs/Tasks.md#p6-f6-t2",
       "check": "STACK=java python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F6-T2",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles. Done 2026-12-15: gradlew :fleet-service:test :booking-service:test green"
     },
     {
       "id": "P6-F6-T3",
@@ -1321,9 +1349,9 @@
       ],
       "spec": "docs/Tasks.md#p6-f6-t3",
       "check": "python scripts/verify.py phase P5; STACK=java python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F6-T3",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles. Done 2026-12-15: P6 browser test green on python, 375 px included; java with the phase exit"
     },
     {
       "id": "P6-F7-T1",
@@ -1337,9 +1365,9 @@
       ],
       "spec": "docs/Tasks.md#p6-f7-t1",
       "check": "python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F7-T1",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles. Done 2026-12-15: unit tests green; `tests/acceptance/P6/test_fleet_admin_api.py` on a live stack: 72 passed"
     },
     {
       "id": "P6-F7-T2",
@@ -1354,9 +1382,9 @@
       ],
       "spec": "docs/Tasks.md#p6-f7-t2",
       "check": "STACK=java python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F7-T2",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles. Done 2026-12-15: gradlew :fleet-service:test :booking-service:test green; live STACK=java test_fleet_admin_api.py 72/72"
     },
     {
       "id": "P6-F7-T3",
@@ -1369,9 +1397,24 @@
       ],
       "spec": "docs/Tasks.md#p6-f7-t3",
       "check": "python scripts/verify.py phase P5; STACK=java python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F7-T3",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles. Done 2026-12-15: three P6 browser tests green on python; java with the phase exit. BookingBox.tsx is the quote and reserve part of DetailPage, now shared"
+    },
+    {
+      "id": "P6-F7-T4",
+      "phase": "P6",
+      "group": "P6-F7",
+      "title": "Both stacks: no hand-over of a vehicle that another reservation still has (VEHICLE_NOT_RETURNED)",
+      "tier": "normal",
+      "depends": [
+        "P6-F0-T4"
+      ],
+      "spec": "docs/Tasks.md#p6-f7-t4",
+      "check": "python scripts/verify.py phase P6; STACK=java python scripts/verify.py phase P6",
+      "passes": true,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Done 2026-12-15: 113 of 113 API tests of P5 and P6 on each stack; the condition is part of the UPDATE that sets ACTIVE"
     },
     {
       "id": "P6-F8-T1",
@@ -1386,9 +1429,9 @@
       ],
       "spec": "docs/Tasks.md#p6-f8-t1",
       "check": "python scripts/verify.py phase P5; STACK=java python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F8-T1",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles. Done 2026-12-15: five P6 browser tests green on python, 375 px included"
     },
     {
       "id": "P6-F8-T2",
@@ -1401,9 +1444,9 @@
       ],
       "spec": "docs/Tasks.md#p6-f8-t2",
       "check": "python scripts/verify.py phase P5; STACK=java python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F8-T2",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles. Done 2026-12-15: P6 browser test green on python; java with the phase exit"
     },
     {
       "id": "P6-F9-T1",
@@ -1416,9 +1459,9 @@
       ],
       "spec": "docs/Tasks.md#p6-f9-t1",
       "check": "python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F9-T1",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles. Done 2026-12-15: unit tests green on a real fleet gRPC server: orphans, young holds, live ones, maintenance, time limit, a failed round"
     },
     {
       "id": "P6-F9-T2",
@@ -1432,9 +1475,9 @@
       ],
       "spec": "docs/Tasks.md#p6-f9-t2",
       "check": "STACK=java python scripts/verify.py phase P5; the P6 tests named in docs/Tasks.md P6-F9-T2",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles. Done 2026-12-15: unit tests green on both modules; getResultList, not getResultStream: outside a transaction the stream was silently empty"
     },
     {
       "id": "P6-F10-T1",
@@ -1453,9 +1496,768 @@
       ],
       "spec": "docs/Tasks.md#p6-f10-t1",
       "check": "python scripts/verify.py phase P6; STACK=java python scripts/verify.py phase P6; python scripts/probes/parity.py",
+      "passes": true,
+      "status": "todo",
+      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles. Done 2026-12-15: phase P6 green on both stacks at 46066fb, parity 265 steps 0 different, three probes 0 wrong on both. Self-check by a separate agent at 7e78c9c: READY (self-check) after its findings 3 (8 s limit) and 5 (CANNOT_CHANGE) were fixed; finding 4 (two clocks in the clean-up) is a risk row in P8 Plan"
+    },
+    {
+      "id": "P7-F0-T1",
+      "phase": "P7",
+      "group": "P7-F0",
+      "title": "Planner: contracts (booking, fleet, payment.proto), locked tests/acceptance/P7, testids",
+      "tier": "hard",
+      "depends": [
+        "P6-F10-T1"
+      ],
+      "spec": "docs/Tasks.md#p7-f0-t1",
+      "check": "verify.py logic；verify.py phase P6 仍然全过",
       "passes": false,
       "status": "todo",
-      "notes": "P6 plan approved by the user 2026-12-15 (Jarvis 261215-0816-seq-p6-plan). Start on a new lane claude/p6-f1-fleet from main after PR #12 merges; no P6 code on claude/p5-f1-roles."
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+    },
+    {
+      "id": "P7-F0-T2",
+      "phase": "P7",
+      "group": "P7-F0",
+      "title": "2python payment-service skeleton: ports, ledger table, /healthz, dev.py",
+      "tier": "normal",
+      "depends": [
+        "P7-F0-T1"
+      ],
+      "spec": "docs/Tasks.md#p7-f0-t2",
+      "check": "单元测试；本地栈能起来",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+    },
+    {
+      "id": "P7-F0-T3",
+      "phase": "P7",
+      "group": "P7-F0",
+      "title": "1java payment-service skeleton: the same",
+      "tier": "normal",
+      "depends": [
+        "P7-F0-T2"
+      ],
+      "spec": "docs/Tasks.md#p7-f0-t3",
+      "check": "同 F0-T2",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+    },
+    {
+      "id": "P7-F1-T1",
+      "phase": "P7",
+      "group": "P7-F1",
+      "title": "2python line items and airport fee",
+      "tier": "normal",
+      "depends": [
+        "P7-F0-T1"
+      ],
+      "spec": "docs/Tasks.md#p7-f1-t1",
+      "check": "P7 的分项测试；P1 的不变",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+    },
+    {
+      "id": "P7-F1-T2",
+      "phase": "P7",
+      "group": "P7-F1",
+      "title": "1java line items and airport fee: the same",
+      "tier": "normal",
+      "depends": [
+        "P7-F1-T1"
+      ],
+      "spec": "docs/Tasks.md#p7-f1-t2",
+      "check": "同 F1-T1，STACK=java",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+    },
+    {
+      "id": "P7-F2-T1",
+      "phase": "P7",
+      "group": "P7-F2",
+      "title": "2python weekly and monthly discounts, shared vectors",
+      "tier": "normal",
+      "depends": [
+        "P7-F0-T1"
+      ],
+      "spec": "docs/Tasks.md#p7-f2-t1",
+      "check": "样例逐条；P7 的折扣测试",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges. Card P7-C1 = A (inbox 2026-12-15 19:50): the 30 * DAY case of the locked P1 quote test becomes 6 * DAY in this task."
+    },
+    {
+      "id": "P7-F2-T2",
+      "phase": "P7",
+      "group": "P7-F2",
+      "title": "1java discounts: the same vectors",
+      "tier": "normal",
+      "depends": [
+        "P7-F2-T1"
+      ],
+      "spec": "docs/Tasks.md#p7-f2-t2",
+      "check": "同 F2-T1，STACK=java",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges. Card P7-C1 = A (inbox 2026-12-15 19:50): the 30 * DAY case of the locked P1 quote test becomes 6 * DAY in this task."
+    },
+    {
+      "id": "P7-F3-T1",
+      "phase": "P7",
+      "group": "P7-F3",
+      "title": "2python options",
+      "tier": "normal",
+      "depends": [
+        "P7-F0-T1"
+      ],
+      "spec": "docs/Tasks.md#p7-f3-t1",
+      "check": "P7 的选项测试",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+    },
+    {
+      "id": "P7-F3-T2",
+      "phase": "P7",
+      "group": "P7-F3",
+      "title": "1java options: the same",
+      "tier": "normal",
+      "depends": [
+        "P7-F3-T1"
+      ],
+      "spec": "docs/Tasks.md#p7-f3-t2",
+      "check": "同 F3-T1，STACK=java",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+    },
+    {
+      "id": "P7-F4-T1",
+      "phase": "P7",
+      "group": "P7-F4",
+      "title": "2python one-way rentals",
+      "tier": "hard",
+      "depends": [
+        "P7-F0-T1"
+      ],
+      "spec": "docs/Tasks.md#p7-f4-t1",
+      "check": "P7 的异地还车测试，包括并发",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+    },
+    {
+      "id": "P7-F4-T2",
+      "phase": "P7",
+      "group": "P7-F4",
+      "title": "1java one-way rentals: the same",
+      "tier": "hard",
+      "depends": [
+        "P7-F4-T1"
+      ],
+      "spec": "docs/Tasks.md#p7-f4-t2",
+      "check": "同 F4-T1，STACK=java",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+    },
+    {
+      "id": "P7-F5-T1",
+      "phase": "P7",
+      "group": "P7-F5",
+      "title": "2python payment-service: Authorize, Capture, Void, ListEntries",
+      "tier": "hard",
+      "depends": [
+        "P7-F0-T1"
+      ],
+      "spec": "docs/Tasks.md#p7-f5-t1",
+      "check": "单元测试：并发、重发、被拒、超时卡",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+    },
+    {
+      "id": "P7-F5-T2",
+      "phase": "P7",
+      "group": "P7-F5",
+      "title": "1java payment-service: the same",
+      "tier": "hard",
+      "depends": [
+        "P7-F5-T1"
+      ],
+      "spec": "docs/Tasks.md#p7-f5-t2",
+      "check": "同 F5-T1",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+    },
+    {
+      "id": "P7-F5-T3",
+      "phase": "P7",
+      "group": "P7-F5",
+      "title": "2python booking: authorize, capture and void along the reservation",
+      "tier": "hard",
+      "depends": [
+        "P7-F5-T2"
+      ],
+      "spec": "docs/Tasks.md#p7-f5-t3",
+      "check": "P7 的付款测试；单元测试停在每一步之后",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+    },
+    {
+      "id": "P7-F5-T4",
+      "phase": "P7",
+      "group": "P7-F5",
+      "title": "1java booking: the same",
+      "tier": "hard",
+      "depends": [
+        "P7-F5-T3"
+      ],
+      "spec": "docs/Tasks.md#p7-f5-t4",
+      "check": "同 F5-T3，STACK=java",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+    },
+    {
+      "id": "P7-F5-T5",
+      "phase": "P7",
+      "group": "P7-F5",
+      "title": "2python background: late captures within a minute, orphan authorizations voided hourly",
+      "tier": "normal",
+      "depends": [
+        "P7-F5-T4"
+      ],
+      "spec": "docs/Tasks.md#p7-f5-t5",
+      "check": "单元测试：payment 恢复后补扣；孤儿被释放，有效的还在",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+    },
+    {
+      "id": "P7-F5-T6",
+      "phase": "P7",
+      "group": "P7-F5",
+      "title": "1java background: the same",
+      "tier": "normal",
+      "depends": [
+        "P7-F5-T5"
+      ],
+      "spec": "docs/Tasks.md#p7-f5-t6",
+      "check": "同 F5-T5",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+    },
+    {
+      "id": "P7-F6-T1",
+      "phase": "P7",
+      "group": "P7-F6",
+      "title": "ui-web: options, drop-off location, line items",
+      "tier": "normal",
+      "depends": [
+        "P7-F0-T1"
+      ],
+      "spec": "docs/Tasks.md#p7-f6-t1",
+      "check": "P7 的浏览器测试里对应的几条",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+    },
+    {
+      "id": "P7-F6-T2",
+      "phase": "P7",
+      "group": "P7-F6",
+      "title": "ui-web: test card at booking, payment steps in My trips",
+      "tier": "normal",
+      "depends": [
+        "P7-F6-T1"
+      ],
+      "spec": "docs/Tasks.md#p7-f6-t2",
+      "check": "P7 的浏览器测试里对应的几条",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+    },
+    {
+      "id": "P7-F7-T1",
+      "phase": "P7",
+      "group": "P7-F7",
+      "title": "Phase exit: parity P7 steps, crash probe, ledger invariants, docs",
+      "tier": "normal",
+      "depends": [
+        "P7-F0-T2",
+        "P7-F0-T3",
+        "P7-F1-T1",
+        "P7-F1-T2",
+        "P7-F2-T1",
+        "P7-F2-T2",
+        "P7-F3-T1",
+        "P7-F3-T2",
+        "P7-F4-T1",
+        "P7-F4-T2",
+        "P7-F5-T1",
+        "P7-F5-T2",
+        "P7-F5-T3",
+        "P7-F5-T4",
+        "P7-F5-T5",
+        "P7-F5-T6",
+        "P7-F6-T1",
+        "P7-F6-T2"
+      ],
+      "spec": "docs/Tasks.md#p7-f7-t1",
+      "check": "verify.py phase P7 两个 stack；parity.py；probe",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+    },
+    {
+      "id": "P9-F0-T1",
+      "phase": "P9",
+      "group": "P9-F0",
+      "title": "Planner: contracts (fleet, booking, user, fleet.proto), locked tests/acceptance/P9, testids",
+      "tier": "hard",
+      "depends": [
+        "P7-F7-T1"
+      ],
+      "spec": "docs/Tasks.md#p9-f0-t1",
+      "check": "verify.py logic；verify.py phase P7 仍然全过",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+    },
+    {
+      "id": "P9-F1-T1",
+      "phase": "P9",
+      "group": "P9-F1",
+      "title": "2python listing a vehicle: list, update, retire one's own",
+      "tier": "normal",
+      "depends": [
+        "P9-F0-T1"
+      ],
+      "spec": "docs/Tasks.md#p9-f1-t1",
+      "check": "P9 的挂车测试",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+    },
+    {
+      "id": "P9-F1-T2",
+      "phase": "P9",
+      "group": "P9-F1",
+      "title": "1java listing a vehicle: the same",
+      "tier": "normal",
+      "depends": [
+        "P9-F1-T1"
+      ],
+      "spec": "docs/Tasks.md#p9-f1-t2",
+      "check": "同 F1-T1，STACK=java",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+    },
+    {
+      "id": "P9-F2-T1",
+      "phase": "P9",
+      "group": "P9-F2",
+      "title": "2python calendar: blockDates, unblockDates",
+      "tier": "normal",
+      "depends": [
+        "P9-F0-T1"
+      ],
+      "spec": "docs/Tasks.md#p9-f2-t1",
+      "check": "P9 的日历测试，包括并发",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+    },
+    {
+      "id": "P9-F2-T2",
+      "phase": "P9",
+      "group": "P9-F2",
+      "title": "1java calendar: the same",
+      "tier": "normal",
+      "depends": [
+        "P9-F2-T1"
+      ],
+      "spec": "docs/Tasks.md#p9-f2-t2",
+      "check": "同 F2-T1，STACK=java",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+    },
+    {
+      "id": "P9-F3-T1",
+      "phase": "P9",
+      "group": "P9-F3",
+      "title": "2python mixed search: ownerType filter, public display name",
+      "tier": "normal",
+      "depends": [
+        "P9-F0-T1"
+      ],
+      "spec": "docs/Tasks.md#p9-f3-t1",
+      "check": "P9 的搜索测试",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+    },
+    {
+      "id": "P9-F3-T2",
+      "phase": "P9",
+      "group": "P9-F3",
+      "title": "1java mixed search: the same",
+      "tier": "normal",
+      "depends": [
+        "P9-F3-T1"
+      ],
+      "spec": "docs/Tasks.md#p9-f3-t2",
+      "check": "同 F3-T1，STACK=java",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+    },
+    {
+      "id": "P9-F4-T1",
+      "phase": "P9",
+      "group": "P9-F4",
+      "title": "2python PENDING requests: hold and authorization at the request",
+      "tier": "hard",
+      "depends": [
+        "P9-F0-T1"
+      ],
+      "spec": "docs/Tasks.md#p9-f4-t1",
+      "check": "P9 的请求测试",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+    },
+    {
+      "id": "P9-F4-T2",
+      "phase": "P9",
+      "group": "P9-F4",
+      "title": "1java PENDING requests: the same",
+      "tier": "hard",
+      "depends": [
+        "P9-F4-T1"
+      ],
+      "spec": "docs/Tasks.md#p9-f4-t2",
+      "check": "同 F4-T1，STACK=java",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+    },
+    {
+      "id": "P9-F4-T3",
+      "phase": "P9",
+      "group": "P9-F4",
+      "title": "2python accept, decline, expire, host cancels",
+      "tier": "hard",
+      "depends": [
+        "P9-F4-T2"
+      ],
+      "spec": "docs/Tasks.md#p9-f4-t3",
+      "check": "P9 的并发测试：50 次恰好一个赢",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+    },
+    {
+      "id": "P9-F4-T4",
+      "phase": "P9",
+      "group": "P9-F4",
+      "title": "1java accept, decline, expire, host cancels: the same",
+      "tier": "hard",
+      "depends": [
+        "P9-F4-T3"
+      ],
+      "spec": "docs/Tasks.md#p9-f4-t4",
+      "check": "同 F4-T3，STACK=java",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+    },
+    {
+      "id": "P9-F5-T1",
+      "phase": "P9",
+      "group": "P9-F5",
+      "title": "2python hand-over by the host",
+      "tier": "normal",
+      "depends": [
+        "P9-F0-T1"
+      ],
+      "spec": "docs/Tasks.md#p9-f5-t1",
+      "check": "P9 的交车测试",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+    },
+    {
+      "id": "P9-F5-T2",
+      "phase": "P9",
+      "group": "P9-F5",
+      "title": "1java hand-over by the host: the same",
+      "tier": "normal",
+      "depends": [
+        "P9-F5-T1"
+      ],
+      "spec": "docs/Tasks.md#p9-f5-t2",
+      "check": "同 F5-T1，STACK=java",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+    },
+    {
+      "id": "P9-F6-T1",
+      "phase": "P9",
+      "group": "P9-F6",
+      "title": "ui-web: host pages (my vehicles, calendar, requests, hand-over)",
+      "tier": "normal",
+      "depends": [
+        "P9-F0-T1"
+      ],
+      "spec": "docs/Tasks.md#p9-f6-t1",
+      "check": "P9 的浏览器测试",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+    },
+    {
+      "id": "P9-F6-T2",
+      "phase": "P9",
+      "group": "P9-F6",
+      "title": "ui-web: guest side (whose vehicle, waiting for the host)",
+      "tier": "normal",
+      "depends": [
+        "P9-F6-T1"
+      ],
+      "spec": "docs/Tasks.md#p9-f6-t2",
+      "check": "P9 的浏览器测试",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+    },
+    {
+      "id": "P9-F7-T1",
+      "phase": "P9",
+      "group": "P9-F7",
+      "title": "Phase exit: parity P9 steps, accept against cancel probe, docs",
+      "tier": "normal",
+      "depends": [
+        "P9-F1-T1",
+        "P9-F1-T2",
+        "P9-F2-T1",
+        "P9-F2-T2",
+        "P9-F3-T1",
+        "P9-F3-T2",
+        "P9-F4-T1",
+        "P9-F4-T2",
+        "P9-F4-T3",
+        "P9-F4-T4",
+        "P9-F5-T1",
+        "P9-F5-T2",
+        "P9-F6-T1",
+        "P9-F6-T2"
+      ],
+      "spec": "docs/Tasks.md#p9-f7-t1",
+      "check": "verify.py phase P9 两个 stack；parity.py；probe",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+    },
+    {
+      "id": "P10-F0-T1",
+      "phase": "P10",
+      "group": "P10-F0",
+      "title": "Planner: contracts (booking, payment.proto), locked tests/acceptance/P10, testids",
+      "tier": "hard",
+      "depends": [
+        "P9-F7-T1"
+      ],
+      "spec": "docs/Tasks.md#p10-f0-t1",
+      "check": "verify.py logic；verify.py phase P9 仍然全过",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges."
+    },
+    {
+      "id": "P10-F1-T1",
+      "phase": "P10",
+      "group": "P10-F1",
+      "title": "2python submitReview, double blind",
+      "tier": "normal",
+      "depends": [
+        "P10-F0-T1"
+      ],
+      "spec": "docs/Tasks.md#p10-f1-t1",
+      "check": "P10 的评价测试",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges."
+    },
+    {
+      "id": "P10-F1-T2",
+      "phase": "P10",
+      "group": "P10-F1",
+      "title": "1java submitReview: the same",
+      "tier": "normal",
+      "depends": [
+        "P10-F1-T1"
+      ],
+      "spec": "docs/Tasks.md#p10-f1-t2",
+      "check": "同 F1-T1，STACK=java",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges."
+    },
+    {
+      "id": "P10-F2-T1",
+      "phase": "P10",
+      "group": "P10-F2",
+      "title": "2python ratings on Vehicle",
+      "tier": "normal",
+      "depends": [
+        "P10-F0-T1"
+      ],
+      "spec": "docs/Tasks.md#p10-f2-t1",
+      "check": "P10 的评分测试；单元测试数查询次数",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges."
+    },
+    {
+      "id": "P10-F2-T2",
+      "phase": "P10",
+      "group": "P10-F2",
+      "title": "1java ratings on Vehicle: the same",
+      "tier": "normal",
+      "depends": [
+        "P10-F2-T1"
+      ],
+      "spec": "docs/Tasks.md#p10-f2-t2",
+      "check": "同 F2-T1，STACK=java",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges."
+    },
+    {
+      "id": "P10-F3-T1",
+      "phase": "P10",
+      "group": "P10-F3",
+      "title": "2python guest rating for the host who got the request",
+      "tier": "normal",
+      "depends": [
+        "P10-F0-T1"
+      ],
+      "spec": "docs/Tasks.md#p10-f3-t1",
+      "check": "P10 的对应测试",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges."
+    },
+    {
+      "id": "P10-F3-T2",
+      "phase": "P10",
+      "group": "P10-F3",
+      "title": "1java guest rating: the same",
+      "tier": "normal",
+      "depends": [
+        "P10-F3-T1"
+      ],
+      "spec": "docs/Tasks.md#p10-f3-t2",
+      "check": "同 F3-T1，STACK=java",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges."
+    },
+    {
+      "id": "P10-F4-T1",
+      "phase": "P10",
+      "group": "P10-F4",
+      "title": "2python host earnings in the ledger",
+      "tier": "hard",
+      "depends": [
+        "P10-F0-T1"
+      ],
+      "spec": "docs/Tasks.md#p10-f4-t1",
+      "check": "P10 的收入测试；账本不变量",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges."
+    },
+    {
+      "id": "P10-F4-T2",
+      "phase": "P10",
+      "group": "P10-F4",
+      "title": "1java host earnings: the same",
+      "tier": "hard",
+      "depends": [
+        "P10-F4-T1"
+      ],
+      "spec": "docs/Tasks.md#p10-f4-t2",
+      "check": "同 F4-T1，STACK=java",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges."
+    },
+    {
+      "id": "P10-F5-T1",
+      "phase": "P10",
+      "group": "P10-F5",
+      "title": "ui-web: reviews and ratings",
+      "tier": "normal",
+      "depends": [
+        "P10-F0-T1"
+      ],
+      "spec": "docs/Tasks.md#p10-f5-t1",
+      "check": "P10 的浏览器测试",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges."
+    },
+    {
+      "id": "P10-F5-T2",
+      "phase": "P10",
+      "group": "P10-F5",
+      "title": "ui-web: earnings page",
+      "tier": "normal",
+      "depends": [
+        "P10-F5-T1"
+      ],
+      "spec": "docs/Tasks.md#p10-f5-t2",
+      "check": "P10 的浏览器测试",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges."
+    },
+    {
+      "id": "P10-F6-T1",
+      "phase": "P10",
+      "group": "P10-F6",
+      "title": "Phase exit: parity P10 steps, ledger invariant, docs",
+      "tier": "normal",
+      "depends": [
+        "P10-F1-T1",
+        "P10-F1-T2",
+        "P10-F2-T1",
+        "P10-F2-T2",
+        "P10-F3-T1",
+        "P10-F3-T2",
+        "P10-F4-T1",
+        "P10-F4-T2",
+        "P10-F5-T1",
+        "P10-F5-T2"
+      ],
+      "spec": "docs/Tasks.md#p10-f6-t1",
+      "check": "verify.py phase P10 两个 stack；parity.py",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges."
     }
   ]
 }

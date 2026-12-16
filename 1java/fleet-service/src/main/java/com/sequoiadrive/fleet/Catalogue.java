@@ -1,0 +1,191 @@
+package com.sequoiadrive.fleet;
+
+import com.sequoiadrive.common.BusinessException;
+import com.sequoiadrive.common.Ids;
+import com.sequoiadrive.common.Texts;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import java.time.Instant;
+import java.util.Map;
+import java.util.OptionalLong;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.sqlite.SQLiteErrorCode;
+import org.sqlite.SQLiteException;
+
+/**
+ * What an Admin changes in the catalogue (P6); the same as 2python's catalogue.py. Rules and error codes:
+ * contracts/graphql/fleet.graphqls. Every change is one BEGIN IMMEDIATE transaction (transaction_mode in
+ * application.properties), so it never runs between the check and the insert of a hold ({@link Holds}).
+ */
+@Service
+public class Catalogue {
+    @PersistenceContext
+    private EntityManager em;
+
+    /** A VehicleInput whose values keep their rules; only whether the location exists is not known yet. */
+    record VehicleValues(String make, String model, int year, String vehicleClass, int seats, String transmission, int dailyRateCents,
+            String locationId) {
+        static VehicleValues of(Map<String, Object> input) {
+            String make;
+            String model;
+            try {
+                make = Texts.clean((String) input.get("make"), 50);
+                model = Texts.clean((String) input.get("model"), 50);
+            } catch (IllegalArgumentException e) {
+                throw new BusinessException("INVALID_VEHICLE", "make and model are 1 to 50 characters");
+            }
+            int year = (Integer) input.get("year");
+            int seats = (Integer) input.get("seats");
+            int rate = (Integer) input.get("dailyRateCents");
+            if (year < 1990 || year > 2100 || seats < 1 || seats > 15 || !isRate(rate)) {
+                throw new BusinessException("INVALID_VEHICLE", "the year, the number of seats or the daily rate is out of range");
+            }
+            return new VehicleValues(make, model, year, (String) input.get("vehicleClass"), seats, (String) input.get("transmission"), rate,
+                    (String) input.get("locationId"));
+        }
+    }
+
+    /** A LocationInput whose values keep their rules. */
+    record LocationValues(String code, String name, String city, String state, String openingHours) {
+        static LocationValues of(Map<String, Object> input) {
+            String code = (String) input.get("code");
+            String state = (String) input.get("state");
+            String hours = (String) input.get("openingHours");
+            if (!code.matches("[A-Z0-9]{2,8}") || !state.matches("[A-Z]{2}")) {
+                throw new BusinessException("INVALID_LOCATION", "the code is 2 to 8 of A-Z and 0-9, the state is two letters A-Z");
+            }
+            try {
+                return new LocationValues(code, Texts.clean((String) input.get("name"), 100), Texts.clean((String) input.get("city"), 100), state,
+                        hours == null ? null : Texts.clean(hours, 200));
+            } catch (IllegalArgumentException e) {
+                throw new BusinessException("INVALID_LOCATION", "name and city are 1 to 100 characters, opening hours 1 to 200");
+            }
+        }
+    }
+
+    private static boolean isRate(int cents) {
+        return cents >= 100 && cents <= 1_000_000;
+    }
+
+    private Location location(String id) {
+        OptionalLong key = Ids.parse(id);
+        return key.isPresent() ? em.find(Location.class, key.getAsLong()) : null;
+    }
+
+    private Location knownLocation(String id) {
+        Location location = location(id);
+        if (location == null) {
+            throw new BusinessException("INVALID_VEHICLE", "location '" + id + "' does not exist");
+        }
+        return location;
+    }
+
+    private Vehicle vehicle(String id) {
+        OptionalLong key = Ids.parse(id);
+        Vehicle row = key.isPresent() ? em.find(Vehicle.class, key.getAsLong()) : null;
+        if (row == null) {
+            throw new BusinessException("VEHICLE_NOT_FOUND", "vehicle '" + id + "' does not exist");
+        }
+        return row;
+    }
+
+    /** The id SQLite would give a new row; safe, because this transaction has the write lock already. */
+    private long nextId(String entity) {
+        return em.createQuery("select coalesce(max(e.id), 0) + 1 from " + entity + " e", Long.class).getSingleResult();
+    }
+
+    /** The id of the new vehicle. */
+    @Transactional
+    public String addVehicle(VehicleValues values) {
+        Location location = knownLocation(values.locationId());
+        long id = nextId("Vehicle");
+        em.persist(new Vehicle(id, values.make(), values.model(), values.year(), values.vehicleClass(), values.seats(),
+                values.transmission(), values.dailyRateCents(), location));
+        return Ids.format(id);
+    }
+
+    @Transactional
+    public void updateVehicle(String id, VehicleValues values, Instant now) {
+        Vehicle row = vehicle(id);
+        Location location = knownLocation(values.locationId());
+        boolean moves = !row.getVehicleClass().equals(values.vehicleClass()) || !row.getLocation().getId().equals(location.getId());
+        if (moves && !em.createQuery("select h.id from VehicleHold h where h.vehicleId = :v and h.kind = 'RESERVATION' and h.endAt > :now", Long.class)
+                .setParameter("v", row.getId()).setParameter("now", now).setMaxResults(1).getResultList().isEmpty()) {
+            throw new BusinessException("VEHICLE_HAS_BOOKINGS", "the class and the location are fixed while a reservation holds the vehicle");
+        }
+        row.set(values, location);
+    }
+
+    /** @param retiredAt null: in use again. A vehicle that is retired already keeps its time. */
+    @Transactional
+    public void setRetired(String id, Instant retiredAt) {
+        Vehicle row = vehicle(id);
+        if (retiredAt == null || row.getRetiredAt() == null) {
+            row.setRetiredAt(retiredAt);
+        }
+    }
+
+    /** @param id null: a new one. The unique constraint decides who gets a code. */
+    @Transactional
+    public Location saveLocation(String id, LocationValues values) {
+        Location row = id == null ? new Location(nextId("Location")) : location(id);
+        if (row == null) {
+            throw new BusinessException("LOCATION_NOT_FOUND", "location '" + id + "' does not exist");
+        }
+        row.set(values);
+        try {
+            em.persist(row);
+            em.flush();
+        } catch (RuntimeException e) {
+            if (!isUniqueViolation(e)) {
+                throw e;
+            }
+            throw new BusinessException("LOCATION_CODE_TAKEN", "another location has the code " + values.code());
+        }
+        return row;
+    }
+
+    private Location rateLocation(String id) {
+        Location location = location(id);
+        if (location == null) {
+            throw new BusinessException("LOCATION_NOT_FOUND", "location '" + id + "' does not exist");
+        }
+        return location;
+    }
+
+    @Transactional
+    public ClassRate setRate(String locationId, String vehicleClass, int dailyRateCents) {
+        if (!isRate(dailyRateCents)) {
+            throw new BusinessException("INVALID_RATE", "the daily rate is out of range");
+        }
+        Location location = rateLocation(locationId);
+        ClassRate row = em.find(ClassRate.class, new ClassRate.Key(location.getId(), vehicleClass));
+        if (row == null) {
+            row = new ClassRate(location, vehicleClass, dailyRateCents);
+            em.persist(row);
+        }
+        row.setDailyRateCents(dailyRateCents);
+        return row;
+    }
+
+    /** False when no rate was set. */
+    @Transactional
+    public boolean clearRate(String locationId, String vehicleClass) {
+        ClassRate row = em.find(ClassRate.class, new ClassRate.Key(rateLocation(locationId).getId(), vehicleClass));
+        if (row != null) {
+            em.remove(row);
+        }
+        return row != null;
+    }
+
+    /** Hibernate's SQLite dialect does not translate a unique violation, so look for SQLite's own result code. */
+    private static boolean isUniqueViolation(Throwable e) {
+        for (; e != null; e = e.getCause()) {
+            if (e instanceof SQLiteException s && s.getResultCode() == SQLiteErrorCode.SQLITE_CONSTRAINT_UNIQUE) {
+                return true;
+            }
+        }
+        return false;
+    }
+}

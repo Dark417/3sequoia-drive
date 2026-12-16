@@ -27,7 +27,11 @@
 - [8. P6 车队](#8-p6-车队)
   - [8.1 用户定下的规则（P6 Plan 的决策卡）](#81-用户定下的规则p6-plan-的决策卡)
   - [8.2 通用约定（P6）](#82-通用约定p6)
+  - [8.4 等用户定的决策卡](#84-等用户定的决策卡2026-12-15评审-13-第-3-条以及-p7-的一处冲突)
 - [9. 给实现者的风险清单](#9-给实现者的风险清单)
+- [10. P7 价格和付款](#10-p7-价格和付款)
+- [11. P9 车主的车](#11-p9-车主的车)
+- [12. P10 评价和收入](#12-p10-评价和收入)
 
 ---
 
@@ -1271,6 +1275,20 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
 
 - **Check**：同 F0-T2；两边建出来的表结构逐列一致。
 
+### P6-F0-T4
+
+**Planner：`VEHICLE_NOT_RETURNED`（7.3 的卡"上一单还没还车"，用户 2026-12-15 选 A）。**
+
+- 合同加错误码；锁定的 P5 测试改三处（用户批准的）：每个测试结束时还车；状态跳转那条用五辆不同的车；`test_a_no_show_frees_the_vehicle` 最多等 5 秒（卡"偶发失败"，同一天选 A）。P6 的测试加三条，改一处顺序。
+- **Check**：`python scripts/verify.py logic`。
+
+### P6-F0-T5
+
+**Planner：锁定测试撞日期时换一个日期重试（卡"偶发失败"的另一处，用户 2026-12-15 选 A）。**
+
+- P1、P2、P3、P5 的锁定测试在 50 年里随机挑日期；撞上同一辆车已有的订单时得到 `VEHICLE_UNAVAILABLE`。只改"准备数据"的那次下单：撞上就换一个日期再试；测 `VEHICLE_UNAVAILABLE` 本身的断言不动。
+- **Check**：`python scripts/verify.py phase P5`。
+
 ### P6-F1-T1
 
 **`2python`：`vehicles` 的 `minSeats`、`transmission`、`sort`。** 同价按 id；不传排序还是按 id。
@@ -1379,6 +1397,12 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
 
 - **Check**：P6 的浏览器测试里按级别订那几条通过，两个 stack 各跑一遍。
 
+### P6-F7-T4
+
+**两个 stack：同一辆车还在别的 `ACTIVE` 订单手里时不交车。** 条件写进把订单改成 `ACTIVE` 的同一条 UPDATE；换车时看的是换上的那辆。柜台页面显示原因。`concurrent_pickup.py` 每轮之后还车。
+
+- **Check**：P6 的三条新测试和 P5 的全部测试，两个 stack 都过。
+
 ### P6-F8-T1
 
 **`ui-web`：`#/admin`（车、门店、价格、停用）。** Staff 和 Customer 看到"没有权限"，不发 Admin 请求。
@@ -1414,7 +1438,60 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
 
 ### 8.3 F0-T1 定稿时补的细节
 
-- 还没有。由 P6-F0-T1 填：`data-testid`、营业时间的文字规则、停用冲突的错误码。
+- **锁定**：`contracts/**` 和 `tests/acceptance/P6/**` 从 F0-T1 的提交起不许改；`2python` 的 schema 已经和合同一致，还没做的操作返回"not implemented"的错误，每个任务换掉自己的那几个。
+- **错误码**（规则写在两个 `.graphqls` 文件头）：fleet 加 `INVALID_VEHICLE`、`INVALID_LOCATION`、`INVALID_RATE`、`VEHICLE_NOT_FOUND`、`LOCATION_NOT_FOUND`、`LOCATION_CODE_TAKEN`、`VEHICLE_HAS_BOOKINGS`、`MAINTENANCE_CONFLICT`；booking 加 `CLASS_UNAVAILABLE`、`CANNOT_CHANGE`、`INVALID_SWAP`。
+- **营业时间的文字**：1 到 200 个字符，规则和个人资料的文字一样（去掉两头空格，不许换行和控制字符）；不解析，只显示；空 = 不知道，页面不显示这一行。
+- **停用冲突怎么列出确认号（D4）**：`vehicle_holds` 加一列 `confirmation_code`，booking 占车时一起送过去。确认号撞了要重抽时，用同一个 key 再调一次 `CreateHold`，fleet 更新这一列。P6 以前的旧 hold 没有这一列，错误里列它的订单 id。fleet 因此不用反过来调 booking。
+- **hold 的 key**：换日期和换车时是 `<订单 id>#<随机>`，每次尝试都新抽一个，**不是** Plan 4 写的 `#2`、`#3`。原因：同一个改日期请求同时来两次，两次都会算出 `#2`；输的那次放掉 `#2`，赢的订单就没有 hold 了，别人能订走。验收测试 `test_the_same_change_sent_twice_at_once_keeps_its_hold` 盯着这一条。
+- **哪些订单是"有效订单"**：`CONFIRMED` 和 `ACTIVE`。对账（F9）也会放掉 `COMPLETED` 订单的 hold：提前还的车最多一小时后能再订。
+- **`quoteChange`**：Plan 4 没写，为了 F6-T3 "先显示新旧价格再确认"加的；价格规则只留在服务端一处。
+- **按级别订的单改日期**：留在同一辆车上（Plan 的 `VEHICLE_UNAVAILABLE`），不自动换到同级别的另一辆。
+- **同级别的车挑哪辆**：在用的、整段有空的里 id 最小的；`classOffers.example`、`quoteClass.vehicle` 和真正占的是同一个规则。
+- **测试怎么避开撞日期**：P6 的每个测试用 Admin 接口建自己的门店和车，日期固定。
+- **`verify.py phase P6`** 在 Staff 之外再注册一个账号，用 `SEED_ADMIN_EMAIL` 重启 user-service。
+- **路由**：`#/admin`；`#/classes/<门店 id>/<级别>?pickupAt=<ISO>&returnAt=<ISO>`；找车页的筛选、日期和排序放在 `#/?…` 的参数里（参数名由实现者定，测试只看刷新后还在）。
+- **界面的 data-testid（P6 新增）**：
+
+| 页面 | `data-testid` | 说明 |
+|---|---|---|
+| 找车 | `seats-select`、`transmission-select`、`sort-select` | 值：座位 `''` `4` `5` `7` `8`；变速箱显示 `Automatic` / `Manual`；排序 `''` `PRICE_ASC` `PRICE_DESC` |
+| 找车 | `class-offer`，里面 `class-offer-name`、`class-offer-example`、`class-offer-rate` | 选了门店和两个时间才有；点卡片进级别页；`Toyota Camry or similar` |
+| 车的详情 | `detail-hours` | 营业时间；不知道就没有这个元素 |
+| 级别页 | `class-name`、`class-example` | 其余沿用详情页的：`detail-location`、`detail-dates`、`detail-error`、`quote-*`、`reserve-*`、`confirmation-*` |
+| My trips | `change-button`、`change-pickup`、`change-return`、`change-check`、`change-old-total`、`change-new-total`、`change-confirm`、`change-error` | `change-check` 取新价格；改了日期，`change-confirm` 就消失，要重新取价格 |
+| My trips | `trip-late-fee`、`trip-final-total` | 还车后才有 |
+| My trips | `trip-vehicle`（已有） | 按级别订、还没交车的显示 `Midsize or similar`，交车后显示具体的车 |
+| 柜台 | `staff-vehicle`、`staff-swap` | `staff-swap` 是 `<select>`，值是车的 id，`''` = 不换；只有按级别订、还没交车的单有 |
+| 导航 | `nav-admin` | 只有 Admin 有 |
+| Admin | `admin-forbidden`、`admin-error` | 没有权限；最近一次操作为什么失败（停用冲突要列出确认号） |
+| Admin 车 | `admin-vehicle-row`，里面 `admin-vehicle-state`（`In use` / `Retired`）、`admin-vehicle-edit`、`admin-vehicle-retire`、`admin-vehicle-restore` | 行里显示车名和自己的价 `$62.50/day` |
+| Admin 车的表单 | `admin-vehicle-make`、`-model`、`-year`、`-class`、`-seats`、`-transmission`、`-rate`、`-location`、`-save` | 价格按美元填，编辑时显示 `50.00`；同一个表单用来加和改 |
+| Admin 门店 | `admin-location-row`、`admin-location-edit`；表单 `admin-location-code`、`-name`、`-city`、`-state`、`-hours`、`-save` | |
+| Admin 定价 | `admin-rate-location`、`admin-rate-class`、`admin-rate-amount`、`admin-rate-save`；`admin-rate-row`，里面 `admin-rate-clear` | 行里有门店 code 和价格 |
+| Admin 停用 | `admin-maintenance-vehicle`（值是车的 id）、`admin-maintenance-start`、`admin-maintenance-end`、`admin-maintenance-save`；`admin-maintenance-row`，里面 `admin-maintenance-end-now` | |
+
+### 8.4 等用户定的决策卡（2026-12-15，评审 #13 第 3 条，以及 P7 的一处冲突）
+
+**卡 P6-C1：下单前价格变了，怎么办？**（评审 #13 第 3 条）客户看着旧价点 Reserve 时，Admin 刚改了日租价；现在按新价下单，客户到确认页才看到。
+
+| 选项 | 做法 | 代价 |
+|---|---|---|
+| A（推荐） | `createReservation`、`createClassReservation`、`changeReservation` 加一个可选参数 `expectedTotalCents`；服务端算出的总价不同就不下单，答 `PRICE_CHANGED` 和新总价；页面显示新价，请客户再确认 | 改合同（只加不改）；两个 stack 加界面，约 1 个任务 |
+| B | 只改页面：点 Reserve 时先重新报价，不同就提示 | 不改合同；两次请求之间还有很小的空档 |
+| C | 不改 | 客户可能付比看到的多的钱 |
+
+P7 开始真的扣款，所以最好在 P7 的 F5 以前定。
+
+**卡 P7-C1：月租折扣和 P1 的锁定测试冲突。** 已批准的 P7 D3（满 7 天 -10%，满 28 天 -20%）让 30 天的报价变便宜；P1 的锁定测试 `test_quote_follows_the_formula` 有一个 30 天的例子，要求没有折扣。两边不能同时成立。
+
+| 选项 | 做法 | 代价 |
+|---|---|---|
+| A（推荐） | 用户同意把那个例子从 `30 * DAY` 改成 `6 * DAY`；30 天的算法由 P7 的折扣测试检查 | 改一个锁定测试里的一个数 |
+| B | 去掉折扣，或只给一周以上、但不动 30 天 | 推翻 D3 |
+
+定下来以前 P7-F2 是 `blocked`，P7 别的任务不受影响。
+
+**评审 #13 第 6 条（订单记住取车门店）不用另外定**：已批准的 P7（异地还车）本来就要在订单上存取车和还车门店，"我的行程"改用它。
 
 ## 9. 给实现者的风险清单
 
@@ -1428,3 +1505,359 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
 - **Strawberry 的 `resolvable: false`（P1-3）**：`@strawberry.federation.type(keys=[Key(fields="id", resolvable=False)])`。
 - **GraphQL error 的 `extensions`（P1-3）**：抛 `graphql.GraphQLError(message, extensions={"code": ...})`；Strawberry 默认会把它原样放进响应。
 - **Hive Gateway 的启动时间（P1-4）**：冷启动要几秒，`dev.py` 现有的 30 秒等待够用。Windows 上 `npx` 是 `npx.cmd`，用 `shutil.which`。
+
+## 10. P7 价格和付款
+
+目标、验收和决策卡见 [P7 Plan](proposals/P7%20Plan.md)（2026-12-15 用户批准，所有卡都选推荐项；收件箱 17:15）。**两个 stack 一起做**，同一套验收测试。
+
+- **什么时候开工**：P6 合并后，从 `main` 开新 lane `claude/p7-f1-pricing`。在那之前不写 P7 代码。
+- **通用约定**：和 8.2 一样：接口和表只加不改；合同和验收测试只在 F0-T1 改；任何逐条处理的操作都有时间上限；每个实现任务还要 `verify.py phase P6` 仍然全过。
+
+### P7-F0-T1
+
+**Planner: contracts (booking, fleet, payment.proto), locked tests/acceptance/P7, testids**（`tier: hard`）
+
+- 按 Plan 第 4 节改合同；新的 `payment/v1/payment.proto`；错误码（`INVALID_OPTION`、刷卡被拒和超时各一个）；三张测试卡的代号（D7）；Plan 第 3 节每条验收至少一条测试。细节写进本节末尾的表。P0 到 P6 的锁定测试不改。
+- **Check**：`verify.py logic`；`verify.py phase P6` 仍然全过。
+
+### P7-F0-T2
+
+**2python payment-service skeleton: ports, ledger table, /healthz, dev.py**
+
+- HTTP 9086、gRPC 50065，自己的 `payment.db`，一张只追加的表 `ledger_entries`。`dev.py`、`verify.py`、`README.md`、`docs/architecture.md` 的端口表一起改。
+- **Check**：单元测试；本地栈能起来。
+
+### P7-F0-T3
+
+**1java payment-service skeleton: the same**
+
+- 同 F0-T2，HTTP 8086、gRPC 50055，表结构逐列一致。
+- **Check**：同 F0-T2。
+
+### P7-F1-T1
+
+**2python line items and airport fee**
+
+- `lineItems` 的和等于 `totalCents`；下单时存下来；旧字段在没有新收费时逐分相同；`locations.airport_fee_cents` 默认 0（D2）；税 = 全部分项（折扣后）× 8.25%（D6）。
+- **Check**：P7 的分项测试；P1 的不变。
+
+### P7-F1-T2
+
+**1java line items and airport fee: the same**
+
+- 同 F1-T1。
+- **Check**：同 F1-T1，`STACK=java`。
+
+### P7-F2-T1
+
+**2python weekly and monthly discounts, shared vectors**
+
+- 满 7 天整单租金 -10%，满 28 天 -20%（D3），整数运算、四舍五入到分。样例文件由 `2python` 生成，`1java` 读。
+- **Check**：样例逐条；P7 的折扣测试。
+
+### P7-F2-T2
+
+**1java discounts: the same vectors**
+
+- 同 F2-T1。
+- **Check**：同 F2-T1，`STACK=java`。
+
+### P7-F3-T1
+
+**2python options**
+
+- 保险、儿童座椅、额外驾驶人：每天单价、数量上限；未知或超量 `INVALID_OPTION`；改日期后按新天数重算。
+- **Check**：P7 的选项测试。
+
+### P7-F3-T2
+
+**1java options: the same**
+
+- 同 F3-T1。
+- **Check**：同 F3-T1，`STACK=java`。
+
+### P7-F4-T1
+
+**2python one-way rentals**（`tier: hard`）
+
+- 报价和订单带还车门店；还车时 fleet 把车搬到新门店；这辆车后面有订单就不许异地还（D4）；搬车和查 hold 在同一个写事务里。
+- **Check**：P7 的异地还车测试，包括并发。
+
+### P7-F4-T2
+
+**1java one-way rentals: the same**（`tier: hard`）
+
+- 同 F4-T1。
+- **Check**：同 F4-T1，`STACK=java`。
+
+### P7-F5-T1
+
+**2python payment-service: Authorize, Capture, Void, ListEntries**（`tier: hard`）
+
+- 每个写操作带 `idempotency_key`，唯一约束裁决；同一个 key 并发 20 次只有一条，20 次回答相同；超出预授权的部分另记 `CHARGE`（D5）。
+- **Check**：单元测试：并发、重发、被拒、超时卡。
+
+### P7-F5-T2
+
+**1java payment-service: the same**（`tier: hard`）
+
+- 同 F5-T1。
+- **Check**：同 F5-T1。
+
+### P7-F5-T3
+
+**2python booking: authorize, capture and void along the reservation**（`tier: hard`）
+
+- 下单：占车 → 预授权 → 写订单；还车扣款；取消和 `NO_SHOW` 释放；改日期在 P6 的三步里插授权（Plan 第 8 节）。payment 停掉时下单失败且不占车，还车成功并记 `payment_pending`。
+- **Check**：P7 的付款测试；单元测试停在每一步之后。
+
+### P7-F5-T4
+
+**1java booking: the same**（`tier: hard`）
+
+- 同 F5-T3。
+- **Check**：同 F5-T3，`STACK=java`。
+
+### P7-F5-T5
+
+**2python background: late captures within a minute, orphan authorizations voided hourly**
+
+- 补扣每分钟一次；孤儿预授权并进 P6 的每小时对账；都有时间上限。
+- **Check**：单元测试：payment 恢复后补扣；孤儿被释放，有效的还在。
+
+### P7-F5-T6
+
+**1java background: the same**
+
+- 同 F5-T5。
+- **Check**：同 F5-T5。
+
+### P7-F6-T1
+
+**ui-web: options, drop-off location, line items**
+
+- 选选项和还车门店，看到每一项收费；Admin 页面能填机场费。375 px 能用。
+- **Check**：P7 的浏览器测试里对应的几条。
+
+### P7-F6-T2
+
+**ui-web: test card at booking, payment steps in My trips**
+
+- 选三张测试卡之一（永远不碰卡号，D7）；行程里看到预授权、扣款、释放的时间和金额。
+- **Check**：P7 的浏览器测试里对应的几条。
+
+### P7-F7-T1
+
+**Phase exit: parity P7 steps, crash probe, ledger invariants, docs**
+
+- 新 probe：下单的每一步后杀掉 booking，对账之后没有孤儿 hold 和孤儿预授权；每张订单的扣款等于 `finalTotalCents`，取消的是 0。
+- **Check**：`verify.py phase P7` 两个 stack；`parity.py`；probe。
+
+## 11. P9 车主的车
+
+目标、验收和决策卡见 [P9 Plan](proposals/P9%20Plan.md)（2026-12-15 用户批准，所有卡都选推荐项；收件箱 17:15）。**两个 stack 一起做**，同一套验收测试。
+
+- **什么时候开工**：P7 合并后，从 `main` 开新 lane `claude/p9-f1-hosts`。在那之前不写 P9 代码。
+- **通用约定**：和 8.2 一样：接口和表只加不改；合同和验收测试只在 F0-T1 改；任何逐条处理的操作都有时间上限；每个实现任务还要 `verify.py phase P7` 仍然全过。
+- **P8 没有批准**（要花钱）：P9、P10 不依赖它，按 `local` 做。
+
+### P9-F0-T1
+
+**Planner: contracts (fleet, booking, user, fleet.proto), locked tests/acceptance/P9, testids**（`tier: hard`）
+
+- 按 Plan 第 4 节；状态加 `PENDING`、`DECLINED`、`EXPIRED`；错误码 `PROFILE_INCOMPLETE`、`OWN_VEHICLE`。不依赖 P8（没批准）。
+- **Check**：`verify.py logic`；`verify.py phase P7` 仍然全过。
+
+### P9-F1-T1
+
+**2python listing a vehicle: list, update, retire one's own**
+
+- 校验和 Admin 加车共用代码；别人的车是 `VEHICLE_NOT_FOUND`；有未来订单时不能改取车地点；没有手机号 `PROFILE_INCOMPLETE`；取车地点存成一行 location，`locations` 查询不返回它（D1）。
+- **Check**：P9 的挂车测试。
+
+### P9-F1-T2
+
+**1java listing a vehicle: the same**
+
+- 同 F1-T1。
+- **Check**：同 F1-T1，`STACK=java`。
+
+### P9-F2-T1
+
+**2python calendar: blockDates, unblockDates**
+
+- 默认可租（D2）；不可租是 `kind = OWNER_BLOCK` 的一条 hold，走同一个重叠检查；有订单的日子返回冲突的日期。
+- **Check**：P9 的日历测试，包括并发。
+
+### P9-F2-T2
+
+**1java calendar: the same**
+
+- 同 F2-T1。
+- **Check**：同 F2-T1，`STACK=java`。
+
+### P9-F3-T1
+
+**2python mixed search: ownerType filter, public display name**
+
+- 按级别订只分公司的车；级别定价不影响车主的车；邮箱和电话不公开。
+- **Check**：P9 的搜索测试。
+
+### P9-F3-T2
+
+**1java mixed search: the same**
+
+- 同 F3-T1。
+- **Check**：同 F3-T1，`STACK=java`。
+
+### P9-F4-T1
+
+**2python PENDING requests: hold and authorization at the request**（`tier: hard`）
+
+- 手动接受的车：下单就占车并预授权（D4），期限 24 小时或取车前 1 小时取早的（D3）；自动的直接 `CONFIRMED`；不能订自己的车；车主的车没有选项和异地还车（D8）。
+- **Check**：P9 的请求测试。
+
+### P9-F4-T2
+
+**1java PENDING requests: the same**（`tier: hard`）
+
+- 同 F4-T1。
+- **Check**：同 F4-T1，`STACK=java`。
+
+### P9-F4-T3
+
+**2python accept, decline, expire, host cancels**（`tier: hard`）
+
+- 每一步是一条带条件的 UPDATE（Plan 第 2 节）；拒绝、超时、取消都释放预授权和车；车主能取消已确认的订单（D7）。
+- **Check**：P9 的并发测试：50 次恰好一个赢。
+
+### P9-F4-T4
+
+**1java accept, decline, expire, host cancels: the same**（`tier: hard`）
+
+- 同 F4-T3。
+- **Check**：同 F4-T3，`STACK=java`。
+
+### P9-F5-T1
+
+**2python hand-over by the host**
+
+- 车主只能操作自己车的订单，规则和柜台相同；Staff 操作不了（D5）。
+- **Check**：P9 的交车测试。
+
+### P9-F5-T2
+
+**1java hand-over by the host: the same**
+
+- 同 F5-T1。
+- **Check**：同 F5-T1，`STACK=java`。
+
+### P9-F6-T1
+
+**ui-web: host pages (my vehicles, calendar, requests, hand-over)**
+
+- 两个账号走一遍的车主那一半。375 px 能用。
+- **Check**：P9 的浏览器测试。
+
+### P9-F6-T2
+
+**ui-web: guest side (whose vehicle, waiting for the host)**
+
+- 卡片写明是谁的车；等待时显示最晚到几点。
+- **Check**：P9 的浏览器测试。
+
+### P9-F7-T1
+
+**Phase exit: parity P9 steps, accept against cancel probe, docs**
+
+- **Check**：`verify.py phase P9` 两个 stack；`parity.py`；probe。
+
+## 12. P10 评价和收入
+
+目标、验收和决策卡见 [P10 Plan](proposals/P10%20Plan.md)（2026-12-15 用户批准，所有卡都选推荐项；收件箱 17:15）。**两个 stack 一起做**，同一套验收测试。
+
+- **什么时候开工**：P9 合并后，从 `main` 开新 lane `claude/p10-f1-reviews`。在那之前不写 P10 代码。
+- **通用约定**：和 8.2 一样：接口和表只加不改；合同和验收测试只在 F0-T1 改；任何逐条处理的操作都有时间上限；每个实现任务还要 `verify.py phase P9` 仍然全过。
+
+### P10-F0-T1
+
+**Planner: contracts (booking, payment.proto), locked tests/acceptance/P10, testids**（`tier: hard`）
+
+- 按 Plan 第 4 节；booking 给 `Vehicle` 加评分字段，supergraph 要能组出来。
+- **Check**：`verify.py logic`；`verify.py phase P9` 仍然全过。
+
+### P10-F1-T1
+
+**2python submitReview, double blind**
+
+- 只有 `COMPLETED` 能评；每方一次，唯一约束裁决；双方都写完或还车 14 天后才公开（D1、D5），读的时候判断；不能改，Admin 能隐藏（D4）。
+- **Check**：P10 的评价测试。
+
+### P10-F1-T2
+
+**1java submitReview: the same**
+
+- 同 F1-T1。
+- **Check**：同 F1-T1，`STACK=java`。
+
+### P10-F2-T1
+
+**2python ratings on Vehicle**
+
+- 只算已公开的；20 辆车一条 `GROUP BY`，不是 20 次（D6）。
+- **Check**：P10 的评分测试；单元测试数查询次数。
+
+### P10-F2-T2
+
+**1java ratings on Vehicle: the same**
+
+- 同 F2-T1。
+- **Check**：同 F2-T1，`STACK=java`。
+
+### P10-F3-T1
+
+**2python guest rating for the host who got the request**
+
+- 别人看不到。
+- **Check**：P10 的对应测试。
+
+### P10-F3-T2
+
+**1java guest rating: the same**
+
+- 同 F3-T1。
+- **Check**：同 F3-T1，`STACK=java`。
+
+### P10-F4-T1
+
+**2python host earnings in the ledger**（`tier: hard`）
+
+- 扣款的同一个事务里写 `HOST_EARNING` 和 `PLATFORM_FEE`；抽成 20% 可配置，当时定死（D2）；基数是税前租金加晚还费（D3）；抽成先舍入，收入用减法。
+- **Check**：P10 的收入测试；账本不变量。
+
+### P10-F4-T2
+
+**1java host earnings: the same**（`tier: hard`）
+
+- 同 F4-T1。
+- **Check**：同 F4-T1，`STACK=java`。
+
+### P10-F5-T1
+
+**ui-web: reviews and ratings**
+
+- 没有评价时显示 `New`。375 px 能用。
+- **Check**：P10 的浏览器测试。
+
+### P10-F5-T2
+
+**ui-web: earnings page**
+
+- 每个行程的收入、抽成，每月合计。
+- **Check**：P10 的浏览器测试。
+
+### P10-F6-T1
+
+**Phase exit: parity P10 steps, ledger invariant, docs**
+
+- **Check**：`verify.py phase P10` 两个 stack；`parity.py`。

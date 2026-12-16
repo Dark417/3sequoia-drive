@@ -4,7 +4,8 @@
 
 Starts each stack in turn (dev.start_stack, empty SQLite files in a temp folder, no UI needed but started anyway),
 sends one fixed scenario through its edge (finding cars, quotes, booking, cancelling, accounts, every error code,
-bad requests; P5: profile, roles, licence, pick-up, return, late fee, no-show), and keeps status, content-type, Retry-After and the JSON body of each answer. Values that differ by
+bad requests; P5: profile, roles, licence, pick-up, return, late fee, no-show; P6: Admin
+operations, search filters, class booking, date changes, swap), and keeps status, content-type, Retry-After and the JSON body of each answer. Values that differ by
 nature (user and reservation ids, confirmation codes, createdAt) become placeholders numbered by first appearance,
 so a Java id that points at the wrong row still shows. Tokens are opaque (`<token>`): two tokens issued in the same
 second may be equal, so their behaviour is checked by the next authenticated request instead. A step whose token is
@@ -32,6 +33,7 @@ PORT_BASE = {"python": 9080, "java": 8080}
 P, R = "2030-06-01T10:00:00Z", "2030-06-04T10:00:00Z"
 PASSWORD = "correct horse battery"
 STAFF_EMAIL = "parity.staff@example.com"  # made STAFF by verify.seed_staff before the scenario
+ADMIN_EMAIL = "parity.admin@example.com"  # P6: made ADMIN by verify.seed_admin
 
 # Differences that are allowed, by step name, with the reason. Empty: the stacks answer alike.
 ACCEPTED: dict[str, str] = {}
@@ -128,6 +130,7 @@ def scenario() -> list[tuple[str, dict]]:
         ("POST healthz", {"method": "POST", "path": "/healthz"}),
     ]
     steps += counter_steps(login, create, vehicles)
+    steps += fleet_steps(login, create)
     steps += [(f"login limit {i + 1}", gql(login, {"e": "parity.b@example.com", "p": "wrong " + str(i)})) for i in range(10)]
     steps.append(("login limit 11 right password", gql(login, {"e": "parity.b@example.com", "p": PASSWORD})))
     return steps
@@ -221,6 +224,108 @@ def counter_steps(login: str, create: str, vehicles: str) -> list[tuple[str, dic
     return steps
 
 
+def fleet_steps(login: str, create: str) -> list[tuple[str, dict]]:
+    """P6, on a location of its own (5) with vehicles 21 to 24. "admin" is the token of ADMIN_EMAIL; b books (a has a licence date)."""
+    vehicle = VEHICLE + " ownDailyRateCents retiredAt"
+    place = "id code name city state openingHours"
+    money = "days dailyRateCents subtotalCents taxCents totalCents"
+    held = RES + " bookedClass"
+    add_vehicle = "mutation($i: VehicleInput!) { addVehicle(input: $i) { " + vehicle + " } }"
+    update_vehicle = "mutation($id: ID!, $i: VehicleInput!) { updateVehicle(id: $id, input: $i) { " + vehicle + " } }"
+    retire = "mutation($id: ID!) { retireVehicle(id: $id) { " + vehicle + " } }"
+    restore = "mutation($id: ID!) { restoreVehicle(id: $id) { " + vehicle + " } }"
+    add_place = "mutation($i: LocationInput!) { addLocation(input: $i) { " + place + " } }"
+    update_place = "mutation($id: ID!, $i: LocationInput!) { updateLocation(id: $id, input: $i) { " + place + " } }"
+    set_rate = "mutation($l: ID!, $c: VehicleClass!, $r: Int!) { setClassRate(locationId: $l, vehicleClass: $c, dailyRateCents: $r) { location { code } vehicleClass dailyRateCents } }"
+    clear_rate = "mutation($l: ID!, $c: VehicleClass!) { clearClassRate(locationId: $l, vehicleClass: $c) }"
+    out = "mutation($v: ID!, $p: DateTime!, $r: DateTime!) { addMaintenance(vehicleId: $v, startAt: $p, endAt: $r) { startAt endAt vehicle { id make } } }"
+    end = "mutation($id: ID!) { endMaintenance(id: $id) }"
+    search = """query($l: ID, $s: Int, $t: Transmission, $o: VehicleSort, $p: DateTime, $r: DateTime) {
+      vehicles(locationId: $l, minSeats: $s, transmission: $t, sort: $o, pickupAt: $p, returnAt: $r) { id dailyRateCents } }"""
+    offers = "query($l: ID!, $p: DateTime!, $r: DateTime!) { classOffers(locationId: $l, pickupAt: $p, returnAt: $r) { vehicleClass dailyRateCents location { code } example { id } } }"
+    by_class = "(locationId: $l, vehicleClass: $c, pickupAt: $p, returnAt: $r)"
+    quote_class = "query($l: ID!, $c: VehicleClass!, $p: DateTime!, $r: DateTime!) { quoteClass" + by_class + " { pickupAt returnAt vehicle { id } " + money + " } }"
+    book_class = "mutation($l: ID!, $c: VehicleClass!, $p: DateTime!, $r: DateTime!) { createClassReservation" + by_class + " { " + held + " } }"
+    change = "mutation($c: String!, $p: DateTime!, $r: DateTime!) { changeReservationDates(confirmationCode: $c, pickupAt: $p, returnAt: $r) { " + held + " } }"
+    quote_change = "query($c: String!, $p: DateTime!, $r: DateTime!) { quoteChange(confirmationCode: $c, pickupAt: $p, returnAt: $r) { pickupAt returnAt vehicle { id } " + money + " } }"
+    swap = "mutation($c: String!, $v: ID) { pickUp(confirmationCode: $c, odometer: 1, fuel: 8, vehicleId: $v) { " + held + " } }"
+    cancel = "mutation($c: String!) { cancelReservation(confirmationCode: $c) { id status } }"
+
+    def days(first: int, last: int) -> dict:
+        return {"p": f"2031-03-{first:02}T10:00:00Z", "r": f"2031-03-{last:02}T10:00:00Z"}
+
+    waco = {"code": "ACT", "name": " Waco ", "city": "Waco", "state": "TX", "openingHours": "Mon-Fri 08:00-18:00"}
+    car = {"make": " Toyota ", "model": "Camry", "year": 2025, "vehicleClass": "MIDSIZE", "seats": 5, "transmission": "AUTOMATIC",
+           "dailyRateCents": 5000, "locationId": "5"}
+    midsize = {"l": "5", "c": "MIDSIZE"}
+    steps = [("login admin", {**gql(login, {"e": ADMIN_EMAIL, "p": PASSWORD}), "save_token": "admin"}), ("role admin", gql("{ me { role } }", token="admin"))]
+    for who in (None, "b", "staff"):
+        steps += [(f"{name} as {who or 'nobody'}", gql(q, v, who)) for name, q, v in (
+            ("add vehicle", add_vehicle, {"i": {**car, "seats": 0}}), ("retire", retire, {"id": "1"}), ("add location", add_place, {"i": waco}),
+            ("set rate", set_rate, {"l": "1", "c": "SUV", "r": 1}), ("maintenance", out, {"v": "1", **days(1, 2)}), ("admin vehicles", "{ adminVehicles { id } }", {}))]
+    steps += [("add location", gql(add_place, {"i": waco}, "admin")), ("add location, code taken", gql(add_place, {"i": waco}, "admin"))]
+    for name, bad in (("short code", {"code": "A"}), ("small letters", {"code": "act"}), ("code not ASCII", {"code": "ÄBC"}), ("blank name", {"name": "  "}),
+                      ("long city", {"city": "x" * 101}), ("state", {"state": "Tx"}), ("empty hours", {"openingHours": ""}), ("hours with a line end", {"openingHours": "a\nb"})):
+        steps.append((f"add location, {name}", gql(add_place, {"i": {**waco, **bad}}, "admin")))
+    steps += [
+        ("update location", gql(update_place, {"id": "5", "i": {"code": "ACT", "name": "Waco North", "city": "Waco", "state": "TX"}}, "admin")),
+        ("update location, code taken", gql(update_place, {"id": "5", "i": {**waco, "code": "DFW"}}, "admin")),
+        ("update location unknown", gql(update_place, {"id": "99", "i": waco}, "admin")),
+        ("locations p6", gql("{ locations { " + place + " } }")),
+        ("add vehicle 21", gql(add_vehicle, {"i": car}, "admin")),
+        ("add vehicle 22", gql(add_vehicle, {"i": {**car, "dailyRateCents": 4500, "seats": 4, "transmission": "MANUAL"}}, "admin")),
+        ("add vehicle 23", gql(add_vehicle, {"i": {**car, "vehicleClass": "SUV", "seats": 7, "dailyRateCents": 8000}}, "admin")),
+        ("add vehicle 24", gql(add_vehicle, {"i": {**car, "model": "🚗" * 50}}, "admin")),
+    ]
+    for name, bad in (("blank make", {"make": " "}), ("long model", {"model": "x" * 51}), ("year", {"year": 1989}), ("seats", {"seats": 16}), ("rate", {"dailyRateCents": 99}),
+                      ("unknown location", {"locationId": "99"}), ("location not an id", {"locationId": "05"})):
+        steps += [(f"add vehicle, {name}", gql(add_vehicle, {"i": {**car, **bad}}, "admin")), (f"update vehicle, {name}", gql(update_vehicle, {"id": "21", "i": {**car, **bad}}, "admin"))]
+    steps += [
+        ("update vehicle unknown", gql(update_vehicle, {"id": "99", "i": car}, "admin")),
+        ("search price up", gql(search, {"l": "5", "o": "PRICE_ASC"})), ("search price down", gql(search, {"l": "5", "o": "PRICE_DESC"})),
+        ("search seats", gql(search, {"s": 7})), ("search manual", gql(search, {"t": "MANUAL"})), ("search bad sort", gql(search, {"o": "BEST"})),
+        ("offers", gql(offers, {"l": "5", **days(1, 3)})), ("offers nowhere", gql(offers, {"l": "99", **days(1, 3)})), ("offers bad dates", gql(offers, {"l": "5", **days(3, 1)})),
+        ("set rate", gql(set_rate, {**midsize, "r": 6000}, "admin")), ("set rate too low", gql(set_rate, {**midsize, "r": 99}, "admin")),
+        ("set rate nowhere", gql(set_rate, {"l": "99", "c": "SUV", "r": 6000}, "admin")),
+        ("rates", gql("{ classRates { location { code } vehicleClass dailyRateCents } }", token="admin")),
+        ("search with the class rate", gql(search, {"l": "5", "o": "PRICE_ASC"})),
+        ("quote class", gql(quote_class, {**midsize, **days(1, 4)})),
+        ("clear rate", gql(clear_rate, midsize, "admin")), ("clear rate again", gql(clear_rate, midsize, "admin")), ("clear rate nowhere", gql(clear_rate, {"l": "x", "c": "SUV"}, "admin")),
+        ("quote class, lowest own rate", gql(quote_class, {**midsize, **days(1, 4)})),
+        ("quote class not here", gql(quote_class, {"l": "5", "c": "TRUCK", **days(1, 4)})), ("quote class nowhere", gql(quote_class, {"l": "x", "c": "SUV", **days(1, 4)})),
+        ("quote class bad dates", gql(quote_class, {**midsize, **days(4, 1)})),
+        ("book class nobody", gql(book_class, {**midsize, **days(1, 4)})),
+        ("book class c5", {**gql(book_class, {**midsize, **days(1, 4)}, "b"), "save": "code5"}),
+        ("book vehicle c6", {**gql(create, {"v": "22", **days(5, 8)}, "b"), "save": "code6"}),
+        ("book class c7", {**gql(book_class, {**midsize, **days(1, 4)}, "b"), "save": "code7"}),
+        ("book class, last one", {**gql(book_class, {**midsize, **days(1, 4)}, "b"), "save": "code8"}),
+        ("book class, none left", gql(book_class, {**midsize, **days(2, 3)}, "b")),
+        ("book class, expired licence", gql(book_class, {**midsize, **days(1, 4)}, "a")),
+        ("maintenance over bookings", gql(out, {"v": "22", **days(1, 9)}, "admin")),
+        ("maintenance", gql(out, {"v": "22", **days(10, 12)}, "admin")), ("maintenance twice", gql(out, {"v": "22", **days(11, 13)}, "admin")),
+        ("maintenance bad dates", gql(out, {"v": "22", **days(12, 12)}, "admin")), ("maintenance unknown vehicle", gql(out, {"v": "99", **days(1, 2)}, "admin")),
+        ("maintenance list", gql("{ maintenance { startAt endAt vehicle { id make } } }", token="admin")), ("end maintenance unknown", gql(end, {"id": "9999"}, "admin")),
+        ("update vehicle, has bookings", gql(update_vehicle, {"id": "22", "i": {**car, "vehicleClass": "SUV"}}, "admin")),
+        ("update vehicle", gql(update_vehicle, {"id": "22", "i": {**car, "model": "Camry XLE"}}, "admin")),
+        ("quote change", gql(quote_change, {"c": "@code6", **days(6, 10)}, "b")), ("quote change as a", gql(quote_change, {"c": "@code6", **days(6, 10)}, "a")),
+        ("change into maintenance", gql(change, {"c": "@code6", **days(9, 11)}, "b")), ("change as a", gql(change, {"c": "@code6", **days(6, 10)}, "a")),
+        ("change nobody", gql(change, {"c": "@code6", **days(6, 10)})), ("change bad dates", gql(change, {"c": "SQ-ZZZZZZ", **days(3, 2)}, "b")),
+        ("change", gql(change, {"c": "@code6", **days(6, 10)}, "b")), ("free after the change", gql(search, {"l": "5", **days(5, 6)})),
+        ("change again", gql(change, {"c": "@code6", **days(13, 14)}, "b")), ("cancel after changes", gql(cancel, {"c": "@code6"}, "b")),
+        ("change a cancelled one", gql(change, {"c": "@code6", **days(6, 10)}, "b")), ("free after the cancel", gql(search, {"l": "5", **days(5, 9)})),
+        ("swap to another class", gql(swap, {"c": "@code5", "v": "23"}, "staff")), ("swap to nothing", gql(swap, {"c": "@code5", "v": "x"}, "staff")),
+        ("swap to a taken one", gql(swap, {"c": "@code5", "v": "22"}, "staff")), ("cancel c7", gql(cancel, {"c": "@code7"}, "b")),
+        ("swap", gql(swap, {"c": "@code5", "v": "22"}, "staff")), ("swap again", gql(swap, {"c": "@code5", "v": "21"}, "staff")),
+        ("free after the swap", gql(search, {"l": "5", **days(1, 4)})),
+        ("retire", gql(retire, {"id": "21"}, "admin")), ("retire unknown", gql(retire, {"id": "99"}, "admin")),
+        ("book a retired one", gql(create, {"v": "21", **days(20, 21)}, "b")), ("search without it", gql(search, {"l": "5"})),
+        ("vehicle retired", gql("{ vehicle(id: \"21\") { " + vehicle + " } }")), ("restore", gql(restore, {"id": "21"}, "admin")),
+        ("admin vehicles", gql("{ adminVehicles { " + vehicle + " } }", token="admin")),
+        ("reservations b p6", gql("{ reservations { " + held + " } }", token="b")),
+    ]
+    return steps
+
+
 def set_time(db_file: str, confirmation_code: str, column: str, ago: timedelta) -> None:
     text = (datetime.now(timezone.utc) - ago).strftime("%Y-%m-%d %H:%M:%S.000000")
     with closing(sqlite3.connect(db_file, timeout=10)) as db, db:
@@ -228,11 +333,12 @@ def set_time(db_file: str, confirmation_code: str, column: str, ago: timedelta) 
             raise RuntimeError(f"no reservation {confirmation_code} in {db_file}")
 
 
-VARIABLE_KEYS = {"confirmationCode": "code", "createdAt": "time", "pickedUpAt": "time", "returnedAt": "time"}
+VARIABLE_KEYS = {"confirmationCode": "code", "createdAt": "time", "pickedUpAt": "time", "returnedAt": "time", "retiredAt": "time"}
 
 
 USER_PARENTS = ("user", "customer", "me", "updateProfile")
-RESERVATION_PARENTS = ("createReservation", "reservation", "reservations", "cancelReservation", "staffReservations", "pickUp", "returnVehicle")
+RESERVATION_PARENTS = ("createReservation", "reservation", "reservations", "cancelReservation", "staffReservations", "pickUp", "returnVehicle",
+                       "createClassReservation", "changeReservationDates")
 
 
 def normalize(body, names: dict) -> object:
@@ -315,8 +421,9 @@ def run_scenario(base_url: str, booking_db: str | None = None) -> dict[str, dict
                     tokens[who] = data["register"]["token"]
             if req.get("save_token") and data.get("login"):
                 tokens[req["save_token"]] = data["login"]["token"]
-            if req.get("save") and data.get("createReservation"):
-                codes[req["save"]] = data["createReservation"]["confirmationCode"]
+            booked = data.get("createReservation") or data.get("createClassReservation")
+            if req.get("save") and booked:
+                codes[req["save"]] = booked["confirmationCode"]
             answers[name] = answer_of(r, names)
     return answers
 
@@ -340,6 +447,11 @@ def not_run(python: dict[str, dict], java: dict[str, dict]) -> list[str]:
     return out
 
 
+def no_show_missing(answers: dict[str, dict]) -> bool:
+    """True when the overdue reservation did not become NO_SHOW: two stacks that both do nothing are no parity (review PR #12 round 5)."""
+    return '"NO_SHOW"' not in json.dumps(answers.get("no-show state"))
+
+
 def collect(stack: str) -> dict[str, dict]:
     sys.path.insert(0, str(REPO / "scripts"))
     import dev
@@ -349,12 +461,14 @@ def collect(stack: str) -> dict[str, dict]:
         scheme = "jdbc:sqlite:" if stack == "java" else "sqlite+aiosqlite:///"
         folder = pathlib.Path(tmp).as_posix()
         env = {"USER_DB_URL": f"{scheme}{folder}/user.db", "BOOKING_DB_URL": f"{scheme}{folder}/booking.db",
-               "FLEET_DB_URL": f"{scheme}{folder}/fleet.db", "STACK": stack, "SEED_STAFF_EMAIL": ""}
+               "FLEET_DB_URL": f"{scheme}{folder}/fleet.db", "STACK": stack, "SEED_STAFF_EMAIL": "", "SEED_ADMIN_EMAIL": "",
+               "NO_SHOW_GRACE_HOURS": "24"}  # the scenario moves a pick-up 25 hours back
         saved = {k: os.environ.get(k) for k in env}
         os.environ.update(env)
         try:
             with dev.start_stack(stack) as running:
                 verify.seed_staff(running, STAFF_EMAIL)
+                verify.seed_admin(running, ADMIN_EMAIL)
                 return run_scenario(f"http://localhost:{PORT_BASE[stack]}", f"{folder}/booking.db")
         finally:
             for k, v in saved.items():
@@ -377,10 +491,13 @@ def main() -> int:
     skipped = not_run(python, java)
     for s in skipped:
         print(f"NOT RUN {s}")
+    idle = [stack for stack, answers in (("python", python), ("java", java)) if no_show_missing(answers)]
+    for stack in idle:
+        print(f"NO NO_SHOW {stack}: step 'no-show state' does not answer NO_SHOW")
     for name, why in ACCEPTED.items():
         print(f"accepted difference {name}: {why}")
-    print(f"{len(python)} steps, {len(problems)} different, {len(skipped)} not run" + ("" if problems or skipped else ": PARITY OK"))
-    return 1 if problems or skipped else 0
+    print(f"{len(python)} steps, {len(problems)} different, {len(skipped)} not run" + ("" if problems or skipped or idle else ": PARITY OK"))
+    return 1 if problems or skipped or idle else 0
 
 
 if __name__ == "__main__":

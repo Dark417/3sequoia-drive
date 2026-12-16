@@ -64,6 +64,13 @@ class FleetClientTest {
         assertThrows(FleetClient.VehicleNotFoundException.class, () -> client.createHold("999", START, END, "r3"));
     }
 
+    @Test
+    void aRetiredVehicleIsUnavailableToo() { // P6
+        fake.fail.put("CreateHold", Status.FAILED_PRECONDITION);
+        assertThrows(FleetClient.HoldNotAllowedException.class, () -> client.createHold("1", START, END, "r1"));
+        assertTrue(FleetClient.VehicleUnavailableException.class.isAssignableFrom(FleetClient.HoldNotAllowedException.class));
+    }
+
     static void assertFleetError(Executable call, boolean unreachable, String message) {
         FleetClient.FleetException e = assertThrows(FleetClient.FleetException.class, call);
         assertEquals(unreachable, e.isUnreachable());
@@ -82,9 +89,26 @@ class FleetClientTest {
     }
 
     @Test
-    void invalidArgumentOnCreateHoldIsNotABusinessAnswer() {
+    void invalidArgumentOnCreateHoldIsAnUnknownVehicle() { // P6: a malformed id, given by Staff for a swap
         fake.fail.put("CreateHold", Status.INVALID_ARGUMENT);
-        assertFleetError(() -> client.createHold("1", START, END, "r1"), false, "CreateHold failed: INVALID_ARGUMENT");
+        assertThrows(FleetClient.VehicleNotFoundException.class, () -> client.createHold("1", START, END, "r1"));
+    }
+
+    @Test
+    void byClassNotFoundAndInvalidArgumentAreUnavailable() { // P6
+        io.grpc.Deadline soon = io.grpc.Deadline.after(60, java.util.concurrent.TimeUnit.SECONDS);
+        assertEquals(new FleetClient.ClassOffer("1", 5000), client.getClassOffer("1", "SUV", START, END));
+        assertEquals(new FleetClient.ClassOffer("1", 5000), client.createClassHold("1", "SUV", START, END, "c1", "SQ-C", soon));
+        for (Status status : new Status[] {Status.NOT_FOUND, Status.INVALID_ARGUMENT}) {
+            fake.fail.put("GetClassOffer", status);
+            fake.fail.put("CreateClassHold", status);
+            assertThrows(FleetClient.ClassUnavailableException.class, () -> client.getClassOffer("1", "SUV", START, END));
+            assertThrows(FleetClient.ClassUnavailableException.class, () -> client.createClassHold("1", "SUV", START, END, "c2", "", soon));
+        }
+        fake.fail.put("GetClassOffer", Status.INTERNAL);
+        fake.fail.put("CreateClassHold", Status.UNAVAILABLE);
+        assertFleetError(() -> client.getClassOffer("1", "SUV", START, END), false, "GetClassOffer failed: INTERNAL");
+        assertFleetError(() -> client.createClassHold("1", "SUV", START, END, "c2", "", soon), true, "CreateClassHold failed: UNAVAILABLE");
     }
 
     @Test

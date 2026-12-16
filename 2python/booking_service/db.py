@@ -1,12 +1,18 @@
 import os
 import pathlib
+import sqlite3
+import time
 
+from sqlalchemy import event
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 
 from booking_service.models import Base
 from sequoia_common.db_columns import add_missing_columns, add_missing_indexes
+from sequoia_common.sqlite_commit import drop_connection_on_failed_commit
 
 DATA_DIR = pathlib.Path(__file__).resolve().parents[1] / ".data"
+BUSY_MILLISECONDS = 5000  # the driver's default
 
 
 def make_engine(url: str | None = None) -> AsyncEngine:
@@ -14,7 +20,31 @@ def make_engine(url: str | None = None) -> AsyncEngine:
     if not url:
         DATA_DIR.mkdir(exist_ok=True)
         url = f"sqlite+aiosqlite:///{(DATA_DIR / 'booking.db').as_posix()}"
-    return create_async_engine(url)
+    engine = create_async_engine(url)
+    if engine.dialect.name == "sqlite":
+        drop_connection_on_failed_commit(engine)
+
+        @event.listens_for(engine.sync_engine, "checkout")
+        def _usual_wait(dbapi_connection, _record, _proxy):  # commit_by may have shortened it for the one before
+            dbapi_connection.cursor().execute(f"PRAGMA busy_timeout = {BUSY_MILLISECONDS}")
+
+    return engine
+
+
+async def commit_by(session: AsyncSession, stop_at: float, nothing: str) -> None:
+    """Commit, or TimeoutError when that is not done by `stop_at` (time.monotonic()); `nothing` says what is not done then. The wait counts: with
+    another connection in the middle of a read, SQLite's COMMIT waits for it, after every statement went through."""
+    left = round((stop_at - time.monotonic()) * 1000)
+    if left <= 0:
+        raise TimeoutError(f"the database was busy for too long; nothing is {nothing}")
+    # [SWITCH: LOCK_WAIT] local SQLite; dev Postgres (P8) has no such wait: its COMMIT takes no lock.
+    await (await session.connection()).exec_driver_sql(f"PRAGMA busy_timeout = {min(left, BUSY_MILLISECONDS)}")
+    try:
+        await session.commit()
+    except OperationalError as e:
+        if getattr(e.orig, "sqlite_errorcode", None) != sqlite3.SQLITE_BUSY:
+            raise
+        raise TimeoutError(f"the database was busy for too long; nothing is {nothing}") from e
 
 
 def make_session_factory(engine: AsyncEngine) -> async_sessionmaker[AsyncSession]:

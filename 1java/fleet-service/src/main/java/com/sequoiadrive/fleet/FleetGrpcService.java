@@ -2,16 +2,24 @@ package com.sequoiadrive.fleet;
 
 import com.sequoiadrive.common.DateTimes;
 import com.sequoiadrive.common.Ids;
+import com.sequoiadrive.fleet.v1.CreateClassHoldRequest;
+import com.sequoiadrive.fleet.v1.CreateClassHoldResponse;
 import com.sequoiadrive.fleet.v1.CreateHoldRequest;
 import com.sequoiadrive.fleet.v1.CreateHoldResponse;
 import com.sequoiadrive.fleet.v1.FleetServiceGrpc;
+import com.sequoiadrive.fleet.v1.GetClassOfferRequest;
+import com.sequoiadrive.fleet.v1.GetClassOfferResponse;
 import com.sequoiadrive.fleet.v1.GetVehicleRequest;
 import com.sequoiadrive.fleet.v1.GetVehicleResponse;
+import com.sequoiadrive.fleet.v1.ListReservationHoldsRequest;
+import com.sequoiadrive.fleet.v1.ListReservationHoldsResponse;
 import com.sequoiadrive.fleet.v1.ReleaseHoldRequest;
 import com.sequoiadrive.fleet.v1.ReleaseHoldResponse;
 import io.grpc.Status;
+import io.grpc.StatusRuntimeException;
 import io.grpc.stub.StreamObserver;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.OptionalLong;
 import org.springframework.stereotype.Component;
 
@@ -72,15 +80,90 @@ class FleetGrpcService extends FleetServiceGrpc.FleetServiceImplBase {
             return;
         }
         try {
-            holds.create(vehicleId, startAt, endAt, request.getReservationId());
+            holds.create(vehicleId, startAt, endAt, request.getReservationId(), request.getConfirmationCode(), request.getReplaces());
         } catch (Holds.VehicleNotFoundException e) {
             response.onError(notFound(request.getVehicleId()));
+            return;
+        } catch (Holds.NotAllowedException e) {
+            response.onError(Status.FAILED_PRECONDITION.withDescription(e.getMessage()).asRuntimeException());
             return;
         } catch (Holds.HoldOverlapException e) {
             response.onError(Status.ALREADY_EXISTS.withDescription(e.getMessage()).asRuntimeException());
             return;
+        } catch (StatusRuntimeException e) { // the caller gave up
+            response.onError(e);
+            return;
         }
         response.onNext(CreateHoldResponse.getDefaultInstance());
+        response.onCompleted();
+    }
+
+    /** What GetClassOffer and CreateClassHold have in common; IllegalArgumentException when one is malformed. */
+    private record ClassWindow(long locationId, String vehicleClass, Instant startAt, Instant endAt) {
+        static ClassWindow of(String locationId, String vehicleClass, String startAt, String endAt) {
+            OptionalLong location = Ids.parse(locationId);
+            if (location.isEmpty()) {
+                throw new IllegalArgumentException("malformed location_id '" + locationId + "'");
+            }
+            if (!FleetData.CLASSES.contains(vehicleClass)) {
+                throw new IllegalArgumentException("unknown vehicle_class '" + vehicleClass + "'");
+            }
+            ClassWindow window = new ClassWindow(location.getAsLong(), vehicleClass, DateTimes.parse(startAt), DateTimes.parse(endAt));
+            if (!window.endAt.isAfter(window.startAt)) {
+                throw new IllegalArgumentException("end_at must be after start_at");
+            }
+            return window;
+        }
+    }
+
+    private static RuntimeException noneFree() {
+        return Status.NOT_FOUND.withDescription("no vehicle of this class is free").asRuntimeException();
+    }
+
+    @Override
+    public void getClassOffer(GetClassOfferRequest request, StreamObserver<GetClassOfferResponse> response) {
+        Optional<FleetData.Offer> offer;
+        try {
+            ClassWindow w = ClassWindow.of(request.getLocationId(), request.getVehicleClass(), request.getStartAt(), request.getEndAt());
+            offer = data.classOffer(w.locationId, w.vehicleClass, w.startAt, w.endAt);
+        } catch (IllegalArgumentException e) {
+            response.onError(Status.INVALID_ARGUMENT.withDescription(e.getMessage()).asRuntimeException());
+            return;
+        }
+        if (offer.isEmpty()) {
+            response.onError(noneFree());
+            return;
+        }
+        response.onNext(GetClassOfferResponse.newBuilder().setVehicleId(Ids.format(offer.get().vehicleId()))
+                .setDailyRateCents(offer.get().dailyRateCents()).build());
+        response.onCompleted();
+    }
+
+    @Override
+    public void createClassHold(CreateClassHoldRequest request, StreamObserver<CreateClassHoldResponse> response) {
+        Optional<FleetData.Offer> offer;
+        try {
+            ClassWindow w = ClassWindow.of(request.getLocationId(), request.getVehicleClass(), request.getStartAt(), request.getEndAt());
+            if (request.getReservationId().isEmpty()) {
+                throw new IllegalArgumentException("reservation_id is required");
+            }
+            offer = holds.createClass(w.locationId, w.vehicleClass, w.startAt, w.endAt, request.getReservationId(), request.getConfirmationCode());
+        } catch (IllegalArgumentException e) {
+            response.onError(Status.INVALID_ARGUMENT.withDescription(e.getMessage()).asRuntimeException());
+            return;
+        } catch (Holds.HoldOverlapException e) {
+            response.onError(Status.ALREADY_EXISTS.withDescription(e.getMessage()).asRuntimeException());
+            return;
+        } catch (StatusRuntimeException e) { // the caller gave up
+            response.onError(e);
+            return;
+        }
+        if (offer.isEmpty()) {
+            response.onError(noneFree());
+            return;
+        }
+        response.onNext(CreateClassHoldResponse.newBuilder().setVehicleId(Ids.format(offer.get().vehicleId()))
+                .setDailyRateCents(offer.get().dailyRateCents()).build());
         response.onCompleted();
     }
 
@@ -88,6 +171,26 @@ class FleetGrpcService extends FleetServiceGrpc.FleetServiceImplBase {
     public void releaseHold(ReleaseHoldRequest request, StreamObserver<ReleaseHoldResponse> response) {
         holds.release(request.getReservationId());
         response.onNext(ReleaseHoldResponse.getDefaultInstance());
+        response.onCompleted();
+    }
+
+    @Override
+    public void listReservationHolds(ListReservationHoldsRequest request, StreamObserver<ListReservationHoldsResponse> response) {
+        Instant createdBefore;
+        OptionalLong after;
+        try {
+            createdBefore = DateTimes.parse(request.getCreatedBefore());
+            after = Ids.parse(request.getPageToken().isEmpty() ? "0" : request.getPageToken());
+            if (after.isEmpty()) {
+                throw new IllegalArgumentException("malformed page_token '" + request.getPageToken() + "'");
+            }
+        } catch (IllegalArgumentException e) {
+            response.onError(Status.INVALID_ARGUMENT.withDescription(e.getMessage()).asRuntimeException());
+            return;
+        }
+        Holds.Page page = holds.reservationHolds(createdBefore, after.getAsLong());
+        response.onNext(ListReservationHoldsResponse.newBuilder().addAllReservationIds(page.keys())
+                .setNextPageToken(page.next() == null ? "" : Ids.format(page.next())).build());
         response.onCompleted();
     }
 

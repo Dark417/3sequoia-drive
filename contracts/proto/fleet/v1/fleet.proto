@@ -3,9 +3,20 @@
 //
 // Times are RFC 3339 UTC strings (YYYY-MM-DDTHH:MM:SSZ), the same text the GraphQL DateTime scalar emits.
 // Errors use gRPC status codes:
-//   NOT_FOUND            the vehicle does not exist (GetVehicle, CreateHold)
-//   ALREADY_EXISTS       CreateHold: another hold overlaps [start_at, end_at) for this vehicle
-//   INVALID_ARGUMENT     malformed id or time, or end_at <= start_at
+//   NOT_FOUND            the vehicle does not exist (GetVehicle, CreateHold); no vehicle of the class at the location is
+//                        free for the whole window (GetClassOffer, CreateClassHold, P6)
+//   ALREADY_EXISTS       CreateHold: another hold overlaps [start_at, end_at) for this vehicle;
+//                        CreateHold, CreateClassHold: reservation_id already holds something else
+//   FAILED_PRECONDITION  CreateHold (P6): the vehicle is retired; or `replaces` names no hold; or `replaces` is the hold of
+//                        another vehicle and this one does not have the same class and location
+//   INVALID_ARGUMENT     malformed id, time, class or page token, or end_at <= start_at
+// CreateHold checks in this order: INVALID_ARGUMENT, the same reservation_id again, NOT_FOUND, FAILED_PRECONDITION, overlap.
+//
+// Holds (P6): every row has a key, unique. A reservation's first hold has the reservation's id as its key; a hold that replaces
+// it has "<reservation id>#<random>", a new one for every attempt, so that one reservation can have two holds for a moment and
+// two attempts at the same time never share one. To change dates or swap the vehicle: CreateHold(replaces = old key), then the
+// reservation row, then ReleaseHold(old key), or ReleaseHold(new key) when the row did not change.
+// Maintenance is a hold too (kind MAINTENANCE); ReleaseHold and ListReservationHolds never touch it.
 syntax = "proto3";
 
 package fleet.v1;
@@ -14,17 +25,29 @@ option java_package = "com.sequoiadrive.fleet.v1";
 option java_multiple_files = true;
 
 service FleetService {
-  // The price and existence check booking needs before quoting.
+  // The price and existence check booking needs before quoting. Retired vehicles are answered too.
+  // The rate is the one GraphQL shows as Vehicle.dailyRateCents.
   rpc GetVehicle(GetVehicleRequest) returns (GetVehicleResponse);
 
   // Atomically checks for an overlapping hold and inserts one. Two holds overlap when
   // a.start_at < b.end_at AND b.start_at < a.end_at (half-open: back-to-back is allowed).
   // Idempotent on reservation_id: repeating the call with the same reservation_id and the
-  // same arguments returns OK without inserting a second hold.
+  // same vehicle and window returns OK without inserting a second hold (P6: confirmation_code is replaced).
   rpc CreateHold(CreateHoldRequest) returns (CreateHoldResponse);
 
   // Deletes the hold of a reservation. Idempotent: OK even when there is no such hold.
   rpc ReleaseHold(ReleaseHoldRequest) returns (ReleaseHoldResponse);
+
+  // P6: the rate of a class at a location, and the vehicle CreateClassHold would take now. Reads only.
+  rpc GetClassOffer(GetClassOfferRequest) returns (GetClassOfferResponse);
+
+  // P6: in one write transaction, picks the vehicle in use with the lowest id that is free for the whole window, and holds it.
+  // Idempotent on reservation_id: the same window again returns the vehicle already held.
+  rpc CreateClassHold(CreateClassHoldRequest) returns (CreateClassHoldResponse);
+
+  // P6, for the hourly clean-up: the reservation holds created before created_before (and those of unknown age, from before
+  // P6), in the order they were created, at most 500 per page.
+  rpc ListReservationHolds(ListReservationHoldsRequest) returns (ListReservationHoldsResponse);
 }
 
 message GetVehicleRequest {
@@ -42,6 +65,10 @@ message CreateHoldRequest {
   string end_at = 3;
   // Chosen by booking-service before the call; the key for ReleaseHold and for retries.
   string reservation_id = 4;
+  // P6: the key of the hold this one will replace; it does not count as an overlap. Empty: none.
+  string replaces = 5;
+  // P6: shown to an Admin whose maintenance is refused. Empty: the key is shown instead (holds from before P6).
+  string confirmation_code = 6;
 }
 
 message CreateHoldResponse {}
@@ -51,3 +78,44 @@ message ReleaseHoldRequest {
 }
 
 message ReleaseHoldResponse {}
+
+message GetClassOfferRequest {
+  string location_id = 1;
+  // A name of the GraphQL enum VehicleClass, e.g. MIDSIZE.
+  string vehicle_class = 2;
+  string start_at = 3;
+  string end_at = 4;
+}
+
+message GetClassOfferResponse {
+  string vehicle_id = 1;
+  int32 daily_rate_cents = 2;
+}
+
+message CreateClassHoldRequest {
+  string location_id = 1;
+  string vehicle_class = 2;
+  string start_at = 3;
+  string end_at = 4;
+  string reservation_id = 5;
+  string confirmation_code = 6;
+}
+
+message CreateClassHoldResponse {
+  string vehicle_id = 1;
+  // Read in the same transaction as the hold.
+  int32 daily_rate_cents = 2;
+}
+
+message ListReservationHoldsRequest {
+  string created_before = 1;
+  // next_page_token of the page before; empty for the first.
+  string page_token = 2;
+}
+
+message ListReservationHoldsResponse {
+  // What ReleaseHold takes.
+  repeated string reservation_ids = 1;
+  // Empty on the last page.
+  string next_page_token = 2;
+}

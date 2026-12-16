@@ -5,6 +5,7 @@ so the same files check both backends.
 """
 import os
 import pathlib
+import random
 import sqlite3
 import uuid
 from contextlib import closing
@@ -98,6 +99,19 @@ def anon_booking() -> Gql:
     return Gql(BOOKING)
 
 
+def free_start(days: float) -> datetime:
+    """A random whole hour between 2035 and 2085 from which no vehicle is held, from a day before until a day after `days`.
+    Drawn again when an earlier test is in the way (user, 2026-12-15: card "P5 locked test flaky" = A)."""
+    fleet = Gql(FLEET)
+    everything = len(fleet("{ vehicles { id } }")["vehicles"])
+    for _ in range(50):
+        start = datetime(2035, 1, 1, tzinfo=timezone.utc) + timedelta(hours=random.randrange(50 * 365 * 24))
+        around = {"p": (start - timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ"), "r": (start + timedelta(days=days + 1)).strftime("%Y-%m-%dT%H:%M:%SZ")}
+        if len(fleet("query($p: DateTime, $r: DateTime) { vehicles(pickupAt: $p, returnAt: $r) { id } }", around)["vehicles"]) == everything:
+            return start
+    raise AssertionError("no free days found in 50 tries")
+
+
 # --- P3: the edge. ui-web talks only to api-gateway; the fixtures above keep calling graphql-gateway directly. ---
 EDGE = f"http://localhost:{HTTP_BASE}"
 LOCAL_CACHE = f"http://localhost:{HTTP_BASE + 9}"
@@ -139,3 +153,12 @@ def set_time(confirmation_code: str, column: str, ago: timedelta) -> None:
     with closing(sqlite3.connect(f"file:{_booking_db()}?mode=rw", uri=True, timeout=10)) as db, db:
         done = db.execute(f"UPDATE reservations SET {column} = ? WHERE confirmation_code = ?", (text, confirmation_code))
         assert done.rowcount == 1, f"no reservation {confirmation_code} in {_booking_db()}"
+
+
+# --- P6: the fleet. `verify.py phase P6` also registers this account and restarts user-service with SEED_ADMIN_EMAIL. ---
+@pytest.fixture(scope="session")
+def admin() -> dict:
+    """The seeded ADMIN account, signed in: {"token", "user": {"id", "email"}}."""
+    email = os.environ.get("SEED_ADMIN_EMAIL")
+    assert email, "SEED_ADMIN_EMAIL is not set: run `python scripts/verify.py phase P6`"
+    return Gql(USER)(LOGIN, {"e": email, "p": PASSWORD})["login"]

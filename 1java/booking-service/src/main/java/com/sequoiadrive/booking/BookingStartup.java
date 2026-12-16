@@ -8,7 +8,7 @@ import javax.sql.DataSource;
 import org.springframework.boot.sql.init.dependency.DependsOnDatabaseInitialization;
 import org.springframework.stereotype.Component;
 
-/** Runs once after schema.sql and before the first request: the columns P5 added, for an older database. */
+/** Runs once after schema.sql and before the first request: the columns P5 and P6 added, for an older database. */
 @Component
 @DependsOnDatabaseInitialization
 class BookingStartup {
@@ -20,6 +20,8 @@ class BookingStartup {
         for (String number : new String[] {"odometer_out", "odometer_in", "fuel_out", "fuel_in", "late_fee_cents", "final_total_cents"}) {
             ADDED_COLUMNS.put(number, "INTEGER");
         }
+        ADDED_COLUMNS.put("hold_key", "VARCHAR"); // P6
+        ADDED_COLUMNS.put("booked_class", "VARCHAR");
     }
 
     private final DataSource dataSource;

@@ -1,10 +1,14 @@
 package com.sequoiadrive.booking;
 
 import com.sequoiadrive.common.BusinessException;
+import io.grpc.Deadline;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Query;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -16,13 +20,18 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 public class Counter {
     static final int MAX_FUEL = 8;
+    // The calls and the commit of a swap (P6), as createReservation: below the gateway's 10 s.
+    static final Duration SWAP_HOLD = Duration.ofSeconds(4);
+    static final Duration SWAP = Duration.ofSeconds(8); // with the release of the old hold (1 s) below the gateway's 10 s
 
     private final EntityManager em;
     private final TransactionTemplate tx;
+    private final Changes changes;
 
-    Counter(EntityManager em, TransactionTemplate tx) {
+    Counter(EntityManager em, TransactionTemplate tx, Changes changes) {
         this.em = em;
         this.tx = tx;
+        this.changes = changes;
     }
 
     /** Any customer's reservation with that code. */
@@ -31,19 +40,58 @@ public class Counter {
                 .setParameter("c", confirmationCode).getResultList().stream().findFirst();
     }
 
-    public Reservation pickUp(String code, int odometer, int fuel, Instant now) {
+    /**
+     * @param vehicleId P6: hand over this vehicle; null, or the assigned one, is no swap. A swap also passes on the exceptions of
+     *     {@link FleetClient#createHold}.
+     */
+    public Reservation pickUp(String code, int odometer, int fuel, Instant now, String vehicleId) {
         checkReadings(odometer, fuel);
+        if (vehicleId != null) {
+            Deadline commitBy = Deadline.after(SWAP.toMillis(), TimeUnit.MILLISECONDS); // before the first read: it may wait for a connection, too
+            Deadline holdBy = Deadline.after(SWAP_HOLD.toMillis(), TimeUnit.MILLISECONDS);
+            Reservation row = read(code, ReservationStatus.CONFIRMED);
+            if (!vehicleId.equals(row.getVehicleId())) {
+                return swap(row, vehicleId, holdBy, commitBy, Map.of("status", ReservationStatus.ACTIVE, "pickedUpAt", now, "odometerOut", odometer, "fuelOut", fuel));
+            }
+        }
         return change(code, ReservationStatus.CONFIRMED, () -> em.createQuery("update Reservation r set r.status = :to, r.pickedUpAt = :now,"
-                        + " r.odometerOut = :odometer, r.fuelOut = :fuel where r.confirmationCode = :c and r.status = :from")
+                        + " r.odometerOut = :odometer, r.fuelOut = :fuel where r.confirmationCode = :c and r.status = :from"
+                        + " and not exists (select 1 from Reservation o where o.vehicleId = r.vehicleId and o.status = :to)") // VEHICLE_NOT_RETURNED
                 .setParameter("to", ReservationStatus.ACTIVE), odometer, fuel, now);
+    }
+
+    private Reservation swap(Reservation row, String vehicleId, Deadline holdBy, Deadline commitBy, Map<String, Object> values) {
+        if (row.getBookedClass() == null) {
+            throw invalidSwap();
+        }
+        try {
+            return changes.replaceHold(row, vehicleId, row.getPickupAt(), row.getReturnAt(),
+                            holdBy, commitBy, values,
+                            " and not exists (select 1 from Reservation o where o.vehicleId = :vehicle and o.status = :status)", () -> true)
+                    // not back; or cancelled, handed over or given other dates at the same moment
+                    .orElseThrow(() -> isOut(vehicleId) ? notReturned() : invalidTransition());
+        } catch (FleetClient.HoldNotAllowedException | FleetClient.VehicleNotFoundException e) {
+            throw invalidSwap();
+        }
+    }
+
+    /** Another reservation has this vehicle and is still ACTIVE. */
+    private boolean isOut(String vehicleId) {
+        return em.createQuery("select count(r) from Reservation r where r.vehicleId = :v and r.status = :active", Long.class)
+                .setParameter("v", vehicleId).setParameter("active", ReservationStatus.ACTIVE).getSingleResult() > 0;
+    }
+
+    private Reservation read(String code, ReservationStatus status) {
+        Reservation row = find(code).orElseThrow(() -> notFound(code));
+        if (row.getStatus() != status) {
+            throw invalidTransition();
+        }
+        return row;
     }
 
     public Reservation returnVehicle(String code, int odometer, int fuel, Instant now) {
         checkReadings(odometer, fuel);
-        Reservation row = find(code).orElseThrow(() -> notFound(code));
-        if (row.getStatus() != ReservationStatus.ACTIVE) {
-            throw invalidTransition();
-        }
+        Reservation row = read(code, ReservationStatus.ACTIVE);
         if (odometer < row.getOdometerOut()) { // fixed since pick-up, so reading it before the UPDATE is safe
             throw invalidReading();
         }
@@ -63,7 +111,7 @@ public class Counter {
             // Read before the commit, as 2python's UPDATE ... RETURNING: afterwards another Staff member may have changed it again.
             Reservation row = find(code).orElseThrow(() -> notFound(code));
             if (updated != 1) {
-                throw invalidTransition();
+                throw row.getStatus() == from ? notReturned() : invalidTransition(); // the status fits, so it is the vehicle (pickUp)
             }
             return row;
         });
@@ -79,8 +127,16 @@ public class Counter {
         return new BusinessException("INVALID_READING", "the odometer or fuel reading is not possible");
     }
 
+    private static BusinessException invalidSwap() {
+        return new BusinessException("INVALID_SWAP", "this vehicle cannot be handed over for this reservation");
+    }
+
     private static BusinessException notFound(String code) {
         return new BusinessException("RESERVATION_NOT_FOUND", "no reservation '" + code + "'");
+    }
+
+    private static BusinessException notReturned() {
+        return new BusinessException("VEHICLE_NOT_RETURNED", "another reservation still has this vehicle");
     }
 
     private static BusinessException invalidTransition() {

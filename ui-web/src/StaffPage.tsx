@@ -1,7 +1,13 @@
-import { useRef, useState, type FormEvent } from 'react';
-import { counterErrorText, formatLocation, formatMoney, formatRange, formatStatus } from './format';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { counterErrorText, formatClass, formatLocation, formatMoney, formatRange, formatStatus } from './format';
 import { ApiError, failureText, gql } from './graphql';
 
+interface Vehicle {
+  id: string;
+  make: string;
+  model: string;
+  year: number;
+}
 interface Row {
   id: string;
   confirmationCode: string;
@@ -13,17 +19,20 @@ interface Row {
   lateFeeCents: number | null;
   finalTotalCents: number | null;
   customer: { email: string; profile: { fullName: string; phone: string } | null };
-  vehicle: { make: string; model: string; year: number; location: { code: string; name: string } };
+  bookedClass: string | null;
+  vehicle: Vehicle & { location: { id: string; code: string; name: string } };
 }
 
 // What booking-service owns. The mutations ask for nothing else: a pick-up that is committed must not look failed
 // because user-service or fleet-service cannot fill in the customer or the vehicle.
-const OWN = 'id confirmationCode status pickupAt returnAt totalCents odometerOut lateFeeCents finalTotalCents';
+const OWN = 'id confirmationCode status pickupAt returnAt totalCents odometerOut lateFeeCents finalTotalCents bookedClass';
 const ROW = `${OWN}
-  customer { email profile { fullName phone } } vehicle { make model year location { code name } }`;
+  customer { email profile { fullName phone } } vehicle { id make model year location { id code name } }`;
 const FIND = `query Find($c: String, $e: String) { staffReservations(confirmationCode: $c, email: $e) { ${ROW} } }`;
-const PICK_UP = `mutation PickUp($c: String!, $o: Int!, $f: Int!) { pickUp(confirmationCode: $c, odometer: $o, fuel: $f) { ${OWN} } }`;
+const PICK_UP = `mutation PickUp($c: String!, $o: Int!, $f: Int!, $v: ID) { pickUp(confirmationCode: $c, odometer: $o, fuel: $f, vehicleId: $v) { ${OWN} } }`;
 const RETURN = `mutation Return($c: String!, $o: Int!, $f: Int!) { returnVehicle(confirmationCode: $c, odometer: $o, fuel: $f) { ${OWN} } }`;
+const FREE = `query Free($l: ID!, $c: VehicleClass!, $p: DateTime!, $r: DateTime!) {
+  vehicles(locationId: $l, vehicleClass: $c, pickupAt: $p, returnAt: $r) { id make model year } }`;
 const NO_SHOWS = `mutation NoShows { markNoShows }`;
 
 type Search = { c: string } | { e: string };
@@ -69,10 +78,10 @@ export default function StaffPage() {
     void attempt(() => find(c ? { c } : { e: email }));
   }
 
-  function move(row: Row, operation: 'pickUp' | 'returnVehicle', odometer: number, fuel: number) {
+  function move(row: Row, operation: 'pickUp' | 'returnVehicle', odometer: number, fuel: number, swap?: Vehicle) {
     void attempt(async () => {
-      const d = await gql<Record<string, Omit<Row, 'customer' | 'vehicle'>>>(operation === 'pickUp' ? PICK_UP : RETURN, { c: row.confirmationCode, o: odometer, f: fuel });
-      setRows((rs) => rs && rs.map((r) => (r.id === row.id ? { ...r, ...d[operation] } : r)));
+      const d = await gql<Record<string, Omit<Row, 'customer' | 'vehicle'>>>(operation === 'pickUp' ? PICK_UP : RETURN, { c: row.confirmationCode, o: odometer, f: fuel, ...(swap && { v: swap.id }) });
+      setRows((rs) => rs && rs.map((r) => (r.id === row.id ? { ...r, ...d[operation], vehicle: { ...r.vehicle, ...swap } } : r)));
     });
   }
 
@@ -121,14 +130,30 @@ export default function StaffPage() {
 interface ResultProps {
   row: Row;
   busy: boolean;
-  onMove: (row: Row, operation: 'pickUp' | 'returnVehicle', odometer: number, fuel: number) => void;
+  onMove: (row: Row, operation: 'pickUp' | 'returnVehicle', odometer: number, fuel: number, swap?: Vehicle) => void;
   onInvalid: (text: string) => void;
 }
+
+const vehicleName = (v: Vehicle) => `${v.year} ${v.make} ${v.model}`;
 
 function Result({ row, busy, onMove, onInvalid }: ResultProps) {
   const [odometer, setOdometer] = useState('');
   const [fuel, setFuel] = useState(''); // no default: a reading nobody took must not be saved
+  const [free, setFree] = useState<Vehicle[]>([]);
+  const [swap, setSwap] = useState('');
+  const canSwap = row.status === 'CONFIRMED' && !!row.bookedClass; // a vehicle the customer chose is not swapped
   const operation = row.status === 'CONFIRMED' ? 'pickUp' : row.status === 'ACTIVE' ? 'returnVehicle' : null;
+
+  useEffect(() => {
+    if (!canSwap) return;
+    let current = true;
+    gql<{ vehicles: Vehicle[] }>(FREE, { l: row.vehicle.location.id, c: row.bookedClass, p: row.pickupAt, r: row.returnAt })
+      .then((d) => current && setFree(d.vehicles))
+      .catch(() => undefined); // the assigned vehicle can still be handed over
+    return () => {
+      current = false;
+    };
+  }, [canSwap, row.vehicle.location.id, row.bookedClass, row.pickupAt, row.returnAt]);
 
   function go() {
     if (!/^\d{1,9}$/.test(odometer.trim())) {
@@ -139,14 +164,15 @@ function Result({ row, busy, onMove, onInvalid }: ResultProps) {
       onInvalid('Choose the fuel level.');
       return;
     }
-    onMove(row, operation!, Number(odometer), Number(fuel));
+    onMove(row, operation!, Number(odometer), Number(fuel), free.find((v) => v.id === swap));
   }
 
   return (
     <li className="trip staff-row" data-testid="staff-result">
       <div>
         <strong>{row.confirmationCode}</strong>
-        <h2>{`${row.vehicle.year} ${row.vehicle.make} ${row.vehicle.model}`}</h2>
+        <h2 data-testid="staff-vehicle">{vehicleName(row.vehicle)}</h2>
+        {row.bookedClass && <p className="meta">{`Booked as ${formatClass(row.bookedClass)}`}</p>}
         <p className="meta">{formatLocation(row.vehicle.location)}</p>
         <p className="meta">{formatRange(row.pickupAt, row.returnAt)}</p>
         <p className="meta">{[row.customer.profile?.fullName, row.customer.profile?.phone, row.customer.email].filter(Boolean).join(' · ')}</p>
@@ -157,6 +183,17 @@ function Result({ row, busy, onMove, onInvalid }: ResultProps) {
         {operation && (
           <div className="reading">
             {row.odometerOut !== null && <span className="meta">{`Odometer at pickup ${row.odometerOut}`}</span>}
+            {canSwap && (
+              <label>
+                Vehicle
+                <select data-testid="staff-swap" value={swap} onChange={(e) => setSwap(e.target.value)}>
+                  <option value="">{`${vehicleName(row.vehicle)} (assigned)`}</option>
+                  {free.map((v) => (
+                    <option key={v.id} value={v.id}>{`${vehicleName(v)} (#${v.id})`}</option>
+                  ))}
+                </select>
+              </label>
+            )}
             <label>
               Odometer
               <input inputMode="numeric" data-testid="staff-odometer" value={odometer} onChange={(e) => setOdometer(e.target.value)} />

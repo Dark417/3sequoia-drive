@@ -5,11 +5,18 @@
 #   UNAUTHENTICATED        nobody is signed in (see user.graphqls); checked before every other rule of the operation.
 #                          (A DateTime argument that cannot be parsed is still INVALID_DATES: it is refused before any operation runs.)
 #                          Needed by reservations, reservation, createReservation, cancelReservation; not by quote.
+#                          P6: also by createClassReservation, quoteChange, changeReservationDates; not by quoteClass.
 #   VEHICLE_NOT_FOUND      the vehicleId does not exist
 #   INVALID_DATES          returnAt <= pickupAt, or a DateTime that is malformed or has no offset
 #   PICKUP_IN_PAST         pickupAt is before now
 #   RENTAL_TOO_LONG        returnAt - pickupAt is more than 30 days
-#   VEHICLE_UNAVAILABLE    another reservation holds the vehicle for an overlapping time
+#   VEHICLE_UNAVAILABLE    another reservation holds the vehicle for an overlapping time. P6: or it is in maintenance then, or
+#                          retired. Also from changeReservationDates, and from pickUp for the vehicle given in vehicleId.
+#   CLASS_UNAVAILABLE      quoteClass, createClassReservation (P6): no vehicle of the class at the location is free for the whole
+#                          time (also when the location is unknown or has no such class)
+#   CANNOT_CHANGE          quoteChange, changeReservationDates (P6): the reservation is not CONFIRMED, or its pickupAt has passed
+#   INVALID_SWAP           pickUp with a vehicleId (P6): the reservation was not booked by class, or that vehicle is unknown,
+#                          retired, of another class or at another location
 #   RESERVATION_NOT_FOUND  the signed-in customer has no reservation with that confirmation code
 #                          (another customer's reservation looks exactly like one that does not exist)
 #   CANNOT_CANCEL          the reservation is not CONFIRMED, or pickupAt has passed
@@ -20,14 +27,22 @@
 #   INVALID_READING        pickUp, returnVehicle (P5): odometer below 0, fuel outside 0 to 8, or a return odometer lower than
 #                          the one at pick-up. The status does not change.
 #   INVALID_TRANSITION     pickUp on a reservation that is not CONFIRMED; returnVehicle on one that is not ACTIVE (P5)
+#   VEHICLE_NOT_RETURNED   pickUp (P6): another reservation has this vehicle and is still ACTIVE. Take it back first, or swap the
+#                          vehicle when the reservation was booked by class. The status does not change.
 # Validation order when several apply (local checks first, then the calls to user and fleet):
 # INVALID_DATES, PICKUP_IN_PAST, RENTAL_TOO_LONG, LICENSE_EXPIRED, VEHICLE_NOT_FOUND, VEHICLE_UNAVAILABLE.
+# P6, by class: the same with CLASS_UNAVAILABLE at the end. P6, quoteChange and changeReservationDates: INVALID_DATES,
+# PICKUP_IN_PAST, RENTAL_TOO_LONG, RESERVATION_NOT_FOUND, CANNOT_CHANGE, then (changeReservationDates only) LICENSE_EXPIRED,
+# VEHICLE_UNAVAILABLE. A change that fails leaves the reservation and its hold exactly as they were.
 # createReservation for a token whose account no longer exists: UNAUTHENTICATED, where LICENSE_EXPIRED would be checked.
 # Staff operations: UNAUTHENTICATED, FORBIDDEN, BAD_USER_INPUT or INVALID_READING (the values alone), RESERVATION_NOT_FOUND
-# (any customer's reservation counts), INVALID_TRANSITION, INVALID_READING (a return odometer lower than the one at pick-up).
+# (any customer's reservation counts), INVALID_TRANSITION, INVALID_READING (a return odometer lower than the one at pick-up),
+# INVALID_SWAP, VEHICLE_UNAVAILABLE, VEHICLE_NOT_RETURNED (P6).
 #
 # Status changes (P5): CONFIRMED -> ACTIVE -> COMPLETED, CONFIRMED -> CANCELLED, CONFIRMED -> NO_SHOW. Nothing else.
 # booking-service also runs markNoShows by itself every minute.
+# A reservation is live while it is CONFIRMED or ACTIVE; a live reservation always has a hold in fleet. Every hour (P6)
+# booking-service releases reservation holds older than 10 minutes that belong to no live reservation.
 
 extend schema @link(url: "https://specs.apollo.dev/federation/v2.3", import: ["@key"])
 
@@ -42,6 +57,18 @@ scalar DateTime
 type Query {
   "Price for renting one vehicle for a time range. Reads only; holds nothing."
   quote(vehicleId: ID!, pickupAt: DateTime!, returnAt: DateTime!): Quote!
+
+  """
+  P6: price for renting any vehicle of a class at a location (fleet's ClassOffer.dailyRateCents). Reads only; holds nothing.
+  vehicle is the example of the offer, not a promise.
+  """
+  quoteClass(locationId: ID!, vehicleClass: VehicleClass!, pickupAt: DateTime!, returnAt: DateTime!): Quote!
+
+  """
+  P6: what one of the signed-in customer's reservations would cost with other dates: its own dailyRateCents for the new days.
+  Reads only; it does not say whether the vehicle is free.
+  """
+  quoteChange(confirmationCode: String!, pickupAt: DateTime!, returnAt: DateTime!): Quote!
 
   "The signed-in customer's reservations, newest first (by createdAt, then id)."
   reservations: [Reservation!]!
@@ -60,11 +87,29 @@ type Mutation {
   "Books the vehicle for [pickupAt, returnAt) for the signed-in customer. The price is the quote for the same arguments."
   createReservation(vehicleId: ID!, pickupAt: DateTime!, returnAt: DateTime!): Reservation!
 
+  """
+  P6: books "this class at this location" for the signed-in customer. A free vehicle is assigned and held at once (the one
+  with the lowest id); Staff may swap it at pick-up. The price is the quoteClass for the same arguments.
+  """
+  createClassReservation(locationId: ID!, vehicleClass: VehicleClass!, pickupAt: DateTime!, returnAt: DateTime!): Reservation!
+
+  """
+  P6: moves a CONFIRMED reservation of the signed-in customer to other dates, on the same vehicle. The confirmation code and
+  dailyRateCents stay; days, subtotalCents, taxCents and totalCents follow the new dates. The old dates are free again.
+  The new dates may overlap the old ones.
+  """
+  changeReservationDates(confirmationCode: String!, pickupAt: DateTime!, returnAt: DateTime!): Reservation!
+
   "CONFIRMED -> CANCELLED, and the vehicle is free again for that time range."
   cancelReservation(confirmationCode: String!): Reservation!
 
-  "Staff only (P5): CONFIRMED -> ACTIVE. Fuel is in eighths of a tank, 0 to 8. The pick-up time is not checked."
-  pickUp(confirmationCode: String!, odometer: Int!, fuel: Int!): Reservation!
+  """
+  Staff only (P5): CONFIRMED -> ACTIVE. Fuel is in eighths of a tank, 0 to 8. The pick-up time is not checked.
+  P6: vehicleId hands over another vehicle instead. Only for a reservation booked by class; the vehicle must have the same
+  class and location and be free for the whole [pickupAt, returnAt). The assigned vehicle's own id, or null, is no swap.
+  The price does not change.
+  """
+  pickUp(confirmationCode: String!, odometer: Int!, fuel: Int!, vehicleId: ID): Reservation!
 
   "Staff only (P5): ACTIVE -> COMPLETED; fixes the late fee and the final total."
   returnVehicle(confirmationCode: String!, odometer: Int!, fuel: Int!): Reservation!
@@ -128,6 +173,23 @@ type Reservation @key(fields: "id") {
   lateFeeCents: Int
   "Null until return. totalCents + lateFeeCents."
   finalTotalCents: Int
+  """
+  P6: the class the customer booked, or null when they booked this very vehicle. Until pick-up, show "class or similar" and
+  not the vehicle: Staff may still swap it.
+  """
+  bookedClass: VehicleClass
+}
+
+"P6: the same enum as in fleet.graphqls; both must stay equal."
+enum VehicleClass {
+  ECONOMY
+  COMPACT
+  MIDSIZE
+  FULLSIZE
+  SUV
+  LUXURY
+  MINIVAN
+  TRUCK
 }
 
 enum ReservationStatus {

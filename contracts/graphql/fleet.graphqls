@@ -1,5 +1,22 @@
 # fleet subgraph: locations (branches) and vehicles.
 # Source of truth for 1java/fleet-service and 2python/fleet_service. Change this file first.
+#
+# Errors are GraphQL errors with extensions.code (clients switch on the code, never on the message):
+#   INVALID_DATES          vehicles, classOffers, addMaintenance: see there, and a DateTime that cannot be parsed
+#   UNAUTHENTICATED        an Admin operation (P6) with nobody signed in (see user.graphqls for the token)
+#   FORBIDDEN              an Admin operation (P6), signed in, but the token's role is not ADMIN. STAFF is not enough.
+#   INVALID_VEHICLE        addVehicle, updateVehicle: a field breaks its rule (see VehicleInput) or the location does not exist
+#   INVALID_LOCATION       addLocation, updateLocation: a field breaks its rule, see LocationInput
+#   INVALID_RATE           setClassRate: the rate is not 100 to 1000000 cents
+#   VEHICLE_NOT_FOUND      updateVehicle, retireVehicle, restoreVehicle, addMaintenance: no vehicle has this id
+#   LOCATION_NOT_FOUND     updateLocation, setClassRate, clearClassRate: no location has this id
+#   LOCATION_CODE_TAKEN    addLocation, updateLocation: another location has this code
+#   VEHICLE_HAS_BOOKINGS   updateVehicle: the class or the location changes while a reservation holds the vehicle now or later
+#   MAINTENANCE_CONFLICT   addMaintenance: a reservation or another maintenance overlaps. extensions.confirmationCodes lists the
+#                          reservations (ordered by their start; empty when only maintenance is in the way)
+# Nothing is saved when an operation fails. Order when several apply: UNAUTHENTICATED, FORBIDDEN, the rules about the values
+# alone (INVALID_*), the *_NOT_FOUND of the operation's own id, INVALID_VEHICLE for an unknown location, the others.
+# Admin operations (P6) are marked "Admin only" below.
 
 extend schema @link(url: "https://specs.apollo.dev/federation/v2.3", import: ["@key"])
 
@@ -12,11 +29,66 @@ type Query {
   pickupAt and returnAt go together: with both, only vehicles with no hold overlapping
   [pickupAt, returnAt) are returned. One without the other, or returnAt <= pickupAt,
   is an error with extensions.code INVALID_DATES.
+  P6: minSeats keeps vehicles with at least that many seats. sort orders by dailyRateCents, then by id (both ways);
+  without it the order is by id. Retired vehicles are never in this list.
   """
-  vehicles(locationId: ID, vehicleClass: VehicleClass, pickupAt: DateTime, returnAt: DateTime): [Vehicle!]!
+  vehicles(locationId: ID, vehicleClass: VehicleClass, pickupAt: DateTime, returnAt: DateTime, minSeats: Int, transmission: Transmission, sort: VehicleSort): [Vehicle!]!
 
-  "One vehicle, or null when the id is unknown."
+  "One vehicle, or null when the id is unknown. A retired vehicle is still found here: old reservations show it."
   vehicle(id: ID!): Vehicle
+
+  """
+  P6: the classes of this location with at least one vehicle free for the whole of [pickupAt, returnAt), in the order of
+  the enum VehicleClass. returnAt <= pickupAt is INVALID_DATES. An unknown location gives an empty list.
+  """
+  classOffers(locationId: ID!, pickupAt: DateTime!, returnAt: DateTime!): [ClassOffer!]!
+
+  "Admin only (P6): every vehicle, retired ones too, ordered by id."
+  adminVehicles: [Vehicle!]!
+
+  "Admin only (P6): the class rates that are set, ordered by location code, then in the order of the enum VehicleClass."
+  classRates: [ClassRate!]!
+
+  "Admin only (P6): maintenance that is not over yet, ordered by startAt, then id."
+  maintenance: [Maintenance!]!
+}
+
+type Mutation {
+  "Admin only (P6): the vehicle can be found and booked at once."
+  addVehicle(input: VehicleInput!): Vehicle!
+
+  "Admin only (P6): replaces every field. Reservations keep their price."
+  updateVehicle(id: ID!, input: VehicleInput!): Vehicle!
+
+  """
+  Admin only (P6): takes the vehicle out of the catalogue. It cannot be searched, booked or given new dates any more;
+  its reservations stay as they are (pick-up, return and cancel still work). Retiring it again changes nothing.
+  """
+  retireVehicle(id: ID!): Vehicle!
+
+  "Admin only (P6): undoes retireVehicle. Restoring a vehicle that is in use changes nothing."
+  restoreVehicle(id: ID!): Vehicle!
+
+  "Admin only (P6)."
+  addLocation(input: LocationInput!): Location!
+
+  "Admin only (P6): replaces every field; openingHours left out or null is cleared."
+  updateLocation(id: ID!, input: LocationInput!): Location!
+
+  "Admin only (P6): sets or replaces the daily rate of a class at a location. Reservations keep their price."
+  setClassRate(locationId: ID!, vehicleClass: VehicleClass!, dailyRateCents: Int!): ClassRate!
+
+  "Admin only (P6): each vehicle has its own rate again. False when no rate was set."
+  clearClassRate(locationId: ID!, vehicleClass: VehicleClass!): Boolean!
+
+  """
+  Admin only (P6): nobody can book the vehicle for [startAt, endAt). Fractions of a second are dropped, then
+  endAt <= startAt is INVALID_DATES. Refused when a reservation is in the way (MAINTENANCE_CONFLICT).
+  """
+  addMaintenance(vehicleId: ID!, startAt: DateTime!, endAt: DateTime!): Maintenance!
+
+  "Admin only (P6): removes the maintenance, so the vehicle is free again at once. False when the id is unknown."
+  endMaintenance(id: ID!): Boolean!
 }
 
 """
@@ -35,6 +107,8 @@ type Location @key(fields: "id") {
   city: String!
   "Two-letter US state."
   state: String!
+  "P6: shown to customers, not enforced. Null when it is not known."
+  openingHours: String
 }
 
 type Vehicle @key(fields: "id") {
@@ -45,9 +119,82 @@ type Vehicle @key(fields: "id") {
   vehicleClass: VehicleClass!
   seats: Int!
   transmission: Transmission!
-  "Price per rental day in US cents."
+  "Price per rental day in US cents. P6: the class rate of its location and class when one is set, else ownDailyRateCents."
   dailyRateCents: Int!
   location: Location!
+  "P6: the vehicle's own rate, used while its class has no rate at this location."
+  ownDailyRateCents: Int!
+  "P6: null while the vehicle is in use."
+  retiredAt: DateTime
+}
+
+"P6: what a customer sees when booking by class, e.g. Midsize, Toyota Camry or similar."
+type ClassOffer {
+  vehicleClass: VehicleClass!
+  location: Location!
+  """
+  The class rate when one is set, else the lowest ownDailyRateCents of this class at this location
+  (vehicles in use, free or not).
+  """
+  dailyRateCents: Int!
+  "The free vehicle with the lowest id. An example, not a promise."
+  example: Vehicle!
+}
+
+"P6"
+type ClassRate {
+  location: Location!
+  vehicleClass: VehicleClass!
+  dailyRateCents: Int!
+}
+
+"P6: a vehicle is out of service for [startAt, endAt)."
+type Maintenance {
+  id: ID!
+  vehicle: Vehicle!
+  startAt: DateTime!
+  endAt: DateTime!
+}
+
+"""
+P6. Text fields here and in LocationInput follow the rule of ProfileInput (user.graphqls): spaces (U+0020) at both ends are
+dropped, then the length is counted in Unicode code points; control characters (U+0000 to U+001F, U+007F to U+009F) and
+unpaired surrogates are not allowed.
+"""
+input VehicleInput {
+  "1 to 50 characters."
+  make: String!
+  "1 to 50 characters."
+  model: String!
+  "1990 to 2100."
+  year: Int!
+  vehicleClass: VehicleClass!
+  "1 to 15."
+  seats: Int!
+  transmission: Transmission!
+  "The vehicle's own rate: 100 to 1000000."
+  dailyRateCents: Int!
+  locationId: ID!
+}
+
+"P6"
+input LocationInput {
+  "2 to 8 of A-Z and 0-9, exactly as given (no trimming, no change of case). Unique."
+  code: String!
+  "1 to 100 characters."
+  name: String!
+  "1 to 100 characters."
+  city: String!
+  "Two letters A-Z, exactly as given."
+  state: String!
+  "1 to 200 characters when given, e.g. Mon-Fri 08:00-18:00."
+  openingHours: String
+}
+
+"P6"
+enum VehicleSort {
+  PRICE_ASC
+  PRICE_DESC
 }
 
 enum VehicleClass {

@@ -9,6 +9,7 @@ import static org.mockito.Mockito.doAnswer;
 
 import com.netflix.graphql.dgs.DgsQueryExecutor;
 import com.sequoiadrive.common.SqliteColumns;
+import com.sequoiadrive.common.Texts;
 import com.sequoiadrive.common.Tokens;
 import graphql.ExecutionResult;
 import io.jsonwebtoken.Jwts;
@@ -82,11 +83,11 @@ class UserProfileTest {
 
     @Test
     void textIsTrimmedOfSpacesOnlyAndCountedInCodePoints() {
-        assertEquals("a b", ProfileRules.cleanText("  a b ", 10));
-        assertEquals("😀".repeat(5), ProfileRules.cleanText("😀".repeat(5), 5));
-        assertEquals("\u00a0a", ProfileRules.cleanText("\u00a0a", 5));
+        assertEquals("a b", Texts.clean("  a b ", 10));
+        assertEquals("😀".repeat(5), Texts.clean("😀".repeat(5), 5));
+        assertEquals("\u00a0a", Texts.clean("\u00a0a", 5));
         for (String bad : List.of("", "   ", "abcdef", "a\tb", "a\u007f", "a\u0085", "a\ud800")) {
-            assertThrows(IllegalArgumentException.class, () -> ProfileRules.cleanText(bad, 5), bad);
+            assertThrows(IllegalArgumentException.class, () -> Texts.clean(bad, 5), bad);
         }
     }
 
@@ -188,6 +189,22 @@ class UserProfileTest {
         assertEquals("ADMIN", roleInToken(sign("login", email), "login"));
         String oldToken = at(made, "register", "token");
         assertEquals("ADMIN", at(run("{ me { role } }", Map.of(), oldToken), "me", "role"), "the stored role, also while the token still says CUSTOMER");
+    }
+
+    @Test
+    void seedAdminPromotesCustomersAndStaffInLocalOnly() { // P6, card D6
+        for (String before : List.of("CUSTOMER", "STAFF", "ADMIN")) {
+            String email = email();
+            startup.seedAdmin(email, "local"); // not registered yet: nothing is created
+            sign("register", email);
+            jdbc.update("UPDATE users SET role = ? WHERE email = ?", before, email);
+            startup.seedAdmin(email, "dev");
+            assertEquals(before, roleInToken(sign("login", email), "login"));
+            startup.seedAdmin(" " + email.toUpperCase(), "local");
+            assertEquals("ADMIN", roleInToken(sign("login", email), "login"));
+            startup.seedStaff(email, "local");
+            assertEquals("ADMIN", roleInToken(sign("login", email), "login"));
+        }
     }
 
     @Test

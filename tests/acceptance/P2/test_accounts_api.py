@@ -7,7 +7,6 @@ import base64
 import hashlib
 import hmac
 import json
-import random
 import re
 import time
 import uuid
@@ -17,7 +16,7 @@ import httpx
 import pytest
 from graphql import GraphQLEnumType, GraphQLObjectType, build_schema
 
-from conftest import PASSWORD, REPO, USER, new_customer
+from conftest import PASSWORD, REPO, USER, free_start, new_customer
 
 REGISTER = "mutation($e: String!, $p: String!) { register(email: $e, password: $p) { token user { id email } } }"
 LOGIN = "mutation($e: String!, $p: String!) { login(email: $e, password: $p) { token user { id email } } }"
@@ -34,7 +33,7 @@ def email() -> str:
 
 
 def window() -> dict:
-    start = datetime(2035, 1, 1, tzinfo=timezone.utc) + random.randrange(50 * 365 * 24) * timedelta(hours=1)
+    start = free_start(2)
     fmt = "%Y-%m-%dT%H:%M:%SZ"
     return {"p": start.strftime(fmt), "r": (start + timedelta(days=2)).strftime(fmt)}
 

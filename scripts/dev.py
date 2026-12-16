@@ -15,7 +15,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import gen_proto  # noqa: E402
 PORT_BASE = {"python": 9080, "java": 8080}
 STARTUP_SECONDS = 30
-APP_ENV = {"APP_ENV": os.environ.get("APP_ENV", "local")}  # user-service: SEED_STAFF_EMAIL works in local only
+APP_ENV = {"APP_ENV": os.environ.get("APP_ENV", "local")}  # user-service: SEED_STAFF_EMAIL and SEED_ADMIN_EMAIL work in local only
 
 
 def _responds(url: str) -> bool:
@@ -71,6 +71,7 @@ def _java_services() -> list[dict]:
                            ("user-service", 2), ("api-gateway", 0))]
     # The secret lives only in this process and its children's environment: never printed, never written.
     jwt = {"JWT_SECRET": os.environ.get("JWT_SECRET") or secrets.token_hex(32)}
+    services[1]["env"] = jwt  # fleet-service: the Admin operations (P6)
     services[2]["env"] = {"USER_GRPC_TARGET": "localhost:50052", **jwt}  # booking-service: the signed-in customer
     services[3]["env"] = {"LOCAL_CACHE_URL": f"http://localhost:{base + 9}", "USER_GRPC_PORT": "50052", **APP_ENV, **jwt}  # user-service: login counter
     services[-1]["env"] = {"GATEWAY_UPSTREAMS": f"http://localhost:{base + 1},http://localhost:{base + 5}",
@@ -140,7 +141,7 @@ def _services(stack: str) -> list[dict]:
         # and a server on 127.0.0.1 only costs every client a 2 s fallback.
         "cmd": [sys.executable, "-m", "uvicorn", "fleet_service.main:app", "--host", "localhost", "--port", str(fleet_port)],
         "cwd": REPO / "2python",
-        "env": {"FLEET_GRPC_PORT": "50063"},
+        "env": {"FLEET_GRPC_PORT": "50063", **jwt},
     }, {
         "name": "booking-service",
         "url": f"http://localhost:{fleet_port + 1}/healthz",

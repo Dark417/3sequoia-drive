@@ -109,3 +109,42 @@ def test_two_reservations_in_one_second_are_no_difference_but_a_changed_created_
     same_second = answers("2030-01-01T00:00:00Z", "2030-01-01T00:00:00Z", "2030-01-01T00:00:00Z")
     assert same_second == answers("2030-01-01T00:00:00Z", "2030-01-01T00:00:01Z", "2030-01-01T00:00:00Z")
     assert same_second != answers("2030-01-01T00:00:00Z", "2030-01-01T00:00:01Z", "2030-01-01T00:00:09Z")
+
+
+def test_both_stacks_without_a_no_show_is_no_parity(monkeypatch, capsys):  # review PR #12 round 5, finding 6
+    def answers(status):
+        return {"no-show state": {"status": 200, "body": {"data": {"myReservations": [{"status": status}]}}}}
+
+    monkeypatch.delenv("SEQUOIA_REUSE", raising=False)
+    monkeypatch.setattr(parity, "collect", lambda stack: answers("RESERVED"))
+    assert parity.main() == 1
+    assert "NO NO_SHOW java" in capsys.readouterr().out
+    monkeypatch.setattr(parity, "collect", lambda stack: answers("NO_SHOW"))
+    assert parity.main() == 0
+
+
+def test_the_grace_period_of_the_shell_does_not_reach_the_stacks(monkeypatch):
+    import contextlib
+    import os
+    import sys
+
+    monkeypatch.syspath_prepend(str(PROBES.parent))
+    import dev
+    import verify
+
+    seen = []
+
+    @contextlib.contextmanager
+    def start_stack(stack):
+        seen.append(os.environ["NO_SHOW_GRACE_HOURS"])
+        yield None
+
+    monkeypatch.setattr(sys, "path", list(sys.path))
+    monkeypatch.setattr(dev, "start_stack", start_stack)
+    monkeypatch.setattr(verify, "seed_staff", lambda *a: None)
+    monkeypatch.setattr(verify, "seed_admin", lambda *a: None)
+    monkeypatch.setattr(parity, "run_scenario", lambda *a: {})
+    monkeypatch.setenv("NO_SHOW_GRACE_HOURS", "48")
+    parity.collect("python")
+    assert seen == ["24"]
+    assert os.environ["NO_SHOW_GRACE_HOURS"] == "48"

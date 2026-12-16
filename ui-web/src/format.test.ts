@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cancelErrorText, canCancel, dateErrorText, formatAddress, formatSpecs, isInstant, formatClass, formatCount, formatDays, formatLocation, formatInstant, formatMoney, formatRange, formatRate, localToUtcIso, rentalDays, validateDates, formatStatus } from './format';
+import { cancelErrorText, canCancel, dateErrorText, formatAddress, formatSpecs, isInstant, formatClass, formatCount, formatDays, formatLocation, formatInstant, formatMoney, formatRange, formatRate, localToUtcIso, rentalDays, validateDates, formatStatus, utcIsoToLocal, adminErrorText, dollarsToCents, formatTripVehicle } from './format';
 
 describe('format', () => {
   it('formats rates', () => {
@@ -109,4 +109,28 @@ describe('formatStatus', () => {
   it('names every reservation status', () => {
     expect(['CONFIRMED', 'ACTIVE', 'COMPLETED', 'CANCELLED', 'NO_SHOW'].map(formatStatus)).toEqual(['Confirmed', 'Active', 'Completed', 'Cancelled', 'No-show']);
   });
+});
+
+it('utcIsoToLocal undoes localToUtcIso in any time zone', () => {
+  for (const local of ['2040-03-04T10:00', '2040-07-31T23:59', '2041-01-01T00:00']) {
+    expect(utcIsoToLocal(localToUtcIso(local)!)).toBe(local);
+  }
+});
+
+it('dollarsToCents takes plain amounts only', () => {
+  expect(['62.50', '62.5', '70', ' 1.07 ', '0.29', '10000'].map(dollarsToCents)).toEqual([6250, 6250, 7000, 107, 29, 1000000]);
+  expect(['', 'abc', '-5', '1.234', '1e3', '$5', '1,000', '.5'].map(dollarsToCents)).toEqual(Array(8).fill(null));
+});
+
+it('adminErrorText names the reservations in the way', () => {
+  expect(adminErrorText('MAINTENANCE_CONFLICT', ['SQ-A', 'SQ-B'])).toContain('SQ-A, SQ-B');
+  expect(adminErrorText('MAINTENANCE_CONFLICT', [])).toContain('already out of service');
+  expect(adminErrorText(undefined)).toBe('Something went wrong. Please try again.');
+});
+
+it('formatTripVehicle hides the vehicle of a class booking until it is handed over', () => {
+  const vehicle = { year: 2025, make: 'Toyota', model: 'Camry' };
+  for (const status of ['CONFIRMED', 'CANCELLED', 'NO_SHOW']) expect(formatTripVehicle({ status, bookedClass: 'MIDSIZE', vehicle })).toBe('Midsize or similar');
+  for (const status of ['ACTIVE', 'COMPLETED']) expect(formatTripVehicle({ status, bookedClass: 'MIDSIZE', vehicle })).toBe('2025 Toyota Camry');
+  expect(formatTripVehicle({ status: 'CONFIRMED', bookedClass: null, vehicle })).toBe('2025 Toyota Camry');
 });

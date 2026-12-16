@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CLASSES, formatClass, formatCount, formatDays, formatLocation, formatRate, localToUtcIso, rentalDays, validateDates } from './format';
+import { CLASSES, formatClass, formatCount, formatDays, formatLocation, formatRate, formatTransmission, isInstant, localToUtcIso, rentalDays, utcIsoToLocal, validateDates } from './format';
 import { failureText, gql } from './graphql';
 
 interface Location {
@@ -18,21 +18,42 @@ interface Vehicle {
   location: Location;
 }
 
+interface Offer {
+  vehicleClass: string;
+  dailyRateCents: number;
+  example: { make: string; model: string };
+}
+
 const LOCATIONS_QUERY = `{ locations { id code name } }`;
-const VEHICLES_QUERY = `query Vehicles($locationId: ID, $vehicleClass: VehicleClass, $pickupAt: DateTime, $returnAt: DateTime) {
-  vehicles(locationId: $locationId, vehicleClass: $vehicleClass, pickupAt: $pickupAt, returnAt: $returnAt) {
+const OFFERS_QUERY = `query Offers($l: ID!, $p: DateTime!, $r: DateTime!) { classOffers(locationId: $l, pickupAt: $p, returnAt: $r) {
+  vehicleClass dailyRateCents example { make model } } }`;
+const VEHICLES_QUERY = `query Vehicles($locationId: ID, $vehicleClass: VehicleClass, $pickupAt: DateTime, $returnAt: DateTime,
+  $minSeats: Int, $transmission: Transmission, $sort: VehicleSort) {
+  vehicles(locationId: $locationId, vehicleClass: $vehicleClass, pickupAt: $pickupAt, returnAt: $returnAt,
+    minSeats: $minSeats, transmission: $transmission, sort: $sort) {
     id make model year vehicleClass seats dailyRateCents location { id code name }
   }
 }`;
 
-export default function BrowsePage() {
+const SEATS = ['4', '5', '7', '8'];
+const TRANSMISSIONS = ['AUTOMATIC', 'MANUAL'];
+const SORTS = ['PRICE_ASC', 'PRICE_DESC'];
+
+/** The filters live in the URL (`#/?seats=5&sort=PRICE_ASC`), so a reload keeps them; a value this page does not offer is dropped. */
+export default function BrowsePage({ params }: { params: URLSearchParams }) {
+  const known = (name: string, values: readonly string[]) => (values.includes(params.get(name) ?? '') ? params.get(name)! : '');
+  const instant = (name: string) => (isInstant(params.get(name)) ? utcIsoToLocal(params.get(name)!) : '');
   const [locations, setLocations] = useState<Location[]>([]);
-  const [locationId, setLocationId] = useState('');
-  const [vehicleClass, setVehicleClass] = useState('');
+  const [locationId, setLocationId] = useState(params.get('location') ?? '');
+  const [vehicleClass, setVehicleClass] = useState(known('class', CLASSES));
+  const [minSeats, setMinSeats] = useState(known('seats', SEATS));
+  const [transmission, setTransmission] = useState(known('transmission', TRANSMISSIONS));
+  const [sort, setSort] = useState(known('sort', SORTS));
   const [vehicles, setVehicles] = useState<Vehicle[] | null>(null);
+  const [offers, setOffers] = useState<Offer[]>([]);
   const [failed, setFailed] = useState('');
-  const [pickup, setPickup] = useState('');
-  const [ret, setRet] = useState('');
+  const [pickup, setPickup] = useState(instant('pickupAt'));
+  const [ret, setRet] = useState(instant('returnAt'));
 
   const pickupAt = localToUtcIso(pickup);
   const returnAt = localToUtcIso(ret);
@@ -49,6 +70,15 @@ export default function BrowsePage() {
   }, []);
 
   useEffect(() => {
+    const q = new URLSearchParams();
+    const all = { location: locationId, class: vehicleClass, seats: minSeats, transmission, sort, pickupAt, returnAt };
+    for (const [name, value] of Object.entries(all)) if (value) q.set(name, value);
+    const hash = q.size ? `#/?${q}` : '#/';
+    // replaceState: no history entry per keystroke, and no hashchange, which would start the page again
+    if ((window.location.hash || '#/') !== hash) window.history.replaceState(null, '', hash);
+  }, [locationId, vehicleClass, minSeats, transmission, sort, pickupAt, returnAt]);
+
+  useEffect(() => {
     if (dateError !== null) return; // nothing to request; the list below is hidden
     let current = true; // a newer filter change makes this response stale
     setFailed('');
@@ -57,13 +87,32 @@ export default function BrowsePage() {
       vehicleClass: vehicleClass || null,
       pickupAt: dates.pickupAt,
       returnAt: dates.returnAt,
+      minSeats: minSeats ? Number(minSeats) : null,
+      transmission: transmission || null,
+      sort: sort || null,
     })
       .then((d) => current && setVehicles(d.vehicles)) // previous list stays on screen while refetching
       .catch((e) => current && setFailed(failureText(e, 'Could not load vehicles. Please try again.')));
     return () => {
       current = false;
     };
-  }, [locationId, vehicleClass, dates.pickupAt, dates.returnAt, dateError]);
+  }, [locationId, vehicleClass, minSeats, transmission, sort, dates.pickupAt, dates.returnAt, dateError]);
+
+  // Booking by class needs a location and both times. An extra: when it fails, the vehicles below still work.
+  useEffect(() => {
+    setOffers([]);
+    if (!locationId || !dates.pickupAt || !dates.returnAt) return;
+    let current = true;
+    gql<{ classOffers: Offer[] }>(OFFERS_QUERY, { l: locationId, p: dates.pickupAt, r: dates.returnAt })
+      .then((d) => current && setOffers(d.classOffers))
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [locationId, dates.pickupAt, dates.returnAt]);
+
+  const classHash = (c: string) =>
+    `#/classes/${encodeURIComponent(locationId)}/${c}?${new URLSearchParams({ pickupAt: dates.pickupAt ?? '', returnAt: dates.returnAt ?? '' })}`;
 
   const detailHash = (id: string) => {
     const q = new URLSearchParams();
@@ -100,6 +149,32 @@ export default function BrowsePage() {
             </select>
           </label>
           <label>
+            <span>Seats</span>
+            <select data-testid="seats-select" value={minSeats} onChange={(e) => setMinSeats(e.target.value)}>
+              <option value="">Any</option>
+              {SEATS.map((n) => (
+                <option key={n} value={n}>{`${n} or more`}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span>Transmission</span>
+            <select data-testid="transmission-select" value={transmission} onChange={(e) => setTransmission(e.target.value)}>
+              <option value="">Any</option>
+              {TRANSMISSIONS.map((t) => (
+                <option key={t} value={t}>{formatTransmission(t)}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span>Sort by</span>
+            <select data-testid="sort-select" value={sort} onChange={(e) => setSort(e.target.value)}>
+              <option value="">Default</option>
+              <option value="PRICE_ASC">Price: low to high</option>
+              <option value="PRICE_DESC">Price: high to low</option>
+            </select>
+          </label>
+          <label>
             <span>Pickup</span>
             <input type="datetime-local" data-testid="pickup-input" value={pickup} onChange={(e) => setPickup(e.target.value)} />
           </label>
@@ -123,6 +198,23 @@ export default function BrowsePage() {
           <p className="meta" data-testid="date-hint">
             Choose both pickup and return times to see availability.
           </p>
+        )}
+
+        {offers.length > 0 && (
+          <section aria-label="Book a class">
+            <h2 className="section">Book a class, we choose the vehicle</h2>
+            <ul className="offers">
+              {offers.map((o) => (
+                <li key={o.vehicleClass}>
+                  <a className="offer" data-testid="class-offer" href={classHash(o.vehicleClass)}>
+                    <strong data-testid="class-offer-name">{formatClass(o.vehicleClass)}</strong>
+                    <span className="meta" data-testid="class-offer-example">{`${o.example.make} ${o.example.model} or similar`}</span>
+                    <span className="rate" data-testid="class-offer-rate">{formatRate(o.dailyRateCents)}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
 
         {dateError !== null ? (

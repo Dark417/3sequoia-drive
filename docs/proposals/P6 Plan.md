@@ -141,7 +141,7 @@ class?     [ - - - one SUV, all week - - - ]
 | `fleet.vehicles` | 加 `retired_at`（空 = 在用） |
 | `fleet.locations` | 加 `opening_hours`（文字，可空） |
 | `fleet.class_rates`（新表） | `location_id`、`vehicle_class`、`daily_rate_cents`；前两列一起唯一 |
-| `fleet.vehicle_holds` | 加 `kind`（默认 `RESERVATION`；停用是 `MAINTENANCE`）。`reservation_id` 的唯一约束不动：它从 P6 起就是"hold 的 key"，第一条等于订单 id，改日期后的是 `<订单 id>#2`、`#3`……所以一张订单可以短暂有两条 hold，不用重建表 |
+| `fleet.vehicle_holds` | 加 `kind`（默认 `RESERVATION`；停用是 `MAINTENANCE`）。`reservation_id` 的唯一约束不动：它从 P6 起就是"hold 的 key"，第一条等于订单 id，改日期后的是 `<订单 id>#<随机>`（F0-T1 定稿时改的，原来写的是 `#2`、`#3`；原因见 Tasks 8.3），所以一张订单可以短暂有两条 hold，不用重建表 |
 | `booking.reservations` | 加 `hold_key`（现在生效的那条 hold；空 = `id`）、`booked_class`（空 = 按车订） |
 | `fleet.graphqls` | `vehicles` 加参数 `minSeats`、`transmission`、`sort`；`classOffers(locationId, pickupAt, returnAt)`；Admin 的 mutation：`addVehicle`、`updateVehicle`、`retireVehicle`、`restoreVehicle`、`addLocation`、`updateLocation`、`setClassRate`、`clearClassRate`、`addMaintenance`、`endMaintenance`；Admin 的列表查询（含下架的车和停用） |
 | `booking.graphqls` | `quoteClass`、`createClassReservation(locationId, vehicleClass, pickupAt, returnAt)`、`changeReservationDates(confirmationCode, pickupAt, returnAt)`；`pickUp` 加可选参数 `vehicleId`；`Reservation.bookedClass` |

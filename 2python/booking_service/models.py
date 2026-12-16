@@ -38,3 +38,10 @@ class Reservation(Base):
     fuel_in: Mapped[int | None]
     late_fee_cents: Mapped[int | None]
     final_total_cents: Mapped[int | None]
+    # P6. The key of the hold in fleet this reservation relies on; null: its own id, as at booking time.
+    hold_key: Mapped[str | None]
+    booked_class: Mapped[str | None]  # VehicleClass enum name; null: the customer chose this very vehicle
+
+    @property
+    def hold(self) -> str:
+        return self.hold_key or self.id

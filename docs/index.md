@@ -13,11 +13,11 @@
 | [Requirements](Requirements.md) | Deciding what a customer, staff member, admin or host sees and does: F1 to F8, non-functional requirements, out of scope, open assumptions |
 | [Roadmap](Roadmap.md) | Planning or starting a phase: goals, tasks and exit criteria for P0 to P10 (rental company first, Turo-style hosts from P9) |
 | [Design Doc](Design%20Doc.md) | Before any code work: directory layout, domain model, the P1 booking path (hold atomicity, write order, pricing, error codes, gateway), service rules, test layers, invariants, command contract, pre-approved dependencies |
-| [Tasks](Tasks.md) | Building a phase (P0 to P5; P5 in section 7): one task per commit, ports, seed, UI test ids |
+| [Tasks](Tasks.md) | Building a phase (P0 to P7, P9, P10; P5 in section 7, P6 in 8, P7 in 10, P9 in 11, P10 in 12): one task per commit, ports, seed, UI test ids |
 | [Dev Loop](Dev%20Loop.md) | Starting or resuming a phase (`开工 P<n>`): roles, steps 0 to 6, task order, stop conditions, when to ask the user |
 | [P5 Plan](proposals/P5%20Plan.md) | Approved 2026-12-14 (tasks in Tasks section 7): P5 counter (roles, profile, pick-up, return, late fee, no-show): features, acceptance, data model and API changes, decision cards D1 to D7 |
 | [P6 Plan](proposals/P6%20Plan.md) | Approved by the user (2026-12-15): P6 fleet (Admin vehicles, locations, rates, maintenance; search sort; change dates; book by class): features, acceptance, data model and API changes, decision cards D1 to D8 |
-| [P7 Plan](proposals/P7%20Plan.md) | Proposed, not approved: price line items, discounts, options, one-way, `payment-service` (authorize, capture, void); decision cards D1 to D8 |
+| [P7 Plan](proposals/P7%20Plan.md) | Approved 2026-12-15 (tasks in Tasks section 10): price line items, discounts, options, one-way, `payment-service` (authorize, capture, void); decision cards D1 to D8 |
 | [P8 Plan](proposals/P8%20Plan.md) | Proposed, not approved: cloud (Postgres, Redis, images, AWS, GCP), what is wrong in today's Terraform, cost; decision cards D1 to D8 |
-| [P9 Plan](proposals/P9%20Plan.md) | Proposed, not approved: host vehicles, calendar, `PENDING` requests; decision cards D1 to D8 |
-| [P10 Plan](proposals/P10%20Plan.md) | Proposed, not approved: reviews, ratings, host earnings; decision cards D1 to D6 |
+| [P9 Plan](proposals/P9%20Plan.md) | Approved 2026-12-15 (tasks in Tasks section 11): host vehicles, calendar, `PENDING` requests; decision cards D1 to D8 |
+| [P10 Plan](proposals/P10%20Plan.md) | Approved 2026-12-15 (tasks in Tasks section 12): reviews, ratings, host earnings; decision cards D1 to D6 |

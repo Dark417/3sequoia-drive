@@ -4,7 +4,6 @@ Black box. Business calls go through the gateway (`gw`), as ui-web does. Every t
 random far-future window, so tests do not collide with each other or with data left by earlier runs.
 """
 import math
-import random
 import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
@@ -13,7 +12,7 @@ import httpx
 import pytest
 from graphql import GraphQLEnumType, GraphQLObjectType, build_schema
 
-from conftest import BOOKING, GATEWAY, REPO
+from conftest import BOOKING, GATEWAY, REPO, free_start
 
 HOUR = timedelta(hours=1)
 DAY = timedelta(days=1)
@@ -37,7 +36,7 @@ def z(t: datetime) -> str:
 
 def window(days: float = 3) -> tuple[datetime, datetime]:
     """A random window between 2035 and 2085, on a whole hour."""
-    start = datetime(2035, 1, 1, tzinfo=timezone.utc) + random.randrange(50 * 365 * 24) * HOUR
+    start = free_start(days)
     return start, start + days * DAY
 
 

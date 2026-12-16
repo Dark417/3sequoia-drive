@@ -1,14 +1,16 @@
 package com.sequoiadrive.booking;
 
 import com.sequoiadrive.common.BusinessException;
-import com.sequoiadrive.common.UncodedException;
 import io.grpc.Deadline;
 import jakarta.persistence.EntityManager;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.sqlite.SQLiteException;
 import org.springframework.stereotype.Service;
@@ -44,26 +46,35 @@ public class Reservations {
         return code.toString();
     }
 
-    /** Insert the CONFIRMED row; a confirmation code that is already taken is drawn again (up to 5 times). Nothing is committed after `deadline`. */
-    public Reservation insert(String id, String customerId, String vehicleId, Instant pickupAt, Instant returnAt,
-            Pricing.Price price, Instant now, Deadline deadline) {
+    /** A confirmation code for a new reservation; {@link #insert} draws another one when it is taken. */
+    public String newCode() {
+        return codes.get();
+    }
+
+    /**
+     * Insert the CONFIRMED row; a confirmation code that is already taken is drawn again (5 codes at most), and the hold is told
+     * with {@code redrawn} (fleet names it to an Admin whose maintenance is refused). Nothing is committed after `deadline`.
+     */
+    public Reservation insert(Reservation row, Deadline deadline, Consumer<Reservation> redrawn) {
         for (int attempt = 1; ; attempt++) {
-            Reservation row = new Reservation(id, codes.get(), vehicleId, customerId, pickupAt, returnAt, price, now);
             try {
                 tx.executeWithoutResult(status -> {
                     em.persist(row);
                     em.flush();
                     // Here the waits for a pooled connection and for the write lock (BEGIN IMMEDIATE) are over.
-                    if (deadline.isExpired()) {
-                        throw new UncodedException("the database was busy for too long; nothing is booked", null);
-                    }
+                    CommitBy.limit(em, deadline, "booked");
                 });
                 return row;
             } catch (RuntimeException e) {
+                if (CommitBy.gaveUp(e)) {
+                    throw CommitBy.tooLong("booked", e);
+                }
                 if (!isConstraintViolation(e) || attempt == CODE_ATTEMPTS) {
                     throw e;
                 }
             }
+            row.setConfirmationCode(codes.get());
+            redrawn.accept(row);
         }
     }
 
@@ -97,6 +108,14 @@ public class Reservations {
                 .setParameter("u", customerId).getResultList();
     }
 
+    /** P6: the holds that those of these reservations (by id) rely on which are live: CONFIRMED or ACTIVE. */
+    public Set<String> liveHolds(Set<String> ids) {
+        // getResultList, not getResultStream: outside a transaction the EntityManager is closed before a stream is read, and it is empty.
+        return em.createQuery("select r from Reservation r where r.id in :ids and r.status in :live", Reservation.class)
+                .setParameter("ids", ids).setParameter("live", List.of(ReservationStatus.CONFIRMED, ReservationStatus.ACTIVE))
+                .getResultList().stream().map(Reservation::getHold).collect(Collectors.toSet());
+    }
+
     /**
      * CONFIRMED to CANCELLED. RESERVATION_NOT_FOUND when the customer has no such code; CANNOT_CANCEL when the
      * reservation is not CONFIRMED, pickup has passed, or a concurrent cancel won. The caller releases the hold after.
@@ -104,18 +123,20 @@ public class Reservations {
     public Reservation cancel(String confirmationCode, String customerId, Instant now) {
         Reservation row = find(confirmationCode, customerId).orElseThrow(
                 () -> new BusinessException("RESERVATION_NOT_FOUND", "no reservation '" + confirmationCode + "'"));
-        if (!row.canCancel(now)) {
+        if (!row.canChange(now)) {
             throw cannotCancel();
         }
-        int updated = tx.execute(status -> em.createQuery("update Reservation r set r.status = :to"
-                        + " where r.id = :id and r.customerId = :u and r.status = :from")
-                .setParameter("to", ReservationStatus.CANCELLED).setParameter("from", ReservationStatus.CONFIRMED)
-                .setParameter("id", row.getId()).setParameter("u", customerId).executeUpdate());
-        if (updated != 1) {
-            throw cannotCancel();
-        }
-        row.markCancelled();
-        return row;
+        return tx.execute(status -> {
+            int updated = em.createQuery("update Reservation r set r.status = :to"
+                            + " where r.id = :id and r.customerId = :u and r.status = :from")
+                    .setParameter("to", ReservationStatus.CANCELLED).setParameter("from", ReservationStatus.CONFIRMED)
+                    .setParameter("id", row.getId()).setParameter("u", customerId).executeUpdate();
+            if (updated != 1) {
+                throw cannotCancel();
+            }
+            // As it is now, with the hold to release: the dates may have changed since the read above (P6).
+            return findById(row.getId(), customerId).orElseThrow();
+        });
     }
 
     private static BusinessException cannotCancel() {

@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 import httpx
 import pytest
 
-from conftest import EDGE, LOCAL_CACHE, PASSWORD, new_customer
+from conftest import EDGE, LOCAL_CACHE, PASSWORD, free_start, new_customer
 
 ME = "{ me { id email } }"
 LOGIN = "mutation($e: String!, $p: String!) { login(email: $e, password: $p) { token user { id } } }"
@@ -56,9 +56,8 @@ def test_the_whole_product_works_through_the_edge(edge):
 
 
 def window() -> tuple[str, str]:
-    import random
-    from datetime import datetime, timedelta, timezone
-    start = datetime(2035, 1, 1, tzinfo=timezone.utc) + random.randrange(50 * 365 * 24) * timedelta(hours=1)
+    from datetime import timedelta
+    start = free_start(2)
     fmt = "%Y-%m-%dT%H:%M:%SZ"
     return start.strftime(fmt), (start + timedelta(days=2)).strftime(fmt)
 

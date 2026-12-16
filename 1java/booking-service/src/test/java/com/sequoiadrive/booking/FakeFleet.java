@@ -2,11 +2,17 @@ package com.sequoiadrive.booking;
 
 import com.sequoiadrive.common.DateTimes;
 import com.sequoiadrive.common.Ids;
+import com.sequoiadrive.fleet.v1.CreateClassHoldRequest;
+import com.sequoiadrive.fleet.v1.CreateClassHoldResponse;
 import com.sequoiadrive.fleet.v1.CreateHoldRequest;
 import com.sequoiadrive.fleet.v1.CreateHoldResponse;
 import com.sequoiadrive.fleet.v1.FleetServiceGrpc;
+import com.sequoiadrive.fleet.v1.GetClassOfferRequest;
+import com.sequoiadrive.fleet.v1.GetClassOfferResponse;
 import com.sequoiadrive.fleet.v1.GetVehicleRequest;
 import com.sequoiadrive.fleet.v1.GetVehicleResponse;
+import com.sequoiadrive.fleet.v1.ListReservationHoldsRequest;
+import com.sequoiadrive.fleet.v1.ListReservationHoldsResponse;
 import com.sequoiadrive.fleet.v1.ReleaseHoldRequest;
 import com.sequoiadrive.fleet.v1.ReleaseHoldResponse;
 import io.grpc.Server;
@@ -34,8 +40,12 @@ final class FakeFleet extends FleetServiceGrpc.FleetServiceImplBase {
     record Hold(String vehicleId, Instant start, Instant end, String reservationId) {}
 
     final List<Hold> holds = new ArrayList<>();
+    final List<String> everHeld = new ArrayList<>(); // keys in the order they were created; a page token is an index
+    final List<String> listedBefore = new ArrayList<>(); // created_before of every ListReservationHolds
+    final List<String> codes = new ArrayList<>(); // CreateHold, in order: "<reservation id> <confirmation code>"
     final List<String> released = new ArrayList<>();
     final Map<String, Status> fail = new HashMap<>();
+    final Map<String, Status> loseAnswer = new HashMap<>(); // the method does its work, then answers with this
     volatile long delayMillis;
     volatile int calls; // GetVehicle and CreateHold
     int releasing;
@@ -57,8 +67,12 @@ final class FakeFleet extends FleetServiceGrpc.FleetServiceImplBase {
 
     synchronized void reset() {
         holds.clear();
+        everHeld.clear();
+        listedBefore.clear();
+        codes.clear();
         released.clear();
         fail.clear();
+        loseAnswer.clear();
         delayMillis = 0;
         calls = 0;
         mostAtOnce = 0;
@@ -131,18 +145,102 @@ final class FakeFleet extends FleetServiceGrpc.FleetServiceImplBase {
         }
         Hold wanted = new Hold(request.getVehicleId(), start, end, request.getReservationId());
         synchronized (this) {
+            codes.add(request.getReservationId() + " " + request.getConfirmationCode());
             boolean repeat = holds.contains(wanted);
             boolean overlap = holds.stream().anyMatch(h -> h.vehicleId().equals(wanted.vehicleId())
+                    && !h.reservationId().equals(request.getReplaces())
                     && h.start().isBefore(end) && start.isBefore(h.end()));
+            if (!repeat && !request.getReplaces().isEmpty()
+                    && holds.stream().noneMatch(h -> h.reservationId().equals(request.getReplaces()))) {
+                response.onError(Status.FAILED_PRECONDITION.asRuntimeException());
+                return;
+            }
             if (!repeat && overlap) {
                 response.onError(Status.ALREADY_EXISTS.asRuntimeException());
                 return;
             }
             if (!repeat) {
                 holds.add(wanted);
+                everHeld.add(wanted.reservationId());
+            }
+            if (loseAnswer.containsKey("CreateHold")) {
+                response.onError(loseAnswer.get("CreateHold").asRuntimeException());
+                return;
             }
         }
         response.onNext(CreateHoldResponse.getDefaultInstance());
+        response.onCompleted();
+    }
+
+    /** P6. Every vehicle is an SUV at location 1; the rate of the class is 5000. */
+    @Override
+    public void createClassHold(CreateClassHoldRequest request, StreamObserver<CreateClassHoldResponse> response) {
+        calls++;
+        if (failed("CreateClassHold", response)) {
+            return;
+        }
+        if (Ids.parse(request.getLocationId()).isEmpty()) {
+            response.onError(Status.INVALID_ARGUMENT.asRuntimeException());
+            return;
+        }
+        Instant start = DateTimes.parse(request.getStartAt());
+        Instant end = DateTimes.parse(request.getEndAt());
+        synchronized (this) {
+            codes.add(request.getReservationId() + " " + request.getConfirmationCode());
+            String free = RATES.keySet().stream().sorted().filter(v -> holds.stream().noneMatch(h -> h.vehicleId().equals(v)
+                    && h.start().isBefore(end) && start.isBefore(h.end()))).findFirst().orElse(null);
+            if (free == null || !request.getLocationId().equals("1") || !request.getVehicleClass().equals("SUV")) {
+                response.onError(Status.NOT_FOUND.asRuntimeException());
+                return;
+            }
+            everHeld.add(request.getReservationId());
+            holds.add(new Hold(free, start, end, request.getReservationId()));
+            if (loseAnswer.containsKey("CreateClassHold")) {
+                response.onError(loseAnswer.get("CreateClassHold").asRuntimeException());
+                return;
+            }
+            response.onNext(CreateClassHoldResponse.newBuilder().setVehicleId(free).setDailyRateCents(5000).build());
+        }
+        response.onCompleted();
+    }
+
+    @Override
+    public void getClassOffer(GetClassOfferRequest request, StreamObserver<GetClassOfferResponse> response) {
+        calls++;
+        if (failed("GetClassOffer", response)) {
+            return;
+        }
+        if (!request.getLocationId().equals("1") || !request.getVehicleClass().equals("SUV")) {
+            response.onError(Status.NOT_FOUND.asRuntimeException());
+            return;
+        }
+        response.onNext(GetClassOfferResponse.newBuilder().setVehicleId("1").setDailyRateCents(5000).build());
+        response.onCompleted();
+    }
+
+    /** P6. Two keys per page; every hold counts as old (fleet's own tests check the age). */
+    @Override
+    public void listReservationHolds(ListReservationHoldsRequest request, StreamObserver<ListReservationHoldsResponse> response) {
+        synchronized (this) {
+            listedBefore.add(request.getCreatedBefore());
+        }
+        if (failed("ListReservationHolds", response)) {
+            return;
+        }
+        ListReservationHoldsResponse.Builder page = ListReservationHoldsResponse.newBuilder();
+        synchronized (this) {
+            int i = request.getPageToken().isEmpty() ? 0 : Integer.parseInt(request.getPageToken());
+            for (; i < everHeld.size() && page.getReservationIdsCount() < 2; i++) {
+                String key = everHeld.get(i);
+                if (holds.stream().anyMatch(h -> h.reservationId().equals(key))) {
+                    page.addReservationIds(key);
+                }
+            }
+            if (page.getReservationIdsCount() == 2) {
+                page.setNextPageToken(String.valueOf(i));
+            }
+        }
+        response.onNext(page.build());
         response.onCompleted();
     }
 

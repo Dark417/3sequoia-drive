@@ -138,6 +138,7 @@ F1 Postgres + Redis --> F2 images --> F3 AWS --> F4 GCP --> exit
 
 | 风险 | 等级 | 怎么办 |
 |---|---|---|
+| 孤儿 hold 的对账（P6）拿 booking 的时钟和 fleet 写的 `created_at` 比；多台机器时钟差 10 分钟以上会误放刚占的 hold | 🟡 | 上云前改成 fleet 自己算"多老"（`ListReservationHolds` 传时长，不传时间点）。P6 自查第 4 条 |
 | 忘了拆，一直扣钱 | 🔴 | apply 之前先建预算告警；脚本 `up` 和 `down` 成对；标签查残留 |
 | 密钥进了公开仓库 | 🔴 | 密钥只在云的密钥服务里；state 放加密的远端，不提交 |
 | SQLite 和 Postgres 行为不同（时间、排序、锁） | 🟡 | F1 先做，在 CI 里长期两边都跑 |

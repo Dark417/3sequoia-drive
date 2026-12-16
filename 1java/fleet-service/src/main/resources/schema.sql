@@ -1,12 +1,22 @@
--- Same tables, columns, constraints and index as 2python/fleet_service (compared with sqlite_master in SchemaTest).
+-- A new column goes here and in FleetStartup.ADDED_COLUMNS (older databases).
+-- Same tables, columns, constraints and index as 2python/fleet_service (compared with sqlite_master in FleetTest).
 CREATE TABLE IF NOT EXISTS locations (
 	id INTEGER NOT NULL, 
 	code VARCHAR NOT NULL, 
 	name VARCHAR NOT NULL, 
 	city VARCHAR NOT NULL, 
 	state VARCHAR NOT NULL, 
+	opening_hours VARCHAR, 
 	PRIMARY KEY (id), 
 	UNIQUE (code)
+);
+
+CREATE TABLE IF NOT EXISTS class_rates (
+	location_id INTEGER NOT NULL, 
+	vehicle_class VARCHAR NOT NULL, 
+	daily_rate_cents INTEGER NOT NULL, 
+	PRIMARY KEY (location_id, vehicle_class), 
+	FOREIGN KEY(location_id) REFERENCES locations (id)
 );
 
 CREATE TABLE IF NOT EXISTS vehicles (
@@ -19,6 +29,7 @@ CREATE TABLE IF NOT EXISTS vehicles (
 	transmission VARCHAR NOT NULL, 
 	daily_rate_cents INTEGER NOT NULL, 
 	location_id INTEGER NOT NULL, 
+	retired_at DATETIME, 
 	PRIMARY KEY (id), 
 	FOREIGN KEY(location_id) REFERENCES locations (id)
 );
@@ -29,6 +40,9 @@ CREATE TABLE IF NOT EXISTS vehicle_holds (
 	start_at DATETIME NOT NULL, 
 	end_at DATETIME NOT NULL, 
 	reservation_id VARCHAR NOT NULL, 
+	kind VARCHAR DEFAULT 'RESERVATION' NOT NULL, 
+	created_at DATETIME, 
+	confirmation_code VARCHAR, 
 	PRIMARY KEY (id), 
 	FOREIGN KEY(vehicle_id) REFERENCES vehicles (id), 
 	UNIQUE (reservation_id)

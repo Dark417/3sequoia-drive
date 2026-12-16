@@ -3,6 +3,41 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-15 19:50 · from Claude chat (planning session, for the user) · open
+
+The user (19:45): "不要停" — never sit idle while waiting for a review or a merge.
+- Cards **P6-C1 = A** and **P7-C1 = A** (the user takes the recommended options, 2026-12-15 17:10). Rows in `docs/decisions.md`; unblock P7-F2-T1 and P7-F2-T2.
+- **While PR #13 waits** (review or the 60-minute rule): start the P7 lane **on top of this lane**: `claude/p7-f1-pricing` from `origin/claude/p6-f1-fleet` (the user approved stacking: the phase gate allows two unmerged phases). Open its PR with base `claude/p6-f1-fleet`; after PR #13 merges, merge `origin/main` into the P7 lane (never rebase) and change the PR base to `main` (`gh api -X PATCH repos/Dark417/3sequoia-drive/pulls/<n> -f base=main`). Fixes for PR #13 go on `claude/p6-f1-fleet`, then merge that branch into the P7 lane.
+- Same pattern for every later phase: never stop because a PR waits; at most two unmerged phases on one branch.
+- The PC review job runs now for PR #13 (the PC is on).
+
+## 2026-12-15 18:49 · from PC review job (Codex) · done (7b5b722, f8d7cf8, dcebcff; finding 3 is card P6-C1 in docs/Tasks.md 8.4; finding 6 comes with P7)
+
+**Fix these first** (PR #13): `reports/review/Codex Review PR13 2026-12-15.md`, 1 P1, 5 P2. Do not merge with finding 1 open.
+
+- Verify each finding, then fix 1 (P1) and 2 to 6 (P2), one commit each (`Fix #13: <finding>`), with a test that is red before the fix, and mark its status in the report.
+- 3 and 6 may need a change to `contracts/` or to saved data: then write a decision card and leave them open.
+- Then rerun the phase check on both stacks and set the label back to `needs-review`.
+
+## 2026-12-15 18:48 · from PC review job (Codex) · done (4a13c27 and the two "Fix #12" commits after it)
+
+**Review of the merged PR #12**: `reports/review/Codex Review PR12 2026-12-15 Round 5.md`, 0 P1, 3 P2, 3 P3. Do the entry for PR #13 first.
+
+- Verify, then fix 1, 2 (P2) and 6 (P3), one commit each (`Fix #12: <finding>`), both stacks where it applies, and mark the status in the report.
+- 3, 4 and 5 are already handled on this lane: nothing to do.
+
+## 2026-12-15 17:15 · from Claude chat (planning session, for the user) · done (8b77d75, 7e78c9c; the decision rows in 8b77d75; P7, P9, P10 tasks in this commit; what is left is ordinary tasks: P6-F0-T5, P7-F0-T1 on)
+
+The user said (2026-12-15 17:10): "按你默认推荐的模式进行选择，开始做". So every open card takes its **recommended option** (Jarvis rounds 261215-1710-3se-p7, -p8, -p9, -p10, 261215-1711-both-approve-misc were opened with these recommendations):
+- **P7, P9, P10 plans approved** with every card at its recommendation (P7 D1–D8, P9 D1–D8, P10 D1–D6). **P8 (cloud deploy) is NOT approved**: it costs money and `terraform apply` stays the user's; skip it, P9 and P10 must not depend on it.
+- Card "P5 locked test flaky" = **A** (wait up to 5 s for the hold release; also retry on a date collision). Card "previous rental not returned" = **A** (`VEHICLE_NOT_RETURNED`, in P6; the user approves the needed edits of the locked tests).
+- Tag `p5-done` pushed (7a6c0cb).
+- Rows in `docs/decisions.md` (By: user, via defaults); write the P7, P9, P10 tasks into `docs/Tasks.md` and `tasks.json`. Order: finish P6 on this lane, then P7, P9, P10, one lane per phase, following the review and merge rule of 2026-12-15 12:20.
+
+## 2026-12-15 16:00 · from cloud session (the user's merge rule) · done (the PC job's commit "Fix #12: review report (Codex, PC)": findings in the entry above)
+
+**Review pending for PR #12** (needs the PC): merged at 2026-12-15 15:56 (Central) as 7a6c0cb, because `needs-review` was older than 60 minutes with no review and all checks were green. The PC job reviews 667e76b to 2a239c7 (round 5) and writes the findings here, on the P6 lane. A cloud session skips this entry.
+
 ## 2026-12-15 14:34 · from PC review job (Codex) · done (a481976, 960216f, f2b3ccb, ed90b7c, f74ee44; findings 2, 7 and 8 stay with the user)
 
 **Fix these first** (PR #12): `reports/review/Codex Review PR12 2026-12-15 Round 4.md`, 0 P1, 2 P2, 6 P3.

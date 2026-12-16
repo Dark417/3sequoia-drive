@@ -18,7 +18,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 
-@SpringBootTest(properties = {FleetTestDb.URL, FleetTestDb.GRPC_PORT})
+@SpringBootTest(properties = {FleetTestDb.URL, FleetTestDb.GRPC_PORT, FleetTestDb.SECRET})
 class FleetTest {
     static final String VEHICLE = "id make model year vehicleClass seats transmission dailyRateCents"
             + " location { id code name city state }";
@@ -31,17 +31,20 @@ class FleetTest {
     @Autowired ObjectMapper json;
 
     // The `sql` column of sqlite_master as SQLAlchemy writes it for 2python/fleet_service/models.py
-    // (read from a database created by 2python on 2026-12-14); only the whitespace is normalised.
+    // (read from a database created by 2python on 2026-12-15); only the whitespace is normalised.
     static final Map<String, String> PYTHON_SQL = Map.of(
+            "class_rates", "CREATE TABLE class_rates ( location_id INTEGER NOT NULL, vehicle_class VARCHAR NOT NULL,"
+                    + " daily_rate_cents INTEGER NOT NULL, PRIMARY KEY (location_id, vehicle_class),"
+                    + " FOREIGN KEY(location_id) REFERENCES locations (id) )",
             "locations", "CREATE TABLE locations ( id INTEGER NOT NULL, code VARCHAR NOT NULL, name VARCHAR NOT NULL,"
-                    + " city VARCHAR NOT NULL, state VARCHAR NOT NULL, PRIMARY KEY (id), UNIQUE (code) )",
+                    + " city VARCHAR NOT NULL, state VARCHAR NOT NULL, opening_hours VARCHAR, PRIMARY KEY (id), UNIQUE (code) )",
             "vehicles", "CREATE TABLE vehicles ( id INTEGER NOT NULL, make VARCHAR NOT NULL, model VARCHAR NOT NULL,"
                     + " year INTEGER NOT NULL, vehicle_class VARCHAR NOT NULL, seats INTEGER NOT NULL,"
                     + " transmission VARCHAR NOT NULL, daily_rate_cents INTEGER NOT NULL, location_id INTEGER NOT NULL,"
-                    + " PRIMARY KEY (id), FOREIGN KEY(location_id) REFERENCES locations (id) )",
+                    + " retired_at DATETIME, PRIMARY KEY (id), FOREIGN KEY(location_id) REFERENCES locations (id) )",
             "vehicle_holds", "CREATE TABLE vehicle_holds ( id INTEGER NOT NULL, vehicle_id INTEGER NOT NULL,"
                     + " start_at DATETIME NOT NULL, end_at DATETIME NOT NULL, reservation_id VARCHAR NOT NULL,"
-                    + " PRIMARY KEY (id), FOREIGN KEY(vehicle_id) REFERENCES vehicles (id), UNIQUE (reservation_id) )",
+                    + " kind VARCHAR DEFAULT 'RESERVATION' NOT NULL, created_at DATETIME, confirmation_code VARCHAR, PRIMARY KEY (id), FOREIGN KEY(vehicle_id) REFERENCES vehicles (id), UNIQUE (reservation_id) )",
             "ix_vehicle_holds_vehicle_id", "CREATE INDEX ix_vehicle_holds_vehicle_id ON vehicle_holds (vehicle_id)");
 
     @Test
@@ -112,7 +115,7 @@ class FleetTest {
             assertEquals("INVALID_DATES", result.getErrors().get(0).getExtensions().get("code"), args);
         }
         transaction.executeWithoutResult(s -> em.persist(new VehicleHold(1,
-                Instant.parse("2040-05-02T10:00:00Z"), Instant.parse("2040-05-04T10:00:00Z"), "res-1")));
+                Instant.parse("2040-05-02T10:00:00Z"), Instant.parse("2040-05-04T10:00:00Z"), "res-1", "")));
         String free = "{ vehicles(locationId: \"1\", pickupAt: \"%s\", returnAt: \"%s\") { id } }";
         assertEquals(List.of("2", "3", "4", "5", "6"), graphql.executeAndExtractJsonPath(
                 free.formatted("2040-05-03T10:00:00Z", "2040-05-05T10:00:00Z"), "data.vehicles[*].id"));

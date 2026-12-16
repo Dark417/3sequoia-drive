@@ -8,8 +8,18 @@ const cards = (page: Page) => page.getByTestId('vehicle-card');
 const pad = (n: number) => String(n).padStart(2, '0');
 
 // A random 3-day window between 2035 and 2085 at 10:00, so runs do not collide with each other.
-function randomWindow() {
-  const start = new Date(Date.UTC(2035, 0, 1, 10) + Math.floor(Math.random() * 50 * 365) * 86_400_000);
+async function randomWindow(page: Page) {
+  let start: Date;
+  let taken: number;
+  let tries = 0;
+  do { // drawn again when an earlier test booked a vehicle for these days (user, 2026-12-15: card "P5 locked test flaky" = A)
+    expect(tries++, 'no free days found').toBeLessThan(50);
+    start = new Date(Date.UTC(2035, 0, 1, 10) + Math.floor(Math.random() * 50 * 365) * 86_400_000);
+    const at = (days: number) => new Date(start.getTime() + days * 86_400_000).toISOString().replace('.000Z', 'Z');
+    const query = `{ all: vehicles { id } free: vehicles(pickupAt: "${at(-1)}", returnAt: "${at(4)}") { id } }`;
+    const { data } = await (await page.request.post('/graphql', { data: { query } })).json();
+    taken = data.all.length - data.free.length;
+  } while (taken !== 0);
   const end = new Date(start.getTime() + 3 * 86_400_000);
   const local = (d: Date) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}T${pad(d.getUTCHours())}:00`;
   const iso = (d: Date) => d.toISOString().replace('.000Z', 'Z');
@@ -53,7 +63,7 @@ const CREATE = `mutation($v: ID!, $p: DateTime!, $r: DateTime!) {
   createReservation(vehicleId: $v, pickupAt: $p, returnAt: $r) { confirmationCode } }`;
 
 test('quote, reserve, see it in my trips, cancel', async ({ page }) => {
-  const w = randomWindow();
+  const w = await randomWindow(page);
   await search(page, w);
   await openVehicle(page, /Chevrolet Tahoe/);
 
@@ -91,7 +101,7 @@ test('quote, reserve, see it in my trips, cancel', async ({ page }) => {
 });
 
 test('a booked vehicle is not offered for overlapping dates, and is offered again after cancel', async ({ page }) => {
-  const w = randomWindow();
+  const w = await randomWindow(page);
   await search(page, w);
   const camry = cards(page).filter({ has: page.getByTestId('vehicle-name').filter({ hasText: /Toyota Camry/ }) });
   await expect(camry).toHaveCount(1);
@@ -113,7 +123,7 @@ test('a booked vehicle is not offered for overlapping dates, and is offered agai
 });
 
 test('losing the race for a vehicle says so and keeps the customer on the page', async ({ page }) => {
-  const w = randomWindow();
+  const w = await randomWindow(page);
   await search(page, w);
   await openVehicle(page, /Honda Civic/);
   await expect(page.getByTestId('quote-total')).toBeVisible();
@@ -128,7 +138,7 @@ test('losing the race for a vehicle says so and keeps the customer on the page',
 });
 
 test('return before pickup shows a message and offers no vehicles to book', async ({ page }) => {
-  const w = randomWindow();
+  const w = await randomWindow(page);
   await page.goto('/');
   await expect(cards(page).first()).toBeVisible();
   await page.getByTestId('pickup-input').fill(w.ret);

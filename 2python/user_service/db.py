@@ -4,6 +4,7 @@ import pathlib
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 
 from sequoia_common.db_columns import add_missing_columns
+from sequoia_common.sqlite_commit import drop_connection_on_failed_commit
 from user_service.models import Base
 
 DATA_DIR = pathlib.Path(__file__).resolve().parents[1] / ".data"
@@ -14,7 +15,10 @@ def make_engine(url: str | None = None) -> AsyncEngine:
     if not url:
         DATA_DIR.mkdir(exist_ok=True)
         url = f"sqlite+aiosqlite:///{(DATA_DIR / 'user.db').as_posix()}"
-    return create_async_engine(url)
+    engine = create_async_engine(url)
+    if engine.dialect.name == "sqlite":
+        drop_connection_on_failed_commit(engine)
+    return engine
 
 
 def make_session_factory(engine: AsyncEngine) -> async_sessionmaker[AsyncSession]:

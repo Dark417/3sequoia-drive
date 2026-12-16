@@ -75,6 +75,13 @@ export function localToUtcIso(local: string): string | null {
   return new Date(t).toISOString().replace(/\.\d{3}Z$/, 'Z');
 }
 
+/** The other way: an ISO-8601 instant to a `datetime-local` value in the browser time zone, to the minute. */
+export function utcIsoToLocal(iso: string): string {
+  const d = new Date(iso);
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${String(d.getFullYear()).padStart(4, '0')}-${two(d.getMonth() + 1)}-${two(d.getDate())}T${two(d.getHours())}:${two(d.getMinutes())}`;
+}
+
 const RFC3339 = /^(?!0000)\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?(Z|[+-]\d{2}:\d{2})$/;
 
 /** True when the text is an ISO-8601 instant with a time zone that the browser can read. */
@@ -107,11 +114,56 @@ const COUNTER_TEXT: Record<string, string> = {
   INVALID_READING: 'Check the odometer: it must be a whole number, and not lower than at pickup.',
   INVALID_TRANSITION: 'This reservation has changed. Search for it again.',
   RESERVATION_NOT_FOUND: 'This reservation no longer exists.',
+  VEHICLE_NOT_RETURNED: 'This vehicle is still out with another customer. Take it back first, or choose another vehicle.',
+  INVALID_SWAP: 'That vehicle cannot be handed over for this reservation.',
+  VEHICLE_UNAVAILABLE: 'That vehicle is not free until the return. Choose another one.',
   FORBIDDEN: 'Your account has no access to the counter. Log in again if your role has changed.',
 };
 
 export function counterErrorText(code: string | undefined): string {
   return (code && COUNTER_TEXT[code]) || 'Something went wrong. Please try again.';
+}
+
+/** What a trip is called: until the pick-up, a class booking is "Midsize or similar", because Staff may still swap the vehicle. */
+export function formatTripVehicle(t: { status: string; bookedClass: string | null; vehicle: { year: number; make: string; model: string } }): string {
+  const handedOver = t.status === 'ACTIVE' || t.status === 'COMPLETED';
+  return t.bookedClass && !handedOver ? `${formatClass(t.bookedClass)} or similar` : `${t.vehicle.year} ${t.vehicle.make} ${t.vehicle.model}`;
+}
+
+const CHANGE_TEXT: Record<string, string> = {
+  VEHICLE_UNAVAILABLE: 'The vehicle is not free for these dates. Your trip stays as it was.',
+  CANNOT_CHANGE: 'This trip can no longer be changed.',
+  LICENSE_EXPIRED: 'Your driving license expires before the new pickup date.',
+  RESERVATION_NOT_FOUND: 'This trip no longer exists.',
+};
+
+export function changeErrorText(code: string | undefined, pickupIso: string, returnIso: string): string {
+  return (code && CHANGE_TEXT[code]) || dateErrorText(code, pickupIso, returnIso) || 'Could not change the dates. Your trip stays as it was.';
+}
+
+/** "62.5" to 6250; null when it is not a plain amount with at most two decimals. */
+export function dollarsToCents(text: string): number | null {
+  return /^\d{1,6}(\.\d{1,2})?$/.test(text.trim()) ? Math.round(Number(text) * 100) : null;
+}
+
+const ADMIN_TEXT: Record<string, string> = {
+  INVALID_VEHICLE: 'Check the vehicle: make and model, a year from 1990, 1 to 15 seats, a rate from $1 to $10,000, and a location.',
+  INVALID_LOCATION: 'Check the location: a code of 2 to 8 letters or digits, a name, a city and a two-letter state.',
+  INVALID_RATE: 'Choose a location and enter a rate from $1 to $10,000.',
+  INVALID_DATES: 'The end must be after the start.',
+  LOCATION_CODE_TAKEN: 'Another location already has this code.',
+  VEHICLE_HAS_BOOKINGS: 'Reservations hold this vehicle, so its class and location cannot change now.',
+  VEHICLE_NOT_FOUND: 'This vehicle no longer exists.',
+  LOCATION_NOT_FOUND: 'This location no longer exists.',
+  FORBIDDEN: 'Your account cannot manage the fleet. Log in again if your role has changed.',
+};
+
+export function adminErrorText(code: string | undefined, confirmationCodes: string[] = []): string {
+  if (code === 'MAINTENANCE_CONFLICT')
+    return confirmationCodes.length
+      ? `These reservations are in the way: ${confirmationCodes.join(', ')}. Change or cancel them first.`
+      : 'The vehicle is already out of service during that time.';
+  return (code && ADMIN_TEXT[code]) || 'Something went wrong. Please try again.';
 }
 
 export function cancelErrorText(code: string | undefined): string {
