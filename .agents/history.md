@@ -9,6 +9,12 @@
 > - Next: <next task>
 
 
+## 2026-12-16 · Claude Code cloud session (Linux container, scheduled continue, run 9) · claude/p7-f1-pricing
+- Done: self-check of the finished P7 code on both stacks and in ui-web, 2 P3 found and fixed with a red test first (cef2950, 21e896e); full checks on both stacks; measured why the P3 burst test is red in the cloud (about 60 requests/s, the limit is 100).
+- Decisions: none.
+- Blocked: P7-F2 (and with it P7-F7, P9, P10): the one number in the locked P1 test (card P7-C1) is not changed yet; this session did not try the edit again, because auto mode had refused it.
+- Next: that number, P7-F2-T1, P7-F2-T2, phase P7 on both stacks, P7-F7-T1, label PR #14 `needs-review`.
+
 ## 2026-12-15 · Claude Code cloud session (Linux container, scheduled continue, run 8) · claude/p7-f1-pricing
 - Done: merged PR #13 by the user's rule (label 87 minutes old, no review, CI green), label `review-pending`. P7 on both stacks and in ui-web except the discount: line items, airport fee, options, one-way rentals, payments along the reservation, the two jobs, `PRICE_CHANGED`, the pages; parity steps and a crash probe. Found and fixed: under load sqlite-jdbc broke pooled connections of every Java service (`common/SqliteDriver`).
 - Decisions: see docs/decisions.md (SQLite transactions, time limits, pending work, no card on old reservations).

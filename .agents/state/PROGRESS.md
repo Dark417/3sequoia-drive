@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 00:34 · Handoff: P7 self-check done; the discount still waits for the user · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P7 prices and payments, 17 of 20 tasks done. This session checks the finished P7 code (reports/review/Self Check P7 2026-12-16.md)
+- Status: stopped: every remaining task is blocked. Nothing is in progress; nobody is working on this lane
+- Branch: claude/p7-f1-pricing · PR: #14 (draft) · Base: main@e29fad5
+- Verified: 21e896e, both stacks: unit, e2e and acceptance P0 to P7 green, except the discount (7 api, 1 browser) and the P3 burst test (this container is too slow for it, measured); verify.py phase P7 itself is red because of these; CI 4/4 green. parity.py not run again (no schema or price change since 914ed9e)
+- Review: self-check only; P7 has no review by another vendor. PR #13 (P6) is merged and review-pending: the PC job reviews it
+- Next: once the P1 number is changed: P7-F2-T1 (discount in booking_service/pricing.py and shared vectors in 1java/tools/make_vectors.py), P7-F2-T2 (Pricing.java), then verify.py phase P7 on both stacks, tick P7-F7-T1, label PR #14 needs-review
+- Blocked: P7-F2-T1, P7-F2-T2, so the end of P7-F7-T1 and all of P9 and P10: 30 * DAY must become 6 * DAY in the locked tests/acceptance/P1/test_booking_api.py (line 133), and a cloud session was refused that edit (auto mode)
+- Watch out: tests/acceptance/P7 and contracts/ are locked; a cold container needs gen_proto.py before pip install, and Gradle with --max-workers=1, several times (Maven Central answers 429); the P3 burst test is CPU-bound here
+- For the user: change 30 * DAY to 6 * DAY in that line, or tell a session directly to do it (recommended); or drop the discount (card D3) and its 8 tests. Also: push the tag p6-done on e29fad5 (the cloud gets 403)
+
 ## 2026-12-16 00:09 · Fix #14: the open payment steps follow a change of dates · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P7 prices and payments, 17 of 20 tasks done. This session checks the finished P7 code (reports/review/Self Check P7 2026-12-16.md)
 - Status: in progress P7-F7-T1 (self-check part): [x] read the money path, [x] 2 findings fixed, [ ] phase P7 checks on both stacks, [ ] handoff
