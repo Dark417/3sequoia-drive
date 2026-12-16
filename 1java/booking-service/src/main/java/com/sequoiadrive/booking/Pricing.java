@@ -77,6 +77,14 @@ public final class Pricing {
         return Math.floorDiv(cents * basisPoints + 5000, 10000); // half up, integers only
     }
 
+    /** Card D3: 10 % of the whole rental from 7 days on, 20 % from 28 days on. */
+    private static Item discount(int days, long rentalCents) {
+        if (days >= 28) {
+            return new Item("MONTHLY_DISCOUNT", -percent(rentalCents, 2000));
+        }
+        return new Item("WEEKLY_DISCOUNT", days >= 7 ? -percent(rentalCents, 1000) : 0);
+    }
+
     public static Price quote(long dailyRateCents, Instant pickupAt, Instant returnAt) {
         return quote(dailyRateCents, pickupAt, returnAt, Extras.NONE);
     }
@@ -88,6 +96,7 @@ public final class Pricing {
         long subtotal = days * dailyRateCents;
         List<Item> items = new ArrayList<>();
         items.add(new Item("RENTAL", subtotal));
+        items.add(discount(days, subtotal));
         for (Option o : OPTIONS) {
             Integer quantity = extras.options().get(o.code());
             if (quantity != null) {

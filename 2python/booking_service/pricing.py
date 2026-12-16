@@ -69,12 +69,19 @@ ONE_WAY_FEE = 7500
 TAX = 825  # 8.25 %
 
 
+def _discount(days: int, rental_cents: int) -> Item:
+    """Card D3: 10 % of the whole rental from 7 days on, 20 % from 28 days on."""
+    if days >= 28:
+        return Item("MONTHLY_DISCOUNT", -percent(rental_cents, 2000))
+    return Item("WEEKLY_DISCOUNT", -percent(rental_cents, 1000) if days >= 7 else 0)
+
+
 def quote(daily_rate_cents: int, pickup_at: datetime, return_at: datetime, *, options: Mapping[str, int] = MappingProxyType({}),
           one_way_fee_cents: int = 0, airport_fee_cents: int = 0) -> Price:
     """`options`: code to quantity, as chosen_options gives them."""
     days = max(1, -((pickup_at - return_at) // DAY))  # ceil of a timedelta ratio, exact
     subtotal = days * daily_rate_cents
-    items = [Item("RENTAL", subtotal),
+    items = [Item("RENTAL", subtotal), _discount(days, subtotal),
              *(Item("OPTION", days * o.daily_price_cents * options[o.code], o.code, options[o.code]) for o in OPTIONS if o.code in options),
              Item("ONE_WAY_FEE", one_way_fee_cents), Item("AIRPORT_FEE", airport_fee_cents)]
     before_tax = sum(i.amount_cents for i in items)

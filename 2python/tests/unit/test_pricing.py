@@ -35,6 +35,22 @@ def test_options_are_per_day_and_in_the_order_of_the_list():
     assert (p.subtotal_cents, p.tax_cents, p.total_cents) == (10000, 1469, 19269)  # 17800 * 8.25% = 1468.5
 
 
+@pytest.mark.parametrize("length, kind, cents", [
+    (6 * DAY, None, 0), (6 * DAY + S, "WEEKLY_DISCOUNT", -3504), (7 * DAY, "WEEKLY_DISCOUNT", -3504), (27 * DAY, "WEEKLY_DISCOUNT", -13514),
+    (27 * DAY + S, "MONTHLY_DISCOUNT", -28028), (28 * DAY, "MONTHLY_DISCOUNT", -28028), (30 * DAY, "MONTHLY_DISCOUNT", -30030)], ids=str)
+def test_the_discount_is_a_negative_line_after_the_rental(length, kind, cents):
+    # 10% of 35035 = 3503.5 and 10% of 135135 = 13513.5: half a cent is rounded up, then made negative
+    p = quote(5005, T0, T0 + length)
+    assert p.items[1:-1] == ((Item(kind, cents),) if kind else ())
+    assert p.subtotal_cents == p.days * 5005 and p.total_cents == sum(i.amount_cents for i in p.items)
+
+
+def test_only_the_rental_is_discounted_and_the_tax_comes_after_it():
+    p = quote(5000, T0, T0 + 28 * DAY, options={"INSURANCE": 1}, one_way_fee_cents=7500, airport_fee_cents=1000)
+    assert p.items == (Item("RENTAL", 140000), Item("MONTHLY_DISCOUNT", -28000), Item("OPTION", 42000, "INSURANCE"),
+                       Item("ONE_WAY_FEE", 7500), Item("AIRPORT_FEE", 1000), Item("TAX", 13406))  # 162500 * 8.25% = 13406.25
+
+
 @pytest.mark.parametrize("bad", [[("GPS", 1)], [("INSURANCE", 2)], [("CHILD_SEAT", 0)], [("CHILD_SEAT", -1)], [("CHILD_SEAT", 1), ("CHILD_SEAT", 1)]], ids=str)
 def test_impossible_options(bad):
     with pytest.raises(ValueError):
