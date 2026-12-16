@@ -12,6 +12,14 @@ const ARGS = '$c: String!, $p: DateTime!, $r: DateTime!';
 const QUOTE = `query QuoteChange(${ARGS}) { quoteChange(confirmationCode: $c, pickupAt: $p, returnAt: $r) { totalCents } }`;
 const CHANGE = `mutation ChangeDates(${ARGS}) { changeReservationDates(confirmationCode: $c, pickupAt: $p, returnAt: $r) { pickupAt returnAt totalCents } }`;
 
+/**
+ * What a field stands for. One that still shows the trip's own time is that very instant: the text has no seconds, and an hour that
+ * the clock change repeats has two.
+ */
+function toInstant(text: string, own: string): string | null {
+  return text === utcIsoToLocal(own) ? own : localToUtcIso(text);
+}
+
 /** Other dates for a trip: choose them, see the old and the new price, then confirm. Until then nothing changes. */
 export default function ChangeDates({ code, trip, onChanged }: { code: string; trip: Dates; onChanged: (dates: Dates) => void }) {
   const [pickup, setPickup] = useState(utcIsoToLocal(trip.pickupAt));
@@ -19,8 +27,8 @@ export default function ChangeDates({ code, trip, onChanged }: { code: string; t
   const [newTotal, setNewTotal] = useState<number | null>(null); // of exactly the dates in the two fields
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const p = localToUtcIso(pickup);
-  const r = localToUtcIso(ret);
+  const p = toInstant(pickup, trip.pickupAt);
+  const r = toInstant(ret, trip.returnAt);
 
   function edit(set: (value: string) => void, value: string) {
     set(value);
