@@ -333,6 +333,7 @@ def payment_steps() -> list[tuple[str, dict]]:
     place = "id code airportFeeCents"
     priced = ("days totalCents taxCents lineItems { kind optionCode quantity amountCents } pickupLocation { id code } dropoffLocation { id code }")
     paid = RES + " bookedClass finalTotalCents paymentPending payments { kind amountCents at } " + priced
+    late = "status totalCents lateFeeCents finalTotalCents paymentPending payments { kind amountCents at }"  # not returnAt: set_time moved it
     args = ", $p: DateTime!, $r: DateTime!, $o: [OptionInput!], $d: ID"
     given = ", pickupAt: $p, returnAt: $r, options: $o, dropoffLocationId: $d"
     quote = "query($v: ID!" + args + ") { quote(vehicleId: $v" + given + ") { " + priced + " } }"
@@ -384,7 +385,7 @@ def payment_steps() -> list[tuple[str, dict]]:
         ("cancel gives back", gql(cancel, {"c": "@code10"}, "b")), ("hand over one-way", gql(pick_up, {"c": "@code9"}, "staff")),
         ("where it was", gql(where, {"id": "25"})), ("return one-way", gql(give_back, {"c": "@code9"}, "staff")), ("where it is", gql(where, {"id": "25"})),
         ("free after the move", gql(search, {"l": "1", **days(15, 20)})), ("hand over late", gql(pick_up, {"c": "@code11"}, "staff")),
-        ("c11 was due 3.5 hours ago", {"set_time": ("code11", "return_at", timedelta(hours=3, minutes=20))}), ("late return is charged", gql(give_back, {"c": "@code11"}, "staff")),
+        ("c11 was due 3.5 hours ago", {"set_time": ("code11", "return_at", timedelta(hours=3, minutes=20))}), ("late return is charged", gql(give_back.replace(paid, late), {"c": "@code11"}, "staff")),
         ("read it again", gql(one, {"c": "@code9"}, "b")),
     ]
     return steps

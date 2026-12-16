@@ -83,6 +83,7 @@ These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
 | Compare the two stacks | `python scripts/probes/parity.py` (starts each stack in turn; exit 0 = same answers) |
 | Two Staff, one pick-up | `python scripts/probes/concurrent_pickup.py` (starts its own stack; exit 0 = exactly one won every time) |
 | Twenty customers, one class | `python scripts/probes/concurrent_class.py` (starts its own stack; exit 0 = exactly as many booked as vehicles were free) |
+| Kill booking in the middle (P7) | `python scripts/probes/crash_booking.py` (starts its own stack; exit 0 = after the clean-up no hold and no authorization is left over, and every reservation was charged its final total) |
 | Change the dates and cancel at once | `python scripts/probes/change_vs_cancel.py` (starts its own stack; exit 0 = no hold missing, none left over) |
 
 - `STACK=python` (default) or `STACK=java` selects which backend the scripts start and test.

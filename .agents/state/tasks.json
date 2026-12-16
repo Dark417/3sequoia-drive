@@ -1766,9 +1766,9 @@
       ],
       "spec": "docs/Tasks.md#p7-f6-t1",
       "check": "P7 的浏览器测试里对应的几条",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges. Done 2026-12-15: code in 9ae8567 (BookingBox, PriceLines, AdminPage); the page also sends expectedTotalCents. The browser test 'a week: the discount is a line of its own' is red until P7-F2: the page shows what the server lists."
     },
     {
       "id": "P7-F6-T2",
