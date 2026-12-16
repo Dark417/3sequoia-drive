@@ -10,6 +10,7 @@
 - 1 (P1), 2 and 3 look handled by the P7 work on this lane already: confirm each one with a test, then mark it in the report.
 - 4, 5 (P2) and 6 (P3): verify, then fix, one commit each (`Fix #13: <finding>`), with a test that is red before the fix, both stacks where it applies. 4 may need a new column (saved data): then write a decision card and leave it open.
 - They do not depend on the blocked P7-F2 and P7-F7 tasks.
+- Cloud session, 2026-12-16: 1, 2, 3 confirmed; 5 and 6 fixed with a test that was red before. 4 is confirmed and needs a new column: **card PR13-4** in `docs/Tasks.md` 8.4 (recommended: A). This entry stays open for that answer only.
 
 ## 2026-12-15 19:50 · from Claude chat (planning session, for the user) · done e29fad5
 
