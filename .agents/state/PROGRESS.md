@@ -16,6 +16,16 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 18:46 · start: Fix #13 and Fix #12 (PC review) · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P6 fleet: fix the PC review of PR #13 (1, 2, 4, 5) and of the merged PR #12 (1, 2, 6). Status: in progress. Steps: #13-1 maintenance ids; #13-2 deadlines; #13-5 pick-up time again; #13-4 unedited times; #12-1 commit deadline; #12-2 late CreateHold; #12-6 parity grace; phase check on both stacks; label needs-review
+- Branch: claude/p6-f1-fleet · PR: #13 (draft) · Base: main@7a6c0cb
+- Verified: 08d9699 · `verify.py phase P6` run again in this session → VERIFY OK on python and java, before these fixes
+- Review: needs-fixes (PR #13, PC review of 2026-12-15 18:49)
+- Next: Fix #13: finding 1
+- Blocked: #13-3 (contract change, decision card); #13-6 waits for P7 (its approved plan stores the pick-up location)
+- Watch out: no P7 code on this lane
+- For the user: see the decision card for finding 3 in docs/Tasks.md 8.4
+
 ## 2026-12-15 17:47 · handoff: P6-F10-T1, P6 is done, review asked · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P6 fleet is done on both stacks: 28 of 28 tasks, READY (self-check). Status: stopped near the 2-hour run limit; waits for the PC review, then merge by `AGENTS.md` section 8
 - Branch: claude/p6-f1-fleet · PR: #13 draft, label needs-review since 2026-12-15 17:50 (Central) · Base: main@7a6c0cb
