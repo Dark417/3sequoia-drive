@@ -1781,9 +1781,9 @@
       ],
       "spec": "docs/Tasks.md#p7-f6-t2",
       "check": "P7 的浏览器测试里对应的几条",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges. Done 2026-12-15: code in 9ae8567 (BookingBox, TripDetails); the 4 browser tests about cards and payment steps green on both stacks."
     },
     {
       "id": "P7-F7-T1",

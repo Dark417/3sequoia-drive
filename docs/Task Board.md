@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 115 / 147**
+**Done 116 / 147**
 
 - [x] **P0** (4/4)
   - [x] `P0-1` Harness: scripts/verify.py, scripts/dev.py, 2python project, fleet-service with /healthz
@@ -134,7 +134,7 @@
     - [x] `P6-F9-T2` 1java reconciliation: the same
   - [x] **P6-F10** (1/1)
     - [x] `P6-F10-T1` Phase exit: parity P6 steps, two concurrency probes, docs
-- [ ] **P7** (16/20)
+- [ ] **P7** (17/20)
   - [x] **P7-F0** (3/3)
     - [x] `P7-F0-T1` Planner: contracts (booking, fleet, payment.proto), locked tests/acceptance/P7, testids
     - [x] `P7-F0-T2` 2python payment-service skeleton: ports, ledger table, /healthz, dev.py
@@ -158,9 +158,9 @@
     - [x] `P7-F5-T4` 1java booking: the same
     - [x] `P7-F5-T5` 2python background: late captures within a minute, orphan authorizations voided hourly
     - [x] `P7-F5-T6` 1java background: the same
-  - [ ] **P7-F6** (1/2)
+  - [x] **P7-F6** (2/2)
     - [x] `P7-F6-T1` ui-web: options, drop-off location, line items
-    - [ ] `P7-F6-T2` ui-web: test card at booking, payment steps in My trips
+    - [x] `P7-F6-T2` ui-web: test card at booking, payment steps in My trips
   - [ ] **P7-F7** (0/1)
     - [ ] `P7-F7-T1` Phase exit: parity P7 steps, crash probe, ledger invariants, docs
 - [ ] **P9** (0/16)

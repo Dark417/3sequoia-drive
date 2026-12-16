@@ -16,6 +16,16 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 21:50 · P7-F6-T2: ui-web test cards, payment steps in My trips · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P7, prices and payments on both stacks: P7-F6-T2 done
+- Branch: claude/p7-f1-pricing · PR: #14 (draft) · Base: main@e29fad5
+- Verified: phase P6 green on both stacks at 9ae8567; tests/acceptance/P7 on both: only the discount of P7-F2 red (7 api, 1 browser); change_vs_cancel, concurrent_class, concurrent_pickup 0 wrong on both stacks; parity.py 314 steps, 1 different (a time the probe itself sets, fixed here, runs again)
+- Review: P7 not reviewed; PR #13 (P6) merged without a PC review of its fixes: review-pending
+- Next: P7-F7-T1: crash_booking.py on both stacks, parity.py
+- Blocked: P7-F2-T1, P7-F2-T2: the 30-day case of the locked P1 test must become 6 days (card P7-C1 = A); this cloud session was refused that edit (auto mode), so the user or a PC session makes it
+- Watch out: Maven Central answers 429 to a cold container: warm the Gradle cache with --max-workers=1 and retry; run scripts/gen_proto.py before pip install -e 2python
+- For the user: 1) change 30 * DAY to 6 * DAY in the parametrize line of test_quote_follows_the_formula (tests/acceptance/P1/test_booking_api.py line 133), or allow the cloud session to; until then the discount stays out and 7 P7 price tests and one browser test are red; 2) push the tag p6-done on e29fad5
+
 ## 2026-12-15 21:50 · P7-F6-T1: ui-web options, drop-off location, line items; crash probe · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P7, prices and payments on both stacks: P7-F6-T1 done
 - Branch: claude/p7-f1-pricing · PR: #14 (draft) · Base: main@e29fad5
