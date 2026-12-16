@@ -45,6 +45,7 @@ class OrphansTest {
 
     @Autowired Reservations reservations;
     @Autowired FleetClient client;
+    @Autowired PaymentClient payments; // nobody listens there
     @Autowired JdbcTemplate jdbc;
 
     Orphans orphans;
@@ -52,8 +53,9 @@ class OrphansTest {
     @BeforeEach
     void clean() {
         FLEET.reset();
+        jdbc.update("delete from reservation_line_items");
         jdbc.update("delete from reservations");
-        orphans = new Orphans(reservations, client, CLOCK, 1);
+        orphans = new Orphans(reservations, client, payments, CLOCK, 1);
     }
 
     static Instant day(int n) {
@@ -111,7 +113,7 @@ class OrphansTest {
         assertEquals("ListReservationHolds failed: UNAVAILABLE", e.getMessage());
         orphans.start(); // every second here
         try {
-            await(() -> output.getOut().contains("the orphan clean-up failed; next try in 1 s"));
+            await(() -> output.getOut().contains("the orphan clean-up failed (holds); next try in 1 s"));
             assertEquals(List.of("nobody"), left());
             synchronized (FLEET) {
                 FLEET.fail.clear();

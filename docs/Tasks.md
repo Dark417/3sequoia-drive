@@ -1491,6 +1491,14 @@ P7 开始真的扣款，所以最好在 P7 的 F5 以前定。
 
 定下来以前 P7-F2 是 `blocked`，P7 别的任务不受影响。
 
+**卡 PR13-4：按级别占车时，要不要把当时的日租价和占用一起存？**（评审 #13 第 2 轮第 4 条，2026-12-16 已复现）合同说 `CreateClassHold` 可以用同一个 `reservation_id` 重试。现在重试答的是同一辆车，但价格重新算：Admin 中途改了级别价就答新价；这个级别的车全下架了就答 0。**今天没有客户会碰到**：`booking` 每次下单都用新的 id，没收到回答就放掉占用，从不重试这个调用。
+
+| 选项 | 做法 | 代价 |
+|---|---|---|
+| A（推荐） | `vehicle_holds` 加两个可空的列：占车时的日租价和机场费；重试照着答。旧的占用没有值，还按现在的算法 | 改存的数据（只加列，启动时自动加）；两个 stack，约半个任务 |
+| B | 不加列；级别里没有在用的车时，答占着的那辆车自己的价 | 不会再答 0，但价格仍可能和第一次不同，合同没有完全做到 |
+| C | 不改代码；在 `fleet.proto` 写明重试答的是现在的价 | 改合同的注释；以后谁加重试就可能收错钱 |
+
 **评审 #13 第 6 条（订单记住取车门店）不用另外定**：已批准的 P7（异地还车）本来就要在订单上存取车和还车门店，"我的行程"改用它。
 
 ## 9. 给实现者的风险清单
@@ -1652,6 +1660,39 @@ P7 开始真的扣款，所以最好在 P7 的 F5 以前定。
 
 - 新 probe：下单的每一步后杀掉 booking，对账之后没有孤儿 hold 和孤儿预授权；每张订单的扣款等于 `finalTotalCents`，取消的是 0。
 - **Check**：`verify.py phase P7` 两个 stack；`parity.py`；probe。
+
+### 10.1 F0-T1 定稿时补的细节
+
+- **锁定**：`contracts/**` 和 `tests/acceptance/P7/**` 从 F0-T1 的提交起不许改。`2python` 的 schema 已经和合同一致，还没做的字段和参数返回"not implemented"的错误，每个任务换掉自己的那几个；`1java` 的 schema 直接读合同文件。
+- **错误码**（规则和顺序写在 `booking.graphqls` 文件头）：`INVALID_OPTION`、`LOCATION_NOT_FOUND`（还车门店不存在）、`PAYMENT_DECLINED`、`PAYMENT_TIMEOUT`。payment 连不上也是 `PAYMENT_TIMEOUT`：booking 分不清"没到"和"没回来"，处理也一样（作废那个 key，放车）。
+- **固定的数字**（实现常量，改起来只动一处；合同里写明了）：保险每天 $15、最多 1；儿童座椅每天 $9、最多 3；额外驾驶人每天 $12、最多 3；异地费一次 $75；机场费每家门店 $0 到 $1000。
+- **分项的顺序**：租金、折扣、选项（按 `rentalOptions` 的顺序）、异地费、机场费、税。为 0 的不列；租金和税总在。晚还费不在里面，还是 `lateFeeCents`。
+- **折扣的舍入**：先算百分比、四舍五入到分，再取负。5005 × 7 的 10% 是 3503.5，折扣是 -3504。
+- **改日期**：日租金、异地费、机场费是下单时的；天数、折扣、选项按新天数重算。
+- **异地还车的规则（D4）两个方向都要管**：这辆车后面有订单或停用，就不能异地还；反过来，异地的单在还车之前，后面什么都不能订。做法：有还车门店的 hold 在查重叠时当作没有结束时间；还车时 `MoveVehicle` 把车搬到新门店，并让这个 hold 恢复成普通的。
+  - `MoveVehicle` 只认 hold 的 key，重复调用没有作用，所以还车后 fleet 没回答可以一直重试。没搬成之前，每小时的对账**不许**放掉这个 hold。
+  - `CreateHold.location_id`：报价时车在哪家店。报价和占车之间车可能刚被搬走，不一致就当 `VEHICLE_UNAVAILABLE`。
+- **卡 P6-C1（价格变了）**：三个写操作加可选的 `expectedTotalCents`；不同就答 `PRICE_CHANGED`，新总价在 `extensions.totalCents`，什么都不占。实现在 F1-T1、F1-T2（两个 stack）和 F6-T1（页面：`reserve-error` 说价格变了，报价刷新成新价，再点一次才下单；改日期的表单同样）。
+- **订单自己记取车门店**：`pickup_location_id`。异地还车后车在别处，旧行程不能跟着变。P7 以前的订单是 `null`，页面退回去用车现在的门店。
+- **账本比 Plan 4 多一列 `authorization_key`**：`CAPTURE` 和 `VOID` 指向同一笔预授权，一个部分唯一索引保证最多结束一次。**比 Plan 多一个 RPC `ListOpenAuthorizations`**：F5-T5 的每小时对账要知道哪些预授权还开着。
+- **作废先到**：记一行金额 0 的 `VOID`，之后同一个 key 的预授权被拒。`ListEntries` 和页面不显示金额 0 的行。
+- **P7 以前的订单**没有预授权：还车时整笔记成 `CHARGE`。
+- **测试里的付款**：`paymentMethod` 不填 = `TEST_APPROVED`，所以 P1 到 P6 的锁定测试不用改。payment 停掉的情形黑盒测不了，由 F5-T3 到 T6 的单元测试和 F7-T1 的 probe 管。
+- **`test_ledger_grpc.py` 直接打 gRPC**（python `50065`，java `50055`，可用 `PAYMENT_GRPC_TARGET` 改）：没有 GraphQL 操作能让客户重发同一个 key。
+- **界面的 data-testid（P7 新增）**：
+
+| 页面 | `data-testid` | 说明 |
+|---|---|---|
+| 车的详情、级别页 | `option-INSURANCE`、`option-CHILD_SEAT`、`option-EXTRA_DRIVER` | `<select>`，值 `0` 到上限 |
+| 车的详情、级别页 | `dropoff-select` | 值是门店 id，`''` = 还到取车的店；选项文字同 `location-select`：`Tyler (CODE)` |
+| 车的详情、级别页 | `quote-item-name`、`quote-item-amount` | 每个分项一对，按合同的顺序：`Rental`、`Weekly discount`、`Monthly discount`、选项名（多于一个时 `Child seat × 2`）、`One-way fee`、`Airport fee`、`Tax`；折扣显示 `-$35.00`。旧的 `quote-*` 留着 |
+| 车的详情、级别页 | `payment-method` | 值是 `PaymentMethod`，默认 `TEST_APPROVED` |
+| 车的详情、级别页 | `reserve-error`（已有） | 被拒：`declined`；没有回答：说明银行没回答；异地还车订不了：说明换个还车门店试试 |
+| My trips | `trip-details` | 展开和收起下面这些 |
+| My trips | `trip-item-name`、`trip-item-amount` | 同 `quote-item-*` |
+| My trips | `trip-payment-name`、`trip-payment-amount`、`trip-payment-time` | `Authorized`、`Captured`、`Charged`、`Released` |
+| My trips | `trip-location`（已有）、`trip-dropoff` | 取车门店；`trip-dropoff` 只有异地还车才有，不用展开就能看到 |
+| Admin 门店 | `admin-location-fee` | 美元，编辑时显示 `12.50`；行里收费的才显示 |
 
 ## 11. P9 车主的车
 

@@ -30,22 +30,24 @@ import org.sqlite.SQLiteErrorCode;
 @Service
 public class NoShows implements SmartLifecycle {
     private static final Logger log = LoggerFactory.getLogger(NoShows.class);
-    static final Duration MARK_TIME = Duration.ofSeconds(4); // with RELEASE_TIMEOUT at most about 7 s, below the gateway's 10 s
+    static final Duration MARK_TIME = Duration.ofSeconds(4); // with RELEASE_TIMEOUT and Pending.NOTE_MILLIS at most about 8 s, below the gateway's 10 s
     static final Duration RELEASE_TIMEOUT = Duration.ofSeconds(3);
     static final int RELEASES_AT_ONCE = 10;
     static final int MOST_AT_ONCE = 1000; // reservations read by one call, the longest overdue first
 
     private final JdbcTemplate jdbc;
     private final FleetClient fleet;
+    private final Pending pending;
     private final Clock clock;
     private final Duration grace;
     private final long everySeconds;
     private volatile ScheduledExecutorService job;
 
-    NoShows(JdbcTemplate jdbc, FleetClient fleet, Clock clock,
+    NoShows(JdbcTemplate jdbc, FleetClient fleet, Pending pending, Clock clock,
             @Value("${NO_SHOW_GRACE_HOURS:}") String graceHours, @Value("${no-show.every-seconds}") long everySeconds) {
         this.jdbc = jdbc;
         this.fleet = fleet;
+        this.pending = pending;
         this.clock = clock;
         this.grace = grace(graceHours);
         this.everySeconds = everySeconds;
@@ -97,8 +99,9 @@ public class NoShows implements SmartLifecycle {
         int marked = 0;
         // close() waits for every release, also when an UPDATE fails: what is marked is released.
         try (ExecutorService releases = Executors.newVirtualThreadPerTaskExecutor();
-                PreparedStatement update = connection.prepareStatement("UPDATE reservations SET status = 'NO_SHOW' WHERE id = ?"
-                        + " AND status = 'CONFIRMED' AND pickup_at < ? RETURNING coalesce(hold_key, id)")) {
+                PreparedStatement update = connection.prepareStatement("UPDATE reservations SET status = 'NO_SHOW',"
+                        + " payment_pending = authorization_key IS NOT NULL WHERE id = ?"
+                        + " AND status = 'CONFIRMED' AND pickup_at < ? RETURNING coalesce(hold_key, id), authorization_key")) {
             sqlite.setBusyTimeout(millisUntil(stopAt));
             for (String id : late(connection, before)) {
                 slots.acquireUninterruptibly();
@@ -109,18 +112,24 @@ public class NoShows implements SmartLifecycle {
                 sqlite.setBusyTimeout(left);
                 update.setString(1, id);
                 update.setString(2, before);
-                String hold; // as it is now: the customer may have changed the dates meanwhile (P6)
+                String hold; // as they are now: the customer may have changed the dates meanwhile (P6)
+                String authorization;
                 try (ResultSet row = update.executeQuery()) {
-                    hold = row.next() ? row.getString(1) : null;
-                }
-                if (hold == null) {
-                    slots.release();
-                    continue;
+                    if (!row.next()) {
+                        slots.release();
+                        continue;
+                    }
+                    hold = row.getString(1);
+                    authorization = row.getString(2);
                 }
                 marked++;
                 releases.execute(() -> {
                     try {
-                        release(hold);
+                        Undo.atOnce(() -> release(hold), () -> {
+                            if (authorization != null) { // null: from before P7
+                                pending.giveBack(id, authorization);
+                            }
+                        });
                     } finally {
                         slots.release();
                     }

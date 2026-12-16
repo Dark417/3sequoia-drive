@@ -37,14 +37,17 @@ class FleetTest {
                     + " daily_rate_cents INTEGER NOT NULL, PRIMARY KEY (location_id, vehicle_class),"
                     + " FOREIGN KEY(location_id) REFERENCES locations (id) )",
             "locations", "CREATE TABLE locations ( id INTEGER NOT NULL, code VARCHAR NOT NULL, name VARCHAR NOT NULL,"
-                    + " city VARCHAR NOT NULL, state VARCHAR NOT NULL, opening_hours VARCHAR, PRIMARY KEY (id), UNIQUE (code) )",
+                    + " city VARCHAR NOT NULL, state VARCHAR NOT NULL, opening_hours VARCHAR,"
+                    + " airport_fee_cents INTEGER DEFAULT 0 NOT NULL, PRIMARY KEY (id), UNIQUE (code) )",
             "vehicles", "CREATE TABLE vehicles ( id INTEGER NOT NULL, make VARCHAR NOT NULL, model VARCHAR NOT NULL,"
                     + " year INTEGER NOT NULL, vehicle_class VARCHAR NOT NULL, seats INTEGER NOT NULL,"
                     + " transmission VARCHAR NOT NULL, daily_rate_cents INTEGER NOT NULL, location_id INTEGER NOT NULL,"
                     + " retired_at DATETIME, PRIMARY KEY (id), FOREIGN KEY(location_id) REFERENCES locations (id) )",
             "vehicle_holds", "CREATE TABLE vehicle_holds ( id INTEGER NOT NULL, vehicle_id INTEGER NOT NULL,"
                     + " start_at DATETIME NOT NULL, end_at DATETIME NOT NULL, reservation_id VARCHAR NOT NULL,"
-                    + " kind VARCHAR DEFAULT 'RESERVATION' NOT NULL, created_at DATETIME, confirmation_code VARCHAR, PRIMARY KEY (id), FOREIGN KEY(vehicle_id) REFERENCES vehicles (id), UNIQUE (reservation_id) )",
+                    + " kind VARCHAR DEFAULT 'RESERVATION' NOT NULL, created_at DATETIME, confirmation_code VARCHAR,"
+                    + " dropoff_location_id INTEGER, PRIMARY KEY (id), FOREIGN KEY(vehicle_id) REFERENCES vehicles (id), UNIQUE (reservation_id),"
+                    + " FOREIGN KEY(dropoff_location_id) REFERENCES locations (id) )",
             "ix_vehicle_holds_vehicle_id", "CREATE INDEX ix_vehicle_holds_vehicle_id ON vehicle_holds (vehicle_id)");
 
     @Test
@@ -115,7 +118,7 @@ class FleetTest {
             assertEquals("INVALID_DATES", result.getErrors().get(0).getExtensions().get("code"), args);
         }
         transaction.executeWithoutResult(s -> em.persist(new VehicleHold(1,
-                Instant.parse("2040-05-02T10:00:00Z"), Instant.parse("2040-05-04T10:00:00Z"), "res-1", "")));
+                Instant.parse("2040-05-02T10:00:00Z"), Instant.parse("2040-05-04T10:00:00Z"), "res-1", "", null)));
         String free = "{ vehicles(locationId: \"1\", pickupAt: \"%s\", returnAt: \"%s\") { id } }";
         assertEquals(List.of("2", "3", "4", "5", "6"), graphql.executeAndExtractJsonPath(
                 free.formatted("2040-05-03T10:00:00Z", "2040-05-05T10:00:00Z"), "data.vehicles[*].id"));

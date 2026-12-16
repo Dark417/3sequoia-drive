@@ -66,6 +66,9 @@ public class Vehicle {
         this.location = location;
     }
 
+    /** P7: a one-way rental is back. */
+    void moveTo(Location location) { this.location = location; }
+
     void setRetiredAt(Instant retiredAt) { this.retiredAt = retiredAt; }
 
     public Long getId() { return id; }

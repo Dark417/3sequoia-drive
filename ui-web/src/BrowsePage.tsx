@@ -111,6 +111,9 @@ export default function BrowsePage({ params }: { params: URLSearchParams }) {
     };
   }, [locationId, dates.pickupAt, dates.returnAt]);
 
+  // A class promises neither seats nor a transmission (Staff may hand over any vehicle of it), so with such a filter none is offered.
+  const fittingOffers = minSeats || transmission ? [] : offers.filter((o) => !vehicleClass || o.vehicleClass === vehicleClass);
+
   const classHash = (c: string) =>
     `#/classes/${encodeURIComponent(locationId)}/${c}?${new URLSearchParams({ pickupAt: dates.pickupAt ?? '', returnAt: dates.returnAt ?? '' })}`;
 
@@ -200,11 +203,11 @@ export default function BrowsePage({ params }: { params: URLSearchParams }) {
           </p>
         )}
 
-        {offers.length > 0 && (
+        {fittingOffers.length > 0 && (
           <section aria-label="Book a class">
             <h2 className="section">Book a class, we choose the vehicle</h2>
             <ul className="offers">
-              {offers.map((o) => (
+              {fittingOffers.map((o) => (
                 <li key={o.vehicleClass}>
                   <a className="offer" data-testid="class-offer" href={classHash(o.vehicleClass)}>
                     <strong data-testid="class-offer-name">{formatClass(o.vehicleClass)}</strong>

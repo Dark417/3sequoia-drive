@@ -95,6 +95,10 @@ QUOTE_RANGES = [
     ("2030-06-01T10:00:00Z", "2030-06-04T11:00:00Z"),  # 73 h = 4 days
     ("2030-06-01T10:00:00Z", "2030-06-04T10:00:00Z"),  # 72 h = 3 days
     ("2030-06-01T10:00:00Z", "2030-06-30T10:00:00Z"), ("2030-06-01T10:00:00Z", "2030-07-01T09:59:59Z"),
+    # the discounts begin on the 7th and the 28th day; a started day counts
+    ("2030-06-01T10:00:00Z", "2030-06-07T10:00:00Z"), ("2030-06-01T10:00:00Z", "2030-06-07T10:00:01Z"),
+    ("2030-06-01T10:00:00Z", "2030-06-08T10:00:00Z"), ("2030-06-01T10:00:00Z", "2030-06-28T10:00:00Z"),
+    ("2030-06-01T10:00:00Z", "2030-06-28T10:00:01Z"), ("2030-06-01T10:00:00Z", "2030-06-29T10:00:00Z"),
     # the 30 day limit: 720 h is allowed, one second more is not, 721 h is not
     ("2030-06-01T10:00:00Z", "2030-07-01T10:00:00Z"), ("2030-06-01T10:00:00Z", "2030-07-01T10:00:01Z"),
     ("2030-06-01T10:00:00Z", "2030-07-01T11:00:00Z"), ("2030-06-01T10:00:00Z", "2031-06-01T10:00:00Z"),
@@ -162,13 +166,13 @@ def quote_vectors() -> list:
             if code is None:
                 price = quote(rate, p, r)
                 vector.update(days=price.days, subtotalCents=price.subtotal_cents, taxCents=price.tax_cents,
-                              totalCents=price.total_cents)
+                              totalCents=price.total_cents, items={i.kind: i.amount_cents for i in price.items})
             out.append(vector)
     return out
 
 
 class _Fleet:
-    async def release_hold(self, reservation_id):
+    async def release_hold(self, hold, timeout):
         pass
 
 
@@ -181,7 +185,7 @@ async def _cancel_outcome(factory, status: str, row_customer: str, caller: str, 
             return_at=pickup + timedelta(days=2), status=status, days=2, daily_rate_cents=5000, subtotal_cents=10000,
             tax_cents=825, total_cents=10825, created_at=pickup - timedelta(days=30)))
         await session.commit()
-    ctx = {"session_factory": factory, "fleet": _Fleet(), "customer_id": caller,
+    ctx = {"session_factory": factory, "fleet": _Fleet(), "customer_id": caller, "payments": None,  # a row without a card
            "clock": lambda: pickup + timedelta(seconds=now_offset)}
     query = "mutation($c: String!) { cancelReservation(confirmationCode: $c) { status } }"
     result = await booking_schema.schema.execute(

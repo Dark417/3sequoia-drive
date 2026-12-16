@@ -18,6 +18,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -43,17 +44,23 @@ public class BookingFetchers {
     private final NoShows noShows;
     private final FleetClient fleet;
     private final UserClient users;
+    private final PaymentClient payments;
+    private final Pending pending;
+    private final Undo undo;
     private final Clock clock;
     private final Tokens tokens;
 
     BookingFetchers(Reservations reservations, Counter counter, Changes changes, NoShows noShows, FleetClient fleet, UserClient users,
-            Clock clock, Tokens tokens) {
+            PaymentClient payments, Pending pending, Undo undo, Clock clock, Tokens tokens) {
         this.reservations = reservations;
         this.counter = counter;
         this.changes = changes;
         this.noShows = noShows;
         this.fleet = fleet;
         this.users = users;
+        this.payments = payments;
+        this.pending = pending;
+        this.undo = undo;
         this.clock = clock;
         this.tokens = tokens;
     }
@@ -102,7 +109,8 @@ public class BookingFetchers {
 
     /** Quote's GraphQL shape; money stays long (integer cents) and is served as Int. */
     public record Quote(Map<String, String> vehicle, Instant pickupAt, Instant returnAt, int days, long dailyRateCents,
-            long subtotalCents, long taxCents, long totalCents) {}
+            long subtotalCents, long taxCents, long totalCents, List<Pricing.Item> lineItems, Map<String, String> pickupLocation,
+            Map<String, String> dropoffLocation) {}
 
     private static BusinessException vehicleNotFound(String vehicleId) {
         return new BusinessException("VEHICLE_NOT_FOUND", "vehicle '" + vehicleId + "' does not exist");
@@ -118,6 +126,16 @@ public class BookingFetchers {
     private static RuntimeException usersDown(UserClient.UserServiceException e) {
         String text = e.isUnreachable() ? "user-service is not reachable: " : "user-service gave an unexpected answer: ";
         return new UncodedException(text + e.getMessage(), e);
+    }
+
+    /** P7: down, or too slow: booking cannot tell, and does the same. */
+    private static RuntimeException notPaid(PaymentClient.PaymentException e) {
+        return e.isUnreachable() ? new BusinessException("PAYMENT_TIMEOUT", "the bank did not answer in time; nothing was charged")
+                : new UncodedException("payment-service gave an unexpected answer: " + e.getMessage(), e);
+    }
+
+    private static BusinessException declined() {
+        return new BusinessException("PAYMENT_DECLINED", "the card was declined");
     }
 
     private void checkTimes(Instant pickupAt, Instant returnAt) {
@@ -139,32 +157,111 @@ public class BookingFetchers {
         }
     }
 
-    /** Steps 2 and 3 of Design Doc 4.2, shared by quote and createReservation; the times are already checked. */
-    private Pricing.Price price(String vehicleId, Instant pickupAt, Instant returnAt, Deadline deadline) {
-        long rate;
+    /** Step 2 of Design Doc 4.2, shared by quote and createReservation. */
+    private FleetClient.Offer vehicleOffer(String vehicleId, Deadline deadline) {
         try {
-            rate = fleet.getDailyRate(vehicleId, deadline);
+            return fleet.getVehicle(vehicleId, deadline);
         } catch (FleetClient.VehicleNotFoundException e) {
             throw vehicleNotFound(vehicleId);
         } catch (FleetClient.FleetException e) {
             throw fleetDown(e);
         }
-        return Pricing.quote(rate, pickupAt, returnAt);
+    }
+
+    /**
+     * What the customer asks for; the same for a quote and a booking, for one vehicle and for a class. The times and options are checked.
+     *
+     * @param dropoffLocationId as given: null is the pick-up location, and so is its id
+     */
+    private record Wanted(Instant pickupAt, Instant returnAt, Map<String, Integer> options, String dropoffLocationId) {
+        /** The drop-off location of a one-way rental from there, else "". */
+        String oneWayTo(String pickupLocationId) {
+            return dropoffLocationId == null || dropoffLocationId.equals(pickupLocationId) ? "" : dropoffLocationId;
+        }
+
+        String dropoff(String pickupLocationId) {
+            return dropoffLocationId == null ? pickupLocationId : dropoffLocationId;
+        }
+
+        Pricing.Price price(FleetClient.Offer offer) {
+            return Pricing.quote(offer.dailyRateCents(), pickupAt, returnAt, new Pricing.Extras(options,
+                    oneWayTo(offer.locationId()).isEmpty() ? 0 : Pricing.ONE_WAY_FEE, offer.airportFeeCents()));
+        }
+
+        Quote quote(FleetClient.Offer offer) {
+            return BookingFetchers.quote(offer.vehicleId(), pickupAt, returnAt, price(offer), offer.locationId(), dropoff(offer.locationId()));
+        }
+    }
+
+    /** The rules that need no other service, in the contract's order. */
+    private Wanted wanted(Instant pickupAt, Instant returnAt, String dropoffLocationId, DgsDataFetchingEnvironment dfe) {
+        Instant from = Pricing.wholeSeconds(pickupAt);
+        Instant to = Pricing.wholeSeconds(returnAt);
+        checkTimes(from, to);
+        List<Map<String, Object>> options = dfe.getArgument("options");
+        try {
+            return new Wanted(from, to, options == null ? Map.of() : Pricing.chosenOptions(options.stream()
+                    .map(o -> new Pricing.Choice((String) o.get("code"), (Integer) o.get("quantity"))).toList()), dropoffLocationId);
+        } catch (IllegalArgumentException e) {
+            throw new BusinessException("INVALID_OPTION", "an option is unknown, given twice or over its limit");
+        }
+    }
+
+    private void checkDropoff(Wanted wanted, Deadline deadline) {
+        if (wanted.dropoffLocationId() == null) {
+            return;
+        }
+        try {
+            fleet.checkLocation(wanted.dropoffLocationId(), deadline);
+        } catch (FleetClient.LocationNotFoundException e) {
+            throw new BusinessException("LOCATION_NOT_FOUND", "location '" + wanted.dropoffLocationId() + "' does not exist");
+        }
     }
 
     @DgsQuery
     public Quote quote(@InputArgument("vehicleId") String vehicleId, @InputArgument("pickupAt") Instant pickupAt,
-            @InputArgument("returnAt") Instant returnAt) {
-        pickupAt = Pricing.wholeSeconds(pickupAt);
-        returnAt = Pricing.wholeSeconds(returnAt);
-        checkTimes(pickupAt, returnAt);
-        Pricing.Price p = price(vehicleId, pickupAt, returnAt, after(FleetClient.TIMEOUT));
-        return quote(vehicleId, pickupAt, returnAt, p);
+            @InputArgument("returnAt") Instant returnAt, @InputArgument("dropoffLocationId") String dropoffLocationId, DgsDataFetchingEnvironment dfe) {
+        Wanted wanted = wanted(pickupAt, returnAt, dropoffLocationId, dfe);
+        FleetClient.Offer offer = vehicleOffer(vehicleId, after(FleetClient.TIMEOUT));
+        try {
+            checkDropoff(wanted, after(FleetClient.TIMEOUT));
+        } catch (FleetClient.FleetException e) {
+            throw fleetDown(e);
+        }
+        return wanted.quote(offer);
     }
 
-    private static Quote quote(String vehicleId, Instant pickupAt, Instant returnAt, Pricing.Price p) {
+    private static Quote quote(String vehicleId, Instant pickupAt, Instant returnAt, Pricing.Price p, String pickupLocationId, String dropoffLocationId) {
         return new Quote(Map.of("id", vehicleId), pickupAt, returnAt, p.days(), p.dailyRateCents(), p.subtotalCents(),
-                p.taxCents(), p.totalCents());
+                p.taxCents(), p.totalCents(), p.items(), Map.of("id", pickupLocationId), Map.of("id", dropoffLocationId));
+    }
+
+    /** P7: what can be added to a rental. */
+    @DgsQuery
+    public List<Pricing.Option> rentalOptions() {
+        return Pricing.OPTIONS;
+    }
+
+    /** Card P6-C1: the customer has seen another total. Null: not checked. */
+    private static void checkExpected(Integer expectedTotalCents, Pricing.Price price) {
+        if (expectedTotalCents != null && expectedTotalCents != price.totalCents()) {
+            throw new BusinessException("PRICE_CHANGED", "the price has changed", Map.of("totalCents", price.totalCents()));
+        }
+    }
+
+    /** The price for other dates: the daily rate (card D2 of P6), the options and the fees as they were booked. */
+    private static Pricing.Price newPrice(Reservation row, Instant pickupAt, Instant returnAt) {
+        Map<String, Integer> options = new HashMap<>();
+        Map<String, Long> fees = new HashMap<>();
+        for (Pricing.Item item : row.getLineItems()) {
+            if (item.kind().equals("OPTION")) {
+                options.put(item.optionCode(), item.quantity());
+            } else {
+                fees.put(item.kind(), item.amountCents());
+            }
+        }
+        return Pricing.quote(row.getDailyRateCents(), pickupAt, returnAt,
+                new Pricing.Extras(options, fees.getOrDefault("ONE_WAY_FEE", 0L), fees.getOrDefault("AIRPORT_FEE", 0L)));
     }
 
     private static BusinessException cannotChange() {
@@ -189,12 +286,16 @@ public class BookingFetchers {
         pickupAt = Pricing.wholeSeconds(pickupAt);
         returnAt = Pricing.wholeSeconds(returnAt);
         Reservation row = changeable(customerId, confirmationCode, pickupAt, returnAt);
-        return quote(row.getVehicleId(), pickupAt, returnAt, Pricing.quote(row.getDailyRateCents(), pickupAt, returnAt));
+        String pickup = row.getPickupLocationId() != null ? row.getPickupLocationId()
+                : vehicleOffer(row.getVehicleId(), after(FleetClient.TIMEOUT)).locationId(); // from before P7: not known
+        return quote(row.getVehicleId(), pickupAt, returnAt, newPrice(row, pickupAt, returnAt), pickup,
+                row.getDropoffLocationId() != null ? row.getDropoffLocationId() : pickup);
     }
 
     @DgsMutation
     public Reservation changeReservationDates(@InputArgument("confirmationCode") String confirmationCode,
-            @InputArgument("pickupAt") Instant pickupAt, @InputArgument("returnAt") Instant returnAt, DgsDataFetchingEnvironment dfe) {
+            @InputArgument("pickupAt") Instant pickupAt, @InputArgument("returnAt") Instant returnAt,
+            @InputArgument("expectedTotalCents") Integer expectedTotalCents, DgsDataFetchingEnvironment dfe) {
         String customerId = signedIn(dfe);
         pickupAt = Pricing.wholeSeconds(pickupAt);
         returnAt = Pricing.wholeSeconds(returnAt);
@@ -202,11 +303,11 @@ public class BookingFetchers {
         Deadline deadline = after(CREATE_CALLS);
         Reservation row = changeable(customerId, confirmationCode, pickupAt, returnAt);
         checkLicence(customerId, pickupAt, deadline);
-        Pricing.Price p = Pricing.quote(row.getDailyRateCents(), pickupAt, returnAt); // card D2: the rate of the reservation
+        Pricing.Price price = newPrice(row, pickupAt, returnAt);
+        checkExpected(expectedTotalCents, price);
         try {
-            return changes.replaceHold(row, row.getVehicleId(), pickupAt, returnAt, deadline, commitBy, Map.of("pickupAt", pickupAt,
-                    "returnAt", returnAt, "days", p.days(), "subtotalCents", p.subtotalCents(), "taxCents", p.taxCents(), "totalCents", p.totalCents()),
-                    () -> row.canChange(clock.instant()))
+            return changes.replaceHold(row, row.getVehicleId(), pickupAt, returnAt, deadline, commitBy, Map.of("pickupAt", pickupAt, "returnAt", returnAt),
+                    "", () -> row.canChange(clock.instant()), price)
                     .orElseThrow(BookingFetchers::cannotChange); // cancelled, handed over or changed at the same moment
         } catch (FleetClient.VehicleUnavailableException | FleetClient.VehicleNotFoundException e) {
             if (reservations.find(confirmationCode, customerId).filter(r -> r.getStatus() == ReservationStatus.CONFIRMED).isEmpty()) {
@@ -215,6 +316,10 @@ public class BookingFetchers {
             throw new BusinessException("VEHICLE_UNAVAILABLE", "the vehicle is not free for the new time");
         } catch (FleetClient.FleetException e) {
             throw fleetDown(e);
+        } catch (PaymentClient.DeclinedException e) {
+            throw declined();
+        } catch (PaymentClient.PaymentException e) {
+            throw notPaid(e);
         }
     }
 
@@ -231,36 +336,37 @@ public class BookingFetchers {
     /** The same CreateHold again, with the confirmation code the reservation has now (P6, card D4). */
     private void tellTheHold(Reservation row) {
         try {
-            fleet.createHold(row.getVehicleId(), row.getPickupAt(), row.getReturnAt(), row.getId(), row.getConfirmationCode(), "", after(UNDO));
+            fleet.createHold(row.getVehicleId(), row.getPickupAt(), row.getReturnAt(), row.getId(), row.getConfirmationCode(), "",
+                    "", row.oneWayTo(), after(UNDO));
         } catch (FleetClient.FleetException e) {
             throw fleetDown(e);
         }
     }
 
-    /** The vehicle that is held now, and the price. */
-    private record Held(String vehicleId, Pricing.Price price) {}
-
     private interface TakeHold {
-        Held take(String reservationId, String confirmationCode, Deadline deadline);
+        /** What is held now. */
+        FleetClient.Offer take(String reservationId, String confirmationCode, Deadline deadline);
     }
 
     @DgsMutation
     public Reservation createReservation(@InputArgument("vehicleId") String vehicleId,
             @InputArgument("pickupAt") Instant pickupAt, @InputArgument("returnAt") Instant returnAt,
-            DgsDataFetchingEnvironment dfe) {
+            @InputArgument("dropoffLocationId") String dropoffLocationId, @InputArgument("paymentMethod") String paymentMethod,
+            @InputArgument("expectedTotalCents") Integer expectedTotalCents, DgsDataFetchingEnvironment dfe) {
         String customerId = signedIn(dfe); // before any input check or call to fleet
-        Instant from = Pricing.wholeSeconds(pickupAt);
-        Instant to = Pricing.wholeSeconds(returnAt);
-        return book(customerId, from, to, null, (reservationId, confirmationCode, deadline) -> {
-            Pricing.Price price = price(vehicleId, from, to, deadline); // steps 2 and 3
+        Wanted wanted = wanted(pickupAt, returnAt, dropoffLocationId, dfe);
+        return book(customerId, wanted, null, paymentMethod, expectedTotalCents, (reservationId, confirmationCode, deadline) -> {
+            FleetClient.Offer offer = vehicleOffer(vehicleId, deadline); // steps 2 and 3
+            checkDropoff(wanted, deadline);
             try {
-                fleet.createHold(vehicleId, from, to, reservationId, confirmationCode, "", deadline); // step 5
+                fleet.createHold(vehicleId, wanted.pickupAt(), wanted.returnAt(), reservationId, confirmationCode, "", offer.locationId(),
+                        wanted.oneWayTo(offer.locationId()), deadline); // step 5
             } catch (FleetClient.VehicleUnavailableException e) {
                 throw new BusinessException("VEHICLE_UNAVAILABLE", "the vehicle is not free for that time");
             } catch (FleetClient.VehicleNotFoundException e) {
                 throw vehicleNotFound(vehicleId);
             }
-            return new Held(vehicleId, price);
+            return offer;
         });
     }
 
@@ -270,67 +376,75 @@ public class BookingFetchers {
 
     @DgsQuery
     public Quote quoteClass(@InputArgument("locationId") String locationId, @InputArgument("vehicleClass") String vehicleClass,
-            @InputArgument("pickupAt") Instant pickupAt, @InputArgument("returnAt") Instant returnAt) {
-        pickupAt = Pricing.wholeSeconds(pickupAt);
-        returnAt = Pricing.wholeSeconds(returnAt);
-        checkTimes(pickupAt, returnAt);
-        FleetClient.ClassOffer offer;
+            @InputArgument("pickupAt") Instant pickupAt, @InputArgument("returnAt") Instant returnAt,
+            @InputArgument("dropoffLocationId") String dropoffLocationId, DgsDataFetchingEnvironment dfe) {
+        Wanted wanted = wanted(pickupAt, returnAt, dropoffLocationId, dfe);
         try {
-            offer = fleet.getClassOffer(locationId, vehicleClass, pickupAt, returnAt);
+            checkDropoff(wanted, after(FleetClient.TIMEOUT));
+            return wanted.quote(fleet.getClassOffer(locationId, vehicleClass, wanted.pickupAt(), wanted.returnAt(), wanted.oneWayTo(locationId)));
         } catch (FleetClient.ClassUnavailableException e) {
             throw classUnavailable(vehicleClass);
         } catch (FleetClient.FleetException e) {
             throw fleetDown(e);
         }
-        return quote(offer.vehicleId(), pickupAt, returnAt, Pricing.quote(offer.dailyRateCents(), pickupAt, returnAt));
     }
 
     @DgsMutation
     public Reservation createClassReservation(@InputArgument("locationId") String locationId, @InputArgument("vehicleClass") String vehicleClass,
-            @InputArgument("pickupAt") Instant pickupAt, @InputArgument("returnAt") Instant returnAt, DgsDataFetchingEnvironment dfe) {
+            @InputArgument("pickupAt") Instant pickupAt, @InputArgument("returnAt") Instant returnAt,
+            @InputArgument("dropoffLocationId") String dropoffLocationId, @InputArgument("paymentMethod") String paymentMethod,
+            @InputArgument("expectedTotalCents") Integer expectedTotalCents, DgsDataFetchingEnvironment dfe) {
         String customerId = signedIn(dfe);
-        Instant from = Pricing.wholeSeconds(pickupAt);
-        Instant to = Pricing.wholeSeconds(returnAt);
-        return book(customerId, from, to, vehicleClass, (reservationId, confirmationCode, deadline) -> {
+        Wanted wanted = wanted(pickupAt, returnAt, dropoffLocationId, dfe);
+        return book(customerId, wanted, vehicleClass, paymentMethod, expectedTotalCents, (reservationId, confirmationCode, deadline) -> {
+            checkDropoff(wanted, deadline);
             try {
-                FleetClient.ClassOffer held = fleet.createClassHold(locationId, vehicleClass, from, to, reservationId, confirmationCode, deadline);
-                return new Held(held.vehicleId(), Pricing.quote(held.dailyRateCents(), from, to));
+                return fleet.createClassHold(locationId, vehicleClass, wanted.pickupAt(), wanted.returnAt(), reservationId, confirmationCode,
+                        wanted.oneWayTo(locationId), deadline);
             } catch (FleetClient.ClassUnavailableException e) {
                 throw classUnavailable(vehicleClass);
             }
         });
     }
 
-    /** Design Doc 4.2 and 4.4: hold first, then the row; a hold may outlive a reservation, never the reverse. */
-    private Reservation book(String customerId, Instant pickupAt, Instant returnAt, String bookedClass, TakeHold takeHold) {
-        checkTimes(pickupAt, returnAt); // step 1
+    /**
+     * Design Doc 4.2 and 4.4: hold first, then the row; a hold may outlive a reservation, never the reverse. P7: the authorization comes
+     * between the two, by the same rule.
+     */
+    private Reservation book(String customerId, Wanted wanted, String bookedClass, String paymentMethod, Integer expectedTotalCents, TakeHold takeHold) {
         Deadline commitBy = after(CREATE);
         Deadline deadline = after(CREATE_CALLS); // shared: a slow call leaves less for the next, never for the commit
-        checkLicence(customerId, pickupAt, deadline);
+        checkLicence(customerId, wanted.pickupAt(), deadline);
         String reservationId = UUID.randomUUID().toString(); // step 4: the id exists before the hold
         String confirmationCode = reservations.newCode();
-        Held held;
+        FleetClient.Offer held;
         try {
             held = takeHold.take(reservationId, confirmationCode, deadline);
         } catch (FleetClient.FleetException e) {
             if (e.isUnreachable()) { // no answer: fleet may have written the hold all the same
-                try {
-                    fleet.releaseHold(reservationId, UNDO);
-                } catch (FleetClient.FleetException ignored) {
-                    // Then it may be an orphan (known issue), not a double booking.
-                }
+                undo.release(reservationId);
             }
             throw fleetDown(e);
         }
+        String card = paymentMethod == null ? "TEST_APPROVED" : paymentMethod;
+        String authorization = null; // not null: there is one
         try {
-            return reservations.insert(new Reservation(reservationId, confirmationCode, held.vehicleId(), customerId, pickupAt, returnAt,
-                    held.price(), clock.instant(), bookedClass), commitBy, this::tellTheHold); // step 6
-        } catch (RuntimeException e) {
+            Pricing.Price price = wanted.price(held);
+            checkExpected(expectedTotalCents, price);
+            String key = reservationId + ":auth:1";
             try {
-                fleet.releaseHold(reservationId);
-            } catch (FleetClient.FleetException ignored) {
-                // Then the hold is an orphan (known issue), not a double booking.
+                undo.authorize(key, reservationId, price.totalCents(), card, Changes.AUTHORIZE);
+            } catch (PaymentClient.DeclinedException e) {
+                throw declined();
+            } catch (PaymentClient.PaymentException e) {
+                throw notPaid(e);
             }
+            authorization = key;
+            return reservations.insert(new Reservation(reservationId, confirmationCode, held.vehicleId(), customerId, wanted.pickupAt(),
+                    wanted.returnAt(), price, clock.instant(), bookedClass).withRoute(held.locationId(), wanted.dropoff(held.locationId()))
+                    .withPayment(card, key), commitBy, this::tellTheHold); // step 6
+        } catch (RuntimeException e) {
+            undo.both(reservationId, authorization, reservationId);
             throw e;
         }
     }
@@ -341,12 +455,9 @@ public class BookingFetchers {
         String customerId = signedIn(dfe);
         // Design Doc 4.4: commit CANCELLED first, then release the hold.
         Reservation row = reservations.cancel(confirmationCode, customerId, clock.instant());
-        try {
-            fleet.releaseHold(row.getHold());
-        } catch (FleetClient.FleetException e) {
-            // The cancel is committed and cannot be repeated; the hold stays as an orphan (known issue, Design Doc 4.4).
-            log.warn("ReleaseHold failed for cancelled reservation {}", row.getId(), e);
-        }
+        // The cancel is committed and cannot be repeated: a hold that stays is an orphan for the hourly clean-up, the authorization is given
+        // back within a minute (Pending).
+        Undo.atOnce(() -> undo.release(row.getHold()), () -> pending.settle(row));
         return row;
     }
 
@@ -384,7 +495,7 @@ public class BookingFetchers {
     public Reservation returnVehicle(@InputArgument("confirmationCode") String confirmationCode, @InputArgument("odometer") int odometer,
             @InputArgument("fuel") int fuel, DgsDataFetchingEnvironment dfe) {
         staffOnly(dfe);
-        return counter.returnVehicle(confirmationCode, odometer, fuel, Pricing.wholeSeconds(clock.instant()));
+        return pending.settle(counter.returnVehicle(confirmationCode, odometer, fuel, Pricing.wholeSeconds(clock.instant())));
     }
 
     @DgsMutation
@@ -397,6 +508,39 @@ public class BookingFetchers {
     public Map<String, String> reservationVehicle(DgsDataFetchingEnvironment env) {
         Reservation r = env.getSource();
         return Map.of("id", r.getVehicleId());
+    }
+
+    private static Map<String, String> location(String id) {
+        return id == null ? null : Map.of("id", id);
+    }
+
+    @DgsData(parentType = "Reservation", field = "pickupLocation")
+    public Map<String, String> reservationPickupLocation(DgsDataFetchingEnvironment env) {
+        Reservation r = env.getSource();
+        return location(r.getPickupLocationId());
+    }
+
+    @DgsData(parentType = "Reservation", field = "dropoffLocation")
+    public Map<String, String> reservationDropoffLocation(DgsDataFetchingEnvironment env) {
+        Reservation r = env.getSource();
+        return location(r.getDropoffLocationId());
+    }
+
+    /** GraphQL type {@code Payment} (P7). */
+    public record Payment(String kind, long amountCents, Instant at) {}
+
+    /** An EntryKind of the ledger to the PaymentKind of the contract. */
+    private static final Map<String, String> PAYMENT_KINDS = Map.of("AUTHORIZE", "AUTHORIZED", "CAPTURE", "CAPTURED", "CHARGE", "CHARGED", "VOID", "VOIDED");
+
+    @DgsData(parentType = "Reservation", field = "payments")
+    public List<Payment> reservationPayments(DgsDataFetchingEnvironment env) {
+        Reservation r = env.getSource();
+        try {
+            return payments.entries(r.getId()).stream().map(e -> new Payment(PAYMENT_KINDS.get(e.kind()), e.amountCents(), e.at())).toList();
+        } catch (PaymentClient.PaymentException e) {
+            log.warn("ListEntries failed for reservation {}", r.getId(), e);
+            return null;
+        }
     }
 
     @DgsData(parentType = "Reservation", field = "customer")

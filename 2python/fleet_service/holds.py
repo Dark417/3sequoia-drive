@@ -1,12 +1,13 @@
 """The only place that writes vehicle_holds (Design Doc 4.3, invariant I3)."""
 import uuid
 from datetime import datetime, timezone
+from typing import NamedTuple
 
 from sqlalchemy import delete, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from fleet_service.db import IMMEDIATE
-from fleet_service.models import Vehicle, VehicleHold
+from fleet_service.models import Location, Vehicle, VehicleHold
 from fleet_service.rates import class_daily_rate
 
 
@@ -26,13 +27,37 @@ class NotAllowedError(Exception):
     """P6: the vehicle is retired, or it cannot take the place of the hold named in `replaces`."""
 
 
+class ClassOffer(NamedTuple):
+    vehicle_id: int
+    daily_rate_cents: int
+    airport_fee_cents: int  # of the location (P7)
+
+
 class HoldOverlapError(Exception):
     """Another hold overlaps the window, or the reservation_id already holds a different window."""
 
 
-def overlaps(start_at: datetime, end_at: datetime):
-    """SQL condition: a hold overlaps [start_at, end_at). Half-open, so back-to-back is not an overlap."""
-    return (VehicleHold.start_at < end_at) & (VehicleHold.end_at > start_at)
+class UnknownDropoffError(NotAllowedError):
+    """P7: dropoff_location_id names no location."""
+
+
+def ends_after(when: datetime):
+    """SQL condition. A one-way hold (P7) has no end until the vehicle has moved."""
+    return (VehicleHold.end_at > when) | VehicleHold.dropoff_location_id.is_not(None)
+
+
+def overlaps(start_at: datetime, end_at: datetime | None):
+    """SQL condition: a hold overlaps [start_at, end_at). Half-open, so back-to-back is not an overlap. `end_at` None (P7): without an end."""
+    return ends_after(start_at) if end_at is None else (VehicleHold.start_at < end_at) & ends_after(start_at)
+
+
+async def _one_way_to(session: AsyncSession, location_id: int, dropoff_location_id: int | None) -> int | None:
+    """Where a one-way rental from `location_id` ends; None when it is none."""
+    if dropoff_location_id in (None, location_id):
+        return None
+    if await session.get(Location, dropoff_location_id) is None:
+        raise UnknownDropoffError(f"location {dropoff_location_id} does not exist")
+    return dropoff_location_id
 
 
 async def create_hold(
@@ -43,8 +68,12 @@ async def create_hold(
     reservation_id: str,
     confirmation_code: str = "",
     replaces: str = "",
+    location_id: int | None = None,
+    dropoff_location_id: int | None = None,
 ) -> None:
-    """`replaces` (P6): the key of the hold the caller will release next; it is no overlap. Same vehicle, or same class and location."""
+    """`replaces` (P6): the key of the hold the caller will release next; it is no overlap. Same vehicle, or same class and location.
+    `location_id` (P7): where the caller thinks the vehicle is; it may have moved since the price was asked for.
+    `dropoff_location_id` (P7): a one-way rental, unless the vehicle is there already."""
     if end_at <= start_at:
         raise ValueError("end_at must be after start_at")
     async with session_factory() as session:
@@ -53,7 +82,8 @@ async def create_hold(
         await session.connection(execution_options=IMMEDIATE)
         same = await session.scalar(select(VehicleHold).where(VehicleHold.reservation_id == reservation_id))
         if same is not None:
-            if (same.vehicle_id, same.start_at, same.end_at) == (vehicle_id, start_at, end_at):
+            if ((same.vehicle_id, same.start_at, same.end_at) == (vehicle_id, start_at, end_at)
+                    and same.dropoff_location_id == await _one_way_to(session, (await session.get(Vehicle, vehicle_id)).location_id, dropoff_location_id)):
                 if confirmation_code:  # booking had to draw another one
                     same.confirmation_code = confirmation_code
                     await session.commit()
@@ -64,44 +94,69 @@ async def create_hold(
             raise VehicleNotFoundError(vehicle_id)
         if vehicle.retired_at is not None:
             raise NotAllowedError(f"vehicle {vehicle_id} is retired")
+        if location_id is not None and location_id != vehicle.location_id:
+            raise NotAllowedError(f"vehicle {vehicle_id} is not at location {location_id} any more")
         if replaces:
             old = await session.scalar(select(Vehicle).join(VehicleHold, VehicleHold.vehicle_id == Vehicle.id).where(
                 VehicleHold.reservation_id == replaces, VehicleHold.kind == "RESERVATION"))
             if old is None or (old.vehicle_class, old.location_id) != (vehicle.vehicle_class, vehicle.location_id):
                 raise NotAllowedError(f"vehicle {vehicle_id} cannot take the place of hold {replaces}")
+        one_way_to = await _one_way_to(session, vehicle.location_id, dropoff_location_id)
         taken = await session.scalar(
-            select(exists().where(VehicleHold.vehicle_id == vehicle_id, overlaps(start_at, end_at), VehicleHold.reservation_id != replaces))
+            select(exists().where(VehicleHold.vehicle_id == vehicle_id, overlaps(start_at, None if one_way_to else end_at), VehicleHold.reservation_id != replaces))
         )
         if taken:
             raise HoldOverlapError(f"vehicle {vehicle_id} is held during that window")
         session.add(VehicleHold(vehicle_id=vehicle_id, start_at=start_at, end_at=end_at, reservation_id=reservation_id,
-                                kind="RESERVATION", created_at=datetime.now(timezone.utc), confirmation_code=confirmation_code or None))
+                                kind="RESERVATION", created_at=datetime.now(timezone.utc), confirmation_code=confirmation_code or None,
+                                dropoff_location_id=one_way_to))
         await session.commit()
 
 
-async def class_offer(session: AsyncSession, location_id: int, vehicle_class: str, start_at: datetime, end_at: datetime) -> tuple[int, int] | None:
-    """P6: (the free vehicle with the lowest id, the daily rate of the class); None when no vehicle is free for the whole window.
-    Counting free vehicles per day is not enough (docs/proposals/P6 Plan.md 2.2)."""
+async def move_vehicle(session_factory: async_sessionmaker[AsyncSession], reservation_id: str) -> None:
+    """P7, the return of a one-way rental: the vehicle belongs to the drop-off location, and the hold ends like any other. The two
+    in one transaction, so no booking sees only one of them. Nothing to do when there is no such hold or it was done before."""
+    async with session_factory() as session:
+        await session.connection(execution_options=IMMEDIATE)
+        hold = await session.scalar(select(VehicleHold).where(VehicleHold.reservation_id == reservation_id, VehicleHold.dropoff_location_id.is_not(None)))
+        if hold is not None:
+            (await session.get(Vehicle, hold.vehicle_id)).location_id = hold.dropoff_location_id
+            hold.dropoff_location_id = None
+            await session.commit()
+
+
+async def class_offer(session: AsyncSession, location_id: int, vehicle_class: str, start_at: datetime, end_at: datetime,
+                      dropoff_location_id: int | None = None) -> ClassOffer | None:
+    """P6: the free vehicle with the lowest id, at the daily rate of the class; None when no vehicle is free for the whole window.
+    Counting free vehicles per day is not enough (docs/proposals/P6 Plan.md 2.2). P7: for a one-way rental, free without an end."""
+    one_way = await _one_way_to(session, location_id, dropoff_location_id) is not None
     vehicle_id = await session.scalar(select(func.min(Vehicle.id)).where(
         Vehicle.location_id == location_id, Vehicle.vehicle_class == vehicle_class, Vehicle.retired_at.is_(None),
-        ~exists().where(VehicleHold.vehicle_id == Vehicle.id, overlaps(start_at, end_at))))
-    return None if vehicle_id is None else (vehicle_id, await class_daily_rate(session, location_id, vehicle_class))
+        ~exists().where(VehicleHold.vehicle_id == Vehicle.id, overlaps(start_at, None if one_way else end_at))))
+    return None if vehicle_id is None else await _offer(session, vehicle_id, location_id, vehicle_class)
+
+
+async def _offer(session: AsyncSession, vehicle_id: int, location_id: int, vehicle_class: str) -> ClassOffer:
+    return ClassOffer(vehicle_id, await class_daily_rate(session, location_id, vehicle_class), (await session.get(Location, location_id)).airport_fee_cents)
 
 
 async def create_class_hold(session_factory: async_sessionmaker[AsyncSession], location_id: int, vehicle_class: str, start_at: datetime,
-                            end_at: datetime, reservation_id: str, confirmation_code: str = "") -> tuple[int, int] | None:
+                            end_at: datetime, reservation_id: str, confirmation_code: str = "",
+                            dropoff_location_id: int | None = None) -> ClassOffer | None:
     """P6: pick and hold in one write transaction, so twenty at once never get the same vehicle. Answers as class_offer."""
     async with session_factory() as session:
         await session.connection(execution_options=IMMEDIATE)
         same = await session.scalar(select(VehicleHold).where(VehicleHold.reservation_id == reservation_id))
         if same is not None:
-            if (same.start_at, same.end_at) != (start_at, end_at):
+            if (same.start_at, same.end_at, same.dropoff_location_id) != (
+                    start_at, end_at, await _one_way_to(session, location_id, dropoff_location_id)):
                 raise HoldOverlapError(f"reservation {reservation_id} already holds another window")
-            return same.vehicle_id, await class_daily_rate(session, location_id, vehicle_class)  # idempotent retry
-        offer = await class_offer(session, location_id, vehicle_class, start_at, end_at)
+            return await _offer(session, same.vehicle_id, location_id, vehicle_class)  # idempotent retry
+        offer = await class_offer(session, location_id, vehicle_class, start_at, end_at, dropoff_location_id)
         if offer is not None:
-            session.add(VehicleHold(vehicle_id=offer[0], start_at=start_at, end_at=end_at, reservation_id=reservation_id,
-                                    kind="RESERVATION", created_at=datetime.now(timezone.utc), confirmation_code=confirmation_code or None))
+            session.add(VehicleHold(vehicle_id=offer.vehicle_id, start_at=start_at, end_at=end_at, reservation_id=reservation_id,
+                                    kind="RESERVATION", created_at=datetime.now(timezone.utc), confirmation_code=confirmation_code or None,
+                                    dropoff_location_id=await _one_way_to(session, location_id, dropoff_location_id)))
             await session.commit()
         return offer
 

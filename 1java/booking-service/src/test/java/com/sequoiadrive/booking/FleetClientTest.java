@@ -43,7 +43,7 @@ class FleetClientTest {
 
     @Test
     void happyPath() {
-        assertEquals(5000, client.getDailyRate("1"));
+        assertEquals(new FleetClient.Offer("1", 5000, "1", 0), client.getVehicle("1"));
         client.createHold("1", START, END, "r1");
         assertEquals(new FakeFleet.Hold("1", START, END, "r1"), fake.holds().get(0));
         client.releaseHold("r1");
@@ -53,7 +53,7 @@ class FleetClientTest {
     @ParameterizedTest
     @CsvSource({"999999", "abc", "''"})
     void unknownOrMalformedVehicleIsNotFound(String id) {
-        assertThrows(FleetClient.VehicleNotFoundException.class, () -> client.getDailyRate(id));
+        assertThrows(FleetClient.VehicleNotFoundException.class, () -> client.getVehicle(id));
     }
 
     @Test
@@ -83,7 +83,7 @@ class FleetClientTest {
         fake.fail.put("GetVehicle", Status.fromCode(code));
         fake.fail.put("CreateHold", Status.fromCode(code));
         fake.fail.put("ReleaseHold", Status.fromCode(code));
-        assertFleetError(() -> client.getDailyRate("1"), unreachable, "GetVehicle failed: " + code.name());
+        assertFleetError(() -> client.getVehicle("1"), unreachable, "GetVehicle failed: " + code.name());
         assertFleetError(() -> client.createHold("1", START, END, "r1"), unreachable, "CreateHold failed: " + code.name());
         assertFleetError(() -> client.releaseHold("r1"), unreachable, "ReleaseHold failed: " + code.name());
     }
@@ -97,25 +97,25 @@ class FleetClientTest {
     @Test
     void byClassNotFoundAndInvalidArgumentAreUnavailable() { // P6
         io.grpc.Deadline soon = io.grpc.Deadline.after(60, java.util.concurrent.TimeUnit.SECONDS);
-        assertEquals(new FleetClient.ClassOffer("1", 5000), client.getClassOffer("1", "SUV", START, END));
-        assertEquals(new FleetClient.ClassOffer("1", 5000), client.createClassHold("1", "SUV", START, END, "c1", "SQ-C", soon));
+        assertEquals(new FleetClient.Offer("1", 5000, "1", 0), client.getClassOffer("1", "SUV", START, END, ""));
+        assertEquals(new FleetClient.Offer("1", 5000, "1", 0), client.createClassHold("1", "SUV", START, END, "c1", "SQ-C", "", soon));
         for (Status status : new Status[] {Status.NOT_FOUND, Status.INVALID_ARGUMENT}) {
             fake.fail.put("GetClassOffer", status);
             fake.fail.put("CreateClassHold", status);
-            assertThrows(FleetClient.ClassUnavailableException.class, () -> client.getClassOffer("1", "SUV", START, END));
-            assertThrows(FleetClient.ClassUnavailableException.class, () -> client.createClassHold("1", "SUV", START, END, "c2", "", soon));
+            assertThrows(FleetClient.ClassUnavailableException.class, () -> client.getClassOffer("1", "SUV", START, END, ""));
+            assertThrows(FleetClient.ClassUnavailableException.class, () -> client.createClassHold("1", "SUV", START, END, "c2", "", "", soon));
         }
         fake.fail.put("GetClassOffer", Status.INTERNAL);
         fake.fail.put("CreateClassHold", Status.UNAVAILABLE);
-        assertFleetError(() -> client.getClassOffer("1", "SUV", START, END), false, "GetClassOffer failed: INTERNAL");
-        assertFleetError(() -> client.createClassHold("1", "SUV", START, END, "c2", "", soon), true, "CreateClassHold failed: UNAVAILABLE");
+        assertFleetError(() -> client.getClassOffer("1", "SUV", START, END, ""), false, "GetClassOffer failed: INTERNAL");
+        assertFleetError(() -> client.createClassHold("1", "SUV", START, END, "c2", "", "", soon), true, "CreateClassHold failed: UNAVAILABLE");
     }
 
     @Test
     void slowFleetHitsTheDeadline() {
         fake.delayMillis = 1500;
         long t0 = System.nanoTime();
-        assertFleetError(() -> client.getDailyRate("1"), true, "GetVehicle failed: DEADLINE_EXCEEDED");
+        assertFleetError(() -> client.getVehicle("1"), true, "GetVehicle failed: DEADLINE_EXCEEDED");
         long ms = (System.nanoTime() - t0) / 1_000_000;
         assertTrue(ms < 1200, "took " + ms + " ms");
     }
@@ -124,7 +124,7 @@ class FleetClientTest {
     void nothingListeningIsUnreachable() throws Exception {
         FleetClient dead = new FleetClient("127.0.0.1:1", Duration.ofSeconds(5));
         try {
-            assertFleetError(() -> dead.getDailyRate("1"), true, "GetVehicle failed: UNAVAILABLE");
+            assertFleetError(() -> dead.getVehicle("1"), true, "GetVehicle failed: UNAVAILABLE");
         } finally {
             dead.destroy();
         }

@@ -68,12 +68,13 @@ def _java_services() -> list[dict]:
         "cwd": java,
         "env": {},
     } for name, offset in (("local-cache", 9), ("fleet-service", 3), ("booking-service", 4),
-                           ("user-service", 2), ("api-gateway", 0))]
+                           ("user-service", 2), ("payment-service", 6), ("api-gateway", 0))]
     # The secret lives only in this process and its children's environment: never printed, never written.
     jwt = {"JWT_SECRET": os.environ.get("JWT_SECRET") or secrets.token_hex(32)}
     services[1]["env"] = jwt  # fleet-service: the Admin operations (P6)
-    services[2]["env"] = {"USER_GRPC_TARGET": "localhost:50052", **jwt}  # booking-service: the signed-in customer
+    services[2]["env"] = {"USER_GRPC_TARGET": "localhost:50052", "PAYMENT_GRPC_TARGET": "localhost:50055", **jwt}  # booking-service: the signed-in customer
     services[3]["env"] = {"LOCAL_CACHE_URL": f"http://localhost:{base + 9}", "USER_GRPC_PORT": "50052", **APP_ENV, **jwt}  # user-service: login counter
+    services[4]["env"] = {"PAYMENT_GRPC_PORT": "50055"}
     services[-1]["env"] = {"GATEWAY_UPSTREAMS": f"http://localhost:{base + 1},http://localhost:{base + 5}",
                            "LOCAL_CACHE_URL": f"http://localhost:{base + 9}", **jwt}
     return (services + _graphql_gateways(base, base + 3, base + 4, base + 2)
@@ -125,6 +126,7 @@ def _services(stack: str) -> list[dict]:
         raise SystemExit(f"unknown STACK {stack!r}; use python or java")
     fleet_port = PORT_BASE[stack] + 3
     user_port = PORT_BASE[stack] + 2
+    payment_port = PORT_BASE[stack] + 6
     # The secret lives only in this process and its children's environment: never printed, never written.
     jwt = {"JWT_SECRET": os.environ.get("JWT_SECRET") or secrets.token_hex(32)}
     cache_port = PORT_BASE[stack] + 9
@@ -143,11 +145,18 @@ def _services(stack: str) -> list[dict]:
         "cwd": REPO / "2python",
         "env": {"FLEET_GRPC_PORT": "50063", **jwt},
     }, {
+        "name": "payment-service",
+        "url": f"http://localhost:{payment_port}/healthz",
+        "cmd": [sys.executable, "-m", "uvicorn", "payment_service.main:app", "--host", "localhost", "--port", str(payment_port)],
+        "cwd": REPO / "2python",
+        "env": {"PAYMENT_GRPC_PORT": "50065"},
+    }, {
         "name": "booking-service",
         "url": f"http://localhost:{fleet_port + 1}/healthz",
         "cmd": [sys.executable, "-m", "uvicorn", "booking_service.main:app", "--host", "localhost", "--port", str(fleet_port + 1)],
         "cwd": REPO / "2python",
-        "env": {"FLEET_GRPC_TARGET": "localhost:50063", "USER_GRPC_TARGET": "localhost:50062", **jwt},
+        "env": {"FLEET_GRPC_TARGET": "localhost:50063", "USER_GRPC_TARGET": "localhost:50062",
+                "PAYMENT_GRPC_TARGET": "localhost:50065", **jwt},
     }, {
         "name": "user-service",
         "url": f"http://localhost:{user_port}/healthz",

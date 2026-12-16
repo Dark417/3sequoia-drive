@@ -7,10 +7,11 @@ from sqlalchemy.exc import OperationalError
 
 from booking_service import db as booking_db
 from fleet_service import db as fleet_db
+from payment_service import db as payment_db
 from user_service import db as user_db
 
 
-@pytest.mark.parametrize("db", [booking_db, fleet_db, user_db], ids=["booking", "fleet", "user"])
+@pytest.mark.parametrize("db", [booking_db, fleet_db, payment_db, user_db], ids=["booking", "fleet", "payment", "user"])
 async def test_a_commit_that_was_refused_is_never_written(tmp_path, db):
     file = tmp_path / "x.db"
     engine = db.make_engine(f"sqlite+aiosqlite:///{file.as_posix()}")

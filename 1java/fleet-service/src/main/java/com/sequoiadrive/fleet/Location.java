@@ -15,6 +15,7 @@ public class Location {
     private String city;
     private String state;
     private String openingHours; // P6; null: not known
+    private int airportFeeCents; // P7, card D2: once per rental picked up here
 
     protected Location() {}
 
@@ -37,6 +38,7 @@ public class Location {
         this.city = v.city();
         this.state = v.state();
         this.openingHours = v.openingHours();
+        this.airportFeeCents = v.airportFeeCents();
     }
 
     public Long getId() { return id; }
@@ -45,4 +47,5 @@ public class Location {
     public String getCity() { return city; }
     public String getState() { return state; }
     public String getOpeningHours() { return openingHours; }
+    public int getAirportFeeCents() { return airportFeeCents; }
 }

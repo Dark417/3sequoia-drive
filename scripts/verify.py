@@ -67,7 +67,8 @@ def fresh_databases():
     with tempfile.TemporaryDirectory(prefix="sequoia-verify-", ignore_cleanup_errors=True) as tmp:
         folder = pathlib.Path(tmp).as_posix()
         scheme = "jdbc:sqlite:" if JAVA else "sqlite+aiosqlite:///"
-        names = {"USER_DB_URL": "user", "BOOKING_DB_URL": "booking", "FLEET_DB_URL": "fleet"}
+        names = {"USER_DB_URL": "user", "BOOKING_DB_URL": "booking", "FLEET_DB_URL": "fleet",
+                 "PAYMENT_DB_URL": "payment"}
         saved = {k: os.environ.get(k) for k in names}
         os.environ.update({k: f"{scheme}{folder}/{v}.db" for k, v in names.items()})
         try:

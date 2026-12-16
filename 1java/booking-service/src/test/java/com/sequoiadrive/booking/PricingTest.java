@@ -11,6 +11,7 @@ import java.io.InputStream;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DynamicTest;
@@ -52,7 +53,19 @@ class PricingTest {
             assertEquals(v.get("subtotalCents").asLong(), price.subtotalCents());
             assertEquals(v.get("taxCents").asLong(), price.taxCents());
             assertEquals(v.get("totalCents").asLong(), price.totalCents());
+            List<Pricing.Item> items = new ArrayList<>();
+            v.get("items").fields().forEachRemaining(i -> items.add(new Pricing.Item(i.getKey(), i.getValue().asLong())));
+            assertEquals(items, price.items());
         }
+    }
+
+    @Test
+    void onlyTheRentalIsDiscountedAndTheTaxComesAfterIt() {
+        Instant p = Instant.parse("2030-06-01T10:00:00Z");
+        Pricing.Price price = Pricing.quote(5000, p, p.plusSeconds(28 * 24 * 3600), new Pricing.Extras(Map.of("INSURANCE", 1), 7500, 1000));
+        assertEquals(List.of(new Pricing.Item("RENTAL", 140000), new Pricing.Item("MONTHLY_DISCOUNT", -28000),
+                new Pricing.Item("OPTION", 42000, "INSURANCE", 1), new Pricing.Item("ONE_WAY_FEE", 7500),
+                new Pricing.Item("AIRPORT_FEE", 1000), new Pricing.Item("TAX", 13406)), price.items());
     }
 
     @Test

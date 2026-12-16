@@ -3,13 +3,24 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
-## 2026-12-15 19:50 · from Claude chat (planning session, for the user) · open
+## 2026-12-16 13:10 · from PC review job (Codex) · open
+
+**Fix these first** (merged PR #13, round 2): `reports/review/Codex Review PR13 2026-12-16.md`, 1 P1, 4 P2, 1 P3.
+
+- 1 (P1), 2 and 3 look handled by the P7 work on this lane already: confirm each one with a test, then mark it in the report.
+- 4, 5 (P2) and 6 (P3): verify, then fix, one commit each (`Fix #13: <finding>`), with a test that is red before the fix, both stacks where it applies. 4 may need a new column (saved data): then write a decision card and leave it open.
+- They do not depend on the blocked P7-F2 and P7-F7 tasks.
+- Cloud session, 2026-12-16: 1, 2, 3 confirmed; 5 and 6 fixed with a test that was red before. 4 is confirmed and needs a new column: **card PR13-4** in `docs/Tasks.md` 8.4 (recommended: A). This entry stays open for that answer only.
+
+## 2026-12-15 19:50 · from Claude chat (planning session, for the user) · done e29fad5
 
 The user (19:45): "不要停" — never sit idle while waiting for a review or a merge.
 - Cards **P6-C1 = A** and **P7-C1 = A** (the user takes the recommended options, 2026-12-15 17:10). Rows in `docs/decisions.md`; unblock P7-F2-T1 and P7-F2-T2.
 - **While PR #13 waits** (review or the 60-minute rule): start the P7 lane **on top of this lane**: `claude/p7-f1-pricing` from `origin/claude/p6-f1-fleet` (the user approved stacking: the phase gate allows two unmerged phases). Open its PR with base `claude/p6-f1-fleet`; after PR #13 merges, merge `origin/main` into the P7 lane (never rebase) and change the PR base to `main` (`gh api -X PATCH repos/Dark417/3sequoia-drive/pulls/<n> -f base=main`). Fixes for PR #13 go on `claude/p6-f1-fleet`, then merge that branch into the P7 lane.
 - Same pattern for every later phase: never stop because a PR waits; at most two unmerged phases on one branch.
 - The PC review job runs now for PR #13 (the PC is on).
+- Cloud session, 20:50: cards recorded and P7-F2 unblocked (bfcaa4d); lane `claude/p7-f1-pricing` opened on top of P6. Left: PR #13 (review, merge, then change the base of the P7 PR) and the P7 tasks.
+- Cloud session, 21:00: PR #13 merged on green after 87 minutes without a review (`review-pending`), `main` merged into the P7 lane, base of PR #14 is `main`. The P7 tasks are in `tasks.json`; P7-F2 waits for the one-number edit of the locked P1 test (see the top Progress entry).
 
 ## 2026-12-15 18:49 · from PC review job (Codex) · done (7b5b722, f8d7cf8, dcebcff; finding 3 is card P6-C1 in docs/Tasks.md 8.4; finding 6 comes with P7)
 

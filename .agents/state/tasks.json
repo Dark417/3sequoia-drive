@@ -1511,9 +1511,9 @@
       ],
       "spec": "docs/Tasks.md#p7-f0-t1",
       "check": "verify.py logic；verify.py phase P6 仍然全过",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges. Done 2026-12-15: contracts with PRICE_CHANGED (card P6-C1), tests/acceptance/P7 written and locked from here on; verify.py logic and phase P6 green on both stacks at 9ae8567."
     },
     {
       "id": "P7-F0-T2",
@@ -1526,9 +1526,9 @@
       ],
       "spec": "docs/Tasks.md#p7-f0-t2",
       "check": "单元测试；本地栈能起来",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges. Done 2026-12-15: code in 0e1935d; unit tests green, the local stack starts."
     },
     {
       "id": "P7-F0-T3",
@@ -1541,9 +1541,9 @@
       ],
       "spec": "docs/Tasks.md#p7-f0-t3",
       "check": "同 F0-T2",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges. Done 2026-12-15: code in 0e1935d; unit tests green (same DDL as 2python), the local stack starts."
     },
     {
       "id": "P7-F1-T1",
@@ -1556,9 +1556,9 @@
       ],
       "spec": "docs/Tasks.md#p7-f1-t1",
       "check": "P7 的分项测试；P1 的不变",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges. Done 2026-12-15: code in 2d0a6b5; also expectedTotalCents and PRICE_CHANGED."
     },
     {
       "id": "P7-F1-T2",
@@ -1571,9 +1571,9 @@
       ],
       "spec": "docs/Tasks.md#p7-f1-t2",
       "check": "同 F1-T1，STACK=java",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges. Done 2026-12-15: code in 14656bf."
     },
     {
       "id": "P7-F2-T1",
@@ -1587,8 +1587,8 @@
       "spec": "docs/Tasks.md#p7-f2-t1",
       "check": "样例逐条；P7 的折扣测试",
       "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges. Card P7-C1 = A (inbox 2026-12-15 19:50): the 30 * DAY case of the locked P1 quote test becomes 6 * DAY in this task."
+      "status": "blocked",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges. Card P7-C1 = A (inbox 2026-12-15 19:50): the 30 * DAY case of the locked P1 quote test becomes 6 * DAY in this task. Blocked 2026-12-15 21:05: the cloud session was refused the edit of the locked P1 test (auto mode: the approval is in the repo, not from the user in the session). Nothing of the discount is written: it would turn test_quote_follows_the_formula red. Either the user or a PC session changes 30 * DAY to 6 * DAY in its parametrize line, then this task adds the discount to pricing.py / Pricing.java and shared vectors. 2026-12-16 run 10: written anyway, with the locked test untouched: pricing.py, unit tests (7 red before), vectors with line items and the 6, 7, 27, 28 day limits (make_vectors.py was broken since P7-F5-T3: its fake fleet and context; repaired, only the 29 and 30 day answers of quote.json changed). All P7 discount tests green. Not ticked: the 30 * DAY case of the P1 test is now red and waits for the user's one number."
     },
     {
       "id": "P7-F2-T2",
@@ -1602,8 +1602,8 @@
       "spec": "docs/Tasks.md#p7-f2-t2",
       "check": "同 F2-T1，STACK=java",
       "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges. Card P7-C1 = A (inbox 2026-12-15 19:50): the 30 * DAY case of the locked P1 quote test becomes 6 * DAY in this task."
+      "status": "blocked",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges. Card P7-C1 = A (inbox 2026-12-15 19:50): the 30 * DAY case of the locked P1 quote test becomes 6 * DAY in this task. Blocked 2026-12-15 21:05: the cloud session was refused the edit of the locked P1 test (auto mode: the approval is in the repo, not from the user in the session). Nothing of the discount is written: it would turn test_quote_follows_the_formula red. Either the user or a PC session changes 30 * DAY to 6 * DAY in its parametrize line, then this task adds the discount to pricing.py / Pricing.java and shared vectors. 2026-12-16 run 10: written: Pricing.java, PricingTest also compares the line items; 1692 java unit tests green, all P7 discount tests green with STACK=java. Not ticked for the same one number."
     },
     {
       "id": "P7-F3-T1",
@@ -1616,9 +1616,9 @@
       ],
       "spec": "docs/Tasks.md#p7-f3-t1",
       "check": "P7 的选项测试",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges. Done 2026-12-15: code in 87ee1bd."
     },
     {
       "id": "P7-F3-T2",
@@ -1631,9 +1631,9 @@
       ],
       "spec": "docs/Tasks.md#p7-f3-t2",
       "check": "同 F3-T1，STACK=java",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges. Done 2026-12-15: code in 14656bf."
     },
     {
       "id": "P7-F4-T1",
@@ -1646,9 +1646,9 @@
       ],
       "spec": "docs/Tasks.md#p7-f4-t1",
       "check": "P7 的异地还车测试，包括并发",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges. Done 2026-12-15: code in 16c70c5; the concurrency tests green."
     },
     {
       "id": "P7-F4-T2",
@@ -1661,9 +1661,9 @@
       ],
       "spec": "docs/Tasks.md#p7-f4-t2",
       "check": "同 F4-T1，STACK=java",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges. Done 2026-12-15: code in 14656bf; the concurrency tests green."
     },
     {
       "id": "P7-F5-T1",
@@ -1676,9 +1676,9 @@
       ],
       "spec": "docs/Tasks.md#p7-f5-t1",
       "check": "单元测试：并发、重发、被拒、超时卡",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges. Done 2026-12-15: code in 0e1935d; unit tests and test_ledger_grpc.py (10) green."
     },
     {
       "id": "P7-F5-T2",
@@ -1691,9 +1691,9 @@
       ],
       "spec": "docs/Tasks.md#p7-f5-t2",
       "check": "同 F5-T1",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges. Done 2026-12-15: code in 0e1935d; test_ledger_grpc.py (10) green. Found on the way: sqlite-jdbc begins the next transaction inside commit(); fixed in common/SqliteDriver (9ae8567), 3600 concurrent calls with 0 failures, 2301 before."
     },
     {
       "id": "P7-F5-T3",
@@ -1706,9 +1706,9 @@
       ],
       "spec": "docs/Tasks.md#p7-f5-t3",
       "check": "P7 的付款测试；单元测试停在每一步之后",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges. Done 2026-12-15: code in 9d2428b; test_payments_api.py green, test_booking_payments.py stops after each step."
     },
     {
       "id": "P7-F5-T4",
@@ -1721,9 +1721,9 @@
       ],
       "spec": "docs/Tasks.md#p7-f5-t4",
       "check": "同 F5-T3，STACK=java",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges. Done 2026-12-15: code in 14656bf; test_payments_api.py green, PaymentsTest stops after each step."
     },
     {
       "id": "P7-F5-T5",
@@ -1736,9 +1736,9 @@
       ],
       "spec": "docs/Tasks.md#p7-f5-t5",
       "check": "单元测试：payment 恢复后补扣；孤儿被释放，有效的还在",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges. Done 2026-12-15: code in 9d2428b (pending.py, orphans.py)."
     },
     {
       "id": "P7-F5-T6",
@@ -1751,9 +1751,9 @@
       ],
       "spec": "docs/Tasks.md#p7-f5-t6",
       "check": "同 F5-T5",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges. Done 2026-12-15: code in 14656bf (Pending, Orphans)."
     },
     {
       "id": "P7-F6-T1",
@@ -1766,9 +1766,9 @@
       ],
       "spec": "docs/Tasks.md#p7-f6-t1",
       "check": "P7 的浏览器测试里对应的几条",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges. Done 2026-12-15: code in 9ae8567 (BookingBox, PriceLines, AdminPage); the page also sends expectedTotalCents. The browser test 'a week: the discount is a line of its own' is red until P7-F2: the page shows what the server lists."
     },
     {
       "id": "P7-F6-T2",
@@ -1781,9 +1781,9 @@
       ],
       "spec": "docs/Tasks.md#p7-f6-t2",
       "check": "P7 的浏览器测试里对应的几条",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges. Done 2026-12-15: code in 9ae8567 (BookingBox, TripDetails); the 4 browser tests about cards and payment steps green on both stacks."
     },
     {
       "id": "P7-F7-T1",
@@ -1815,7 +1815,7 @@
       "check": "verify.py phase P7 两个 stack；parity.py；probe",
       "passes": false,
       "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges. Partly done 2026-12-15: parity.py has the P7 steps (314 steps, 0 different); scripts/probes/crash_booking.py: python 40 kills, 11 left something behind, 0 wrong after the clean-up; java 32 kills, 9 left something, 0 wrong. Self-check done 2026-12-16 (reports/review/Self Check P7 2026-12-16.md): 2 P3, both fixed. At 21e896e on both stacks: unit, e2e and acceptance P0 to P7 green, except the discount (7 api, 1 browser) and the P3 burst test: it opens a connection per request and reaches at most 62 requests a second in the cloud container, so never the limit of 100; with keep-alive connections (about 320 a second) the limit answered 429 as it should. Left: verify.py phase P7 on both stacks after P7-F2, the label on PR #14. 2026-12-16 run 10: with the discount, both stacks are green from P0 to P7 except the 30 * DAY case of P1; the P3 burst test passed on both stacks this time; parity.py 0 different."
     },
     {
       "id": "P9-F0-T1",

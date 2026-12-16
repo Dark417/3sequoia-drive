@@ -4,8 +4,10 @@ import io.grpc.Context;
 import io.grpc.Status;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.TypedQuery;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,6 +35,16 @@ public class Holds {
         }
     }
 
+    /** P7: dropoff_location_id names no location. */
+    public static class UnknownDropoffException extends NotAllowedException {
+        UnknownDropoffException(long locationId) {
+            super("location " + locationId + " does not exist");
+        }
+    }
+
+    /** JPQL, to be followed by a time and ")": the hold `h` ends after it. A one-way hold (P7) has no end until the vehicle has moved. */
+    static final String ENDS_AFTER = "(h.dropoffLocationId is not null or h.endAt > ";
+
     /** P6. {@code codes}: the confirmation codes of the reservations in the way, by start; empty when it is only maintenance. */
     public static class MaintenanceConflictException extends RuntimeException {
         final List<String> codes;
@@ -56,16 +68,22 @@ public class Holds {
      * overlap. Same vehicle, or same class and location. [SWITCH: HOLD_LOCK] local SQLite: every connection begins its transaction
      * with BEGIN IMMEDIATE (transaction_mode=IMMEDIATE in application.properties), so writers are serialised across
      * threads and processes before the check. dev Postgres (P8): an exclusion constraint rejects the overlapping row.
+     *
+     * @param locationId P7: where the caller thinks the vehicle is; it may have moved since the price was asked for. Null: not checked
+     * @param dropoffLocationId P7: a one-way rental, unless it is null or the vehicle is there already
      */
     @Transactional
-    public void create(long vehicleId, Instant startAt, Instant endAt, String reservationId, String confirmationCode, String replaces) {
+    public void create(long vehicleId, Instant startAt, Instant endAt, String reservationId, String confirmationCode, String replaces,
+            Long locationId, Long dropoffLocationId) {
         if (!endAt.isAfter(startAt)) {
             throw new IllegalArgumentException("end_at must be after start_at");
         }
         VehicleHold same = find(reservationId);
         checkCallerIsThere();
         if (same != null) {
-            if (same.getVehicleId() == vehicleId && same.getStartAt().equals(startAt) && same.getEndAt().equals(endAt)) {
+            if (same.getVehicleId() == vehicleId && same.getStartAt().equals(startAt) && same.getEndAt().equals(endAt)
+                    && Objects.equals(same.getDropoffLocationId(),
+                            data.oneWayTo(em.find(Vehicle.class, vehicleId).getLocation().getId(), dropoffLocationId))) {
                 if (!confirmationCode.isEmpty()) { // booking had to draw another one
                     same.setConfirmationCode(confirmationCode);
                 }
@@ -80,6 +98,9 @@ public class Holds {
         if (vehicle.getRetiredAt() != null) {
             throw new NotAllowedException("vehicle " + vehicleId + " is retired");
         }
+        if (locationId != null && !locationId.equals(vehicle.getLocation().getId())) {
+            throw new NotAllowedException("vehicle " + vehicleId + " is not at location " + locationId + " any more");
+        }
         if (!replaces.isEmpty()) {
             boolean fits = !em.createQuery("select h.id from VehicleHold h join Vehicle v on v.id = h.vehicleId where h.reservationId = :r"
                             + " and h.kind = 'RESERVATION' and v.vehicleClass = :c and v.location.id = :l", Long.class)
@@ -89,10 +110,24 @@ public class Holds {
                 throw new NotAllowedException("vehicle " + vehicleId + " cannot take the place of hold " + replaces);
             }
         }
-        if (overlapping(vehicleId, startAt, endAt).stream().anyMatch(h -> !h.getReservationId().equals(replaces))) {
+        Long oneWayTo = data.oneWayTo(vehicle.getLocation().getId(), dropoffLocationId);
+        if (overlapping(vehicleId, startAt, oneWayTo == null ? endAt : null).stream().anyMatch(h -> !h.getReservationId().equals(replaces))) {
             throw new HoldOverlapException("vehicle " + vehicleId + " is held during that window");
         }
-        em.persist(new VehicleHold(vehicleId, startAt, endAt, reservationId, confirmationCode));
+        em.persist(new VehicleHold(vehicleId, startAt, endAt, reservationId, confirmationCode, oneWayTo));
+    }
+
+    /**
+     * P7, the return of a one-way rental: the vehicle belongs to the drop-off location, and the hold ends like any other. The two in
+     * one transaction, so no booking sees only one of them. Nothing to do when there is no such hold or it was done before.
+     */
+    @Transactional
+    public void moveVehicle(String reservationId) {
+        VehicleHold hold = find(reservationId);
+        if (hold != null && hold.getDropoffLocationId() != null) {
+            em.find(Vehicle.class, hold.getVehicleId()).moveTo(em.find(Location.class, hold.getDropoffLocationId()));
+            hold.moved();
+        }
     }
 
     /**
@@ -101,18 +136,19 @@ public class Holds {
      */
     @Transactional
     public Optional<FleetData.Offer> createClass(long locationId, String vehicleClass, Instant startAt, Instant endAt, String reservationId,
-            String confirmationCode) {
+            String confirmationCode, Long dropoffLocationId) {
         VehicleHold same = find(reservationId);
         checkCallerIsThere();
         if (same != null) {
-            if (!same.getStartAt().equals(startAt) || !same.getEndAt().equals(endAt)) {
+            if (!same.getStartAt().equals(startAt) || !same.getEndAt().equals(endAt)
+                    || !Objects.equals(same.getDropoffLocationId(), data.oneWayTo(locationId, dropoffLocationId))) {
                 throw new HoldOverlapException("reservation " + reservationId + " already holds another window");
             }
-            Integer rate = data.classDailyRate(locationId, vehicleClass);
-            return Optional.of(new FleetData.Offer(same.getVehicleId(), rate == null ? 0 : rate)); // idempotent retry
+            return Optional.of(data.offer(same.getVehicleId(), locationId, vehicleClass)); // idempotent retry
         }
-        Optional<FleetData.Offer> offer = data.classOffer(locationId, vehicleClass, startAt, endAt);
-        offer.ifPresent(o -> em.persist(new VehicleHold(o.vehicleId(), startAt, endAt, reservationId, confirmationCode)));
+        Long oneWayTo = data.oneWayTo(locationId, dropoffLocationId);
+        Optional<FleetData.Offer> offer = data.classOffer(locationId, vehicleClass, startAt, endAt, oneWayTo);
+        offer.ifPresent(o -> em.persist(new VehicleHold(o.vehicleId(), startAt, endAt, reservationId, confirmationCode, oneWayTo)));
         return offer;
     }
 
@@ -131,11 +167,12 @@ public class Holds {
                 .setParameter("r", reservationId).getResultStream().findFirst().orElse(null);
     }
 
-    /** The holds in the way, by start. Half-open windows: back to back is not an overlap. */
+    /** The holds in the way, by start. Half-open windows: back to back is not an overlap. {@code endAt} null (P7): without an end. */
     private List<VehicleHold> overlapping(long vehicleId, Instant startAt, Instant endAt) {
-        return em.createQuery("select h from VehicleHold h where h.vehicleId = :v and h.startAt < :endAt and h.endAt > :startAt"
-                        + " order by h.startAt, h.id", VehicleHold.class)
-                .setParameter("v", vehicleId).setParameter("startAt", startAt).setParameter("endAt", endAt).getResultList();
+        TypedQuery<VehicleHold> query = em.createQuery("select h from VehicleHold h where h.vehicleId = :v"
+                        + (endAt == null ? "" : " and h.startAt < :endAt") + " and " + ENDS_AFTER + ":startAt) order by h.startAt, h.id", VehicleHold.class)
+                .setParameter("v", vehicleId).setParameter("startAt", startAt);
+        return (endAt == null ? query : query.setParameter("endAt", endAt)).getResultList();
     }
 
     static final int HOLDS_PER_PAGE = 500;
