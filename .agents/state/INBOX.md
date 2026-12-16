@@ -3,6 +3,14 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-15 18:49 · from PC review job (Codex) · open
+
+**Fix these first** (PR #13): `reports/review/Codex Review PR13 2026-12-15.md`, 1 P1, 5 P2. Do not merge with finding 1 open.
+
+- Verify each finding, then fix 1 (P1) and 2 to 6 (P2), one commit each (`Fix #13: <finding>`), with a test that is red before the fix, and mark its status in the report.
+- 3 and 6 may need a change to `contracts/` or to saved data: then write a decision card and leave them open.
+- Then rerun the phase check on both stacks and set the label back to `needs-review`.
+
 ## 2026-12-15 18:48 · from PC review job (Codex) · open
 
 **Review of the merged PR #12**: `reports/review/Codex Review PR12 2026-12-15 Round 5.md`, 0 P1, 3 P2, 3 P3. Do the entry for PR #13 first.
