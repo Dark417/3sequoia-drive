@@ -9,6 +9,12 @@
 > - Next: <next task>
 
 
+## 2026-12-16 · Claude Code cloud session (Linux container, scheduled continue, run 12) · claude/p7-f1-pricing
+- Done: the Codex findings on the merged PR #13 (round 2): 1, 2, 3 confirmed as fixed by P7; 5 (class offers follow the filters) and 6 (the change probe can fail) fixed with red tests first; 4 reproduced. Phase P7 on both stacks green but for the known 30-day case.
+- Decisions: with a seats or transmission filter no class is offered (docs/decisions.md). Finding 4 needs a new column: card PR13-4, open.
+- Blocked: P7-F2-T1, P7-F2-T2, P7-F7-T1, so P9 and P10: the number in the locked P1 test; not edited, because auto mode had refused it.
+- Next: that number, phase P7 on both stacks, tick the three tasks, label PR #14 `needs-review`, then P9.
+
 ## 2026-12-16 · Claude Code cloud session (Linux container, scheduled continue, run 11) · claude/p7-f1-pricing
 - Done: self-check finding 3: booking-service (2python) could hang when it stops; cause found, reproduced and fixed with tests that were red before. No finding of the self-check is open now.
 - Decisions: a stop cancels no job (docs/decisions.md).

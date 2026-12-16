@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 14:26 · Handoff: Codex findings on PR #13 done, one needs a card; one number in a locked test is left · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P7 prices and payments, 17 of 20 tasks done. This session works through the Codex findings on the merged PR #13 (inbox 2026-12-16 13:10); the last three tasks wait for the user
+- Status: stopped: every remaining task waits for the user. PR #13 round 2: 1, 2, 3 confirmed fixed, 5 and 6 fixed, 4 is card PR13-4. Nothing is in progress; nobody is working on this lane
+- Branch: claude/p7-f1-pricing · PR: #14 (draft) · Base: main@e29fad5
+- Verified: 3ac8a8e · verify.py phase P7 on python and java with test_quote_follows_the_formula[30 days] (P1) left out on the command line → both green, all the rest of P0 to P7; that one case is still red by design of card P7-C1, so the plain command exits 1. change_vs_cancel.py 30 rounds on both stacks, 0 wrong. CI 4/4 green
+- Review: self-check only for P7; PR #13 (P6) was reviewed after its merge: reports/review/Codex Review PR13 2026-12-16.md
+- Next: the 30-day case in tests/acceptance/P1/test_booking_api.py (line 133) becomes 6 * DAY (user, or a session the user tells directly); then verify.py phase P7 on both stacks, tick P7-F2-T1, P7-F2-T2 and P7-F7-T1, label PR #14 needs-review, start P9 on top. Card PR13-4 when answered
+- Blocked: P7-F2-T1, P7-F2-T2 and P7-F7-T1, so all of P9 and P10: 30 * DAY must become 6 * DAY in the locked tests/acceptance/P1/test_booking_api.py (line 133); a cloud session was refused that edit (auto mode) and does not try it again
+- Watch out: tests/acceptance/** and contracts/ are locked; a cold container needs gen_proto.py before pip install, and Gradle with --max-workers=1, several times (Maven Central answers 429)
+- For the user: (1) change 30 * DAY to 6 * DAY in that line, or tell a session directly to do it (recommended); or drop the discount (card D3) and its 8 tests. (2) Card PR13-4 in docs/Tasks.md 8.4: store the daily rate with a class hold (a new column)? Recommended: A, yes. (3) Push the tag p6-done on e29fad5 (the cloud gets 403)
+
 ## 2026-12-16 13:58 · Card PR13-4; PR #13 findings 1, 2, 3 confirmed · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P7 prices and payments, 17 of 20 tasks done. This session works through the Codex findings on the merged PR #13 (inbox 2026-12-16 13:10); the last three tasks wait for the user
 - Status: in progress, PR #13 findings. Done: 1, 2, 3 confirmed, 5 and 6 fixed, 4 reproduced with a card. Left: full checks on both stacks
