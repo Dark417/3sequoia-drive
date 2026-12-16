@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 13:56 · Start mark: Codex findings on PR #13 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P7 prices and payments, 17 of 20 tasks done. This session works through the Codex findings on the merged PR #13 (inbox 2026-12-16 13:10); the last three tasks wait for the user
+- Status: in progress, PR #13 findings. Steps: 1) confirm 1, 2, 3 with tests; 2) fix 5 (class offers against the filters); 3) fix 6 (the probe); 4) reproduce 4 and write its card; 5) checks on both stacks
+- Branch: claude/p7-f1-pricing · PR: #14 (draft) · Base: main@e29fad5
+- Verified: 3570006's state, see the entry below; nothing new run yet
+- Review: self-check only for P7; PR #13 (P6) was reviewed after its merge: reports/review/Codex Review PR13 2026-12-16.md
+- Next: finding 5, then 6, then the card for 4
+- Blocked: P7-F2-T1, P7-F2-T2 and P7-F7-T1, so all of P9 and P10: 30 * DAY must become 6 * DAY in the locked tests/acceptance/P1/test_booking_api.py (line 133); a cloud session was refused that edit (auto mode) and does not try it again
+- Watch out: tests/acceptance/** and contracts/ are locked; a cold container needs gen_proto.py before pip install, and Gradle with --max-workers=1, several times (Maven Central answers 429)
+- For the user: (1) change 30 * DAY to 6 * DAY in that line, or tell a session directly to do it (recommended); or drop the discount (card D3) and its 8 tests. (2) Card PR13-4 in docs/Tasks.md 8.4: store the daily rate with a class hold (a new column)? Recommended: A, yes. (3) Push the tag p6-done on e29fad5 (the cloud gets 403)
+
 ## 2026-12-16 02:33 · Handoff: booking-service no longer hangs when it stops; one number in a locked test is left · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P7 prices and payments, 17 of 20 tasks done. This session fixed the last open finding of the self-check (a hang when booking-service stops)
 - Status: stopped: every remaining task waits for one number in a locked test. Nothing is in progress; nobody is working on this lane
