@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 02:02 · Start mark: self-check finding 3 (booking may hang when it stops) · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P7 prices and payments, 17 of 20 tasks done. This session fixes the one open finding of the self-check; the last three tasks wait for the user
+- Status: in progress, finding 3. Steps: 1) reproduce (done: 60 cancelled rounds, 59 left a task behind, 15 event loops never ended); 2) tests that are red; 3) the round and the stop of booking-service wait for everything they cancelled; 4) checks
+- Branch: claude/p7-f1-pricing · PR: #14 (draft) · Base: main@e29fad5
+- Verified: 48f766f: CI 4/4 green; phase P7 red on one test on both stacks (the 30 * DAY case below)
+- Review: self-check only; PR #13 (P6) is merged and review-pending
+- Next: finding 3; then nothing is left that does not wait for the user
+- Blocked: P7-F2-T1, P7-F2-T2 and P7-F7-T1, so all of P9 and P10: 30 * DAY must become 6 * DAY in the locked tests/acceptance/P1/test_booking_api.py (line 133); a cloud session was refused that edit (auto mode) and does not try it again
+- Watch out: tests/acceptance/** and contracts/ are locked; a cold container needs gen_proto.py before pip install, and Gradle with --max-workers=1, several times (Maven Central answers 429)
+- For the user: change 30 * DAY to 6 * DAY in that line, or tell a session directly to do it (recommended); or drop the discount (card D3) and its 8 tests. Also: push the tag p6-done on e29fad5 (the cloud gets 403)
+
 ## 2026-12-16 01:34 · Handoff: the discount is written on both stacks; one number in a locked test is left · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P7 prices and payments, 17 of 20 tasks done. This session writes the discount code (P7-F2) without touching the locked P1 test
 - Status: stopped: every remaining task waits for that one number. Nothing is in progress; nobody is working on this lane
