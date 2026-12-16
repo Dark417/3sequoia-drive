@@ -92,7 +92,7 @@ export default function TripsPage() {
             <button type="button" className="more" data-testid="trip-details" aria-expanded={open === t.id} onClick={() => setOpen(open === t.id ? null : t.id)}>
               {open === t.id ? 'Hide price and payment' : 'Price and payment'}
             </button>
-            {open === t.id && <TripDetails key={t.status + t.totalCents} code={t.confirmationCode} items={t.lineItems} options={options} />}
+            {open === t.id && <TripDetails key={`${t.status} ${t.pickupAt} ${t.returnAt}`} code={t.confirmationCode} items={t.lineItems} options={options} />}
             {changing === t.id && (
               <ChangeDates
                 code={t.confirmationCode}
