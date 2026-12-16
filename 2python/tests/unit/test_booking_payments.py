@@ -1,4 +1,5 @@
 """P7-F5-T3 and T5: booking and payment agree in the end, wherever a call gets lost. Real fleet, real ledger."""
+import asyncio
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -6,6 +7,7 @@ from sqlalchemy import select, text
 
 from booking_service import changes, counter, orphans, pending
 from booking_service import schema as booking_schema
+from booking_service.fleet_client import FleetUnreachableError
 from booking_service.models import Reservation
 from booking_service.payment_client import PaymentClient, PaymentError, PaymentUnreachableError
 from test_booking_schema import CANCEL, CREATE, NOW, ctx, error_of, run  # noqa: F401  ctx is a fixture
@@ -114,6 +116,25 @@ async def test_a_return_while_payment_is_down_takes_the_money_once_later(ctx, ba
     getattr(bank, how).clear()
     assert await settle_all(ctx) == 1
     assert await shown(ctx) == ("COMPLETED", False, [("AUTHORIZED", row.total_cents), ("CAPTURED", row.total_cents), ("CHARGED", 2100)])
+
+
+async def test_a_no_show_waits_for_payment_also_when_fleet_fails(ctx, bank, monkeypatch):  # noqa: F811
+    """What mark_no_shows started is done when it answers; the failed release must not leave the Void running behind it."""
+    from booking_service.no_show import mark_no_shows
+    await book(ctx)
+    ask = bank._ask
+
+    async def slow(*args):
+        await asyncio.sleep(0.2)
+        return await ask(*args)
+
+    async def down(*_):
+        raise FleetUnreachableError("ReleaseHold failed: UNAVAILABLE")
+    monkeypatch.setattr(bank, "_ask", slow)
+    monkeypatch.setattr(ctx["fleet"], "release_hold", down)
+    assert await mark_no_shows(ctx["session_factory"], ctx["fleet"], bank, datetime(2030, 7, 1, tzinfo=timezone.utc), timedelta(hours=24)) == 1
+    row = await row_of(ctx)
+    assert (row.status, row.payment_pending) == ("NO_SHOW", False)
 
 
 async def test_a_no_show_gives_the_authorization_back(ctx, bank):  # noqa: F811

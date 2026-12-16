@@ -70,15 +70,18 @@ async def mark_no_shows(sessions: async_sessionmaker[AsyncSession], fleet: Fleet
     slots = asyncio.Semaphore(RELEASES_AT_ONCE)
     releases: list[asyncio.Task] = []
 
-    async def release(row: Reservation) -> None:
-        hold = row.hold
-        try:  # Design Doc 4.4: the status is committed first, then the hold is released and the authorization given back (P7)
-            await asyncio.gather(fleet.release_hold(hold, RELEASE_TIMEOUT_SECONDS), pending.settle(sessions, fleet, payments, row))
+    async def let_go(hold: str) -> None:
+        try:
+            await fleet.release_hold(hold, RELEASE_TIMEOUT_SECONDS)
         except (FleetError, asyncio.CancelledError) as e:
             # Not retried: the reservation is no longer CONFIRMED. The hold is an orphan, never a double booking.
             log.error("ReleaseHold failed for no-show reservation %s", hold, exc_info=True)
             if isinstance(e, asyncio.CancelledError):  # the service gave up waiting for this round
                 raise
+
+    async def release(row: Reservation) -> None:
+        try:  # Design Doc 4.4: the status is committed first, then the hold is released and the authorization given back (P7)
+            await asyncio.gather(let_go(row.hold), pending.settle(sessions, fleet, payments, row))
         finally:
             slots.release()
 
