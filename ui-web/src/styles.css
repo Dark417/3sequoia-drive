@@ -123,3 +123,13 @@ body { margin: 0; background: var(--bg); line-height: 1.4; }
 .rows li + li { border-top: 1px solid var(--line); }
 .row-actions { display: flex; align-items: center; gap: 8px; }
 @media (max-width: 600px) { .admin .filters input, .admin .filters select { width: 100%; } }
+
+.extras { display: flex; flex-wrap: wrap; gap: 12px 16px; margin: 16px 0; }
+.extras label { display: grid; gap: 4px; min-width: 0; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+.extras select { width: 220px; max-width: 100%; padding: 8px 10px; font: inherit; font-weight: 400; color: var(--ink); background: #fff; border: 1px solid #c3cfc8; border-radius: 6px; }
+@media (max-width: 600px) { .extras label, .extras select { width: 100%; } }
+.quote dl[aria-busy='true'] { opacity: 0.6; }
+.more { margin-top: 8px; padding: 0; font: inherit; font-size: 0.9rem; font-weight: 600; color: var(--green); background: none; border: 0; text-decoration: underline; cursor: pointer; }
+.trip-price { margin-top: 10px; font-size: 0.9rem; }
+.trip-price dl { gap: 2px 24px; margin: 0 0 10px; }
+.trip-price ul { margin: 4px 0 0; padding: 0; list-style: none; }

@@ -1,16 +1,19 @@
 import { useState } from 'react';
 import { changeErrorText, formatMoney, localToUtcIso, utcIsoToLocal } from './format';
 import { ApiError, failureText, gql } from './graphql';
+import { LINE_ITEMS, type LineItem } from './price';
 
 export interface Dates {
   pickupAt: string;
   returnAt: string;
   totalCents: number;
+  lineItems: LineItem[];
 }
 
 const ARGS = '$c: String!, $p: DateTime!, $r: DateTime!';
 const QUOTE = `query QuoteChange(${ARGS}) { quoteChange(confirmationCode: $c, pickupAt: $p, returnAt: $r) { totalCents } }`;
-const CHANGE = `mutation ChangeDates(${ARGS}) { changeReservationDates(confirmationCode: $c, pickupAt: $p, returnAt: $r) { pickupAt returnAt totalCents } }`;
+const CHANGE = `mutation ChangeDates(${ARGS}, $t: Int) { changeReservationDates(confirmationCode: $c, pickupAt: $p, returnAt: $r, expectedTotalCents: $t) {
+  pickupAt returnAt totalCents ${LINE_ITEMS} } }`;
 
 /**
  * What a field stands for. One that still shows the trip's own time is that very instant: the text has no seconds, and an hour that
@@ -42,6 +45,8 @@ export default function ChangeDates({ code, trip, onChanged }: { code: string; t
     try {
       await work();
     } catch (e) {
+      const { code: problem, extensions } = e as ApiError;
+      if (problem === 'PRICE_CHANGED') setNewTotal(extensions?.totalCents as number); // the next click accepts it
       setError(failureText(e, changeErrorText((e as ApiError).code, p!, r!)));
     } finally {
       setBusy(false);
@@ -51,7 +56,7 @@ export default function ChangeDates({ code, trip, onChanged }: { code: string; t
   const check = () =>
     attempt(async () => setNewTotal((await gql<{ quoteChange: { totalCents: number } }>(QUOTE, { c: code, p, r })).quoteChange.totalCents));
   const confirm = () =>
-    attempt(async () => onChanged((await gql<{ changeReservationDates: Dates }>(CHANGE, { c: code, p, r })).changeReservationDates));
+    attempt(async () => onChanged((await gql<{ changeReservationDates: Dates }>(CHANGE, { c: code, p, r, t: newTotal })).changeReservationDates));
 
   return (
     <div className="change">
