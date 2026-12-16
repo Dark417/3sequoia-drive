@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 107 / 147**
+**Done 108 / 147**
 
 - [x] **P0** (4/4)
   - [x] `P0-1` Harness: scripts/verify.py, scripts/dev.py, 2python project, fleet-service with /healthz
@@ -134,7 +134,7 @@
     - [x] `P6-F9-T2` 1java reconciliation: the same
   - [x] **P6-F10** (1/1)
     - [x] `P6-F10-T1` Phase exit: parity P6 steps, two concurrency probes, docs
-- [ ] **P7** (8/20)
+- [ ] **P7** (9/20)
   - [x] **P7-F0** (3/3)
     - [x] `P7-F0-T1` Planner: contracts (booking, fleet, payment.proto), locked tests/acceptance/P7, testids
     - [x] `P7-F0-T2` 2python payment-service skeleton: ports, ledger table, /healthz, dev.py
@@ -145,9 +145,9 @@
   - [ ] **P7-F2** (0/2)
     - [ ] `P7-F2-T1` 2python weekly and monthly discounts, shared vectors · blocked
     - [ ] `P7-F2-T2` 1java discounts: the same vectors · blocked
-  - [ ] **P7-F3** (1/2)
+  - [x] **P7-F3** (2/2)
     - [x] `P7-F3-T1` 2python options
-    - [ ] `P7-F3-T2` 1java options: the same
+    - [x] `P7-F3-T2` 1java options: the same
   - [ ] **P7-F4** (0/2)
     - [ ] `P7-F4-T1` 2python one-way rentals
     - [ ] `P7-F4-T2` 1java one-way rentals: the same
