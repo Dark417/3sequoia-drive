@@ -1,8 +1,10 @@
+import asyncio
 from datetime import datetime, timezone
 
 import httpx
 import pytest
 
+from booking_service import main
 from booking_service.main import app
 from sequoia_common.auth import issue_token
 
@@ -22,6 +24,28 @@ async def client(tmp_path, monkeypatch):
 async def test_healthz(client):
     r = await client.get("/healthz")
     assert r.status_code == 200 and r.json() == {"status": "ok"}
+
+
+async def test_a_stop_waits_for_the_jobs_and_cancels_none(tmp_path, monkeypatch):
+    """Self-check P7, finding 3: a database connection cancelled while it closes can keep the process for ever."""
+    ended = []
+
+    def job(name, seconds):
+        async def run(*args):
+            stop = args[-1]
+            await stop.wait()
+            await asyncio.sleep(seconds)  # the round it is in
+            ended.append(name)
+        return run
+
+    monkeypatch.setenv("JWT_SECRET", SECRET)
+    monkeypatch.setenv("BOOKING_DB_URL", f"sqlite+aiosqlite:///{(tmp_path / 'booking.db').as_posix()}")
+    monkeypatch.setattr(main, "run_every_minute", job("no-shows", 5.5))  # a round takes up to about 8 s; it was cut off after 5
+    monkeypatch.setattr(main, "run_every_hour", job("orphans", 0))
+    monkeypatch.setattr(main.pending, "run_every_minute", job("pending", 0.1))
+    async with app.router.lifespan_context(app):
+        pass
+    assert ended == ["orphans", "pending", "no-shows"]
 
 
 @pytest.mark.parametrize("path", ["/", "/reservations", "/quote", "/docs", "/openapi.json", "/redoc"])

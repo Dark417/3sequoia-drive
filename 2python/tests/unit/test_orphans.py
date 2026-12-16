@@ -4,8 +4,9 @@ import sqlite3
 from datetime import datetime, timedelta, timezone
 
 import pytest
+from sqlalchemy import select
 
-from booking_service import orphans
+from booking_service import orphans, pending
 from booking_service.db import init_db, make_engine, make_session_factory
 from booking_service.fleet_client import FleetClient, FleetUnreachableError, VehicleUnavailableError
 from booking_service.models import Reservation
@@ -99,3 +100,42 @@ async def test_a_failed_round_is_logged_and_the_next_one_works(sessions, fleet, 
     assert [r.levelname for r in caplog.records if "clean-up failed" in r.getMessage()] == ["ERROR"]
     monkeypatch.undo()
     assert await left(fleet) == set()
+
+
+async def test_a_stop_ends_the_round_after_the_call_it_is_at(sessions, fleet, monkeypatch):
+    """The stop waits for the job, so a long round must not go on to its time limit."""
+    for day in range(3):
+        await fleet.create_hold("1", START + day * DAY, START + (day + 1) * DAY, f"nobody-{day}")
+    monkeypatch.setattr(orphans, "EVERY_SECONDS", 0.01)
+    real, stop = fleet.release_hold, asyncio.Event()
+
+    async def stopped_meanwhile(*args):
+        stop.set()
+        await real(*args)
+
+    monkeypatch.setattr(fleet, "release_hold", stopped_meanwhile)
+    # payments None: the authorizations are not asked for after the stop
+    await asyncio.wait_for(orphans.run_every_hour(sessions, fleet, None, lambda: in_minutes(11), stop), 5)
+    assert len(await left(fleet)) == 2
+
+
+async def test_a_stop_ends_the_pending_round_after_the_reservation_it_is_at(sessions, monkeypatch):
+    async with sessions() as session:
+        session.add_all(Reservation(
+            id=f"late-{i}", confirmation_code=f"SQ-L{i}", vehicle_id="1", customer_id="7", pickup_at=START, return_at=START + DAY, status="NO_SHOW",
+            days=1, daily_rate_cents=1, subtotal_cents=1, tax_cents=0, total_cents=1, created_at=START, authorization_key=f"late-{i}:auth:1",
+            payment_pending=True) for i in range(3))
+        await session.commit()
+    monkeypatch.setattr(pending, "EVERY_SECONDS", 0.01)
+    stop, voided = asyncio.Event(), []
+
+    class Payments:
+        async def void(self, key, *_):
+            stop.set()
+            voided.append(key)
+
+    await asyncio.wait_for(pending.run_every_minute(sessions, None, Payments(), stop), 5)
+    assert voided == ["late-0:auth:1"]
+    async with sessions() as session:
+        left_over = (await session.scalars(select(Reservation.id).where(Reservation.payment_pending).order_by(Reservation.id))).all()
+    assert left_over == ["late-1", "late-2"]  # the next start goes on with them

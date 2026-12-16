@@ -72,15 +72,16 @@ async def _note(sessions: async_sessionmaker[AsyncSession], row: Reservation, do
         return row
 
 
-async def settle_all(sessions: async_sessionmaker[AsyncSession], fleet: FleetClient, payments: PaymentClient) -> int:
-    """One round of the job: how many reservations wait for nothing any more."""
+async def settle_all(sessions: async_sessionmaker[AsyncSession], fleet: FleetClient, payments: PaymentClient,
+                     stop: asyncio.Event | None = None) -> int:
+    """One round of the job: how many reservations wait for nothing any more. After `stop` no further one is begun."""
     stop_at = time.monotonic() + ROUND_SECONDS
     async with sessions() as session:
         rows = (await session.scalars(select(Reservation).where(
             or_(Reservation.move_pending, Reservation.payment_pending)).order_by(Reservation.id).limit(MOST_AT_ONCE))).all()
     done = 0
     for row in rows:
-        if time.monotonic() >= stop_at:
+        if time.monotonic() >= stop_at or (stop is not None and stop.is_set()):
             break
         now = await settle(sessions, fleet, payments, row)
         done += not (now.move_pending or now.payment_pending)
@@ -88,14 +89,14 @@ async def settle_all(sessions: async_sessionmaker[AsyncSession], fleet: FleetCli
 
 
 async def run_every_minute(sessions: async_sessionmaker[AsyncSession], fleet: FleetClient, payments: PaymentClient, stop: asyncio.Event) -> None:
-    """Until `stop` is set; a round that has begun is finished first. One failed round does not end it."""
+    """Until `stop` is set; a round that has begun ends after the reservation it is at. One failed round does not end it."""
     while True:
         with contextlib.suppress(TimeoutError):
             await asyncio.wait_for(stop.wait(), EVERY_SECONDS)
         if stop.is_set():
             return
         try:
-            done = await settle_all(sessions, fleet, payments)
+            done = await settle_all(sessions, fleet, payments, stop)
             if done:
                 log.info("settled %d reservation(s)", done)
         except Exception:

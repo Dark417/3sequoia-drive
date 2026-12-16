@@ -119,23 +119,6 @@ async def test_a_stop_lets_the_round_in_progress_finish(monkeypatch):
     assert finished == [1]
 
 
-async def test_a_release_cut_off_by_the_stop_is_an_error_line(ctx, staff, code, monkeypatch, caplog):  # noqa: F811
-    releasing = asyncio.Event()
-
-    async def hang(*_):
-        releasing.set()
-        await asyncio.Event().wait()
-
-    monkeypatch.setattr(ctx["fleet"], "release_hold", hang)
-    now = PICKUP_AT + timedelta(days=2)
-    task = asyncio.create_task(no_show.mark_no_shows(ctx["session_factory"], ctx["fleet"], ctx["payments"], now, timedelta(hours=24)))
-    await releasing.wait()
-    task.cancel()
-    with pytest.raises(asyncio.CancelledError):
-        await task
-    assert [r.levelname for r in caplog.records if "ReleaseHold failed for no-show" in r.getMessage()] == ["ERROR"]
-
-
 async def backlog(ctx, n: int) -> None:  # noqa: F811
     """`n` CONFIRMED reservations of long ago, straight into the table."""
     ctx["clock"].now = PICKUP_AT

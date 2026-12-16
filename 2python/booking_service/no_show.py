@@ -25,7 +25,6 @@ RELEASE_TIMEOUT_SECONDS = 3
 RELEASES_AT_ONCE = 10
 SETTLED_BY = (Reservation.id, Reservation.hold_key, Reservation.status, Reservation.authorization_key, Reservation.payment_pending,
               Reservation.move_pending)  # what the release and pending.settle look at
-STOP_SECONDS = 5  # how long a stopping service waits for the round in progress (1java: NoShows.stop)
 
 
 def load_grace() -> timedelta:
@@ -73,11 +72,9 @@ async def mark_no_shows(sessions: async_sessionmaker[AsyncSession], fleet: Fleet
     async def let_go(hold: str) -> None:
         try:
             await fleet.release_hold(hold, RELEASE_TIMEOUT_SECONDS)
-        except (FleetError, asyncio.CancelledError) as e:
+        except FleetError:
             # Not retried: the reservation is no longer CONFIRMED. The hold is an orphan, never a double booking.
             log.error("ReleaseHold failed for no-show reservation %s", hold, exc_info=True)
-            if isinstance(e, asyncio.CancelledError):  # the service gave up waiting for this round
-                raise
 
     async def release(row: Reservation) -> None:
         try:  # Design Doc 4.4: the status is committed first, then the hold is released and the authorization given back (P7)
@@ -101,10 +98,6 @@ async def mark_no_shows(sessions: async_sessionmaker[AsyncSession], fleet: Fleet
                     releases.append(asyncio.create_task(release(Reservation(**row._mapping))))
                 else:
                     slots.release()
-    except asyncio.CancelledError:  # the service gave up waiting for this round, wherever it was
-        for task in releases:
-            task.cancel()
-        raise
     except TimeoutError:
         log.warning("the no-show round stopped early: no free database connection")
     except OperationalError as e:
