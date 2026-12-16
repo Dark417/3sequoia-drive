@@ -24,6 +24,8 @@
 #   INVALID_OPTION         quote, quoteClass, createReservation, createClassReservation (P7): an option has an unknown code, is listed
 #                          twice, or its quantity is below 1 or over maxQuantity
 #   LOCATION_NOT_FOUND     the same four operations (P7): dropoffLocationId names no location
+#   PRICE_CHANGED          createReservation, createClassReservation, changeReservationDates (P7): expectedTotalCents is given and the
+#                          price is another one now. extensions.totalCents is the new total. Nothing is booked, held or changed.
 #   PAYMENT_DECLINED       createReservation, createClassReservation (P7): the card was declined. Nothing is booked or held.
 #   PAYMENT_TIMEOUT        the same two and changeReservationDates (P7): payment-service did not answer in time, or is down. Nothing
 #                          is booked or changed, and an authorization that got through all the same is given back.
@@ -38,9 +40,9 @@
 #                          vehicle when the reservation was booked by class. The status does not change.
 # Validation order when several apply (local checks first, then the calls to user, fleet and payment):
 # INVALID_DATES, PICKUP_IN_PAST, RENTAL_TOO_LONG, INVALID_OPTION (P7), LICENSE_EXPIRED, VEHICLE_NOT_FOUND, LOCATION_NOT_FOUND (P7),
-# VEHICLE_UNAVAILABLE, PAYMENT_DECLINED and PAYMENT_TIMEOUT (P7).
+# VEHICLE_UNAVAILABLE, PRICE_CHANGED, PAYMENT_DECLINED and PAYMENT_TIMEOUT (P7).
 # P6, by class: the same without the two about a vehicle; CLASS_UNAVAILABLE comes after LOCATION_NOT_FOUND. P6, quoteChange and changeReservationDates: INVALID_DATES,
-# PICKUP_IN_PAST, RENTAL_TOO_LONG, RESERVATION_NOT_FOUND, CANNOT_CHANGE, then (changeReservationDates only) LICENSE_EXPIRED,
+# PICKUP_IN_PAST, RENTAL_TOO_LONG, RESERVATION_NOT_FOUND, CANNOT_CHANGE, then (changeReservationDates only) LICENSE_EXPIRED, PRICE_CHANGED (P7),
 # VEHICLE_UNAVAILABLE, PAYMENT_TIMEOUT (P7). A change that fails leaves the reservation and its hold exactly as they were.
 # createReservation for a token whose account no longer exists: UNAUTHENTICATED, where LICENSE_EXPIRED would be checked.
 # Staff operations: UNAUTHENTICATED, FORBIDDEN, BAD_USER_INPUT or INVALID_READING (the values alone), RESERVATION_NOT_FOUND
@@ -111,22 +113,24 @@ type Mutation {
   """
   Books the vehicle for [pickupAt, returnAt) for the signed-in customer. The price is the quote for the same arguments.
   P7: totalCents is authorized on paymentMethod, TEST_APPROVED when it is left out or null.
+  expectedTotalCents is the total the customer saw: another price is PRICE_CHANGED. Left out or null: not checked.
   """
-  createReservation(vehicleId: ID!, pickupAt: DateTime!, returnAt: DateTime!, options: [OptionInput!], dropoffLocationId: ID, paymentMethod: PaymentMethod): Reservation!
+  createReservation(vehicleId: ID!, pickupAt: DateTime!, returnAt: DateTime!, options: [OptionInput!], dropoffLocationId: ID, paymentMethod: PaymentMethod, expectedTotalCents: Int): Reservation!
 
   """
   P6: books "this class at this location" for the signed-in customer. A free vehicle is assigned and held at once (the one
   with the lowest id); Staff may swap it at pick-up. The price is the quoteClass for the same arguments.
-  P7: paymentMethod as in createReservation.
+  P7: paymentMethod and expectedTotalCents as in createReservation.
   """
-  createClassReservation(locationId: ID!, vehicleClass: VehicleClass!, pickupAt: DateTime!, returnAt: DateTime!, options: [OptionInput!], dropoffLocationId: ID, paymentMethod: PaymentMethod): Reservation!
+  createClassReservation(locationId: ID!, vehicleClass: VehicleClass!, pickupAt: DateTime!, returnAt: DateTime!, options: [OptionInput!], dropoffLocationId: ID, paymentMethod: PaymentMethod, expectedTotalCents: Int): Reservation!
 
   """
   P6: moves a CONFIRMED reservation of the signed-in customer to other dates, on the same vehicle. The confirmation code and
   dailyRateCents stay; days, subtotalCents, taxCents and totalCents follow the new dates. The old dates are free again.
-  The new dates may overlap the old ones. P7: lineItems as in quoteChange; the new total is authorized on the same card.
+  The new dates may overlap the old ones. P7: lineItems as in quoteChange; the new total is authorized on the same card;
+  expectedTotalCents as in createReservation.
   """
-  changeReservationDates(confirmationCode: String!, pickupAt: DateTime!, returnAt: DateTime!): Reservation!
+  changeReservationDates(confirmationCode: String!, pickupAt: DateTime!, returnAt: DateTime!, expectedTotalCents: Int): Reservation!
 
   "CONFIRMED -> CANCELLED, and the vehicle is free again for that time range."
   cancelReservation(confirmationCode: String!): Reservation!

@@ -160,7 +160,7 @@ class Payment:
 
 def _no_extras_yet(*given: object) -> None:
     if any(x is not None for x in given):
-        raise _not_implemented("options, dropoffLocationId and paymentMethod")
+        raise _not_implemented("options, dropoffLocationId, paymentMethod and expectedTotalCents")
 
 
 @strawberry.federation.type(keys=[Key(fields="id", resolvable=False)], description="Owned by the user subgraph; booking only references it by id.")
@@ -474,12 +474,13 @@ class Query:
 class Mutation:
     @strawberry.mutation(description=(
         "Books the vehicle for [pickupAt, returnAt) for the signed-in customer. The price is the quote for the same arguments.\n"
-        "P7: totalCents is authorized on paymentMethod, TEST_APPROVED when it is left out or null."
+        "P7: totalCents is authorized on paymentMethod, TEST_APPROVED when it is left out or null.\n"
+        "expectedTotalCents is the total the customer saw: another price is PRICE_CHANGED. Left out or null: not checked."
     ))
     async def create_reservation(self, info: Info, vehicle_id: strawberry.ID, pickup_at: DateTime, return_at: DateTime,
                                  options: list[OptionInput] | None = None, dropoff_location_id: strawberry.ID | None = None,
-                                 payment_method: PaymentMethod | None = None) -> Reservation:
-        _no_extras_yet(options, dropoff_location_id, payment_method)
+                                 payment_method: PaymentMethod | None = None, expected_total_cents: int | None = None) -> Reservation:
+        _no_extras_yet(options, dropoff_location_id, payment_method, expected_total_cents)
 
         async def take_hold(reservation_id: str, confirmation_code: str, stop_at: float) -> tuple[str, pricing.Price]:
             price = await _price(info, vehicle_id, pickup_at, return_at, stop_at - time.monotonic())  # steps 2 and 3
@@ -499,13 +500,13 @@ class Mutation:
     @strawberry.mutation(description=(
         "P6: books \"this class at this location\" for the signed-in customer. A free vehicle is assigned and held at once (the one\n"
         "with the lowest id); Staff may swap it at pick-up. The price is the quoteClass for the same arguments.\n"
-        "P7: paymentMethod as in createReservation."
+        "P7: paymentMethod and expectedTotalCents as in createReservation."
     ))
     async def create_class_reservation(self, info: Info, location_id: strawberry.ID, vehicle_class: VehicleClass, pickup_at: DateTime,
                                        return_at: DateTime, options: list[OptionInput] | None = None,
                                        dropoff_location_id: strawberry.ID | None = None,
-                                       payment_method: PaymentMethod | None = None) -> Reservation:
-        _no_extras_yet(options, dropoff_location_id, payment_method)
+                                       payment_method: PaymentMethod | None = None, expected_total_cents: int | None = None) -> Reservation:
+        _no_extras_yet(options, dropoff_location_id, payment_method, expected_total_cents)
 
         async def take_hold(reservation_id: str, confirmation_code: str, stop_at: float) -> tuple[str, pricing.Price]:
             try:
@@ -522,9 +523,12 @@ class Mutation:
     @strawberry.mutation(description=(
         "P6: moves a CONFIRMED reservation of the signed-in customer to other dates, on the same vehicle. The confirmation code and\n"
         "dailyRateCents stay; days, subtotalCents, taxCents and totalCents follow the new dates. The old dates are free again.\n"
-        "The new dates may overlap the old ones. P7: lineItems as in quoteChange; the new total is authorized on the same card."
+        "The new dates may overlap the old ones. P7: lineItems as in quoteChange; the new total is authorized on the same card;\n"
+        "expectedTotalCents as in createReservation."
     ))
-    async def change_reservation_dates(self, info: Info, confirmation_code: str, pickup_at: DateTime, return_at: DateTime) -> Reservation:
+    async def change_reservation_dates(self, info: Info, confirmation_code: str, pickup_at: DateTime, return_at: DateTime,
+                                       expected_total_cents: int | None = None) -> Reservation:
+        _no_extras_yet(expected_total_cents)
         began = time.monotonic()  # before the first read: it may wait for a connection, too
         row, pickup_at, return_at = await _changeable(info, confirmation_code, pickup_at, return_at)
         stop_at = began + CREATE_CALLS_SECONDS

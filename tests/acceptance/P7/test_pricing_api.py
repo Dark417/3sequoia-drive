@@ -211,6 +211,42 @@ def test_the_fee_is_that_of_the_pick_up_location(boss, anon_gw, here):
     assert shown(anon_gw(QUOTE, {"v": add(boss, here), **days(0, 1), "d": airport})["quote"]) == price(5000, 1, one_way=True)
 
 
+EXPECT = ("mutation($v: ID!, $p: DateTime!, $r: DateTime!, $t: Int" + EXTRA + ") { createReservation(vehicleId: $v, pickupAt: $p, returnAt: $r, "
+          "expectedTotalCents: $t" + PASS + ") {" + RESERVATION + "} }")
+EXPECT_CLASS = ("mutation($l: ID!, $c: VehicleClass!, $p: DateTime!, $r: DateTime!, $t: Int" + EXTRA + ") { createClassReservation(locationId: $l, "
+                "vehicleClass: $c, pickupAt: $p, returnAt: $r, expectedTotalCents: $t" + PASS + ") {" + RESERVATION + "} }")
+EXPECT_CHANGE = ("mutation($n: String!, $p: DateTime!, $r: DateTime!, $t: Int) { changeReservationDates(confirmationCode: $n, pickupAt: $p, "
+                 "returnAt: $r, expectedTotalCents: $t) {" + RESERVATION + "} }")
+
+
+def new_total(gql, query: str, variables: dict) -> int:
+    """What PRICE_CHANGED says the price is now."""
+    error = gql.raw(query, variables)["errors"][0]
+    assert error["extensions"]["code"] == "PRICE_CHANGED", error
+    return error["extensions"]["totalCents"]
+
+
+def test_another_price_than_the_customer_saw_books_nothing(boss, me, here):
+    """Card P6-C1 = A (review PR #13, finding 3)."""
+    v = add(boss, here)
+    one, by_class = {"v": v, **days(0, 2)}, {"l": here, "c": "MIDSIZE", **days(0, 2)}
+    seen = me(QUOTE, one)["quote"]["totalCents"]
+    boss(UPDATE_VEHICLE, {"id": v, "i": vehicle_input(here, dailyRateCents=6000)})
+    now = price(6000, 2)["totalCents"]
+    for query, at in ((EXPECT, one), (EXPECT_CLASS, by_class)):
+        assert new_total(me, query, {**at, "t": seen}) == now
+        assert is_free(me, v, days(0, 2)), "nothing is held"
+    assert me("{ reservations { id } }")["reservations"] == []
+    r = me(EXPECT, {**one, "t": now})["createReservation"]
+    assert shown(r) == price(6000, 2)
+    assert me.error_code(EXPECT, {**one, "t": seen}) == "VEHICLE_UNAVAILABLE", "said before the price"
+    n = {"n": r["confirmationCode"], **days(0, 3)}
+    assert new_total(me, EXPECT_CHANGE, {**n, "t": now}) == price(6000, 3)["totalCents"]
+    assert me(MINE, {"n": r["confirmationCode"]})["reservation"] == r
+    assert shown(me(EXPECT_CHANGE, {**n, "t": price(6000, 3)["totalCents"]})["changeReservationDates"]) == price(6000, 3)
+    assert me(EXPECT_CLASS, {**by_class, **days(3, 4), "t": price(6000, 1)["totalCents"]})["createClassReservation"]["status"] == "CONFIRMED"
+
+
 # --- F7.3: discounts. Every other test here stays below 7 days. ------------------------------
 
 @pytest.mark.parametrize("n, kind", [(6, None), (7, "WEEKLY_DISCOUNT"), (27, "WEEKLY_DISCOUNT"), (28, "MONTHLY_DISCOUNT"), (30, "MONTHLY_DISCOUNT")])

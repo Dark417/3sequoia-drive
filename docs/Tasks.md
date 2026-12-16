@@ -1664,6 +1664,7 @@ P7 开始真的扣款，所以最好在 P7 的 F5 以前定。
 - **异地还车的规则（D4）两个方向都要管**：这辆车后面有订单或停用，就不能异地还；反过来，异地的单在还车之前，后面什么都不能订。做法：有还车门店的 hold 在查重叠时当作没有结束时间；还车时 `MoveVehicle` 把车搬到新门店，并让这个 hold 恢复成普通的。
   - `MoveVehicle` 只认 hold 的 key，重复调用没有作用，所以还车后 fleet 没回答可以一直重试。没搬成之前，每小时的对账**不许**放掉这个 hold。
   - `CreateHold.location_id`：报价时车在哪家店。报价和占车之间车可能刚被搬走，不一致就当 `VEHICLE_UNAVAILABLE`。
+- **卡 P6-C1（价格变了）**：三个写操作加可选的 `expectedTotalCents`；不同就答 `PRICE_CHANGED`，新总价在 `extensions.totalCents`，什么都不占。实现在 F1-T1、F1-T2（两个 stack）和 F6-T1（页面：`reserve-error` 说价格变了，报价刷新成新价，再点一次才下单；改日期的表单同样）。
 - **订单自己记取车门店**：`pickup_location_id`。异地还车后车在别处，旧行程不能跟着变。P7 以前的订单是 `null`，页面退回去用车现在的门店。
 - **账本比 Plan 4 多一列 `authorization_key`**：`CAPTURE` 和 `VOID` 指向同一笔预授权，一个部分唯一索引保证最多结束一次。**比 Plan 多一个 RPC `ListOpenAuthorizations`**：F5-T5 的每小时对账要知道哪些预授权还开着。
 - **作废先到**：记一行金额 0 的 `VOID`，之后同一个 key 的预授权被拒。`ListEntries` 和页面不显示金额 0 的行。

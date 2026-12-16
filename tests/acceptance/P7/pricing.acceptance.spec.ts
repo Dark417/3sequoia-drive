@@ -201,6 +201,21 @@ test('a drop-off location that is not possible keeps the choice and says why', a
   await expect(page.getByTestId('confirmation-code')).toBeVisible();
 });
 
+test('the price went up since the page was opened: nothing is booked, the new price is shown', async ({ page }) => {
+  const b = await newBranch(page, 'Waco');
+  const v = await newVehicle(page, b.id);
+  await open(page, vehiclePage(v, 0, 1), await newCustomer(page));
+  await expect(page.getByTestId('quote-total')).toHaveText(money(5000 + tax(5000)));
+  const input = { make: 'Toyota', model: 'Camry', year: 2025, vehicleClass: 'MIDSIZE', seats: 5, transmission: 'AUTOMATIC', dailyRateCents: 6000, locationId: b.id };
+  await api(page, 'mutation($id: ID!, $i: VehicleInput!) { updateVehicle(id: $id, input: $i) { id } }', { id: v, i: input }, await signIn(page, 'SEED_ADMIN_EMAIL'));
+  await page.getByTestId('reserve-button').click();
+  await expect(page.getByTestId('reserve-error')).toContainText(/price/i);
+  await expect(page.getByTestId('quote-total')).toHaveText(money(6000 + tax(6000)));
+  expect(await isFree(page, v)).toBe(true);
+  await page.getByTestId('reserve-button').click();
+  await expect(page.getByTestId('confirmation-total')).toHaveText(money(6000 + tax(6000)));
+});
+
 test('the Admin page: an airport fee in dollars, and off again', async ({ page }) => {
   const b = await newBranch(page, 'Waco');
   const v = await newVehicle(page, b.id);
