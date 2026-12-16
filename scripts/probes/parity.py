@@ -447,6 +447,11 @@ def not_run(python: dict[str, dict], java: dict[str, dict]) -> list[str]:
     return out
 
 
+def no_show_missing(answers: dict[str, dict]) -> bool:
+    """True when the overdue reservation did not become NO_SHOW: two stacks that both do nothing are no parity (review PR #12 round 5)."""
+    return '"NO_SHOW"' not in json.dumps(answers.get("no-show state"))
+
+
 def collect(stack: str) -> dict[str, dict]:
     sys.path.insert(0, str(REPO / "scripts"))
     import dev
@@ -456,7 +461,8 @@ def collect(stack: str) -> dict[str, dict]:
         scheme = "jdbc:sqlite:" if stack == "java" else "sqlite+aiosqlite:///"
         folder = pathlib.Path(tmp).as_posix()
         env = {"USER_DB_URL": f"{scheme}{folder}/user.db", "BOOKING_DB_URL": f"{scheme}{folder}/booking.db",
-               "FLEET_DB_URL": f"{scheme}{folder}/fleet.db", "STACK": stack, "SEED_STAFF_EMAIL": "", "SEED_ADMIN_EMAIL": ""}
+               "FLEET_DB_URL": f"{scheme}{folder}/fleet.db", "STACK": stack, "SEED_STAFF_EMAIL": "", "SEED_ADMIN_EMAIL": "",
+               "NO_SHOW_GRACE_HOURS": "24"}  # the scenario moves a pick-up 25 hours back
         saved = {k: os.environ.get(k) for k in env}
         os.environ.update(env)
         try:
@@ -485,10 +491,13 @@ def main() -> int:
     skipped = not_run(python, java)
     for s in skipped:
         print(f"NOT RUN {s}")
+    idle = [stack for stack, answers in (("python", python), ("java", java)) if no_show_missing(answers)]
+    for stack in idle:
+        print(f"NO NO_SHOW {stack}: step 'no-show state' does not answer NO_SHOW")
     for name, why in ACCEPTED.items():
         print(f"accepted difference {name}: {why}")
-    print(f"{len(python)} steps, {len(problems)} different, {len(skipped)} not run" + ("" if problems or skipped else ": PARITY OK"))
-    return 1 if problems or skipped else 0
+    print(f"{len(python)} steps, {len(problems)} different, {len(skipped)} not run" + ("" if problems or skipped or idle else ": PARITY OK"))
+    return 1 if problems or skipped or idle else 0
 
 
 if __name__ == "__main__":
