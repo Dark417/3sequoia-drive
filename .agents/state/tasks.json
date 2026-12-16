@@ -1646,9 +1646,9 @@
       ],
       "spec": "docs/Tasks.md#p7-f4-t1",
       "check": "P7 的异地还车测试，包括并发",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges. Done 2026-12-15: code in 16c70c5; the concurrency tests green."
     },
     {
       "id": "P7-F4-T2",
