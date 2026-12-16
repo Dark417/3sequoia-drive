@@ -16,6 +16,7 @@ import com.sequoiadrive.fleet.v1.ListReservationHoldsResponse;
 import com.sequoiadrive.fleet.v1.ReleaseHoldRequest;
 import com.sequoiadrive.fleet.v1.ReleaseHoldResponse;
 import io.grpc.Status;
+import io.grpc.StatusRuntimeException;
 import io.grpc.stub.StreamObserver;
 import java.time.Instant;
 import java.util.Optional;
@@ -89,6 +90,9 @@ class FleetGrpcService extends FleetServiceGrpc.FleetServiceImplBase {
         } catch (Holds.HoldOverlapException e) {
             response.onError(Status.ALREADY_EXISTS.withDescription(e.getMessage()).asRuntimeException());
             return;
+        } catch (StatusRuntimeException e) { // the caller gave up
+            response.onError(e);
+            return;
         }
         response.onNext(CreateHoldResponse.getDefaultInstance());
         response.onCompleted();
@@ -149,6 +153,9 @@ class FleetGrpcService extends FleetServiceGrpc.FleetServiceImplBase {
             return;
         } catch (Holds.HoldOverlapException e) {
             response.onError(Status.ALREADY_EXISTS.withDescription(e.getMessage()).asRuntimeException());
+            return;
+        } catch (StatusRuntimeException e) { // the caller gave up
+            response.onError(e);
             return;
         }
         if (offer.isEmpty()) {

@@ -1,5 +1,7 @@
 package com.sequoiadrive.fleet;
 
+import io.grpc.Context;
+import io.grpc.Status;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import java.time.Instant;
@@ -61,6 +63,7 @@ public class Holds {
             throw new IllegalArgumentException("end_at must be after start_at");
         }
         VehicleHold same = find(reservationId);
+        checkCallerIsThere();
         if (same != null) {
             if (same.getVehicleId() == vehicleId && same.getStartAt().equals(startAt) && same.getEndAt().equals(endAt)) {
                 if (!confirmationCode.isEmpty()) { // booking had to draw another one
@@ -100,6 +103,7 @@ public class Holds {
     public Optional<FleetData.Offer> createClass(long locationId, String vehicleClass, Instant startAt, Instant endAt, String reservationId,
             String confirmationCode) {
         VehicleHold same = find(reservationId);
+        checkCallerIsThere();
         if (same != null) {
             if (!same.getStartAt().equals(startAt) || !same.getEndAt().equals(endAt)) {
                 throw new HoldOverlapException("reservation " + reservationId + " already holds another window");
@@ -110,6 +114,16 @@ public class Holds {
         Optional<FleetData.Offer> offer = data.classOffer(locationId, vehicleClass, startAt, endAt);
         offer.ifPresent(o -> em.persist(new VehicleHold(o.vehicleId(), startAt, endAt, reservationId, confirmationCode)));
         return offer;
+    }
+
+    /**
+     * Call it with the write lock held. A caller whose deadline passed during the wait for the lock has sent its ReleaseHold, which may
+     * have gone first and found nothing: the hold would stay (review PR #12, round 5). From here on a ReleaseHold waits for this transaction.
+     */
+    private static void checkCallerIsThere() {
+        if (Context.current().isCancelled()) { // also true once the deadline of the call is over
+            throw Status.CANCELLED.withDescription("the caller gave up; nothing is held").asRuntimeException();
+        }
     }
 
     private VehicleHold find(String reservationId) {

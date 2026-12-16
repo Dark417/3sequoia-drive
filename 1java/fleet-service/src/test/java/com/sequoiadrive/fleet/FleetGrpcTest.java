@@ -101,6 +101,25 @@ class FleetGrpcTest {
                 codeOf(() -> stub.getVehicle(GetVehicleRequest.newBuilder().setVehicleId("abc").build())));
     }
 
+    /** Review PR #12 round 5, finding 2: the caller's deadline passes while the hold waits for the write lock; its ReleaseHold may go first. */
+    @Test
+    void aHoldWhoseCallerGaveUpIsNeverWritten() throws Exception {
+        String url = jdbc.execute((java.sql.Connection c) -> c.getMetaData().getURL());
+        try (java.sql.Connection writer = java.sql.DriverManager.getConnection(url); var statement = writer.createStatement()) {
+            statement.execute("begin immediate");
+            var hurried = FleetServiceGrpc.newBlockingStub(channel);
+            assertEquals(Status.Code.DEADLINE_EXCEEDED,
+                    codeOf(() -> hurried.withDeadlineAfter(300, TimeUnit.MILLISECONDS).createHold(hold("late"))));
+            assertEquals(Status.Code.DEADLINE_EXCEEDED,
+                    codeOf(() -> hurried.withDeadlineAfter(300, TimeUnit.MILLISECONDS).createClassHold(CreateClassHoldRequest.newBuilder()
+                            .setLocationId("1").setVehicleClass("SUV").setStartAt(START).setEndAt(END).setReservationId("late2").build())));
+            statement.execute("rollback");
+        }
+        Thread.sleep(1000); // the wait for the lock polls; by now both have had it
+        assertEquals(0, holdCount());
+        stub.createHold(hold("next"));
+    }
+
     @Test
     void createHoldOkThenRetryOverlapAndBackToBack() {
         stub.createHold(hold("r1"));

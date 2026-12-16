@@ -16,6 +16,16 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 19:00 · Fix #12: no hold for a caller that gave up · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: review findings of PR #12 (round 5) and PR #13 on the P6 lane. Done: #13-1, #13-2, #13-4, #13-5, #12-1, #12-2.
+- Branch: claude/p6-f1-fleet · PR: #13 (draft) · Base: main@7a6c0cb
+- Verified: fleet unit tests green on both stacks; the new Java test was red before the fix
+- Review: needs-fixes (PR #13, PC review of 2026-12-15 18:49)
+- Next: #12-6 (parity probe), decision card for #13-3, then verify.py phase P6 on both stacks and label needs-review
+- Blocked: nothing
+- Watch out: check the caller only with the write lock held: earlier it proves nothing
+- For the user: nothing yet
+
 ## 2026-12-15 18:58 · Fix #12: the COMMIT is inside the deadline · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: review findings of PR #12 (round 5) and PR #13 on the P6 lane. Done: #13-1, #13-2, #13-4, #13-5, #12-1.
 - Branch: claude/p6-f1-fleet · PR: #13 (draft) · Base: main@7a6c0cb

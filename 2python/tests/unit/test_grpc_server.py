@@ -1,3 +1,6 @@
+import asyncio
+import sqlite3
+
 import grpc
 import pytest
 
@@ -120,3 +123,25 @@ async def test_malformed_class_requests(stub, change):
 async def test_nothing_free_for_an_unknown_location_or_class(stub):
     assert await code_of(stub.CreateClassHold(class_hold(location_id="999"))) == grpc.StatusCode.NOT_FOUND
     assert await code_of(stub.CreateClassHold(class_hold(location_id="3", vehicle_class="LUXURY"))) == grpc.StatusCode.NOT_FOUND
+
+
+@pytest.mark.parametrize("of_class", [False, True], ids=["CreateHold", "CreateClassHold"])
+async def test_a_hold_whose_caller_gave_up_is_never_written(tmp_path, of_class):
+    """Review PR #12 round 5, finding 2: the caller's deadline passes while the hold waits for the write lock; its ReleaseHold may go first."""
+    file = tmp_path / "late.db"
+    engine = make_engine(f"sqlite+aiosqlite:///{file.as_posix()}")
+    await init_db(engine)
+    server, port = await start_grpc_server(make_session_factory(engine), 0)
+    writer = sqlite3.connect(file, isolation_level=None)
+    async with grpc.aio.insecure_channel(f"localhost:{port}") as channel:
+        stub = fleet_pb2_grpc.FleetServiceStub(channel)
+        writer.execute("BEGIN IMMEDIATE")
+        call = stub.CreateClassHold(class_hold("late"), timeout=0.3) if of_class else stub.CreateHold(hold(reservation_id="late"), timeout=0.3)
+        assert await code_of(call) == grpc.StatusCode.DEADLINE_EXCEEDED
+        writer.execute("ROLLBACK")
+        await asyncio.sleep(1)  # the wait for the lock polls; by now it has it
+        assert writer.execute("SELECT count(*) FROM vehicle_holds").fetchone() == (0,)
+        await stub.CreateHold(hold(reservation_id="next"), timeout=2)  # and the lock is free again
+    writer.close()
+    await server.stop(0)
+    await engine.dispose()
