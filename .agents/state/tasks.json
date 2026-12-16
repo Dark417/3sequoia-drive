@@ -1587,8 +1587,8 @@
       "spec": "docs/Tasks.md#p7-f2-t1",
       "check": "样例逐条；P7 的折扣测试",
       "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+      "status": "blocked",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges. BLOCKED 2026-12-15: card P7-C1 in docs/Tasks.md 8.4 (D3 contradicts the 30-day case of the locked P1 test test_quote_follows_the_formula)."
     },
     {
       "id": "P7-F2-T2",
@@ -1602,8 +1602,8 @@
       "spec": "docs/Tasks.md#p7-f2-t2",
       "check": "同 F2-T1，STACK=java",
       "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+      "status": "blocked",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges. BLOCKED 2026-12-15: card P7-C1 in docs/Tasks.md 8.4 (D3 contradicts the 30-day case of the locked P1 test test_quote_follows_the_formula)."
     },
     {
       "id": "P7-F3-T1",

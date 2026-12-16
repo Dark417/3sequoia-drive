@@ -27,6 +27,7 @@
 - [8. P6 车队](#8-p6-车队)
   - [8.1 用户定下的规则（P6 Plan 的决策卡）](#81-用户定下的规则p6-plan-的决策卡)
   - [8.2 通用约定（P6）](#82-通用约定p6)
+  - [8.4 等用户定的决策卡](#84-等用户定的决策卡2026-12-15评审-13-第-3-条以及-p7-的一处冲突)
 - [9. 给实现者的风险清单](#9-给实现者的风险清单)
 - [10. P7 价格和付款](#10-p7-价格和付款)
 - [11. P9 车主的车](#11-p9-车主的车)
@@ -1468,6 +1469,29 @@ token 存在 `localStorage` 的 key `sequoia.token`（验收测试直接写这�
 | Admin 门店 | `admin-location-row`、`admin-location-edit`；表单 `admin-location-code`、`-name`、`-city`、`-state`、`-hours`、`-save` | |
 | Admin 定价 | `admin-rate-location`、`admin-rate-class`、`admin-rate-amount`、`admin-rate-save`；`admin-rate-row`，里面 `admin-rate-clear` | 行里有门店 code 和价格 |
 | Admin 停用 | `admin-maintenance-vehicle`（值是车的 id）、`admin-maintenance-start`、`admin-maintenance-end`、`admin-maintenance-save`；`admin-maintenance-row`，里面 `admin-maintenance-end-now` | |
+
+### 8.4 等用户定的决策卡（2026-12-15，评审 #13 第 3 条，以及 P7 的一处冲突）
+
+**卡 P6-C1：下单前价格变了，怎么办？**（评审 #13 第 3 条）客户看着旧价点 Reserve 时，Admin 刚改了日租价；现在按新价下单，客户到确认页才看到。
+
+| 选项 | 做法 | 代价 |
+|---|---|---|
+| A（推荐） | `createReservation`、`createClassReservation`、`changeReservation` 加一个可选参数 `expectedTotalCents`；服务端算出的总价不同就不下单，答 `PRICE_CHANGED` 和新总价；页面显示新价，请客户再确认 | 改合同（只加不改）；两个 stack 加界面，约 1 个任务 |
+| B | 只改页面：点 Reserve 时先重新报价，不同就提示 | 不改合同；两次请求之间还有很小的空档 |
+| C | 不改 | 客户可能付比看到的多的钱 |
+
+P7 开始真的扣款，所以最好在 P7 的 F5 以前定。
+
+**卡 P7-C1：月租折扣和 P1 的锁定测试冲突。** 已批准的 P7 D3（满 7 天 -10%，满 28 天 -20%）让 30 天的报价变便宜；P1 的锁定测试 `test_quote_follows_the_formula` 有一个 30 天的例子，要求没有折扣。两边不能同时成立。
+
+| 选项 | 做法 | 代价 |
+|---|---|---|
+| A（推荐） | 用户同意把那个例子从 `30 * DAY` 改成 `6 * DAY`；30 天的算法由 P7 的折扣测试检查 | 改一个锁定测试里的一个数 |
+| B | 去掉折扣，或只给一周以上、但不动 30 天 | 推翻 D3 |
+
+定下来以前 P7-F2 是 `blocked`，P7 别的任务不受影响。
+
+**评审 #13 第 6 条（订单记住取车门店）不用另外定**：已批准的 P7（异地还车）本来就要在订单上存取车和还车门店，"我的行程"改用它。
 
 ## 9. 给实现者的风险清单
 

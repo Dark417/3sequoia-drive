@@ -16,6 +16,16 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 19:00 · Review findings of PR #12 and #13 all answered · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: review findings of PR #12 (round 5) and PR #13 on the P6 lane: all fixed, or with the user (#13-3 card P6-C1, #13-6 comes with P7).
+- Branch: claude/p6-f1-fleet · PR: #13 (draft) · Base: main@7a6c0cb
+- Verified: unit tests of the changed services green on both stacks; verify.py phase P6 is running
+- Review: needs-fixes (PR #13, PC review of 2026-12-15 18:49)
+- Next: verify.py phase P6 on python and java, parity.py, then label PR #13 needs-review
+- Blocked: P7-F2 (card P7-C1)
+- Watch out: the P7 discount and the locked P1 quote test cannot both hold
+- For the user: two cards in docs/Tasks.md 8.4: P6-C1 (price changed before booking; recommended A: expectedTotalCents + PRICE_CHANGED), P7-C1 (month discount against a locked P1 test; recommended A: change its 30 * DAY case to 6 * DAY)
+
 ## 2026-12-15 19:00 · Fix #12: the parity probe needs a real no-show · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: review findings of PR #12 (round 5) and PR #13 on the P6 lane. All of #12 done; #13: 1, 2, 4, 5 done.
 - Branch: claude/p6-f1-fleet · PR: #13 (draft) · Base: main@7a6c0cb
