@@ -74,7 +74,7 @@ class Fleet(FleetClient):
         await super().move_vehicle(*args)
 
 
-async def test_a_move_that_got_lost_is_made_by_the_job_and_its_hold_is_no_orphan(tmp_path, fleet_channel):
+async def test_a_move_that_got_lost_is_made_by_the_job_and_its_hold_is_no_orphan(tmp_path, fleet_channel, payments):
     engine = make_booking_engine(f"sqlite+aiosqlite:///{(tmp_path / 'booking.db').as_posix()}")
     await init_booking_db(engine)
     sessions, fleet = make_session_factory(engine), Fleet(fleet_channel)
@@ -85,10 +85,10 @@ async def test_a_move_that_got_lost_is_made_by_the_job_and_its_hold_is_no_orphan
     async with sessions() as session:
         session.add(row)
         await session.commit()
-    assert (await pending.settle(sessions, fleet, row)).move_pending and await pending.settle_all(sessions, fleet) == 0
+    assert (await pending.settle(sessions, fleet, payments, row)).move_pending and await pending.settle_all(sessions, fleet, payments) == 0
     assert await release_orphans(sessions, fleet, datetime.now(timezone.utc) + DAY) == 0
     fleet.down = False
-    assert await pending.settle_all(sessions, fleet) == 1 and await pending.settle_all(sessions, fleet) == 0
+    assert await pending.settle_all(sessions, fleet, payments) == 1 and await pending.settle_all(sessions, fleet, payments) == 0
     assert (await fleet.get_vehicle("1")).location_id == "2"
     assert await release_orphans(sessions, fleet, datetime.now(timezone.utc) + DAY) == 1
     await engine.dispose()

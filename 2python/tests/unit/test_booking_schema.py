@@ -80,10 +80,10 @@ class Clock:
 
 
 @pytest.fixture
-async def ctx(tmp_path, fleet_channel):
+async def ctx(tmp_path, fleet_channel, payments):
     engine = make_engine(f"sqlite+aiosqlite:///{(tmp_path / 'booking.db').as_posix()}")
     await init_db(engine)
-    yield {"session_factory": make_session_factory(engine), "fleet": SpyFleet(fleet_channel), "users": FakeUsers(), "clock": Clock(NOW), "customer_id": ALICE}
+    yield {"session_factory": make_session_factory(engine), "fleet": SpyFleet(fleet_channel), "users": FakeUsers(), "payments": payments, "clock": Clock(NOW), "customer_id": ALICE}
     await engine.dispose()
 
 

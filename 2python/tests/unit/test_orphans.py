@@ -77,7 +77,7 @@ async def test_a_round_has_a_time_limit(sessions, fleet, monkeypatch):
     assert await orphans.release_orphans(sessions, fleet, in_minutes(11)) == 0
 
 
-async def test_a_failed_round_is_logged_and_the_next_one_works(sessions, fleet, monkeypatch, caplog):
+async def test_a_failed_round_is_logged_and_the_next_one_works(sessions, fleet, payments, monkeypatch, caplog):
     await fleet.create_hold("1", START, START + DAY, "nobody")
     monkeypatch.setattr(orphans, "EVERY_SECONDS", 0.01)
     real, stop, asked = fleet.list_reservation_holds, asyncio.Event(), []
@@ -89,7 +89,7 @@ async def test_a_failed_round_is_logged_and_the_next_one_works(sessions, fleet, 
         return await real(*args)
 
     monkeypatch.setattr(fleet, "list_reservation_holds", down_once)
-    job = asyncio.create_task(orphans.run_every_hour(sessions, fleet, lambda: in_minutes(11), stop))
+    job = asyncio.create_task(orphans.run_every_hour(sessions, fleet, payments, lambda: in_minutes(11), stop))
     for _ in range(200):
         await asyncio.sleep(0.02)
         if len(asked) >= 3:  # the failed round, the one that worked, and the next

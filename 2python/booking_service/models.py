@@ -60,6 +60,9 @@ class Reservation(Base):
     dropoff_location_id: Mapped[str | None]
     # A one-way rental is back, and fleet does not know yet where the vehicle belongs now (pending.py).
     move_pending: Mapped[bool] = mapped_column(server_default=false(), default=False, index=True)
+    payment_method: Mapped[str | None]  # PaymentMethod enum name; null, like the next one, on rows from before P7
+    authorization_key: Mapped[str | None]  # the authorization in payment this reservation relies on; a change of dates gets a new one
+    payment_pending: Mapped[bool] = mapped_column(server_default=false(), default=False, index=True)  # has ended, and payment does not know yet
     line_items: Mapped[list[LineItem]] = relationship(order_by=LineItem.position, lazy="selectin", cascade="all, delete-orphan")
 
     @property

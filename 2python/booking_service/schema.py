@@ -1,3 +1,4 @@
+import asyncio
 import contextlib
 import enum
 import logging
@@ -22,6 +23,7 @@ from booking_service import changes, counter, models, no_show, pending, pricing
 from booking_service.db import commit_by
 from booking_service.fleet_client import (TIMEOUT_SECONDS, ClassUnavailableError, FleetError, FleetUnreachableError, LocationNotFoundError, Offer,
                                           VehicleNotFoundError, VehicleUnavailableError)
+from booking_service.payment_client import DeclinedError, PaymentError, PaymentUnreachableError
 from booking_service.user_client import UserServiceError, UserServiceUnreachableError
 from sequoia_common.gql import Schema, business_error
 from sequoia_common.scalars import SCALAR_MAP, DateTime
@@ -90,11 +92,6 @@ def _location(location_id: str | None) -> Location | None:
     return None if location_id is None else Location(id=strawberry.ID(location_id))
 
 
-def _not_implemented(what: str) -> GraphQLError:
-    """In the contract since P7-F0-T1; each P7 task replaces its own."""
-    return GraphQLError(f"{what} is not implemented yet")
-
-
 @strawberry.enum(description="P7")
 class LineItemKind(enum.Enum):
     RENTAL = "RENTAL"
@@ -156,16 +153,14 @@ class PaymentKind(enum.Enum):
     VOIDED = strawberry.enum_value("VOIDED", description="The authorization is given back.")
 
 
+PAYMENT_KINDS = {"AUTHORIZE": PaymentKind.AUTHORIZED, "CAPTURE": PaymentKind.CAPTURED, "CHARGE": PaymentKind.CHARGED, "VOID": PaymentKind.VOIDED}
+
+
 @strawberry.type(description="P7: one row of the ledger.")
 class Payment:
     kind: PaymentKind
     amount_cents: int
     at: DateTime
-
-
-def _no_extras_yet(*given: object) -> None:
-    if any(x is not None for x in given):
-        raise _not_implemented("paymentMethod")
 
 
 @strawberry.federation.type(keys=[Key(fields="id", resolvable=False)], description="Owned by the user subgraph; booking only references it by id.")
@@ -233,16 +228,19 @@ class Reservation:
     dropoff_location: Location | None = strawberry.field(default=None, description=(
         "P7: the pick-up location unless it is a one-way rental. Null for reservations from before P7."))
 
+    payment_pending: bool = strawberry.field(default=False, description=(
+        "P7: the return, cancel or no-show still has to reach payment-service; booking-service tries again every minute."))
+
     @strawberry.field(description=(
         "P7: every step so far, oldest first; empty for a reservation from before P7 that is not returned. Null when payment-service\n"
         "does not answer."
     ))
-    def payments(self) -> list[Payment] | None:
-        raise _not_implemented("payments")
-
-    @strawberry.field(description="P7: the return, cancel or no-show still has to reach payment-service; booking-service tries again every minute.")
-    def payment_pending(self) -> bool:
-        raise _not_implemented("paymentPending")
+    async def payments(self, info: Info) -> list[Payment] | None:
+        try:
+            return [Payment(kind=PAYMENT_KINDS[e.kind], amount_cents=e.amount_cents, at=e.at) for e in await info.context["payments"].entries(self.id)]
+        except PaymentError:
+            log.warning("ListEntries failed for reservation %s", self.id, exc_info=True)
+            return None
 
     @classmethod
     def from_model(cls, m: models.Reservation) -> Self:
@@ -255,7 +253,7 @@ class Reservation:
             returned_at=m.returned_at, odometer_in=m.odometer_in, fuel_in=m.fuel_in,
             late_fee_cents=m.late_fee_cents, final_total_cents=m.final_total_cents,
             booked_class=VehicleClass(m.booked_class) if m.booked_class else None,
-            line_items=LineItem.list_of(m.items), pickup_location=_location(m.pickup_location_id), dropoff_location=_location(m.dropoff_location_id),
+            payment_pending=m.payment_pending, line_items=LineItem.list_of(m.items), pickup_location=_location(m.pickup_location_id), dropoff_location=_location(m.dropoff_location_id),
         )
 
     @classmethod
@@ -282,6 +280,14 @@ def _users_down(e: UserServiceError) -> GraphQLError:
     if isinstance(e, UserServiceUnreachableError):
         return GraphQLError(f"user-service is not reachable: {e}")
     return GraphQLError(f"user-service gave an unexpected answer: {e}")
+
+
+def _not_paid(e: DeclinedError | PaymentError) -> GraphQLError:
+    if isinstance(e, DeclinedError):
+        return business_error("PAYMENT_DECLINED", "the card was declined")
+    if isinstance(e, PaymentUnreachableError):  # down, or too slow: booking cannot tell, and does the same
+        return business_error("PAYMENT_TIMEOUT", "the bank did not answer in time; nothing was charged")
+    return GraphQLError(f"payment-service gave an unexpected answer: {e}")
 
 
 def _check_times(info: Info, pickup_at: datetime, return_at: datetime) -> None:
@@ -398,7 +404,7 @@ async def _cancel_confirmed(session_factory, reservation_id: str, customer_id: s
             update(models.Reservation)
             .where(models.Reservation.id == reservation_id, models.Reservation.customer_id == customer_id,
                    models.Reservation.status == ReservationStatus.CONFIRMED.value)
-            .values(status=ReservationStatus.CANCELLED.value).returning(models.Reservation)
+            .values(status=ReservationStatus.CANCELLED.value, payment_pending=models.Reservation.authorization_key.is_not(None)).returning(models.Reservation)
         )
         await session.commit()
     return row
@@ -530,7 +536,6 @@ class Mutation:
     async def create_reservation(self, info: Info, vehicle_id: strawberry.ID, pickup_at: DateTime, return_at: DateTime,
                                  options: list[OptionInput] | None = None, dropoff_location_id: strawberry.ID | None = None,
                                  payment_method: PaymentMethod | None = None, expected_total_cents: int | None = None) -> Reservation:
-        _no_extras_yet(payment_method)
 
         async def take_hold(wanted: Wanted, reservation_id: str, confirmation_code: str, stop_at: float) -> Offer:
             offer = await _vehicle_offer(info, vehicle_id, stop_at - time.monotonic())  # steps 2 and 3
@@ -546,7 +551,7 @@ class Mutation:
             return offer
 
         customer_id = signed_in(info)  # before any input check or call to fleet
-        return await _book(info, customer_id, Wanted.checked(info, pickup_at, return_at, options, dropoff_location_id), take_hold, expected_total_cents)
+        return await _book(info, customer_id, Wanted.checked(info, pickup_at, return_at, options, dropoff_location_id), take_hold, expected_total_cents, payment_method)
 
     @strawberry.mutation(description=(
         "P6: books \"this class at this location\" for the signed-in customer. A free vehicle is assigned and held at once (the one\n"
@@ -557,7 +562,6 @@ class Mutation:
                                        return_at: DateTime, options: list[OptionInput] | None = None,
                                        dropoff_location_id: strawberry.ID | None = None,
                                        payment_method: PaymentMethod | None = None, expected_total_cents: int | None = None) -> Reservation:
-        _no_extras_yet(payment_method)
 
         async def take_hold(wanted: Wanted, reservation_id: str, confirmation_code: str, stop_at: float) -> Offer:
             await wanted.check_dropoff(info, stop_at - time.monotonic())
@@ -569,7 +573,8 @@ class Mutation:
                 raise _no_vehicle_of_class(vehicle_class) from None
 
         customer_id = signed_in(info)
-        return await _book(info, customer_id, Wanted.checked(info, pickup_at, return_at, options, dropoff_location_id), take_hold, expected_total_cents, vehicle_class.value)
+        return await _book(info, customer_id, Wanted.checked(info, pickup_at, return_at, options, dropoff_location_id), take_hold, expected_total_cents, payment_method,
+                           vehicle_class.value)
 
     @strawberry.mutation(description=(
         "P6: moves a CONFIRMED reservation of the signed-in customer to other dates, on the same vehicle. The confirmation code and\n"
@@ -588,7 +593,7 @@ class Mutation:
         try:
             changed = await changes.replace_hold(
                 info.context["session_factory"], info.context["fleet"], row, row.vehicle_id, pickup_at, return_at, stop_at, began + CHANGE_SECONDS,
-                pickup_at=pickup_at, return_at=return_at, **models.price_columns(p), line_items=models.line_items(p), still_allowed=lambda: info.context["clock"]() < row.pickup_at)
+                pickup_at=pickup_at, return_at=return_at, **models.price_columns(p), line_items=models.line_items(p), payments=info.context["payments"], still_allowed=lambda: info.context["clock"]() < row.pickup_at)
         except (VehicleUnavailableError, VehicleNotFoundError):
             now = await _find(info, confirmation_code, row.customer_id)
             if now is None or now.status != ReservationStatus.CONFIRMED.value:  # cancelled or handed over meanwhile: its old hold is gone
@@ -596,6 +601,8 @@ class Mutation:
             raise business_error("VEHICLE_UNAVAILABLE", "the vehicle is not free for the new time") from None
         except FleetError as e:
             raise _fleet_down(e) from e
+        except (DeclinedError, PaymentError) as e:
+            raise _not_paid(e) from e
         if changed is None:  # cancelled, handed over or changed at the same moment
             raise _cannot_change()
         return Reservation.from_model(changed)
@@ -612,11 +619,10 @@ class Mutation:
         row = await _cancel_confirmed(info.context["session_factory"], row.id, customer_id)
         if row is None:  # a concurrent cancel won
             raise business_error("CANNOT_CANCEL", "only a confirmed reservation before pickup can be cancelled")
-        try:
-            await info.context["fleet"].release_hold(row.hold)  # the hold as it is now: the dates may have changed meanwhile (P6)
-        except FleetError:
-            # The cancel is committed and cannot be repeated; the hold stays as an orphan (known issue, Design Doc 4.4).
-            log.warning("ReleaseHold failed for cancelled reservation %s", row.id, exc_info=True)
+        fleet = info.context["fleet"]
+        # The hold and the authorization as they are now: the dates may have changed meanwhile (P6). The cancel is committed and cannot be
+        # repeated: a hold that stays is an orphan for the hourly clean-up, the authorization is given back within a minute (pending.py).
+        _, row = await asyncio.gather(changes.release(fleet, row.hold), pending.settle(info.context["session_factory"], fleet, info.context["payments"], row))
         return Reservation.from_model(row)
 
     @strawberry.mutation(description=(
@@ -641,7 +647,7 @@ class Mutation:
         sessions, fleet = info.context["session_factory"], info.context["fleet"]
 
         async def back() -> models.Reservation:
-            return await pending.settle(sessions, fleet, await counter.return_vehicle(sessions, confirmation_code, odometer, fuel, now))
+            return await pending.settle(sessions, fleet, info.context["payments"], await counter.return_vehicle(sessions, confirmation_code, odometer, fuel, now))
 
         return await _at_the_counter(confirmation_code, back())
 
@@ -652,13 +658,14 @@ class Mutation:
     async def mark_no_shows(self, info: Info) -> int:
         staff_only(info)
         ctx = info.context
-        return await no_show.mark_no_shows(ctx["session_factory"], ctx["fleet"], ctx["clock"](), ctx["no_show_grace"])
+        return await no_show.mark_no_shows(ctx["session_factory"], ctx["fleet"], ctx["payments"], ctx["clock"](), ctx["no_show_grace"])
 
 
 async def _book(info: Info, customer_id: str, wanted: Wanted, take_hold: Callable[[Wanted, str, str, float], Awaitable[Offer]],
-                expected_total_cents: int | None, booked_class: str | None = None) -> Reservation:
+                expected_total_cents: int | None, payment_method: PaymentMethod | None, booked_class: str | None = None) -> Reservation:
     """Design Doc 4.2 and 4.4: hold first, then the row; a hold may outlive a reservation, never the reverse. `take_hold` gets the
-    reservation's id, its confirmation code and the time.monotonic() to be done by; it answers what it has held."""
+    reservation's id, its confirmation code and the time.monotonic() to be done by; it answers what it has held.
+    P7: the authorization comes between the two, by the same rule."""
     began = time.monotonic()
     stop_at = began + CREATE_CALLS_SECONDS  # shared: a slow call leaves less for the next, never for the commit
     await _check_licence(info, customer_id, wanted.pickup_at, stop_at - time.monotonic())
@@ -672,18 +679,25 @@ async def _book(info: Info, customer_id: str, wanted: Wanted, take_hold: Callabl
             with contextlib.suppress(FleetError):
                 await fleet.release_hold(reservation_id, UNDO_SECONDS)
         raise _fleet_down(e) from e
+    payments, card, authorization, authorized = info.context["payments"], (payment_method or PaymentMethod.TEST_APPROVED).value, f"{reservation_id}:auth:1", False
     try:
         price = wanted.price(offer)
         _check_expected(expected_total_cents, price)
+        try:
+            await changes.authorize(payments, authorization, reservation_id, price.total_cents, card, changes.AUTHORIZE_SECONDS)
+        except (DeclinedError, PaymentError) as e:
+            raise _not_paid(e) from e
+        authorized = True
         row = await _insert(info, models.Reservation(  # step 6
             id=reservation_id, confirmation_code=confirmation_code, vehicle_id=offer.vehicle_id, customer_id=customer_id,
             pickup_at=wanted.pickup_at, return_at=wanted.return_at, status=ReservationStatus.CONFIRMED.value, **models.price_columns(price),
             created_at=info.context["clock"](), booked_class=booked_class, line_items=models.line_items(price),
             pickup_location_id=offer.location_id, dropoff_location_id=wanted.one_way_to(offer.location_id) or offer.location_id,
+            payment_method=card, authorization_key=authorization,
         ), began + CREATE_SECONDS)
     except Exception:
-        with contextlib.suppress(FleetError):  # then the hold is an orphan (known issue), not a double booking
-            await fleet.release_hold(reservation_id)
+        # What cannot be undone now is an orphan for the clean-up, never a double booking.
+        await asyncio.gather(changes.release(fleet, reservation_id), *([changes.void(payments, authorization, reservation_id)] if authorized else []))
         raise
     return Reservation.from_model(row)
 
