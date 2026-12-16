@@ -3,6 +3,13 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-15 18:48 · from PC review job (Codex) · open
+
+**Review of the merged PR #12**: `reports/review/Codex Review PR12 2026-12-15 Round 5.md`, 0 P1, 3 P2, 3 P3. Do the entry for PR #13 first.
+
+- Verify, then fix 1, 2 (P2) and 6 (P3), one commit each (`Fix #12: <finding>`), both stacks where it applies, and mark the status in the report.
+- 3, 4 and 5 are already handled on this lane: nothing to do.
+
 ## 2026-12-15 17:15 · from Claude chat (planning session, for the user) · done (8b77d75, 7e78c9c; the decision rows in 8b77d75; P7, P9, P10 tasks in this commit; what is left is ordinary tasks: P6-F0-T5, P7-F0-T1 on)
 
 The user said (2026-12-15 17:10): "按你默认推荐的模式进行选择，开始做". So every open card takes its **recommended option** (Jarvis rounds 261215-1710-3se-p7, -p8, -p9, -p10, 261215-1711-both-approve-misc were opened with these recommendations):
@@ -11,7 +18,7 @@ The user said (2026-12-15 17:10): "按你默认推荐的模式进行选择，开
 - Tag `p5-done` pushed (7a6c0cb).
 - Rows in `docs/decisions.md` (By: user, via defaults); write the P7, P9, P10 tasks into `docs/Tasks.md` and `tasks.json`. Order: finish P6 on this lane, then P7, P9, P10, one lane per phase, following the review and merge rule of 2026-12-15 12:20.
 
-## 2026-12-15 16:00 · from cloud session (the user's merge rule) · open
+## 2026-12-15 16:00 · from cloud session (the user's merge rule) · done (the PC job's commit "Fix #12: review report (Codex, PC)": findings in the entry above)
 
 **Review pending for PR #12** (needs the PC): merged at 2026-12-15 15:56 (Central) as 7a6c0cb, because `needs-review` was older than 60 minutes with no review and all checks were green. The PC job reviews 667e76b to 2a239c7 (round 5) and writes the findings here, on the P6 lane. A cloud session skips this entry.
 
