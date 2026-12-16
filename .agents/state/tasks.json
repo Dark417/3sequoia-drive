@@ -1751,9 +1751,9 @@
       ],
       "spec": "docs/Tasks.md#p7-f5-t6",
       "check": "同 F5-T5",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges. Done 2026-12-15: code in 14656bf (Pending, Orphans)."
     },
     {
       "id": "P7-F6-T1",
