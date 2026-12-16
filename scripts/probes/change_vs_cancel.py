@@ -3,7 +3,8 @@
     python scripts/probes/change_vs_cancel.py [--rounds 50]        (STACK=python|java, default python)
 
 Starts its own stack on empty SQLite files (dev.start_stack), so it refuses SEQUOIA_REUSE=1. After every round it reads fleet's
-own table: a CONFIRMED reservation has exactly one hold, for exactly its days; a CANCELLED one has none. Exit 1 otherwise.
+own table: a CONFIRMED reservation has exactly one hold, for exactly its days; a CANCELLED one has none.
+In a round without a cancel at least one change succeeds, and the new dates stand. Exit 1 otherwise.
 """
 import argparse
 import os
@@ -29,10 +30,15 @@ READ = "query($c: String!) { reservation(confirmationCode: $c) { status pickupAt
 EXPECTED = {"CANNOT_CHANGE", "CANNOT_CANCEL", "VEHICLE_UNAVAILABLE"}
 
 
-def problem(reservation: dict, holds: list[tuple[str, str]], codes: set) -> str | None:
-    """Pure: what is wrong with one round. `holds`: (start, end) of the reservation's holds, in the API's format."""
+def problem(reservation: dict, holds: list[tuple[str, str]], codes: set, must_be: tuple[str, str] | None = None, changed: int = 0) -> str | None:
+    """Pure: what is wrong with one round. `holds`: (start, end) of the reservation's holds, in the API's format.
+    `must_be`, for a round without a cancel: the new dates, which at least one of its changes (`changed`: how many succeeded) must reach."""
     if not codes <= EXPECTED:
         return f"unexpected errors {codes - EXPECTED}"
+    if must_be and not changed:
+        return f"no change succeeded, and nobody cancelled: {codes}"
+    if must_be and (reservation["status"], reservation["pickupAt"], reservation["returnAt"]) != ("CONFIRMED", *must_be):
+        return f"{reservation} instead of CONFIRMED for {must_be}"
     wanted = [(reservation["pickupAt"], reservation["returnAt"])] if reservation["status"] == "CONFIRMED" else []
     return None if holds == wanted else f"{reservation}, but the holds are {holds}"
 
@@ -61,11 +67,12 @@ def run(rounds: int) -> tuple[list[str], dict[str, int]]:
                 return client.post(f"{invariants.GATEWAY}/graphql", json={"query": request[0], "variables": request[1]},
                                    headers={"Authorization": f"Bearer {me}"}).json()
 
-            answers = list(pool.map(send, [moved, moved, (CANCEL, {"c": r["confirmationCode"]}) if i % 3 else moved]))  # every third round: no cancel
+            cancels = i % 3 != 0  # every third round: no cancel
+            answers = list(pool.map(send, [moved, moved, (CANCEL, {"c": r["confirmationCode"]}) if cancels else moved]))
             codes = {(a["errors"][0].get("extensions") or {}).get("code") for a in answers if a.get("errors")}
             now = invariants.gql(READ, {"c": r["confirmationCode"]}, me)["reservation"]
             ended[now["status"]] += 1
-            wrong = problem(now, holds_of(r["id"]), codes)
+            wrong = problem(now, holds_of(r["id"]), codes, None if cancels else (day(1), day(5)), sum(not a.get("errors") for a in answers))
             if wrong:
                 problems.append(f"round {i + 1}: {wrong}")
     return problems, ended
