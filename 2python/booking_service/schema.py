@@ -18,6 +18,7 @@ from strawberry.schema.config import StrawberryConfig
 from strawberry.types import Info
 
 from booking_service import changes, counter, models, no_show, pricing
+from booking_service.db import commit_by
 from booking_service.fleet_client import (TIMEOUT_SECONDS, ClassUnavailableError, FleetError, FleetUnreachableError, VehicleNotFoundError,
                                           VehicleUnavailableError)
 from booking_service.user_client import UserServiceError, UserServiceUnreachableError
@@ -495,9 +496,7 @@ async def _insert(info: Info, row: models.Reservation, stop_at: float) -> models
             session.add(row)
             try:
                 await session.flush()  # waits for a connection and for the write lock
-                if time.monotonic() >= stop_at:
-                    raise TimeoutError("the database was busy for too long; nothing is booked")
-                await session.commit()
+                await commit_by(session, stop_at, "booked")
                 return row
             except IntegrityError:
                 if attempt == CODE_ATTEMPTS:

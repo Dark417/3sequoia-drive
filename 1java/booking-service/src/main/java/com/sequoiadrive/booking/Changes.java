@@ -1,6 +1,5 @@
 package com.sequoiadrive.booking;
 
-import com.sequoiadrive.common.UncodedException;
 import io.grpc.Deadline;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Query;
@@ -67,15 +66,21 @@ public class Changes {
         try {
             tx.executeWithoutResult(status -> {
                 Reservation now = update(row, newHold, vehicleId, values, onlyIf);
-                if (now != null && commitBy.isExpired()) {
-                    throw new UncodedException("the database was busy for too long; nothing is changed", null);
-                }
                 if (now != null && !stillAllowed.getAsBoolean()) {
                     status.setRollbackOnly();
                     return;
                 }
+                if (now != null) {
+                    CommitBy.limit(em, commitBy, "changed");
+                }
                 changed[0] = now;
             });
+        } catch (RuntimeException e) {
+            if (CommitBy.gaveUp(e)) {
+                changed[0] = null; // nothing is written
+                throw CommitBy.tooLong("changed", e);
+            }
+            throw e;
         } finally {
             if (changed[0] == null) { // a commit that failed keeps both holds: the row may be written
                 release(newHold);

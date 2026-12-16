@@ -16,6 +16,16 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 18:58 · Fix #12: the COMMIT is inside the deadline · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: review findings of PR #12 (round 5) and PR #13 on the P6 lane. Done: #13-1, #13-2, #13-4, #13-5, #12-1.
+- Branch: claude/p6-f1-fleet · PR: #13 (draft) · Base: main@7a6c0cb
+- Verified: python unit tests 554 passed; ./gradlew test (all modules) green
+- Review: needs-fixes (PR #13, PC review of 2026-12-15 18:49)
+- Next: #12-2 (late CreateHold in fleet, Java), #12-6 (parity probe), decision card for #13-3, then verify.py phase P6 on both stacks and label needs-review
+- Blocked: nothing
+- Watch out: a COMMIT refused by SQLite leaves the transaction open on the pooled connection: never remove SqliteDriver / drop_connection_on_failed_commit
+- For the user: nothing yet
+
 ## 2026-12-15 18:50 · Fix #13-4 · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P6 fleet, PC review fixes. Status: in progress; #13-1, 2, 4, 5 done
 - Branch: claude/p6-f1-fleet · PR: #13 (draft) · Base: main@7a6c0cb

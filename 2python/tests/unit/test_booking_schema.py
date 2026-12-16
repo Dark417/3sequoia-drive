@@ -1,9 +1,11 @@
 import asyncio
 import sqlite3
+import time
 from datetime import date, datetime, timedelta, timezone
 
 import grpc
 import pytest
+from sqlalchemy import text
 
 from booking_service import schema as booking_schema
 from booking_service.db import init_db, make_engine, make_session_factory
@@ -421,6 +423,25 @@ async def test_a_database_that_was_busy_for_too_long_books_nothing(ctx, monkeypa
     assert (await run(ctx, CREATE, v="1", p=P, r=R))["createReservation"]["status"] == "CONFIRMED", "the retry gets the vehicle"
 
 
+async def test_the_wait_of_the_commit_counts_too(ctx, monkeypatch):
+    """Review PR #12 round 5, finding 1: somebody else is reading, so every statement goes through and only COMMIT waits."""
+    monkeypatch.setattr(booking_schema, "CREATE_SECONDS", 0.5)
+    reader = sqlite3.connect(ctx["session_factory"].kw["bind"].url.database, isolation_level=None, check_same_thread=False)
+    reader.execute("BEGIN")
+    reader.execute("SELECT count(*) FROM reservations").fetchone()
+    asyncio.get_running_loop().call_later(1.5, reader.execute, "ROLLBACK")  # sooner than SQLite gives up (5 s)
+    began = time.monotonic()
+    result = await schema.execute(CREATE, variable_values={"v": "1", "p": P, "r": R}, context_value=ctx)
+    assert "busy for too long" in result.errors[0].message and time.monotonic() - began < 1.3
+    await asyncio.sleep(1.5)
+    reader.close()
+    monkeypatch.undo()
+    assert (await run(ctx, LIST))["reservations"] == [] and len(ctx["fleet"].released) == 1
+    async with ctx["session_factory"]() as session:
+        assert await session.scalar(text("PRAGMA busy_timeout")) == 5000, "the pooled connection waits as usual again"
+    assert (await run(ctx, CREATE, v="1", p=P, r=R))["createReservation"]["status"] == "CONFIRMED", "the retry gets the vehicle"
+
+
 # --- review PR #13 (2026-12-15), findings 2 and 5 -----------------------------------------------------
 
 CHANGE_DATES = "mutation($c: String!, $p: DateTime!, $r: DateTime!) { changeReservationDates(confirmationCode: $c, pickupAt: $p, returnAt: $r) { id } }"
@@ -442,7 +463,7 @@ async def test_the_first_read_of_a_change_counts_for_its_deadline(ctx, monkeypat
     monkeypatch.setattr(booking_schema, "_find", slow)
     monkeypatch.setattr(booking_schema, "CHANGE_SECONDS", 0.3)
     result = await schema.execute(CHANGE_DATES, variable_values={"c": code, **LATER}, context_value=ctx)
-    assert "nothing is changed" in result.errors[0].message
+    assert "busy for too long" in result.errors[0].message
     monkeypatch.undo()
     assert await stored_pickup(ctx, code) == P
 
@@ -465,7 +486,7 @@ async def test_the_first_read_of_a_swap_counts_for_its_deadline(ctx, monkeypatch
     monkeypatch.setattr(ctx["fleet"], "create_hold", same_class)
     monkeypatch.setattr(counter, "_read", slow)
     monkeypatch.setattr(counter, "SWAP_SECONDS", 0.3)
-    with pytest.raises(TimeoutError, match="nothing is changed"):
+    with pytest.raises(TimeoutError, match="busy for too long"):
         await counter.pick_up(session, made["confirmationCode"], 1, 8, NOW, ctx["fleet"], "99")
 
 

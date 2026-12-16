@@ -117,6 +117,31 @@ class ChangesTest {
         assertEquals(List.of("0-2"), held());
     }
 
+    /** Review PR #12 round 5, finding 1: somebody else is reading, so every statement goes through and only the COMMIT waits. */
+    @Test
+    void theWaitOfTheCommitCountsToo() throws Exception {
+        String url = jdbc.execute((java.sql.Connection c) -> c.getMetaData().getURL());
+        try (java.sql.Connection reader = java.sql.DriverManager.getConnection(url)) {
+            reader.setAutoCommit(false);
+            reader.createStatement().executeQuery("select count(*) from reservations").next();
+            long began = System.nanoTime();
+            UncodedException e = assertThrows(UncodedException.class, () -> move(booked, 3, 5, Deadline.after(500, TimeUnit.MILLISECONDS)));
+            assertEquals("the database was busy for too long; nothing is changed", e.getMessage());
+            e = assertThrows(UncodedException.class, () -> reservations.insert(new Reservation("r2", "SQ-TWO", "2", "7", T0, day(1),
+                    Pricing.quote(4200, T0, day(1)), day(-1), null), Deadline.after(500, TimeUnit.MILLISECONDS), row -> { }));
+            assertEquals("the database was busy for too long; nothing is booked", e.getMessage());
+            assertTrue(System.nanoTime() - began < 3_000_000_000L, "SQLite's usual 5 s are over");
+            reader.rollback();
+        }
+        assertEquals(List.of("0-2"), held());
+        jdbc.update("update reservations set odometer_out = 1"); // the next user of the connection writes only its own
+        assertEquals(1, jdbc.queryForObject("select count(*) from reservations", Integer.class));
+        assertEquals(T0, stored().getPickupAt());
+        for (int i = 0; i < 8; i++) {
+            assertEquals(5000, jdbc.queryForObject("PRAGMA busy_timeout", Integer.class));
+        }
+    }
+
     /** Review PR #13, finding 5: the pick-up time passes between the first check and the write. */
     @Test
     void notAllowedAnyMoreOnceTheLockIsThere() {

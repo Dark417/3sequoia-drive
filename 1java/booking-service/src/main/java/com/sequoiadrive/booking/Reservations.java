@@ -1,7 +1,6 @@
 package com.sequoiadrive.booking;
 
 import com.sequoiadrive.common.BusinessException;
-import com.sequoiadrive.common.UncodedException;
 import io.grpc.Deadline;
 import jakarta.persistence.EntityManager;
 import java.security.SecureRandom;
@@ -63,12 +62,13 @@ public class Reservations {
                     em.persist(row);
                     em.flush();
                     // Here the waits for a pooled connection and for the write lock (BEGIN IMMEDIATE) are over.
-                    if (deadline.isExpired()) {
-                        throw new UncodedException("the database was busy for too long; nothing is booked", null);
-                    }
+                    CommitBy.limit(em, deadline, "booked");
                 });
                 return row;
             } catch (RuntimeException e) {
+                if (CommitBy.gaveUp(e)) {
+                    throw CommitBy.tooLong("booked", e);
+                }
                 if (!isConstraintViolation(e) || attempt == CODE_ATTEMPTS) {
                     throw e;
                 }

@@ -107,3 +107,5 @@
 | 2026-12-15 | P6 first Admin (user, D6 = A) | `SEED_ADMIN_EMAIL`, `APP_ENV=local` only | The same as `SEED_STAFF_EMAIL` |
 | 2026-12-15 | P6 changing roles (user, D7 = A) | Not in P6 | Not in Requirements |
 | 2026-12-15 | P6 orphan holds (user, D8 = A) | Every hour booking-service releases holds older than 10 minutes without a live reservation | Date changes add two more places where a crash leaves one |
+| 2026-12-15 | SQLite commit | `booking` gives its COMMIT only what is left of the 8 s (SQLite busy timeout set per transaction); a refused COMMIT is rolled back at once: SQLAlchemy drops the connection, Java uses `common/SqliteDriver` through `spring.datasource.driver-class-name` | A COMMIT waits for readers after every statement went through; the pooled connection then kept the transaction and its next user wrote it (PR #12 round 5). P8: Postgres needs neither; change the driver line with the URL |
+| 2026-12-15 | Maintenance id | The API id of a maintenance is the first 60 bits of the UUID in its key, not the row id | SQLite gives the highest row id out again after a delete, so an old id ended a new maintenance (PR #13, finding 1) |

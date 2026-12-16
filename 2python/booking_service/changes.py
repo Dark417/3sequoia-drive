@@ -12,6 +12,7 @@ from datetime import datetime
 from sqlalchemy import ColumnElement, func, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from booking_service import db
 from booking_service.fleet_client import FleetClient, FleetError, FleetUnreachableError
 from booking_service.models import Reservation
 
@@ -47,13 +48,13 @@ async def replace_hold(sessions: async_sessionmaker[AsyncSession], fleet: FleetC
             changed = await session.scalar(update(Reservation).where(
                 Reservation.id == row.id, Reservation.status == "CONFIRMED", holds_with(row.hold), *only_if,
             ).values(hold_key=new, vehicle_id=vehicle_id, **values).returning(Reservation))
-            if changed is not None and time.monotonic() >= commit_by:
-                changed = None
-                raise TimeoutError("the database was busy for too long; nothing is changed")
             if changed is not None and not still_allowed():
                 changed = None  # and the session rolls back
-            else:
-                await session.commit()
+            elif changed is not None:
+                await db.commit_by(session, commit_by, "changed")
+    except TimeoutError:
+        changed = None  # nothing is written
+        raise
     finally:
         if changed is None:  # a commit that failed keeps both holds: the row may be written
             await _release(fleet, new)

@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from fleet_service.models import Base, Location
 from fleet_service.seed import load_seed
 from sequoia_common.db_columns import add_missing_columns
+from sequoia_common.sqlite_commit import drop_connection_on_failed_commit
 
 DATA_DIR = pathlib.Path(__file__).resolve().parents[1] / ".data"
 
@@ -22,6 +23,7 @@ def make_engine(url: str | None = None) -> AsyncEngine:
     engine = create_async_engine(url)
     if engine.dialect.name == "sqlite":
         _emit_own_begin(engine)
+        drop_connection_on_failed_commit(engine)
     return engine
 
 
