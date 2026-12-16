@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 99 / 147**
+**Done 100 / 147**
 
 - [x] **P0** (4/4)
   - [x] `P0-1` Harness: scripts/verify.py, scripts/dev.py, 2python project, fleet-service with /healthz
@@ -134,9 +134,9 @@
     - [x] `P6-F9-T2` 1java reconciliation: the same
   - [x] **P6-F10** (1/1)
     - [x] `P6-F10-T1` Phase exit: parity P6 steps, two concurrency probes, docs
-- [ ] **P7** (0/20)
-  - [ ] **P7-F0** (0/3)
-    - [ ] `P7-F0-T1` Planner: contracts (booking, fleet, payment.proto), locked tests/acceptance/P7, testids
+- [ ] **P7** (1/20)
+  - [ ] **P7-F0** (1/3)
+    - [x] `P7-F0-T1` Planner: contracts (booking, fleet, payment.proto), locked tests/acceptance/P7, testids
     - [ ] `P7-F0-T2` 2python payment-service skeleton: ports, ledger table, /healthz, dev.py
     - [ ] `P7-F0-T3` 1java payment-service skeleton: the same
   - [ ] **P7-F1** (0/2)

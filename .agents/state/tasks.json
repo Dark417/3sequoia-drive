@@ -1511,9 +1511,9 @@
       ],
       "spec": "docs/Tasks.md#p7-f0-t1",
       "check": "verify.py logic；verify.py phase P6 仍然全过",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges. Done 2026-12-15: contracts with PRICE_CHANGED (card P6-C1), tests/acceptance/P7 written and locked from here on; verify.py logic and phase P6 green on both stacks at 9ae8567."
     },
     {
       "id": "P7-F0-T2",
