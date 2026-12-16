@@ -16,6 +16,16 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 19:51 · WIP P7-F0-T1: contracts, P7 tests, payment-service with ledger · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: Status: in progress P7-F0-T1 (also holds unfinished P7-F0-T2, F0-T3, F5-T1, F5-T2). Stopped at the 2-hour run limit, nobody is working on it now. No task is ticked.
+- Branch: claude/p7-f1-pricing · PR: draft, base claude/p6-f1-fleet (stacked, inbox 19:50) · Base: claude/p6-f1-fleet@bfcaa4d
+- Verified: verify.py logic green (python); ./gradlew :common:test :payment-service:test green. NOT run on this lane: verify.py phase P6, tests/acceptance/P7, the other Java modules
+- Review: P7 not reviewed; PR #13 (P6) is needs-review since 2026-12-15 19:29 Central
+- Next: 1) PR #13: findings, or merge by the rule of AGENTS.md section 8; fixes go on claude/p6-f1-fleet, then merge that into this lane; 2) here: read the diff of this commit, run verify.py phase P6 on both stacks and the ledger tests, tick P7-F0-T1, F0-T2, F0-T3, F5-T1, F5-T2 one by one; 3) card P6-C1 (expectedTotalCents, PRICE_CHANGED) into the contracts; 4) P7-F1-T1
+- Blocked: nothing
+- Watch out: after pulling run scripts/gen_proto.py (verify.py and dev.py do it); tests/acceptance/P7 is a draft and not locked until P7-F0-T1 is ticked; a draft of F1, F3, F4, F5 and F6 exists only in the git bundle sent to the user, 9 files conflict with the P6 fixes
+- For the user: nothing to decide; the rest of the P7 draft is the bundle p7-draft.bundle in the session of 2026-12-15 17:55: continue in that session to use it, or let the next one write it again
+
 ## 2026-12-15 19:29 · Handoff: P6 review fixes done, review asked · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P6 is complete and every finding of PR #12 round 5 and PR #13 is fixed or with the user. Nothing is in progress.
 - Branch: claude/p6-f1-fleet · PR: #13 (draft) · Base: main@7a6c0cb

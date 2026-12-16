@@ -1,0 +1,9 @@
+// Spring Boot application: see the root build.gradle. No GraphQL: common without DGS (the generated gRPC classes, times, ids).
+dependencies {
+    implementation(project(':common')) {
+        exclude group: 'com.netflix.graphql.dgs'
+    }
+    implementation libs.spring.boot.starter.data.jpa
+    implementation libs.sqlite.jdbc
+    implementation libs.hibernate.community.dialects
+}

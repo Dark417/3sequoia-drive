@@ -84,6 +84,85 @@ class Vehicle:
     id: strawberry.ID
 
 
+@strawberry.federation.type(keys=[Key(fields="id", resolvable=False)], description="P7. Owned by the fleet subgraph; booking only references it by id.")
+class Location:
+    id: strawberry.ID
+
+
+def _not_implemented(what: str) -> GraphQLError:
+    """In the contract since P7-F0-T1; each P7 task replaces its own."""
+    return GraphQLError(f"{what} is not implemented yet")
+
+
+@strawberry.enum(description="P7")
+class LineItemKind(enum.Enum):
+    RENTAL = "RENTAL"
+    WEEKLY_DISCOUNT = "WEEKLY_DISCOUNT"
+    MONTHLY_DISCOUNT = "MONTHLY_DISCOUNT"
+    OPTION = "OPTION"
+    ONE_WAY_FEE = "ONE_WAY_FEE"
+    AIRPORT_FEE = "AIRPORT_FEE"
+    TAX = "TAX"
+
+
+@strawberry.type(description=(
+    "P7: one line of the price, always in this order: RENTAL, WEEKLY_DISCOUNT or MONTHLY_DISCOUNT, OPTION (in the order of rentalOptions),\n"
+    "ONE_WAY_FEE, AIRPORT_FEE, TAX. RENTAL and TAX are always there, the others only when they are not 0. amountCents:\n"
+    "RENTAL = subtotalCents.\n"
+    "WEEKLY_DISCOUNT = -(RENTAL * 10%) from 7 days on, MONTHLY_DISCOUNT = -(RENTAL * 20%) from 28 days on; the percentage is rounded\n"
+    "half up to a whole cent, then made negative. Never both.\n"
+    "OPTION = days * dailyPriceCents * quantity.\n"
+    "ONE_WAY_FEE = 7500, once. AIRPORT_FEE = the pick-up location's airportFeeCents, once.\n"
+    "TAX = taxCents."
+))
+class LineItem:
+    kind: LineItemKind
+    option_code: str | None = strawberry.field(description="The code of the RentalOption; null when kind is not OPTION.")
+    quantity: int = strawberry.field(description="1 when kind is not OPTION.")
+    amount_cents: int = strawberry.field(description="Negative for a discount.")
+
+
+@strawberry.type(description="P7")
+class RentalOption:
+    code: str = strawberry.field(description="INSURANCE, CHILD_SEAT or EXTRA_DRIVER.")
+    name: str
+    daily_price_cents: int = strawberry.field(description="For one, per rental day.")
+    max_quantity: int
+
+
+@strawberry.input(description="P7")
+class OptionInput:
+    code: str
+    quantity: int
+
+
+@strawberry.enum(description="P7: simulated cards. There is no card number anywhere.")
+class PaymentMethod(enum.Enum):
+    TEST_APPROVED = "TEST_APPROVED"
+    TEST_DECLINED = strawberry.enum_value("TEST_DECLINED", description="Always declined: PAYMENT_DECLINED.")
+    TEST_TIMEOUT = strawberry.enum_value("TEST_TIMEOUT", description="The bank never answers in time: PAYMENT_TIMEOUT.")
+
+
+@strawberry.enum(description="P7")
+class PaymentKind(enum.Enum):
+    AUTHORIZED = strawberry.enum_value("AUTHORIZED", description="The amount is reserved on the card.")
+    CAPTURED = strawberry.enum_value("CAPTURED", description="The authorized amount is taken (at the return).")
+    CHARGED = strawberry.enum_value("CHARGED", description="Taken on top of the authorized amount: the late fee.")
+    VOIDED = strawberry.enum_value("VOIDED", description="The authorization is given back.")
+
+
+@strawberry.type(description="P7: one row of the ledger.")
+class Payment:
+    kind: PaymentKind
+    amount_cents: int
+    at: DateTime
+
+
+def _no_extras_yet(*given: object) -> None:
+    if any(x is not None for x in given):
+        raise _not_implemented("options, dropoffLocationId and paymentMethod")
+
+
 @strawberry.federation.type(keys=[Key(fields="id", resolvable=False)], description="Owned by the user subgraph; booking only references it by id.")
 class User:
     id: strawberry.ID
@@ -92,8 +171,9 @@ class User:
 @strawberry.type(description=(
     "days = ceil((returnAt - pickupAt) / 24h), at least 1.\n"
     "subtotalCents = days * dailyRateCents.\n"
-    "taxCents = subtotalCents * 8.25%, rounded half up to a whole cent.\n"
-    "totalCents = subtotalCents + taxCents."
+    "taxCents = (subtotalCents + every other line item) * 8.25%, rounded half up to a whole cent.\n"
+    "totalCents = the sum of lineItems.\n"
+    "Without a discount, options, a one-way fee and an airport fee (all P7) that is subtotalCents + taxCents, as before P7."
 ))
 class Quote:
     vehicle: Vehicle
@@ -104,6 +184,18 @@ class Quote:
     subtotal_cents: int
     tax_cents: int
     total_cents: int
+
+    @strawberry.field(description="P7")
+    def line_items(self) -> list[LineItem]:
+        raise _not_implemented("lineItems")
+
+    @strawberry.field(description="P7: where the vehicle is now.")
+    def pickup_location(self) -> Location:
+        raise _not_implemented("pickupLocation")
+
+    @strawberry.field(description="P7: the pick-up location unless it is a one-way rental.")
+    def dropoff_location(self) -> Location:
+        raise _not_implemented("dropoffLocation")
 
 
 @strawberry.federation.type(keys=["id"])
@@ -137,6 +229,29 @@ class Reservation:
         "P6: the class the customer booked, or null when they booked this very vehicle. Until pick-up, show \"class or similar\" and\n"
         "not the vehicle: Staff may still swap it."
     ))
+
+    @strawberry.field(description="P7: the price as it was booked; the sum is totalCents. The late fee is not in it. Reservations from before P7: RENTAL and TAX.")
+    def line_items(self) -> list[LineItem]:
+        raise _not_implemented("lineItems")
+
+    @strawberry.field(description="P7: the vehicle's location when it was booked. Null for reservations from before P7.")
+    def pickup_location(self) -> Location | None:
+        raise _not_implemented("pickupLocation")
+
+    @strawberry.field(description="P7: the pick-up location unless it is a one-way rental. Null for reservations from before P7.")
+    def dropoff_location(self) -> Location | None:
+        raise _not_implemented("dropoffLocation")
+
+    @strawberry.field(description=(
+        "P7: every step so far, oldest first; empty for a reservation from before P7 that is not returned. Null when payment-service\n"
+        "does not answer."
+    ))
+    def payments(self) -> list[Payment] | None:
+        raise _not_implemented("payments")
+
+    @strawberry.field(description="P7: the return, cancel or no-show still has to reach payment-service; booking-service tries again every minute.")
+    def payment_pending(self) -> bool:
+        raise _not_implemented("paymentPending")
 
     @classmethod
     def from_model(cls, m: models.Reservation) -> Self:
@@ -288,18 +403,24 @@ async def _changeable(info: Info, confirmation_code: str, pickup_at: datetime, r
 
 @strawberry.type
 class Query:
-    @strawberry.field(description="Price for renting one vehicle for a time range. Reads only; holds nothing.")
-    async def quote(self, info: Info, vehicle_id: strawberry.ID, pickup_at: DateTime, return_at: DateTime) -> Quote:
+    @strawberry.field(description=(
+        "Price for renting one vehicle for a time range. Reads only; holds nothing.\n"
+        "P7: dropoffLocationId left out, null or the vehicle's own location is no one-way rental."
+    ))
+    async def quote(self, info: Info, vehicle_id: strawberry.ID, pickup_at: DateTime, return_at: DateTime,
+                    options: list[OptionInput] | None = None, dropoff_location_id: strawberry.ID | None = None) -> Quote:
+        _no_extras_yet(options, dropoff_location_id)
         pickup_at, return_at = _whole_seconds(pickup_at), _whole_seconds(return_at)
         _check_times(info, pickup_at, return_at)
         return _quote(vehicle_id, pickup_at, return_at, await _price(info, vehicle_id, pickup_at, return_at))
 
     @strawberry.field(description=(
         "P6: price for renting any vehicle of a class at a location (fleet's ClassOffer.dailyRateCents). Reads only; holds nothing.\n"
-        "vehicle is the example of the offer, not a promise."
+        "vehicle is the example of the offer, not a promise. P7: for a one-way rental, the example can be rented one way then."
     ))
-    async def quote_class(self, info: Info, location_id: strawberry.ID, vehicle_class: VehicleClass, pickup_at: DateTime,
-                          return_at: DateTime) -> Quote:
+    async def quote_class(self, info: Info, location_id: strawberry.ID, vehicle_class: VehicleClass, pickup_at: DateTime, return_at: DateTime,
+                          options: list[OptionInput] | None = None, dropoff_location_id: strawberry.ID | None = None) -> Quote:
+        _no_extras_yet(options, dropoff_location_id)
         pickup_at, return_at = _whole_seconds(pickup_at), _whole_seconds(return_at)
         _check_times(info, pickup_at, return_at)
         try:
@@ -312,11 +433,16 @@ class Query:
 
     @strawberry.field(description=(
         "P6: what one of the signed-in customer's reservations would cost with other dates: its own dailyRateCents for the new days.\n"
+        "P7: the discount and the options follow the new days too; the one-way fee and the airport fee stay as they were booked.\n"
         "Reads only; it does not say whether the vehicle is free."
     ))
     async def quote_change(self, info: Info, confirmation_code: str, pickup_at: DateTime, return_at: DateTime) -> Quote:
         row, pickup_at, return_at = await _changeable(info, confirmation_code, pickup_at, return_at)
         return _quote(row.vehicle_id, pickup_at, return_at, pricing.quote(row.daily_rate_cents, pickup_at, return_at))
+
+    @strawberry.field(description="P7: what can be added to a rental, in a fixed order.")
+    async def rental_options(self) -> list[RentalOption]:
+        raise _not_implemented("rentalOptions")
 
     @strawberry.field(description="The signed-in customer's reservations, newest first (by createdAt, then id).")
     async def reservations(self, info: Info) -> list[Reservation]:
@@ -346,8 +472,15 @@ class Query:
 
 @strawberry.type
 class Mutation:
-    @strawberry.mutation(description="Books the vehicle for [pickupAt, returnAt) for the signed-in customer. The price is the quote for the same arguments.")
-    async def create_reservation(self, info: Info, vehicle_id: strawberry.ID, pickup_at: DateTime, return_at: DateTime) -> Reservation:
+    @strawberry.mutation(description=(
+        "Books the vehicle for [pickupAt, returnAt) for the signed-in customer. The price is the quote for the same arguments.\n"
+        "P7: totalCents is authorized on paymentMethod, TEST_APPROVED when it is left out or null."
+    ))
+    async def create_reservation(self, info: Info, vehicle_id: strawberry.ID, pickup_at: DateTime, return_at: DateTime,
+                                 options: list[OptionInput] | None = None, dropoff_location_id: strawberry.ID | None = None,
+                                 payment_method: PaymentMethod | None = None) -> Reservation:
+        _no_extras_yet(options, dropoff_location_id, payment_method)
+
         async def take_hold(reservation_id: str, confirmation_code: str, stop_at: float) -> tuple[str, pricing.Price]:
             price = await _price(info, vehicle_id, pickup_at, return_at, stop_at - time.monotonic())  # steps 2 and 3
             try:
@@ -365,10 +498,15 @@ class Mutation:
 
     @strawberry.mutation(description=(
         "P6: books \"this class at this location\" for the signed-in customer. A free vehicle is assigned and held at once (the one\n"
-        "with the lowest id); Staff may swap it at pick-up. The price is the quoteClass for the same arguments."
+        "with the lowest id); Staff may swap it at pick-up. The price is the quoteClass for the same arguments.\n"
+        "P7: paymentMethod as in createReservation."
     ))
     async def create_class_reservation(self, info: Info, location_id: strawberry.ID, vehicle_class: VehicleClass, pickup_at: DateTime,
-                                       return_at: DateTime) -> Reservation:
+                                       return_at: DateTime, options: list[OptionInput] | None = None,
+                                       dropoff_location_id: strawberry.ID | None = None,
+                                       payment_method: PaymentMethod | None = None) -> Reservation:
+        _no_extras_yet(options, dropoff_location_id, payment_method)
+
         async def take_hold(reservation_id: str, confirmation_code: str, stop_at: float) -> tuple[str, pricing.Price]:
             try:
                 vehicle_id, rate = await info.context["fleet"].create_class_hold(
@@ -384,7 +522,7 @@ class Mutation:
     @strawberry.mutation(description=(
         "P6: moves a CONFIRMED reservation of the signed-in customer to other dates, on the same vehicle. The confirmation code and\n"
         "dailyRateCents stay; days, subtotalCents, taxCents and totalCents follow the new dates. The old dates are free again.\n"
-        "The new dates may overlap the old ones."
+        "The new dates may overlap the old ones. P7: lineItems as in quoteChange; the new total is authorized on the same card."
     ))
     async def change_reservation_dates(self, info: Info, confirmation_code: str, pickup_at: DateTime, return_at: DateTime) -> Reservation:
         began = time.monotonic()  # before the first read: it may wait for a connection, too
@@ -430,7 +568,7 @@ class Mutation:
     @strawberry.mutation(description=(
         "Staff only (P5): CONFIRMED -> ACTIVE. Fuel is in eighths of a tank, 0 to 8. The pick-up time is not checked.\n"
         "P6: vehicleId hands over another vehicle instead. Only for a reservation booked by class; the vehicle must have the same\n"
-        "class and location and be free for the whole [pickupAt, returnAt). The assigned vehicle's own id, or null, is no swap.\n"
+        "class and location and be free for the whole [pickupAt, returnAt) (P7, one-way: without an end). The assigned vehicle's own id, or null, is no swap.\n"
         "The price does not change."
     ))
     async def pick_up(self, info: Info, confirmation_code: str, odometer: int, fuel: int, vehicle_id: strawberry.ID | None = None) -> Reservation:
@@ -439,7 +577,10 @@ class Mutation:
         return await _at_the_counter(
             confirmation_code, counter.pick_up(info.context["session_factory"], confirmation_code, odometer, fuel, now, info.context["fleet"], vehicle_id))
 
-    @strawberry.mutation(description="Staff only (P5): ACTIVE -> COMPLETED; fixes the late fee and the final total.")
+    @strawberry.mutation(description=(
+        "Staff only (P5): ACTIVE -> COMPLETED; fixes the late fee and the final total.\n"
+        "P7: captures the final total, and a one-way rental's vehicle belongs to the drop-off location now."
+    ))
     async def return_vehicle(self, info: Info, confirmation_code: str, odometer: int, fuel: int) -> Reservation:
         staff_only(info)
         now = _whole_seconds(info.context["clock"]())

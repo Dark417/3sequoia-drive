@@ -132,6 +132,7 @@
 | `fleet-service` | HTTP `9083`、gRPC `50063` | `8083`、`50053` | `fleet.db`：`locations`、`vehicles`、`vehicle_holds`、`class_rates`（P6） |
 | `booking-service` | HTTP `9084` | `8084` | `booking.db`：`reservations` |
 | `user-service`（gRPC 从 P5 起） | HTTP `9082`、gRPC `50062` | `8082`、`50052` | `user.db`：`users` |
+| `payment-service`（P7） | HTTP `9086`（只有 `/healthz`）、gRPC `50065` | `8086`、`50055` | `payment.db`：`ledger_entries`，只追加 |
 
 - 一个服务一个进程：`fleet-service` 的 HTTP 和 gRPC 在同一个进程里（gRPC server 在 FastAPI 的 lifespan 里起停）。
 - `booking-service` 在 P1 没有人通过 gRPC 调它，所以不开 gRPC 端口（`50064` 留着）。
@@ -358,7 +359,7 @@ P3 在最前面加一层 `api-gateway`（`9080`），界面从此只连它。它
 4. **钱是整数美分**：字段名以 `Cents` 结尾，类型 `Int`。
 5. **时间是 UTC**：API 里是 ISO-8601 字符串；业务逻辑不直接读系统时钟，时钟从外面传进来（测试才能控制"现在"）。
 6. **种子数据是确定的**：同样的代码每次启动得到同样的门店和车，id 也一样。
-7. **两套后端只差端口**：Python `9080-9089` / `50062-50064`，Java `8080-8089` / `50052-50054`。
+7. **两套后端只差端口**：Python `9080-9089` / `50062-50065`，Java `8080-8089` / `50052-50055`。
 8. **业务错误带 `extensions.code`**：清单在 4.6 和 contract 文件头。新的错误先加进 contract。
 
 ## 6. 测试和反馈闭环

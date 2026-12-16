@@ -5,7 +5,7 @@
 ## Layout
 
 - `graphql/`: Subgraph SDL contracts (`user.graphqls`, `fleet.graphqls`, `booking.graphqls`) and composed supergraph schema (authored in Phase 2-3).
-- `proto/`: Protobuf definitions (`fleet/v1/fleet.proto`, `user/v1/user.proto`) for synchronous microservice-to-microservice gRPC calls (authored in Phase 2).
+- `proto/`: Protobuf definitions (`fleet/v1/fleet.proto`, `user/v1/user.proto`, `payment/v1/payment.proto`) for synchronous microservice-to-microservice gRPC calls (authored in Phase 2).
 
 ## Rules
 

@@ -10,6 +10,7 @@ The user (19:45): "不要停" — never sit idle while waiting for a review or a
 - **While PR #13 waits** (review or the 60-minute rule): start the P7 lane **on top of this lane**: `claude/p7-f1-pricing` from `origin/claude/p6-f1-fleet` (the user approved stacking: the phase gate allows two unmerged phases). Open its PR with base `claude/p6-f1-fleet`; after PR #13 merges, merge `origin/main` into the P7 lane (never rebase) and change the PR base to `main` (`gh api -X PATCH repos/Dark417/3sequoia-drive/pulls/<n> -f base=main`). Fixes for PR #13 go on `claude/p6-f1-fleet`, then merge that branch into the P7 lane.
 - Same pattern for every later phase: never stop because a PR waits; at most two unmerged phases on one branch.
 - The PC review job runs now for PR #13 (the PC is on).
+- Cloud session, 20:50: cards recorded and P7-F2 unblocked (bfcaa4d); lane `claude/p7-f1-pricing` opened on top of P6. Left: PR #13 (review, merge, then change the base of the P7 PR) and the P7 tasks.
 
 ## 2026-12-15 18:49 · from PC review job (Codex) · done (7b5b722, f8d7cf8, dcebcff; finding 3 is card P6-C1 in docs/Tasks.md 8.4; finding 6 comes with P7)
 

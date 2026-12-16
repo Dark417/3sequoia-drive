@@ -461,7 +461,7 @@ def collect(stack: str) -> dict[str, dict]:
         scheme = "jdbc:sqlite:" if stack == "java" else "sqlite+aiosqlite:///"
         folder = pathlib.Path(tmp).as_posix()
         env = {"USER_DB_URL": f"{scheme}{folder}/user.db", "BOOKING_DB_URL": f"{scheme}{folder}/booking.db",
-               "FLEET_DB_URL": f"{scheme}{folder}/fleet.db", "STACK": stack, "SEED_STAFF_EMAIL": "", "SEED_ADMIN_EMAIL": "",
+               "FLEET_DB_URL": f"{scheme}{folder}/fleet.db", "PAYMENT_DB_URL": f"{scheme}{folder}/payment.db", "STACK": stack, "SEED_STAFF_EMAIL": "", "SEED_ADMIN_EMAIL": "",
                "NO_SHOW_GRACE_HOURS": "24"}  # the scenario moves a pick-up 25 hours back
         saved = {k: os.environ.get(k) for k in env}
         os.environ.update(env)
