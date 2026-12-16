@@ -1556,9 +1556,9 @@
       ],
       "spec": "docs/Tasks.md#p7-f1-t1",
       "check": "P7 的分项测试；P1 的不变",
-      "passes": false,
+      "passes": true,
       "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges. Done 2026-12-15: code in 2d0a6b5; also expectedTotalCents and PRICE_CHANGED."
     },
     {
       "id": "P7-F1-T2",
