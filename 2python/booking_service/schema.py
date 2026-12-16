@@ -165,7 +165,7 @@ class Payment:
 
 def _no_extras_yet(*given: object) -> None:
     if any(x is not None for x in given):
-        raise _not_implemented("options, dropoffLocationId, paymentMethod and expectedTotalCents")
+        raise _not_implemented("dropoffLocationId and paymentMethod")
 
 
 @strawberry.federation.type(keys=[Key(fields="id", resolvable=False)], description="Owned by the user subgraph; booking only references it by id.")
@@ -318,16 +318,21 @@ class Wanted:
 
     pickup_at: datetime
     return_at: datetime
+    options: dict[str, int]
 
     @classmethod
-    def checked(cls, info: Info, pickup_at: datetime, return_at: datetime) -> Self:
+    def checked(cls, info: Info, pickup_at: datetime, return_at: datetime, options: list[OptionInput] | None) -> Self:
         """The rules that need no other service, in the contract's order."""
         pickup_at, return_at = _whole_seconds(pickup_at), _whole_seconds(return_at)
         _check_times(info, pickup_at, return_at)
-        return cls(pickup_at, return_at)
+        try:
+            chosen = pricing.chosen_options((o.code, o.quantity) for o in options or [])
+        except ValueError:
+            raise business_error("INVALID_OPTION", "an option is unknown, given twice or over its limit") from None
+        return cls(pickup_at, return_at, chosen)
 
     def price(self, offer: Offer) -> pricing.Price:
-        return pricing.quote(offer.daily_rate_cents, self.pickup_at, self.return_at, airport_fee_cents=offer.airport_fee_cents)
+        return pricing.quote(offer.daily_rate_cents, self.pickup_at, self.return_at, options=self.options, airport_fee_cents=offer.airport_fee_cents)
 
     def quote(self, offer: Offer) -> Quote:
         return _quote(offer.vehicle_id, self.pickup_at, self.return_at, self.price(offer), offer.location_id, offer.location_id)
@@ -415,9 +420,10 @@ async def _changeable(info: Info, confirmation_code: str, pickup_at: datetime, r
 
 
 def _new_price(row: models.Reservation, pickup_at: datetime, return_at: datetime) -> pricing.Price:
-    """The price for other dates: the daily rate (card D2 of P6) and the airport fee as they were booked."""
+    """The price for other dates: the daily rate (card D2 of P6), the options and the airport fee as they were booked."""
+    options = {i.option_code: i.quantity for i in row.items if i.kind == "OPTION"}
     fees = {i.kind: i.amount_cents for i in row.items}
-    return pricing.quote(row.daily_rate_cents, pickup_at, return_at, airport_fee_cents=fees.get("AIRPORT_FEE", 0))
+    return pricing.quote(row.daily_rate_cents, pickup_at, return_at, options=options, airport_fee_cents=fees.get("AIRPORT_FEE", 0))
 
 
 def _check_expected(expected_total_cents: int | None, price: pricing.Price) -> None:
@@ -434,8 +440,8 @@ class Query:
     ))
     async def quote(self, info: Info, vehicle_id: strawberry.ID, pickup_at: DateTime, return_at: DateTime,
                     options: list[OptionInput] | None = None, dropoff_location_id: strawberry.ID | None = None) -> Quote:
-        _no_extras_yet(options, dropoff_location_id)
-        wanted = Wanted.checked(info, pickup_at, return_at)
+        _no_extras_yet(dropoff_location_id)
+        wanted = Wanted.checked(info, pickup_at, return_at, options)
         return wanted.quote(await _vehicle_offer(info, vehicle_id))
 
     @strawberry.field(description=(
@@ -444,8 +450,8 @@ class Query:
     ))
     async def quote_class(self, info: Info, location_id: strawberry.ID, vehicle_class: VehicleClass, pickup_at: DateTime, return_at: DateTime,
                           options: list[OptionInput] | None = None, dropoff_location_id: strawberry.ID | None = None) -> Quote:
-        _no_extras_yet(options, dropoff_location_id)
-        wanted = Wanted.checked(info, pickup_at, return_at)
+        _no_extras_yet(dropoff_location_id)
+        wanted = Wanted.checked(info, pickup_at, return_at, options)
         try:
             return wanted.quote(await info.context["fleet"].get_class_offer(location_id, vehicle_class.value, wanted.pickup_at, wanted.return_at))
         except ClassUnavailableError:
@@ -465,7 +471,7 @@ class Query:
 
     @strawberry.field(description="P7: what can be added to a rental, in a fixed order.")
     async def rental_options(self) -> list[RentalOption]:
-        raise _not_implemented("rentalOptions")
+        return [RentalOption(code=o.code, name=o.name, daily_price_cents=o.daily_price_cents, max_quantity=o.max_quantity) for o in pricing.OPTIONS]
 
     @strawberry.field(description="The signed-in customer's reservations, newest first (by createdAt, then id).")
     async def reservations(self, info: Info) -> list[Reservation]:
@@ -503,7 +509,7 @@ class Mutation:
     async def create_reservation(self, info: Info, vehicle_id: strawberry.ID, pickup_at: DateTime, return_at: DateTime,
                                  options: list[OptionInput] | None = None, dropoff_location_id: strawberry.ID | None = None,
                                  payment_method: PaymentMethod | None = None, expected_total_cents: int | None = None) -> Reservation:
-        _no_extras_yet(options, dropoff_location_id, payment_method)
+        _no_extras_yet(dropoff_location_id, payment_method)
 
         async def take_hold(wanted: Wanted, reservation_id: str, confirmation_code: str, stop_at: float) -> Offer:
             offer = await _vehicle_offer(info, vehicle_id, stop_at - time.monotonic())  # steps 2 and 3
@@ -518,7 +524,7 @@ class Mutation:
             return offer
 
         customer_id = signed_in(info)  # before any input check or call to fleet
-        return await _book(info, customer_id, Wanted.checked(info, pickup_at, return_at), take_hold, expected_total_cents)
+        return await _book(info, customer_id, Wanted.checked(info, pickup_at, return_at, options), take_hold, expected_total_cents)
 
     @strawberry.mutation(description=(
         "P6: books \"this class at this location\" for the signed-in customer. A free vehicle is assigned and held at once (the one\n"
@@ -529,7 +535,7 @@ class Mutation:
                                        return_at: DateTime, options: list[OptionInput] | None = None,
                                        dropoff_location_id: strawberry.ID | None = None,
                                        payment_method: PaymentMethod | None = None, expected_total_cents: int | None = None) -> Reservation:
-        _no_extras_yet(options, dropoff_location_id, payment_method)
+        _no_extras_yet(dropoff_location_id, payment_method)
 
         async def take_hold(wanted: Wanted, reservation_id: str, confirmation_code: str, stop_at: float) -> Offer:
             try:
@@ -540,7 +546,7 @@ class Mutation:
                 raise _no_vehicle_of_class(vehicle_class) from None
 
         customer_id = signed_in(info)
-        return await _book(info, customer_id, Wanted.checked(info, pickup_at, return_at), take_hold, expected_total_cents, vehicle_class.value)
+        return await _book(info, customer_id, Wanted.checked(info, pickup_at, return_at, options), take_hold, expected_total_cents, vehicle_class.value)
 
     @strawberry.mutation(description=(
         "P6: moves a CONFIRMED reservation of the signed-in customer to other dates, on the same vehicle. The confirmation code and\n"

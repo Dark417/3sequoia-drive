@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from booking_service.pricing import Item, Price, quote, validate_times
+from booking_service.pricing import Item, Price, chosen_options, quote, validate_times
 
 T0 = datetime(2030, 6, 1, 10, tzinfo=timezone.utc)
 DAY = timedelta(days=1)
@@ -27,6 +27,18 @@ def test_the_airport_fee_is_a_line_of_its_own_and_taxed():
     p = quote(5000, T0, T0 + 2 * DAY, airport_fee_cents=2500)
     assert (p.subtotal_cents, p.tax_cents, p.total_cents) == (10000, 1031, 13531)  # 12500 * 8.25% = 1031.25
     assert p.items == (Item("RENTAL", 10000), Item("AIRPORT_FEE", 2500), Item("TAX", 1031))
+
+
+def test_options_are_per_day_and_in_the_order_of_the_list():
+    p = quote(5000, T0, T0 + 2 * DAY, options=chosen_options([("EXTRA_DRIVER", 2), ("INSURANCE", 1)]))
+    assert p.items[1:-1] == (Item("OPTION", 3000, "INSURANCE", 1), Item("OPTION", 4800, "EXTRA_DRIVER", 2))
+    assert (p.subtotal_cents, p.tax_cents, p.total_cents) == (10000, 1469, 19269)  # 17800 * 8.25% = 1468.5
+
+
+@pytest.mark.parametrize("bad", [[("GPS", 1)], [("INSURANCE", 2)], [("CHILD_SEAT", 0)], [("CHILD_SEAT", -1)], [("CHILD_SEAT", 1), ("CHILD_SEAT", 1)]], ids=str)
+def test_impossible_options(bad):
+    with pytest.raises(ValueError):
+        chosen_options(bad)
 
 
 def test_half_cent_rounds_up():

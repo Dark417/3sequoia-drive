@@ -1,9 +1,33 @@
 """Quote and time rules (Design Doc 4.5). Pure functions: the caller passes `now`."""
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from types import MappingProxyType
 
 DAY = timedelta(days=1)
 MAX_RENTAL = timedelta(days=30)
+
+
+@dataclass(frozen=True)
+class Option:
+    code: str
+    name: str
+    daily_price_cents: int
+    max_quantity: int
+
+
+OPTIONS = (Option("INSURANCE", "Insurance", 1500, 1), Option("CHILD_SEAT", "Child seat", 900, 3), Option("EXTRA_DRIVER", "Extra driver", 1200, 3))
+
+
+def chosen_options(given: Iterable[tuple[str, int]]) -> dict[str, int]:
+    """Code to quantity; ValueError for an unknown code, one that is given twice, or a quantity that is not possible."""
+    most = {o.code: o.max_quantity for o in OPTIONS}
+    chosen: dict[str, int] = {}
+    for code, quantity in given:
+        if code in chosen or not 1 <= quantity <= most.get(code, 0):
+            raise ValueError(code)
+        chosen[code] = quantity
+    return chosen
 
 
 @dataclass(frozen=True)
@@ -44,10 +68,14 @@ def percent(cents: int, basis_points: int) -> int:
 TAX = 825  # 8.25 %
 
 
-def quote(daily_rate_cents: int, pickup_at: datetime, return_at: datetime, *, airport_fee_cents: int = 0) -> Price:
+def quote(daily_rate_cents: int, pickup_at: datetime, return_at: datetime, *, options: Mapping[str, int] = MappingProxyType({}),
+          airport_fee_cents: int = 0) -> Price:
+    """`options`: code to quantity, as chosen_options gives them."""
     days = max(1, -((pickup_at - return_at) // DAY))  # ceil of a timedelta ratio, exact
     subtotal = days * daily_rate_cents
-    items = [Item("RENTAL", subtotal), Item("AIRPORT_FEE", airport_fee_cents)]
+    items = [Item("RENTAL", subtotal),
+             *(Item("OPTION", days * o.daily_price_cents * options[o.code], o.code, options[o.code]) for o in OPTIONS if o.code in options),
+             Item("AIRPORT_FEE", airport_fee_cents)]
     before_tax = sum(i.amount_cents for i in items)
     tax = percent(before_tax, TAX)  # card D6: on everything, after the discount
     shown = tuple(i for i in items if i.kind == "RENTAL" or i.amount_cents)
