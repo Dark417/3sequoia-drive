@@ -16,6 +16,16 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 22:10 · Handoff: P7 done except the discount, which waits for the user · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P7 prices and payments. 17 of 20 tasks done on both stacks and in ui-web. Nothing is in progress; nobody is working on this lane
+- Branch: claude/p7-f1-pricing · PR: #14 (draft) · Base: main@e29fad5
+- Verified: 9ae8567: verify.py phase P6 green on python and java; tests/acceptance/P7 on both: only the discount red (7 api, 1 browser). After it only docs, probes and one CSS line: verify.py logic green (python), parity.py 314 steps 0 different, crash_booking.py 0 wrong on both stacks, the three older probes 0 wrong on both
+- Review: P7 not reviewed, PR #14 is a draft without a label; PR #13 (P6) is merged and review-pending: the PC job reviews it
+- Next: once the P1 number is changed: P7-F2-T1 (discount in booking_service/pricing.py and shared vectors in 1java/tools/make_vectors.py), P7-F2-T2 (Pricing.java), then verify.py phase P7 on both stacks, tick P7-F7-T1, label PR #14 needs-review
+- Blocked: P7-F2-T1, P7-F2-T2, so P7-F7-T1 and all of P9 and P10: card P7-C1 = A needs 30 * DAY to become 6 * DAY in the locked tests/acceptance/P1/test_booking_api.py (line 133). Auto mode refused that edit: the approval is in the repo, not from the user in the session
+- Watch out: tests/acceptance/P7 and contracts/ are locked now; a cold container needs gen_proto.py before pip install, and Gradle with --max-workers=1 (Maven Central answers 429)
+- For the user: Decision card, the locked P1 test. A (recommended): change 30 * DAY to 6 * DAY in that line yourself, or tell a session directly to do it; one number, the discount is then one short run. B: drop the discount (card D3) and its 8 tests; the phase can close at once, but there is no weekly or monthly price. Also: push the tag p6-done on e29fad5 (the cloud gets 403)
+
 ## 2026-12-15 21:55 · WIP P7-F7-T1: crash probe, trips page on a phone · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: Status: in progress P7-F7-T1 (parity steps and crash probe; its phase check waits for P7-F2). Everything else of P7 is done
 - Branch: claude/p7-f1-pricing · PR: #14 (draft) · Base: main@e29fad5

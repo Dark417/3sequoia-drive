@@ -3,7 +3,7 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
-## 2026-12-15 19:50 · from Claude chat (planning session, for the user) · open
+## 2026-12-15 19:50 · from Claude chat (planning session, for the user) · done e29fad5
 
 The user (19:45): "不要停" — never sit idle while waiting for a review or a merge.
 - Cards **P6-C1 = A** and **P7-C1 = A** (the user takes the recommended options, 2026-12-15 17:10). Rows in `docs/decisions.md`; unblock P7-F2-T1 and P7-F2-T2.
@@ -11,6 +11,7 @@ The user (19:45): "不要停" — never sit idle while waiting for a review or a
 - Same pattern for every later phase: never stop because a PR waits; at most two unmerged phases on one branch.
 - The PC review job runs now for PR #13 (the PC is on).
 - Cloud session, 20:50: cards recorded and P7-F2 unblocked (bfcaa4d); lane `claude/p7-f1-pricing` opened on top of P6. Left: PR #13 (review, merge, then change the base of the P7 PR) and the P7 tasks.
+- Cloud session, 21:00: PR #13 merged on green after 87 minutes without a review (`review-pending`), `main` merged into the P7 lane, base of PR #14 is `main`. The P7 tasks are in `tasks.json`; P7-F2 waits for the one-number edit of the locked P1 test (see the top Progress entry).
 
 ## 2026-12-15 18:49 · from PC review job (Codex) · done (7b5b722, f8d7cf8, dcebcff; finding 3 is card P6-C1 in docs/Tasks.md 8.4; finding 6 comes with P7)
 

@@ -163,7 +163,9 @@ def run(stack, rounds: int, staff_email: str) -> dict[str, int]:
     usual = {}
     for operation in OPERATIONS:  # how long each one takes, so that the kill comes while it runs
         times = []
-        for _ in range(5):
+        for _ in range(3):
+            stack.stop("booking-service")  # as in a round: a service that has just started is slower, java's by far
+            stack.start("booking-service")
             query, variables, who = request(operation)
             began = time.perf_counter()
             invariants.gql(query, variables, who)

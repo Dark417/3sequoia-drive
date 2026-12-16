@@ -1815,7 +1815,7 @@
       "check": "verify.py phase P7 两个 stack；parity.py；probe",
       "passes": false,
       "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges."
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p7-f1-pricing from main after P6 merges. Partly done 2026-12-15: parity.py has the P7 steps (314 steps, 0 different); scripts/probes/crash_booking.py: python 40 kills, 11 left something behind, 0 wrong after the clean-up; java 32 kills, 9 left something, 0 wrong. Left: verify.py phase P7 on both stacks after P7-F2, a self-check, the label on PR #14."
     },
     {
       "id": "P9-F0-T1",

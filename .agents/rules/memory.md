@@ -42,6 +42,10 @@
 - Acceptance tests of P6 on need `SEED_STAFF_EMAIL` and `SEED_ADMIN_EMAIL` accounts (`verify.py phase P6` makes them) and log in once per account: more than 10 logins a minute are refused.
 - A cloud session cannot push tags (403): leave `p<n>-done` to the PC or the planning chat.
 
+- sqlite-jdbc begins the next transaction inside `commit()`; with `transaction_mode=IMMEDIATE` that broke pooled connections under load. `common/SqliteDriver` ends it only (P7): after `commit()` the connection is in auto-commit mode.
+- A cold cloud container: run `scripts/gen_proto.py` before `pip install -e 2python` (else `sequoia_proto` is not found), and warm Gradle with `--max-workers=1`, again after a 429 from Maven Central.
+- Probes that kill a service must time it right after a restart: a cold JVM takes ten times longer.
+
 ## Commands That Work
 
 - `terraform -chdir=infra/aws fmt -check -recursive`

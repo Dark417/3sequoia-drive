@@ -9,6 +9,12 @@
 > - Next: <next task>
 
 
+## 2026-12-15 · Claude Code cloud session (Linux container, scheduled continue, run 8) · claude/p7-f1-pricing
+- Done: merged PR #13 by the user's rule (label 87 minutes old, no review, CI green), label `review-pending`. P7 on both stacks and in ui-web except the discount: line items, airport fee, options, one-way rentals, payments along the reservation, the two jobs, `PRICE_CHANGED`, the pages; parity steps and a crash probe. Found and fixed: under load sqlite-jdbc broke pooled connections of every Java service (`common/SqliteDriver`).
+- Decisions: see docs/decisions.md (SQLite transactions, time limits, pending work, no card on old reservations).
+- Blocked: P7-F2 (and with it P7-F7, P9, P10): the session was refused the edit of the locked P1 test that card P7-C1 = A needs.
+- Next: that one number, P7-F2-T1, P7-F2-T2, phase P7 on both stacks, P7-F7-T1, label PR #14 `needs-review`.
+
 ## 2026-12-15 · Claude Code cloud session (Linux container, scheduled continue, run 7) · claude/p6-f1-fleet
 - Done: the PC reviews of PR #13 and of PR #12 (round 5). Fixed, each with a test: an old maintenance id never ends a new maintenance; deadlines of a date change start at the request and the pick-up time is checked again under the write lock; a time the customer did not edit stays the same instant; the COMMIT is inside the booking deadline; a refused COMMIT is rolled back (its pooled connection kept the transaction, the next user wrote it); Java fleet writes no hold for a caller that gave up; the parity probe needs a real no-show.
 - Decisions: agent: see docs/decisions.md (SQLite commit, maintenance id). For the user: cards P6-C1 and P7-C1 in docs/Tasks.md 8.4.
