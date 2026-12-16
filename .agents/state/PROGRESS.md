@@ -16,6 +16,16 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 20:57 · PR #13 merged; start mark P7-F0-T1 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: Status: in progress P7-F0-T1: 1) card P6-C1 (expectedTotalCents, PRICE_CHANGED) into the contract and the P7 tests, 2) phase P6 on both stacks, 3) tick F0-T1, F0-T2, F0-T3, F5-T1, F5-T2, 4) then F1-T1, F1-T2 and on
+- Branch: claude/p7-f1-pricing · PR: #14 (draft) · Base: main@e29fad5
+- Verified: b5e8c30 + main: CI green at b5e8c30; phase P6 green on python at 0e1935d; on java it runs now
+- Review: P7 not reviewed; PR #13 (P6) merged without a PC review of its fixes: review-pending
+- Next: P7-F0-T1
+- Blocked: none
+- Watch out: tests/acceptance/P7 is not locked until P7-F0-T1 is ticked
+- For the user: push the tag p6-done on e29fad5 (the cloud gets 403)
+
 ## 2026-12-15 20:06 · start mark P7-F0-T1 · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: Status: in progress P7-F0-T1: 1) card P6-C1 (expectedTotalCents, PRICE_CHANGED) into contracts and P7 tests, 2) phase P6 on both stacks, 3) tick F0-T1, F0-T2, F0-T3, F5-T1, F5-T2, 4) then F1-T1 and F1-T2 (drafted).
 - Branch: claude/p7-f1-pricing · PR: #14 (draft, stacked on #13) · Base: claude/p6-f1-fleet@bfcaa4d
