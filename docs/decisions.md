@@ -22,6 +22,7 @@
 
 | Date | Decision | Why | By |
 |---|---|---|---|
+| 2026-12-16 | A stopping 2python `booking-service` cancels none of its three jobs: it waits for the no-show round (about 8 s at most), and the two long rounds end after the item they are at. Before: cut off after 5 s, which 1java still does | Cancelling a connection that is being closed can make `aiosqlite` 0.22.1 wait for ever (self-check P7, finding 3). Cost: a stop may take 3 s longer; `dev.py` kills after 10 s, which loses nothing: the flags stay. Gain: no release is cut off any more. Revisit with Postgres (P8), another driver | agent |
 | 2026-12-15 | `changeReservationDates` and a swap at pick-up commit nothing later than 8 s after they began (createReservation: 9 s). Both stacks | After the commit the old hold is released, which may take 1 s more, and the gateway gives up at 10 s: otherwise a change could be done while the customer sees an error. P6 self-check, finding 3 | agent |
 | 2026-12-15 | Card "previous rental not returned" = A: `pickUp` is refused with `VEHICLE_NOT_RETURNED` while another reservation has the vehicle and is `ACTIVE`. The locked P5 tests that kept vehicles out may be changed for it. In P6 (F0-T4, F7-T4) | Inbox 2026-12-15 17:15, "按你默认推荐的模式进行选择，开始做": every open card takes its recommended option | user (via defaults) |
 | 2026-12-15 | Card "P5 locked test flaky" = A: the no-show test waits up to 5 s for the release; the locked tests with random dates retry on a collision (P6-F0-T4, P6-F0-T5) | Same inbox entry | user (via defaults) |

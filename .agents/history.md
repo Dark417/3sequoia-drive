@@ -9,6 +9,12 @@
 > - Next: <next task>
 
 
+## 2026-12-16 · Claude Code cloud session (Linux container, scheduled continue, run 11) · claude/p7-f1-pricing
+- Done: self-check finding 3: booking-service (2python) could hang when it stops; cause found, reproduced and fixed with tests that were red before. No finding of the self-check is open now.
+- Decisions: a stop cancels no job (docs/decisions.md).
+- Blocked: P7-F2-T1, P7-F2-T2, P7-F7-T1, so P9 and P10: the number in the locked P1 test; not edited, because auto mode had refused it.
+- Next: that number, phase P7 on both stacks, tick the three tasks, label PR #14 `needs-review`, then P9.
+
 ## 2026-12-16 · Claude Code cloud session (Linux container, scheduled continue, run 10) · claude/p7-f1-pricing
 - Done: the weekly and monthly discount on both stacks with shared vectors (P7-F2 code), the vector generator repaired, a float comparison in a unit test fixed; unit, e2e and acceptance P0 to P7 on both stacks, parity. A rare hang when a no-show round is cancelled: finding 3 of the self-check, open.
 - Decisions: write the discount before the locked P1 test is changed: that one test is red meanwhile, and one number turns everything green.

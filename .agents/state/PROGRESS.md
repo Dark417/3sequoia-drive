@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 02:33 · Handoff: booking-service no longer hangs when it stops; one number in a locked test is left · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P7 prices and payments, 17 of 20 tasks done. This session fixed the last open finding of the self-check (a hang when booking-service stops)
+- Status: stopped: every remaining task waits for one number in a locked test. Nothing is in progress; nobody is working on this lane
+- Branch: claude/p7-f1-pricing · PR: #14 (draft) · Base: main@e29fad5
+- Verified: this commit's code, python: verify.py phase P7 exits 1 on test_quote_follows_the_formula[30 days] in P1, the only red test; with that one case left out on the command line everything else is green (608 unit, e2e, acceptance P0 to P7 api and browser, failover, forged X-Forwarded-For). java: not changed since 48f766f, not run again
+- Review: self-check only; PR #13 (P6) is merged and review-pending
+- Next: the 30-day case in tests/acceptance/P1/test_booking_api.py (line 133) becomes 6 * DAY (user, or a session the user tells directly); then `verify.py phase P7` on both stacks, tick P7-F2-T1, P7-F2-T2 and P7-F7-T1, label PR #14 needs-review, start P9 on top
+- Blocked: P7-F2-T1, P7-F2-T2 and P7-F7-T1, so all of P9 and P10: 30 * DAY must become 6 * DAY in the locked tests/acceptance/P1/test_booking_api.py (line 133); a cloud session was refused that edit (auto mode) and does not try it again
+- Watch out: tests/acceptance/** and contracts/ are locked; a cold container needs gen_proto.py before pip install, and Gradle with --max-workers=1, several times (Maven Central answers 429)
+- For the user: change 30 * DAY to 6 * DAY in that line, or tell a session directly to do it (recommended); or drop the discount (card D3) and its 8 tests. Also: push the tag p6-done on e29fad5 (the cloud gets 403)
+
 ## 2026-12-16 02:13 · WIP: self-check finding 3, a stopping booking-service cancels nothing · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P7 prices and payments, 17 of 20 tasks done. This session fixes the one open finding of the self-check; the last three tasks wait for the user
 - Status: in progress, finding 3. Done: cause found, red tests, fix on 2python. Left: the full check, the report, this handoff
