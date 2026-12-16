@@ -16,6 +16,16 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 21:43 · P7-F0-T2: 2python payment-service skeleton · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P7, prices and payments on both stacks: P7-F0-T2 done
+- Branch: claude/p7-f1-pricing · PR: #14 (draft) · Base: main@e29fad5
+- Verified: phase P6 green on python and java at 9ae8567 (code the same since); tests/acceptance/P7 at 9ae8567: only the discount of P7-F2 is red (7 api tests, 1 browser test)
+- Review: P7 not reviewed; PR #13 (P6) merged without a PC review of its fixes: review-pending
+- Next: tick the other finished P7 tasks
+- Blocked: P7-F2-T1, P7-F2-T2: the 30-day case of the locked P1 test must become 6 days (card P7-C1 = A); this cloud session was refused that edit (auto mode), so the user or a PC session makes it
+- Watch out: Maven Central answers 429 to a cold container: warm the Gradle cache with --max-workers=1 and retry; run scripts/gen_proto.py before pip install -e 2python
+- For the user: 1) change 30 * DAY to 6 * DAY in the parametrize line of test_quote_follows_the_formula (tests/acceptance/P1/test_booking_api.py line 133), or allow the cloud session to; until then the discount stays out and 7 P7 price tests and one browser test are red; 2) push the tag p6-done on e29fad5
+
 ## 2026-12-15 21:43 · P7-F0-T1: contracts, locked tests/acceptance/P7 · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P7, prices and payments on both stacks: P7-F0-T1 done
 - Branch: claude/p7-f1-pricing · PR: #14 (draft) · Base: main@e29fad5
