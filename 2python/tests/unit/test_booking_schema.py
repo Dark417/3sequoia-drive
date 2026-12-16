@@ -419,3 +419,65 @@ async def test_a_database_that_was_busy_for_too_long_books_nothing(ctx, monkeypa
     assert (await run(ctx, LIST))["reservations"] == [] and len(ctx["fleet"].released) == 1
     monkeypatch.undo()
     assert (await run(ctx, CREATE, v="1", p=P, r=R))["createReservation"]["status"] == "CONFIRMED", "the retry gets the vehicle"
+
+
+# --- review PR #13 (2026-12-15), findings 2 and 5 -----------------------------------------------------
+
+CHANGE_DATES = "mutation($c: String!, $p: DateTime!, $r: DateTime!) { changeReservationDates(confirmationCode: $c, pickupAt: $p, returnAt: $r) { id } }"
+LATER = {"p": "2030-06-11T10:00:00Z", "r": "2030-06-12T10:00:00Z"}
+
+
+async def stored_pickup(ctx, code) -> str:
+    return (await run(ctx, "query($c: String!) { reservation(confirmationCode: $c) { pickupAt } }", c=code))["reservation"]["pickupAt"]
+
+
+async def test_the_first_read_of_a_change_counts_for_its_deadline(ctx, monkeypatch):
+    code = (await run(ctx, CREATE, v="1", p=P, r=R))["createReservation"]["confirmationCode"]
+    find = booking_schema._find
+
+    async def slow(*args):
+        await asyncio.sleep(0.3)  # no free connection
+        return await find(*args)
+
+    monkeypatch.setattr(booking_schema, "_find", slow)
+    monkeypatch.setattr(booking_schema, "CHANGE_SECONDS", 0.3)
+    result = await schema.execute(CHANGE_DATES, variable_values={"c": code, **LATER}, context_value=ctx)
+    assert "nothing is changed" in result.errors[0].message
+    monkeypatch.undo()
+    assert await stored_pickup(ctx, code) == P
+
+
+async def test_the_first_read_of_a_swap_counts_for_its_deadline(ctx, monkeypatch):
+    from booking_service import counter
+
+    session = ctx["session_factory"]
+    made = (await run(ctx, 'mutation($p: DateTime!, $r: DateTime!) { createClassReservation(locationId: "1", vehicleClass: COMPACT, pickupAt: $p, returnAt: $r)'
+                           " { confirmationCode vehicle { id } } }", p=P, r=R))["createClassReservation"]
+    read = counter._read
+
+    async def slow(*args):
+        await asyncio.sleep(0.3)
+        return await read(*args)
+
+    async def same_class(*_args, **_more):
+        pass  # fleet lets any vehicle take the place
+
+    monkeypatch.setattr(ctx["fleet"], "create_hold", same_class)
+    monkeypatch.setattr(counter, "_read", slow)
+    monkeypatch.setattr(counter, "SWAP_SECONDS", 0.3)
+    with pytest.raises(TimeoutError, match="nothing is changed"):
+        await counter.pick_up(session, made["confirmationCode"], 1, 8, NOW, ctx["fleet"], "99")
+
+
+async def test_the_pick_up_time_is_checked_again_when_the_change_is_written(ctx, monkeypatch):
+    code = (await run(ctx, CREATE, v="1", p=P, r=R))["createReservation"]["confirmationCode"]
+    create_hold = ctx["fleet"].create_hold
+
+    async def pickup_time_passes(*args, **more):
+        await create_hold(*args, **more)
+        ctx["clock"].now = datetime(2030, 6, 1, 10, tzinfo=timezone.utc)
+
+    monkeypatch.setattr(ctx["fleet"], "create_hold", pickup_time_passes)
+    assert await error_of(ctx, CHANGE_DATES, c=code, **LATER) == "CANNOT_CHANGE"
+    assert await stored_pickup(ctx, code) == P
+    assert len(ctx["fleet"].released) == 1, "the new hold"

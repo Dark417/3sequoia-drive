@@ -61,11 +61,11 @@ async def pick_up(sessions: async_sessionmaker[AsyncSession], code: str, odomete
     check_readings(odometer, fuel)
     values = {"status": "ACTIVE", "picked_up_at": now, "odometer_out": odometer, "fuel_out": fuel}
     if vehicle_id is not None:
+        began = time.monotonic()  # before the first read: it may wait for a connection, too
         row = await _read(sessions, code, "CONFIRMED")
         if vehicle_id != row.vehicle_id:
             if row.booked_class is None:
                 raise InvalidSwapError
-            began = time.monotonic()
             try:
                 changed = await replace_hold(sessions, fleet, row, vehicle_id, row.pickup_at, row.return_at, began + SWAP_HOLD_SECONDS,
                                              began + SWAP_SECONDS, is_back(vehicle_id), **values)

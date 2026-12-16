@@ -9,6 +9,7 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -36,16 +37,15 @@ public class Changes {
         this.fleet = fleet;
     }
 
-    /** As below, without a further condition. */
+    /** As below, without a further condition in the UPDATE. */
     public Optional<Reservation> replaceHold(Reservation row, String vehicleId, Instant startAt, Instant endAt, Deadline holdBy,
-            Deadline commitBy, Map<String, Object> values) {
-        return replaceHold(row, vehicleId, startAt, endAt, holdBy, commitBy, values, "");
+            Deadline commitBy, Map<String, Object> values, BooleanSupplier stillAllowed) {
+        return replaceHold(row, vehicleId, startAt, endAt, holdBy, commitBy, values, "", stillAllowed);
     }
 
     /**
      * The changed row; empty when the reservation is not CONFIRMED with `row`'s hold any more, or `onlyIf` does not
-     * hold (nothing is changed then). The
-     * exceptions of {@link FleetClient#createHold} are passed on.
+     * hold, or `stillAllowed` says no once the write lock is there (nothing is changed then). The exceptions of {@link FleetClient#createHold} are passed on.
      *
      * @param holdBy the limit of CreateHold
      * @param commitBy after this nothing is committed
@@ -53,7 +53,7 @@ public class Changes {
      * @param values property of {@link Reservation} to its new value, besides the vehicle and the hold
      */
     public Optional<Reservation> replaceHold(Reservation row, String vehicleId, Instant startAt, Instant endAt, Deadline holdBy,
-            Deadline commitBy, Map<String, Object> values, String onlyIf) {
+            Deadline commitBy, Map<String, Object> values, String onlyIf, BooleanSupplier stillAllowed) {
         String newHold = row.getId() + "#" + UUID.randomUUID(); // new for every attempt: two at the same time must never share a hold
         try {
             fleet.createHold(vehicleId, startAt, endAt, newHold, row.getConfirmationCode(), row.getHold(), holdBy);
@@ -69,6 +69,10 @@ public class Changes {
                 Reservation now = update(row, newHold, vehicleId, values, onlyIf);
                 if (now != null && commitBy.isExpired()) {
                     throw new UncodedException("the database was busy for too long; nothing is changed", null);
+                }
+                if (now != null && !stillAllowed.getAsBoolean()) {
+                    status.setRollbackOnly();
+                    return;
                 }
                 changed[0] = now;
             });

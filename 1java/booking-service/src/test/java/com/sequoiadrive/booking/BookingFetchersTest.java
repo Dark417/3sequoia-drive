@@ -429,6 +429,39 @@ class BookingFetchersTest {
 
     // --- review PR #12 (2026-12-15), finding 1: the gateway gives up after 10 s ---
 
+    static final String CHANGE_DATES = "mutation($c: String!) { changeReservationDates(confirmationCode: $c, pickupAt: \"2030-06-11T10:00:00Z\","
+            + " returnAt: \"2030-06-12T10:00:00Z\") { id } }";
+
+    /** Review PR #13, finding 2: the first read may wait for a connection, and the time runs. */
+    @Test
+    void theFirstReadOfAChangeCountsForItsDeadline() throws Exception {
+        String code = (String) create("1", P, R).get("confirmationCode");
+        org.mockito.Mockito.doAnswer(call -> {
+            Thread.sleep(400);
+            return call.callRealMethod();
+        }).when(reservations).find(anyString(), anyString());
+        long[] left = {Long.MAX_VALUE};
+        when(users.getCustomer(anyString(), any())).thenAnswer(call -> {
+            left[0] = call.<io.grpc.Deadline>getArgument(1).timeRemaining(java.util.concurrent.TimeUnit.MILLISECONDS);
+            return Optional.of(Customer.newBuilder().setId("7").build());
+        });
+        run(CHANGE_DATES, vars("c", code));
+        assertTrue(left[0] <= BookingFetchers.CREATE_CALLS.toMillis() - 350, "left: " + left[0]);
+    }
+
+    /** Review PR #13, finding 5. */
+    @Test
+    void thePickUpTimeIsCheckedAgainWhenTheChangeIsWritten() {
+        String code = (String) create("1", P, R).get("confirmationCode");
+        when(users.getCustomer(anyString(), any())).thenAnswer(call -> {
+            clock.now = Instant.parse(P); // it comes while the licence is checked
+            return Optional.of(Customer.newBuilder().setId("7").build());
+        });
+        assertEquals("CANNOT_CHANGE", codeOf(CHANGE_DATES, vars("c", code)));
+        assertEquals("2030-06-01 10:00:00.000000", jdbc.queryForObject("select pickup_at from reservations", String.class));
+        assertEquals(1, FLEET.holds().size(), "the new hold is released");
+    }
+
     @Test
     void theCallsOfOneBookingShareOneDeadline() {
         assertTrue(BookingFetchers.CREATE_CALLS.plusSeconds(5).toSeconds() < 10, "SQLite waits up to 5 s for the lock after the calls");

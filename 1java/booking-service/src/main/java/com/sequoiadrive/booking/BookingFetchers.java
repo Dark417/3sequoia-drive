@@ -198,14 +198,15 @@ public class BookingFetchers {
         String customerId = signedIn(dfe);
         pickupAt = Pricing.wholeSeconds(pickupAt);
         returnAt = Pricing.wholeSeconds(returnAt);
-        Reservation row = changeable(customerId, confirmationCode, pickupAt, returnAt);
-        Deadline commitBy = after(CHANGE);
+        Deadline commitBy = after(CHANGE); // before the first read: it may wait for a connection, too
         Deadline deadline = after(CREATE_CALLS);
+        Reservation row = changeable(customerId, confirmationCode, pickupAt, returnAt);
         checkLicence(customerId, pickupAt, deadline);
         Pricing.Price p = Pricing.quote(row.getDailyRateCents(), pickupAt, returnAt); // card D2: the rate of the reservation
         try {
             return changes.replaceHold(row, row.getVehicleId(), pickupAt, returnAt, deadline, commitBy, Map.of("pickupAt", pickupAt,
-                    "returnAt", returnAt, "days", p.days(), "subtotalCents", p.subtotalCents(), "taxCents", p.taxCents(), "totalCents", p.totalCents()))
+                    "returnAt", returnAt, "days", p.days(), "subtotalCents", p.subtotalCents(), "taxCents", p.taxCents(), "totalCents", p.totalCents()),
+                    () -> row.canChange(clock.instant()))
                     .orElseThrow(BookingFetchers::cannotChange); // cancelled, handed over or changed at the same moment
         } catch (FleetClient.VehicleUnavailableException | FleetClient.VehicleNotFoundException e) {
             if (reservations.find(confirmationCode, customerId).filter(r -> r.getStatus() == ReservationStatus.CONFIRMED).isEmpty()) {

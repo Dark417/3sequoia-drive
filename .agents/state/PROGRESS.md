@@ -16,6 +16,16 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 18:49 · Fix #13-2 and #13-5 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P6 fleet, PC review fixes. Status: in progress; #13-1, #13-2, #13-5 done
+- Branch: claude/p6-f1-fleet · PR: #13 (draft) · Base: main@7a6c0cb
+- Verified: this commit · unit tests of booking-service, both stacks → green
+- Review: needs-fixes (PR #13, PC review of 2026-12-15 18:49)
+- Next: Fix #13-4 (ui-web ChangeDates), then Fix #12 (1, 2, 6)
+- Blocked: #13-3 (decision card); #13-6 waits for P7, whose approved plan stores the pick-up location
+- Watch out: no P7 code on this lane
+- For the user: finding 3 of the PR #13 review needs a contract change: decision card in docs/Tasks.md 8.4 (recommendation A)
+
 ## 2026-12-15 18:48 · Fix #13-1 · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P6 fleet, PC review fixes. Status: in progress; #13-1 done (an ended maintenance's id never ends another)
 - Branch: claude/p6-f1-fleet · PR: #13 (draft) · Base: main@7a6c0cb

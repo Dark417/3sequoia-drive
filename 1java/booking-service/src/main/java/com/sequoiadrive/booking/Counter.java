@@ -47,9 +47,11 @@ public class Counter {
     public Reservation pickUp(String code, int odometer, int fuel, Instant now, String vehicleId) {
         checkReadings(odometer, fuel);
         if (vehicleId != null) {
+            Deadline commitBy = Deadline.after(SWAP.toMillis(), TimeUnit.MILLISECONDS); // before the first read: it may wait for a connection, too
+            Deadline holdBy = Deadline.after(SWAP_HOLD.toMillis(), TimeUnit.MILLISECONDS);
             Reservation row = read(code, ReservationStatus.CONFIRMED);
             if (!vehicleId.equals(row.getVehicleId())) {
-                return swap(row, vehicleId, Map.of("status", ReservationStatus.ACTIVE, "pickedUpAt", now, "odometerOut", odometer, "fuelOut", fuel));
+                return swap(row, vehicleId, holdBy, commitBy, Map.of("status", ReservationStatus.ACTIVE, "pickedUpAt", now, "odometerOut", odometer, "fuelOut", fuel));
             }
         }
         return change(code, ReservationStatus.CONFIRMED, () -> em.createQuery("update Reservation r set r.status = :to, r.pickedUpAt = :now,"
@@ -58,15 +60,14 @@ public class Counter {
                 .setParameter("to", ReservationStatus.ACTIVE), odometer, fuel, now);
     }
 
-    private Reservation swap(Reservation row, String vehicleId, Map<String, Object> values) {
+    private Reservation swap(Reservation row, String vehicleId, Deadline holdBy, Deadline commitBy, Map<String, Object> values) {
         if (row.getBookedClass() == null) {
             throw invalidSwap();
         }
-        Deadline commitBy = Deadline.after(SWAP.toMillis(), TimeUnit.MILLISECONDS);
         try {
             return changes.replaceHold(row, vehicleId, row.getPickupAt(), row.getReturnAt(),
-                            Deadline.after(SWAP_HOLD.toMillis(), TimeUnit.MILLISECONDS), commitBy, values,
-                            " and not exists (select 1 from Reservation o where o.vehicleId = :vehicle and o.status = :status)")
+                            holdBy, commitBy, values,
+                            " and not exists (select 1 from Reservation o where o.vehicleId = :vehicle and o.status = :status)", () -> true)
                     // not back; or cancelled, handed over or given other dates at the same moment
                     .orElseThrow(() -> isOut(vehicleId) ? notReturned() : invalidTransition());
         } catch (FleetClient.HoldNotAllowedException | FleetClient.VehicleNotFoundException e) {

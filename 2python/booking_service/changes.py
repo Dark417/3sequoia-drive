@@ -6,6 +6,7 @@ release the old hold. Stopping after any step leaves one hold too many, never on
 import logging
 import time
 import uuid
+from collections.abc import Callable
 from datetime import datetime
 
 from sqlalchemy import ColumnElement, func, update
@@ -25,9 +26,10 @@ def holds_with(hold: str):
 
 
 async def replace_hold(sessions: async_sessionmaker[AsyncSession], fleet: FleetClient, row: Reservation, vehicle_id: str, start_at: datetime,
-                       end_at: datetime, hold_by: float, commit_by: float, *only_if: ColumnElement[bool], **values) -> Reservation | None:
+                       end_at: datetime, hold_by: float, commit_by: float, *only_if: ColumnElement[bool], still_allowed: Callable[[], bool] = lambda: True,
+                       **values) -> Reservation | None:
     """The changed row; None when the reservation is not CONFIRMED with `row`'s hold any more, or a condition of `only_if` does
-    not hold (nothing is changed then).
+    not hold, or `still_allowed` says no once the write lock is there (nothing is changed then).
 
     `hold_by` and `commit_by` are time.monotonic() values: the limit of CreateHold, and after which nothing is committed.
     The errors of FleetClient.create_hold are passed on.
@@ -48,7 +50,10 @@ async def replace_hold(sessions: async_sessionmaker[AsyncSession], fleet: FleetC
             if changed is not None and time.monotonic() >= commit_by:
                 changed = None
                 raise TimeoutError("the database was busy for too long; nothing is changed")
-            await session.commit()
+            if changed is not None and not still_allowed():
+                changed = None  # and the session rolls back
+            else:
+                await session.commit()
     finally:
         if changed is None:  # a commit that failed keeps both holds: the row may be written
             await _release(fleet, new)

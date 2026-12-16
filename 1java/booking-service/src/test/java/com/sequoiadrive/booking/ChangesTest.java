@@ -69,7 +69,7 @@ class ChangesTest {
     }
 
     Optional<Reservation> move(Reservation row, int first, int last, Deadline commitBy) {
-        return changes.replaceHold(row, "1", day(first), day(last), LATER, commitBy, Map.of("pickupAt", day(first), "returnAt", day(last)));
+        return changes.replaceHold(row, "1", day(first), day(last), LATER, commitBy, Map.of("pickupAt", day(first), "returnAt", day(last)), () -> true);
     }
 
     Reservation stored() {
@@ -117,6 +117,15 @@ class ChangesTest {
         assertEquals(List.of("0-2"), held());
     }
 
+    /** Review PR #13, finding 5: the pick-up time passes between the first check and the write. */
+    @Test
+    void notAllowedAnyMoreOnceTheLockIsThere() {
+        assertTrue(changes.replaceHold(booked, "1", day(3), day(5), LATER, LATER, Map.of("pickupAt", day(3)), () -> false).isEmpty());
+        assertEquals(T0, stored().getPickupAt());
+        assertEquals("r1", stored().getHold());
+        assertEquals(List.of("0-2"), held());
+    }
+
     @Test
     void aCommitThatFailsKeepsBothHolds() {
         Changes failing = new Changes(em, new TransactionTemplate(transaction.getTransactionManager()) {
@@ -126,7 +135,7 @@ class ChangesTest {
                 throw new IllegalStateException("no answer to the commit");
             }
         }, client);
-        assertThrows(IllegalStateException.class, () -> failing.replaceHold(booked, "1", day(3), day(5), LATER, LATER, Map.of("pickupAt", day(3))));
+        assertThrows(IllegalStateException.class, () -> failing.replaceHold(booked, "1", day(3), day(5), LATER, LATER, Map.of("pickupAt", day(3)), () -> true));
         assertEquals(List.of("0-2", "3-5"), held());
     }
 

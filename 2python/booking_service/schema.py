@@ -386,8 +386,8 @@ class Mutation:
         "The new dates may overlap the old ones."
     ))
     async def change_reservation_dates(self, info: Info, confirmation_code: str, pickup_at: DateTime, return_at: DateTime) -> Reservation:
+        began = time.monotonic()  # before the first read: it may wait for a connection, too
         row, pickup_at, return_at = await _changeable(info, confirmation_code, pickup_at, return_at)
-        began = time.monotonic()
         stop_at = began + CREATE_CALLS_SECONDS
         await _check_licence(info, row.customer_id, pickup_at, stop_at - time.monotonic())
         p = pricing.quote(row.daily_rate_cents, pickup_at, return_at)  # card D2: the rate of the reservation
@@ -395,7 +395,7 @@ class Mutation:
             changed = await changes.replace_hold(
                 info.context["session_factory"], info.context["fleet"], row, row.vehicle_id, pickup_at, return_at, stop_at, began + CHANGE_SECONDS,
                 pickup_at=pickup_at, return_at=return_at, days=p.days, subtotal_cents=p.subtotal_cents, tax_cents=p.tax_cents,
-                total_cents=p.total_cents)
+                total_cents=p.total_cents, still_allowed=lambda: info.context["clock"]() < row.pickup_at)
         except (VehicleUnavailableError, VehicleNotFoundError):
             now = await _find(info, confirmation_code, row.customer_id)
             if now is None or now.status != ReservationStatus.CONFIRMED.value:  # cancelled or handed over meanwhile: its old hold is gone
