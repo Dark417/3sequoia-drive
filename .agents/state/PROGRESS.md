@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 01:34 · Handoff: the discount is written on both stacks; one number in a locked test is left · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P7 prices and payments, 17 of 20 tasks done. This session writes the discount code (P7-F2) without touching the locked P1 test
+- Status: stopped: every remaining task waits for that one number. Nothing is in progress; nobody is working on this lane
+- Branch: claude/p7-f1-pricing · PR: #14 (draft) · Base: main@e29fad5
+- Verified: this commit's code, both stacks: unit, e2e, acceptance P0 to P7 (api and browser), failover and forged X-Forwarded-For green, the P3 burst test too; the only red test is test_quote_follows_the_formula[30 days] in P1, so verify.py phase P7 exits 1. parity.py: 0 different. CI 4/4 green
+- Review: self-check only; P7 has no review by another vendor. PR #13 (P6) is merged and review-pending: the PC job reviews it
+- Next: the 30-day case in tests/acceptance/P1/test_booking_api.py (line 133) becomes 6 * DAY (user, or a session the user tells directly); then `verify.py phase P7` on both stacks, tick P7-F2-T1, P7-F2-T2 and P7-F7-T1, label PR #14 needs-review, start P9 on top
+- Blocked: the end of P7-F2-T1, P7-F2-T2 and P7-F7-T1, so all of P9 and P10: 30 * DAY must become 6 * DAY in the locked tests/acceptance/P1/test_booking_api.py (line 133); a cloud session was refused that edit (auto mode) and does not try it again
+- Watch out: tests/acceptance/** and contracts/ are locked; a cold container needs gen_proto.py before pip install, and Gradle with --max-workers=1, several times (Maven Central answers 429); the P3 burst test is CPU-bound here
+- For the user: change 30 * DAY to 6 * DAY in that line, or tell a session directly to do it (recommended); or drop the discount (card D3) and its 8 tests. Also: push the tag p6-done on e29fad5 (the cloud gets 403)
+
 ## 2026-12-16 01:20 · Fix #14: a unit test that failed on Windows by a rounding error · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P7 prices and payments, 17 of 20 tasks done. This session writes the discount code (P7-F2) without touching the locked P1 test
 - Status: in progress P7-F2-T2: [x] 2python and shared vectors, [x] Pricing.java written, [x] python acceptance P0 to P7, [ ] 1java unit tests and acceptance, [ ] handoff
