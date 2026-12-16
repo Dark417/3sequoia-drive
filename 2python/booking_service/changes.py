@@ -38,7 +38,7 @@ async def replace_hold(sessions: async_sessionmaker[AsyncSession], fleet: FleetC
     new = f"{row.id}#{uuid.uuid4().hex}"  # new for every attempt: two at the same time must never share a hold
     try:
         await fleet.create_hold(vehicle_id, start_at, end_at, new, hold_by - time.monotonic(),
-                                confirmation_code=row.confirmation_code, replaces=row.hold)
+                                confirmation_code=row.confirmation_code, replaces=row.hold, dropoff_location_id=row.one_way_to)
     except FleetUnreachableError:  # no answer: fleet may have written the hold all the same
         await _release(fleet, new)
         raise

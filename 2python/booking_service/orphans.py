@@ -9,7 +9,7 @@ import logging
 import time
 from datetime import datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from booking_service.fleet_client import FleetClient
@@ -21,7 +21,7 @@ EVERY_SECONDS = 3600
 OLDER_THAN = timedelta(minutes=10)  # far more than any booking or change takes between the hold and the row
 ROUND_SECONDS = 60  # what is left then waits for the next hour
 CALL_SECONDS = 3
-LIVE = ("CONFIRMED", "ACTIVE")
+LIVE = ("CONFIRMED", "ACTIVE")  # and, until fleet knows, a one-way rental that is back: its hold says where the vehicle belongs (P7)
 
 
 async def release_orphans(sessions: async_sessionmaker[AsyncSession], fleet: FleetClient, now: datetime) -> int:
@@ -33,7 +33,7 @@ async def release_orphans(sessions: async_sessionmaker[AsyncSession], fleet: Fle
         holds, page = await fleet.list_reservation_holds(now - OLDER_THAN, page, CALL_SECONDS)
         async with sessions() as session:
             rows = (await session.scalars(select(Reservation).where(
-                Reservation.id.in_({h.partition("#")[0] for h in holds}), Reservation.status.in_(LIVE)))).all()
+                Reservation.id.in_({h.partition("#")[0] for h in holds}), or_(Reservation.status.in_(LIVE), Reservation.move_pending)))).all()
         live = {r.hold for r in rows}
         for hold in holds:
             if hold in live:

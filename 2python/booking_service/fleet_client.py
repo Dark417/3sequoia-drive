@@ -19,6 +19,10 @@ class VehicleUnavailableError(Exception):
     """Another hold overlaps the window."""
 
 
+class LocationNotFoundError(Exception):
+    """P7: the drop-off location does not exist."""
+
+
 class HoldNotAllowedError(VehicleUnavailableError):
     """P6: the vehicle is retired, or cannot take the place of the one held now."""
 
@@ -69,12 +73,13 @@ class FleetClient:
 
     async def create_hold(self, vehicle_id: str, start_at: datetime, end_at: datetime, reservation_id: str,
                           timeout: float = TIMEOUT_SECONDS, *, confirmation_code: str = "", replaces: str = "",
-                          location_id: str = "") -> None:
+                          location_id: str = "", dropoff_location_id: str = "") -> None:
         if not is_unicode(vehicle_id):
             raise VehicleNotFoundError(vehicle_id)
         request = fleet_pb2.CreateHoldRequest(
             vehicle_id=vehicle_id, start_at=format_datetime(start_at), end_at=format_datetime(end_at),
             reservation_id=reservation_id, confirmation_code=confirmation_code, replaces=replaces, location_id=location_id,
+            dropoff_location_id=dropoff_location_id,
         )
         try:
             await self._stub.CreateHold(request, timeout=timeout)
@@ -88,15 +93,16 @@ class FleetClient:
             raise _failure("CreateHold", e) from e
 
     async def get_class_offer(self, location_id: str, vehicle_class: str, start_at: datetime, end_at: datetime,
-                              timeout: float = TIMEOUT_SECONDS) -> Offer:
+                              timeout: float = TIMEOUT_SECONDS, *, dropoff_location_id: str = "") -> Offer:
         """P6: the example vehicle."""
-        return await self._by_class("GetClassOffer", fleet_pb2.GetClassOfferRequest, location_id, vehicle_class, start_at, end_at, timeout)
+        return await self._by_class("GetClassOffer", fleet_pb2.GetClassOfferRequest, location_id, vehicle_class, start_at, end_at, timeout,
+                                    dropoff_location_id=dropoff_location_id)
 
     async def create_class_hold(self, location_id: str, vehicle_class: str, start_at: datetime, end_at: datetime, reservation_id: str,
-                                timeout: float = TIMEOUT_SECONDS, *, confirmation_code: str = "") -> Offer:
+                                timeout: float = TIMEOUT_SECONDS, *, confirmation_code: str = "", dropoff_location_id: str = "") -> Offer:
         """P6: the vehicle that is held now."""
         return await self._by_class("CreateClassHold", fleet_pb2.CreateClassHoldRequest, location_id, vehicle_class, start_at, end_at, timeout,
-                                    reservation_id=reservation_id, confirmation_code=confirmation_code)
+                                    reservation_id=reservation_id, confirmation_code=confirmation_code, dropoff_location_id=dropoff_location_id)
 
     async def _by_class(self, call: str, request, location_id: str, vehicle_class: str, start_at: datetime, end_at: datetime,
                         timeout: float, **more) -> Offer:
@@ -111,6 +117,24 @@ class FleetClient:
                 raise ClassUnavailableError(vehicle_class) from e
             raise _failure(call, e) from e
         return Offer(reply.vehicle_id, reply.daily_rate_cents, location_id, reply.airport_fee_cents)
+
+    async def check_location(self, location_id: str, timeout: float = TIMEOUT_SECONDS) -> None:
+        """P7: LocationNotFoundError when there is none with this id."""
+        if not is_unicode(location_id):
+            raise LocationNotFoundError(location_id)
+        try:
+            await self._stub.GetLocation(fleet_pb2.GetLocationRequest(location_id=location_id), timeout=timeout)
+        except grpc.aio.AioRpcError as e:
+            if e.code() in (grpc.StatusCode.NOT_FOUND, grpc.StatusCode.INVALID_ARGUMENT):
+                raise LocationNotFoundError(location_id) from e
+            raise _failure("GetLocation", e) from e
+
+    async def move_vehicle(self, hold: str, timeout: float = TIMEOUT_SECONDS) -> None:
+        """P7: the vehicle of this one-way hold belongs to the drop-off location now. Repeating it changes nothing."""
+        try:
+            await self._stub.MoveVehicle(fleet_pb2.MoveVehicleRequest(reservation_id=hold), timeout=timeout)
+        except grpc.aio.AioRpcError as e:
+            raise _failure("MoveVehicle", e) from e
 
     async def release_hold(self, reservation_id: str, timeout: float = TIMEOUT_SECONDS) -> None:
         try:

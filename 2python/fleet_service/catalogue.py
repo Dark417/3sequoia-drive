@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import joinedload
 
 from fleet_service.db import IMMEDIATE
+from fleet_service.holds import ends_after
 from fleet_service.models import ClassRate, Location, Vehicle, VehicleHold
 from sequoia_common.gql import business_error
 from sequoia_common.ids import parse_id
@@ -75,7 +76,7 @@ async def update_vehicle(session_factory, vehicle_id: str, columns: dict, vehicl
         row = await _vehicle(session, vehicle_id)
         location = await _known_location(session, location_id)
         if (row.vehicle_class, row.location_id) != (vehicle_class, location.id) and await session.scalar(select(exists().where(
-                VehicleHold.vehicle_id == row.id, VehicleHold.kind == "RESERVATION", VehicleHold.end_at > now))):
+                VehicleHold.vehicle_id == row.id, VehicleHold.kind == "RESERVATION", ends_after(now)))):
             raise business_error("VEHICLE_HAS_BOOKINGS", "the class and the location are fixed while a reservation holds the vehicle")
         for name, value in columns.items():
             setattr(row, name, value)

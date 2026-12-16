@@ -8,6 +8,7 @@ import grpc
 from fastapi import FastAPI, Request
 from strawberry.fastapi import GraphQLRouter
 
+from booking_service import pending
 from booking_service.db import init_db, make_engine, make_session_factory
 from booking_service.fleet_client import FleetClient
 from booking_service.no_show import STOP_SECONDS, load_grace, run_every_minute
@@ -36,7 +37,8 @@ async def lifespan(app: FastAPI):
     stop = asyncio.Event()
     jobs = asyncio.gather(
         run_every_minute(app.state.session_factory, app.state.fleet, app.state.clock, app.state.no_show_grace, stop),
-        run_every_hour(app.state.session_factory, app.state.fleet, app.state.clock, stop))
+        run_every_hour(app.state.session_factory, app.state.fleet, app.state.clock, stop),
+        pending.run_every_minute(app.state.session_factory, app.state.fleet, stop))
     yield
     stop.set()
     with contextlib.suppress(TimeoutError):  # wait_for cancels the jobs then

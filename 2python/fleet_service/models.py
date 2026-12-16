@@ -63,3 +63,5 @@ class VehicleHold(Base):
     kind: Mapped[str] = mapped_column(String, server_default="RESERVATION")  # or MAINTENANCE
     created_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
     confirmation_code: Mapped[str | None]
+    # P7: a one-way rental to this location; until move_vehicle the hold counts as if it had no end. Null: back where it was, or moved.
+    dropoff_location_id: Mapped[int | None] = mapped_column(ForeignKey("locations.id"))

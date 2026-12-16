@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import ForeignKey, Index, String
+from sqlalchemy import ForeignKey, Index, String, false
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 from booking_service.pricing import Item, Price
@@ -58,6 +58,8 @@ class Reservation(Base):
     # P7. Where the vehicle was when it was booked, and where it comes back; null on rows from before P7, which have no line items either.
     pickup_location_id: Mapped[str | None]
     dropoff_location_id: Mapped[str | None]
+    # A one-way rental is back, and fleet does not know yet where the vehicle belongs now (pending.py).
+    move_pending: Mapped[bool] = mapped_column(server_default=false(), default=False, index=True)
     line_items: Mapped[list[LineItem]] = relationship(order_by=LineItem.position, lazy="selectin", cascade="all, delete-orphan")
 
     @property
@@ -65,6 +67,11 @@ class Reservation(Base):
         """The lines of the price; of a row from before P7, the two it had."""
         return tuple(Item(i.kind, i.amount_cents, i.option_code, i.quantity) for i in self.line_items) or (
             Item("RENTAL", self.subtotal_cents), Item("TAX", self.tax_cents))
+
+    @property
+    def one_way_to(self) -> str:
+        """The drop-off location of a one-way rental, else ""."""
+        return "" if self.dropoff_location_id in (None, self.pickup_location_id) else self.dropoff_location_id
 
     @property
     def hold(self) -> str:

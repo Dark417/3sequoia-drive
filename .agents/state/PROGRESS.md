@@ -16,6 +16,16 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 21:08 · WIP P7-F4-T1: one-way rentals on 2python · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: Status: in progress P7-F0-T1 (phase P6: python green, java waits for Maven), P7-F1-T1, P7-F3-T1, P7-F4-T1 (code and unit tests written, acceptance runs next)
+- Branch: claude/p7-f1-pricing · PR: #14 (draft) · Base: main@e29fad5
+- Verified: verify.py phase P6 green on python at b52f5f7; ledger acceptance tests green on python; this commit: 2python unit tests green
+- Review: P7 not reviewed; PR #13 (P6) merged without a PC review of its fixes: review-pending
+- Next: the P7 price tests on 2python for F1-T1, F3-T1, F4-T1, then P7-F5-T3
+- Blocked: P7-F2-T1, P7-F2-T2: the 30-day case of the locked P1 test must become 6 days (card P7-C1 = A); this cloud session was refused that edit (auto mode), so the user or a PC session makes it
+- Watch out: Maven Central answers 429 to this container: warm the Gradle cache with --max-workers=1 and retry
+- For the user: 1) change 30 * DAY to 6 * DAY in test_quote_follows_the_formula (tests/acceptance/P1/test_booking_api.py line 133) or allow the cloud session to; 2) push the tag p6-done on e29fad5
+
 ## 2026-12-15 21:07 · WIP P7-F3-T1: options on 2python · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: Status: in progress P7-F0-T1 (phase P6 runs), P7-F1-T1 and P7-F3-T1 (code and unit tests written, acceptance not run yet)
 - Branch: claude/p7-f1-pricing · PR: #14 (draft) · Base: main@e29fad5

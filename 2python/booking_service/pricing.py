@@ -65,17 +65,18 @@ def percent(cents: int, basis_points: int) -> int:
     return (cents * basis_points + 5000) // 10000  # half up, integers only
 
 
+ONE_WAY_FEE = 7500
 TAX = 825  # 8.25 %
 
 
 def quote(daily_rate_cents: int, pickup_at: datetime, return_at: datetime, *, options: Mapping[str, int] = MappingProxyType({}),
-          airport_fee_cents: int = 0) -> Price:
+          one_way_fee_cents: int = 0, airport_fee_cents: int = 0) -> Price:
     """`options`: code to quantity, as chosen_options gives them."""
     days = max(1, -((pickup_at - return_at) // DAY))  # ceil of a timedelta ratio, exact
     subtotal = days * daily_rate_cents
     items = [Item("RENTAL", subtotal),
              *(Item("OPTION", days * o.daily_price_cents * options[o.code], o.code, options[o.code]) for o in OPTIONS if o.code in options),
-             Item("AIRPORT_FEE", airport_fee_cents)]
+             Item("ONE_WAY_FEE", one_way_fee_cents), Item("AIRPORT_FEE", airport_fee_cents)]
     before_tax = sum(i.amount_cents for i in items)
     tax = percent(before_tax, TAX)  # card D6: on everything, after the discount
     shown = tuple(i for i in items if i.kind == "RENTAL" or i.amount_cents)

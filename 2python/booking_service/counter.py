@@ -88,7 +88,7 @@ async def return_vehicle(sessions: async_sessionmaker[AsyncSession], code: str, 
         raise InvalidReadingError
     late_fee = late_fee_cents(row.return_at, now, row.daily_rate_cents)
     return await _change(sessions, code, "ACTIVE", status="COMPLETED", returned_at=now, odometer_in=odometer, fuel_in=fuel,
-                         late_fee_cents=late_fee, final_total_cents=row.total_cents + late_fee)
+                         late_fee_cents=late_fee, final_total_cents=row.total_cents + late_fee, move_pending=row.one_way_to != "")
 
 
 async def _holds(sessions: async_sessionmaker[AsyncSession], condition: ColumnElement[bool]) -> bool:
