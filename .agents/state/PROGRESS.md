@@ -16,6 +16,16 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 19:29 · Handoff: P6 review fixes done, review asked · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P6 is complete and every finding of PR #12 round 5 and PR #13 is fixed or with the user. Nothing is in progress.
+- Branch: claude/p6-f1-fleet · PR: #13 (draft) · Base: main@7a6c0cb
+- Verified: verify.py phase P6 green on python; on java green on the second run (first run: P3 burst test, CPU-bound here: 60 to 105 requests/s, also on the code before the fixes); parity.py 265 steps 0 different; concurrent_class, change_vs_cancel, concurrent_pickup 0 wrong on both stacks
+- Review: needs-review (PR #13, since 2026-12-15 19:29 Central)
+- Next: 1) PR #13 labelled reviewed, or needs-review for over 60 minutes with no review: merge it (REST), without a review label it review-pending; 2) new lane claude/p7-f1-pricing from origin/main; 3) P7-F0-T1 (contracts, locked tests)
+- Blocked: P7-F2-T1 and P7-F2-T2 (card P7-C1)
+- Watch out: a red P3 burst test in a cloud container: measure the request rate before looking for a bug; never edit the locked test
+- For the user: answer cards P6-C1 and P7-C1 in docs/Tasks.md 8.4 (recommended: A for both); push the tag p6-done after the merge (the cloud gets 403)
+
 ## 2026-12-15 19:00 · Review findings of PR #12 and #13 all answered · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: review findings of PR #12 (round 5) and PR #13 on the P6 lane: all fixed, or with the user (#13-3 card P6-C1, #13-6 comes with P7).
 - Branch: claude/p6-f1-fleet · PR: #13 (draft) · Base: main@7a6c0cb
