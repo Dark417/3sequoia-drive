@@ -16,6 +16,16 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-15 20:06 · start mark P7-F0-T1 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: Status: in progress P7-F0-T1: 1) card P6-C1 (expectedTotalCents, PRICE_CHANGED) into contracts and P7 tests, 2) phase P6 on both stacks, 3) tick F0-T1, F0-T2, F0-T3, F5-T1, F5-T2, 4) then F1-T1 and F1-T2 (drafted).
+- Branch: claude/p7-f1-pricing · PR: #14 (draft, stacked on #13) · Base: claude/p6-f1-fleet@bfcaa4d
+- Verified: bfcaa4d + 0e1935d: verify.py phase P6 green on python (2026-12-15 20:00)
+- Review: P7 not reviewed; PR #13 (P6) is needs-review since 2026-12-15 19:29 Central
+- Next: P7-F0-T1
+- Blocked: nothing
+- Watch out: tests/acceptance/P7 is not locked until P7-F0-T1 is ticked
+- For the user: nothing to decide
+
 ## 2026-12-15 19:51 · WIP P7-F0-T1: contracts, P7 tests, payment-service with ledger · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: Status: in progress P7-F0-T1 (also holds unfinished P7-F0-T2, F0-T3, F5-T1, F5-T2). Stopped at the 2-hour run limit, nobody is working on it now. No task is ticked.
 - Branch: claude/p7-f1-pricing · PR: draft, base claude/p6-f1-fleet (stacked, inbox 19:50) · Base: claude/p6-f1-fleet@bfcaa4d
