@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import ForeignKey, String
+from sqlalchemy import ForeignKey, String, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 from sequoia_common.db_types import UtcDateTime
@@ -19,7 +19,7 @@ class Location(Base):
     city: Mapped[str]
     state: Mapped[str]
     opening_hours: Mapped[str | None]  # P6; null: not known
-    airport_fee_cents: Mapped[int] = mapped_column(server_default="0", default=0)  # P7, card D2: once per rental picked up here
+    airport_fee_cents: Mapped[int] = mapped_column(server_default=text("0"), default=0)  # P7, card D2: once per rental picked up here
 
 
 class Vehicle(Base):

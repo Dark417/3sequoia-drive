@@ -28,11 +28,15 @@ public class VehicleHold {
 
     private String confirmationCode; // P6; null: from before P6, or maintenance
 
+    // P7: a one-way rental to this location; until Holds.moveVehicle the hold counts as if it had no end. Null: back where it was, or moved.
+    private Long dropoffLocationId;
+
     protected VehicleHold() {}
 
     /** A reservation's hold; an empty code is none. */
-    public VehicleHold(long vehicleId, Instant startAt, Instant endAt, String reservationId, String confirmationCode) {
+    public VehicleHold(long vehicleId, Instant startAt, Instant endAt, String reservationId, String confirmationCode, Long dropoffLocationId) {
         this(vehicleId, startAt, endAt, reservationId);
+        this.dropoffLocationId = dropoffLocationId;
         setConfirmationCode(confirmationCode);
     }
 
@@ -54,6 +58,10 @@ public class VehicleHold {
 
     void setConfirmationCode(String code) { this.confirmationCode = code.isEmpty() ? null : code; }
 
+    /** The vehicle is at its drop-off location: the hold ends at endAt like any other. */
+    void moved() { this.dropoffLocationId = null; }
+
+    public Long getDropoffLocationId() { return dropoffLocationId; }
     public Long getId() { return id; }
     public String getReservationId() { return reservationId; }
     public String getConfirmationCode() { return confirmationCode; }

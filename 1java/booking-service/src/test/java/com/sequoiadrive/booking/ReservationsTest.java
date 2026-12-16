@@ -50,8 +50,15 @@ class ReservationsTest {
                     + " daily_rate_cents INTEGER NOT NULL, subtotal_cents INTEGER NOT NULL, tax_cents INTEGER NOT NULL,"
                     + " total_cents INTEGER NOT NULL, created_at DATETIME NOT NULL, picked_up_at DATETIME, returned_at DATETIME,"
                     + " odometer_out INTEGER, odometer_in INTEGER, fuel_out INTEGER, fuel_in INTEGER, late_fee_cents INTEGER,"
-                    + " final_total_cents INTEGER, hold_key VARCHAR, booked_class VARCHAR, PRIMARY KEY (id),"
+                    + " final_total_cents INTEGER, hold_key VARCHAR, booked_class VARCHAR, pickup_location_id VARCHAR,"
+                    + " dropoff_location_id VARCHAR, move_pending BOOLEAN DEFAULT 0 NOT NULL, payment_method VARCHAR, authorization_key VARCHAR,"
+                    + " payment_pending BOOLEAN DEFAULT 0 NOT NULL, PRIMARY KEY (id),"
                     + " UNIQUE (confirmation_code) )",
+            "reservation_line_items", "CREATE TABLE reservation_line_items ( reservation_id VARCHAR NOT NULL, position INTEGER NOT NULL,"
+                    + " kind VARCHAR NOT NULL, option_code VARCHAR, quantity INTEGER NOT NULL, amount_cents INTEGER NOT NULL,"
+                    + " PRIMARY KEY (reservation_id, position), FOREIGN KEY(reservation_id) REFERENCES reservations (id) )",
+            "ix_reservations_move_pending", "CREATE INDEX ix_reservations_move_pending ON reservations (move_pending)",
+            "ix_reservations_payment_pending", "CREATE INDEX ix_reservations_payment_pending ON reservations (payment_pending)",
             "ix_reservations_customer_id", "CREATE INDEX ix_reservations_customer_id ON reservations (customer_id)",
             "ix_reservations_status_pickup_at", "CREATE INDEX ix_reservations_status_pickup_at ON reservations (status, pickup_at)");
 

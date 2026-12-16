@@ -9,10 +9,14 @@ import com.sequoiadrive.fleet.v1.CreateHoldResponse;
 import com.sequoiadrive.fleet.v1.FleetServiceGrpc;
 import com.sequoiadrive.fleet.v1.GetClassOfferRequest;
 import com.sequoiadrive.fleet.v1.GetClassOfferResponse;
+import com.sequoiadrive.fleet.v1.GetLocationRequest;
+import com.sequoiadrive.fleet.v1.GetLocationResponse;
 import com.sequoiadrive.fleet.v1.GetVehicleRequest;
 import com.sequoiadrive.fleet.v1.GetVehicleResponse;
 import com.sequoiadrive.fleet.v1.ListReservationHoldsRequest;
 import com.sequoiadrive.fleet.v1.ListReservationHoldsResponse;
+import com.sequoiadrive.fleet.v1.MoveVehicleRequest;
+import com.sequoiadrive.fleet.v1.MoveVehicleResponse;
 import com.sequoiadrive.fleet.v1.ReleaseHoldRequest;
 import com.sequoiadrive.fleet.v1.ReleaseHoldResponse;
 import io.grpc.Status;
@@ -42,6 +46,19 @@ class FleetGrpcService extends FleetServiceGrpc.FleetServiceImplBase {
         return id.getAsLong();
     }
 
+    private static long locationId(String value) {
+        OptionalLong id = Ids.parse(value);
+        if (id.isEmpty()) {
+            throw new IllegalArgumentException("malformed location_id '" + value + "'");
+        }
+        return id.getAsLong();
+    }
+
+    /** Null when the field is not set. */
+    private static Long optionalLocation(String value) {
+        return value.isEmpty() ? null : (Long) locationId(value);
+    }
+
     @Override
     public void getVehicle(GetVehicleRequest request, StreamObserver<GetVehicleResponse> response) {
         try {
@@ -56,7 +73,8 @@ class FleetGrpcService extends FleetServiceGrpc.FleetServiceImplBase {
             return;
         }
         response.onNext(GetVehicleResponse.newBuilder().setVehicleId(Ids.format(vehicle.getId()))
-                .setDailyRateCents(vehicle.getDailyRateCents()).build());
+                .setDailyRateCents(vehicle.getDailyRateCents()).setLocationId(Ids.format(vehicle.getLocation().getId()))
+                .setAirportFeeCents(vehicle.getLocation().getAirportFeeCents()).build());
         response.onCompleted();
     }
 
@@ -65,6 +83,8 @@ class FleetGrpcService extends FleetServiceGrpc.FleetServiceImplBase {
         long vehicleId;
         Instant startAt;
         Instant endAt;
+        Long locationId;
+        Long dropoff;
         try {
             vehicleId = vehicleId(request.getVehicleId());
             startAt = DateTimes.parse(request.getStartAt());
@@ -75,12 +95,14 @@ class FleetGrpcService extends FleetServiceGrpc.FleetServiceImplBase {
             if (!endAt.isAfter(startAt)) {
                 throw new IllegalArgumentException("end_at must be after start_at");
             }
+            locationId = optionalLocation(request.getLocationId());
+            dropoff = optionalLocation(request.getDropoffLocationId());
         } catch (IllegalArgumentException e) {
             response.onError(Status.INVALID_ARGUMENT.withDescription(e.getMessage()).asRuntimeException());
             return;
         }
         try {
-            holds.create(vehicleId, startAt, endAt, request.getReservationId(), request.getConfirmationCode(), request.getReplaces());
+            holds.create(vehicleId, startAt, endAt, request.getReservationId(), request.getConfirmationCode(), request.getReplaces(), locationId, dropoff);
         } catch (Holds.VehicleNotFoundException e) {
             response.onError(notFound(request.getVehicleId()));
             return;
@@ -99,16 +121,14 @@ class FleetGrpcService extends FleetServiceGrpc.FleetServiceImplBase {
     }
 
     /** What GetClassOffer and CreateClassHold have in common; IllegalArgumentException when one is malformed. */
-    private record ClassWindow(long locationId, String vehicleClass, Instant startAt, Instant endAt) {
-        static ClassWindow of(String locationId, String vehicleClass, String startAt, String endAt) {
-            OptionalLong location = Ids.parse(locationId);
-            if (location.isEmpty()) {
-                throw new IllegalArgumentException("malformed location_id '" + locationId + "'");
-            }
+    private record ClassWindow(long locationId, String vehicleClass, Instant startAt, Instant endAt, Long dropoff) {
+        static ClassWindow of(String locationId, String vehicleClass, String startAt, String endAt, String dropoff) {
+            long location = FleetGrpcService.locationId(locationId);
             if (!FleetData.CLASSES.contains(vehicleClass)) {
                 throw new IllegalArgumentException("unknown vehicle_class '" + vehicleClass + "'");
             }
-            ClassWindow window = new ClassWindow(location.getAsLong(), vehicleClass, DateTimes.parse(startAt), DateTimes.parse(endAt));
+            ClassWindow window = new ClassWindow(location, vehicleClass, DateTimes.parse(startAt), DateTimes.parse(endAt),
+                    optionalLocation(dropoff));
             if (!window.endAt.isAfter(window.startAt)) {
                 throw new IllegalArgumentException("end_at must be after start_at");
             }
@@ -124,10 +144,14 @@ class FleetGrpcService extends FleetServiceGrpc.FleetServiceImplBase {
     public void getClassOffer(GetClassOfferRequest request, StreamObserver<GetClassOfferResponse> response) {
         Optional<FleetData.Offer> offer;
         try {
-            ClassWindow w = ClassWindow.of(request.getLocationId(), request.getVehicleClass(), request.getStartAt(), request.getEndAt());
-            offer = data.classOffer(w.locationId, w.vehicleClass, w.startAt, w.endAt);
+            ClassWindow w = ClassWindow.of(request.getLocationId(), request.getVehicleClass(), request.getStartAt(), request.getEndAt(),
+                    request.getDropoffLocationId());
+            offer = data.classOffer(w.locationId, w.vehicleClass, w.startAt, w.endAt, data.oneWayTo(w.locationId, w.dropoff));
         } catch (IllegalArgumentException e) {
             response.onError(Status.INVALID_ARGUMENT.withDescription(e.getMessage()).asRuntimeException());
+            return;
+        } catch (Holds.UnknownDropoffException e) {
+            response.onError(Status.FAILED_PRECONDITION.withDescription(e.getMessage()).asRuntimeException());
             return;
         }
         if (offer.isEmpty()) {
@@ -135,7 +159,7 @@ class FleetGrpcService extends FleetServiceGrpc.FleetServiceImplBase {
             return;
         }
         response.onNext(GetClassOfferResponse.newBuilder().setVehicleId(Ids.format(offer.get().vehicleId()))
-                .setDailyRateCents(offer.get().dailyRateCents()).build());
+                .setDailyRateCents(offer.get().dailyRateCents()).setAirportFeeCents(offer.get().airportFeeCents()).build());
         response.onCompleted();
     }
 
@@ -143,13 +167,18 @@ class FleetGrpcService extends FleetServiceGrpc.FleetServiceImplBase {
     public void createClassHold(CreateClassHoldRequest request, StreamObserver<CreateClassHoldResponse> response) {
         Optional<FleetData.Offer> offer;
         try {
-            ClassWindow w = ClassWindow.of(request.getLocationId(), request.getVehicleClass(), request.getStartAt(), request.getEndAt());
+            ClassWindow w = ClassWindow.of(request.getLocationId(), request.getVehicleClass(), request.getStartAt(), request.getEndAt(),
+                    request.getDropoffLocationId());
             if (request.getReservationId().isEmpty()) {
                 throw new IllegalArgumentException("reservation_id is required");
             }
-            offer = holds.createClass(w.locationId, w.vehicleClass, w.startAt, w.endAt, request.getReservationId(), request.getConfirmationCode());
+            offer = holds.createClass(w.locationId, w.vehicleClass, w.startAt, w.endAt, request.getReservationId(), request.getConfirmationCode(),
+                    w.dropoff);
         } catch (IllegalArgumentException e) {
             response.onError(Status.INVALID_ARGUMENT.withDescription(e.getMessage()).asRuntimeException());
+            return;
+        } catch (Holds.UnknownDropoffException e) {
+            response.onError(Status.FAILED_PRECONDITION.withDescription(e.getMessage()).asRuntimeException());
             return;
         } catch (Holds.HoldOverlapException e) {
             response.onError(Status.ALREADY_EXISTS.withDescription(e.getMessage()).asRuntimeException());
@@ -163,7 +192,30 @@ class FleetGrpcService extends FleetServiceGrpc.FleetServiceImplBase {
             return;
         }
         response.onNext(CreateClassHoldResponse.newBuilder().setVehicleId(Ids.format(offer.get().vehicleId()))
-                .setDailyRateCents(offer.get().dailyRateCents()).build());
+                .setDailyRateCents(offer.get().dailyRateCents()).setAirportFeeCents(offer.get().airportFeeCents()).build());
+        response.onCompleted();
+    }
+
+    @Override
+    public void getLocation(GetLocationRequest request, StreamObserver<GetLocationResponse> response) {
+        try {
+            locationId(request.getLocationId());
+        } catch (IllegalArgumentException e) {
+            response.onError(Status.INVALID_ARGUMENT.withDescription(e.getMessage()).asRuntimeException());
+            return;
+        }
+        if (data.location(request.getLocationId()) == null) {
+            response.onError(Status.NOT_FOUND.withDescription("location " + request.getLocationId() + " not found").asRuntimeException());
+            return;
+        }
+        response.onNext(GetLocationResponse.newBuilder().setLocationId(request.getLocationId()).build());
+        response.onCompleted();
+    }
+
+    @Override
+    public void moveVehicle(MoveVehicleRequest request, StreamObserver<MoveVehicleResponse> response) {
+        holds.moveVehicle(request.getReservationId());
+        response.onNext(MoveVehicleResponse.getDefaultInstance());
         response.onCompleted();
     }
 

@@ -65,15 +65,18 @@ class BookingFetchersTest {
     static final String ENTITIES = "query($r: [_Any!]!) { _entities(representations: $r) { ... on Reservation { id status } } }";
 
     static final FakeFleet FLEET = new FakeFleet();
+    static final FakePayments BANK = new FakePayments();
 
     @DynamicPropertySource
     static void fleetTarget(DynamicPropertyRegistry registry) {
         registry.add("fleet.grpc.target", FLEET::target);
+        registry.add("payment.grpc.target", BANK::target);
     }
 
     @AfterAll
     static void stopFleet() throws InterruptedException {
         FLEET.stop();
+        BANK.stop();
     }
 
     static final class MutableClock extends Clock {
@@ -116,6 +119,8 @@ class BookingFetchersTest {
     @BeforeEach
     void clean() {
         FLEET.reset();
+        BANK.reset();
+        jdbc.update("delete from reservation_line_items");
         jdbc.update("delete from reservations");
         clock.now = NOW;
         licence("");

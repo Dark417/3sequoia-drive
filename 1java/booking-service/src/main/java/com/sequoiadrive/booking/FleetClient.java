@@ -7,9 +7,12 @@ import com.sequoiadrive.fleet.v1.CreateHoldRequest;
 import com.sequoiadrive.fleet.v1.FleetServiceGrpc;
 import com.sequoiadrive.fleet.v1.GetClassOfferRequest;
 import com.sequoiadrive.fleet.v1.GetClassOfferResponse;
+import com.sequoiadrive.fleet.v1.GetLocationRequest;
 import com.sequoiadrive.fleet.v1.GetVehicleRequest;
+import com.sequoiadrive.fleet.v1.GetVehicleResponse;
 import com.sequoiadrive.fleet.v1.ListReservationHoldsRequest;
 import com.sequoiadrive.fleet.v1.ListReservationHoldsResponse;
+import com.sequoiadrive.fleet.v1.MoveVehicleRequest;
 import com.sequoiadrive.fleet.v1.ReleaseHoldRequest;
 import io.grpc.Deadline;
 import io.grpc.Grpc;
@@ -89,8 +92,15 @@ public class FleetClient implements DisposableBean {
         }
     }
 
-    /** P6: a vehicle of a class and the daily rate of the class. */
-    public record ClassOffer(String vehicleId, long dailyRateCents) {}
+    /** P7: the drop-off location does not exist (or its id is malformed). */
+    public static class LocationNotFoundException extends RuntimeException {
+        LocationNotFoundException(String locationId) {
+            super(locationId);
+        }
+    }
+
+    /** A vehicle and what fleet says about its price; {@code airportFeeCents} of that location (P7). */
+    public record Offer(String vehicleId, long dailyRateCents, String locationId, long airportFeeCents) {}
 
     /** fleet is unreachable or answered unexpectedly. Never a business answer such as "unavailable". */
     public static class FleetException extends RuntimeException {
@@ -117,13 +127,14 @@ public class FleetClient implements DisposableBean {
         return new FleetException(call + " failed: " + code.name(), unreachable, e);
     }
 
-    public long getDailyRate(String vehicleId) {
-        return getDailyRate(vehicleId, usual());
+    public Offer getVehicle(String vehicleId) {
+        return getVehicle(vehicleId, usual());
     }
 
-    public long getDailyRate(String vehicleId, Deadline deadline) {
+    public Offer getVehicle(String vehicleId, Deadline deadline) {
         try {
-            return stub.withDeadline(deadline).getVehicle(GetVehicleRequest.newBuilder().setVehicleId(vehicleId).build()).getDailyRateCents();
+            GetVehicleResponse r = stub.withDeadline(deadline).getVehicle(GetVehicleRequest.newBuilder().setVehicleId(vehicleId).build());
+            return new Offer(vehicleId, r.getDailyRateCents(), r.getLocationId(), r.getAirportFeeCents());
         } catch (StatusRuntimeException e) {
             Status.Code code = e.getStatus().getCode();
             // INVALID_ARGUMENT here means a malformed id ("abc", ""): no such vehicle either.
@@ -138,15 +149,23 @@ public class FleetClient implements DisposableBean {
         createHold(vehicleId, startAt, endAt, reservationId, "", "", usual());
     }
 
+    public void createHold(String vehicleId, Instant startAt, Instant endAt, String reservationId, String confirmationCode, String replaces,
+            Deadline deadline) {
+        createHold(vehicleId, startAt, endAt, reservationId, confirmationCode, replaces, "", "", deadline);
+    }
+
     /**
      * @param confirmationCode P6: shown to an Admin whose maintenance is refused
      * @param replaces P6: the key of the hold the caller releases next; it is no overlap. Empty: none
+     * @param locationId P7: the location that was priced. Empty: not checked
+     * @param oneWayTo P7: the drop-off location of a one-way rental. Empty: none
      */
     public void createHold(String vehicleId, Instant startAt, Instant endAt, String reservationId, String confirmationCode, String replaces,
-            Deadline deadline) {
+            String locationId, String oneWayTo, Deadline deadline) {
         CreateHoldRequest request = CreateHoldRequest.newBuilder().setVehicleId(vehicleId)
                 .setStartAt(DateTimes.format(startAt)).setEndAt(DateTimes.format(endAt))
-                .setReservationId(reservationId).setConfirmationCode(confirmationCode).setReplaces(replaces).build();
+                .setReservationId(reservationId).setConfirmationCode(confirmationCode).setReplaces(replaces)
+                .setLocationId(locationId).setDropoffLocationId(oneWayTo).build();
         try {
             stub.withDeadline(deadline).createHold(request);
         } catch (StatusRuntimeException e) {
@@ -157,7 +176,7 @@ public class FleetClient implements DisposableBean {
             if (code == Status.Code.FAILED_PRECONDITION) {
                 throw new HoldNotAllowedException(vehicleId);
             }
-            if (code == Status.Code.NOT_FOUND || code == Status.Code.INVALID_ARGUMENT) { // as in getDailyRate
+            if (code == Status.Code.NOT_FOUND || code == Status.Code.INVALID_ARGUMENT) { // as in getVehicle
                 throw new VehicleNotFoundException(vehicleId);
             }
             throw failure("CreateHold", e);
@@ -171,26 +190,50 @@ public class FleetClient implements DisposableBean {
     }
 
     /** P6: the vehicle is an example; nothing is held. */
-    public ClassOffer getClassOffer(String locationId, String vehicleClass, Instant startAt, Instant endAt) {
+    public Offer getClassOffer(String locationId, String vehicleClass, Instant startAt, Instant endAt, String oneWayTo) {
         try {
             GetClassOfferResponse r = stub.withDeadline(usual()).getClassOffer(GetClassOfferRequest.newBuilder().setLocationId(locationId)
-                    .setVehicleClass(vehicleClass).setStartAt(DateTimes.format(startAt)).setEndAt(DateTimes.format(endAt)).build());
-            return new ClassOffer(r.getVehicleId(), r.getDailyRateCents());
+                    .setVehicleClass(vehicleClass).setStartAt(DateTimes.format(startAt)).setEndAt(DateTimes.format(endAt))
+                    .setDropoffLocationId(oneWayTo).build());
+            return new Offer(r.getVehicleId(), r.getDailyRateCents(), locationId, r.getAirportFeeCents());
         } catch (StatusRuntimeException e) {
             throw classFailure("GetClassOffer", vehicleClass, e);
         }
     }
 
     /** P6: the vehicle is held now. */
-    public ClassOffer createClassHold(String locationId, String vehicleClass, Instant startAt, Instant endAt, String reservationId,
-            String confirmationCode, Deadline deadline) {
+    public Offer createClassHold(String locationId, String vehicleClass, Instant startAt, Instant endAt, String reservationId,
+            String confirmationCode, String oneWayTo, Deadline deadline) {
         try {
             CreateClassHoldResponse r = stub.withDeadline(deadline).createClassHold(CreateClassHoldRequest.newBuilder().setLocationId(locationId)
                     .setVehicleClass(vehicleClass).setStartAt(DateTimes.format(startAt)).setEndAt(DateTimes.format(endAt))
-                    .setReservationId(reservationId).setConfirmationCode(confirmationCode).build());
-            return new ClassOffer(r.getVehicleId(), r.getDailyRateCents());
+                    .setReservationId(reservationId).setConfirmationCode(confirmationCode)
+                    .setDropoffLocationId(oneWayTo).build());
+            return new Offer(r.getVehicleId(), r.getDailyRateCents(), locationId, r.getAirportFeeCents());
         } catch (StatusRuntimeException e) {
             throw classFailure("CreateClassHold", vehicleClass, e);
+        }
+    }
+
+    /** P7: LocationNotFoundException when there is none with this id. */
+    public void checkLocation(String locationId, Deadline deadline) {
+        try {
+            stub.withDeadline(deadline).getLocation(GetLocationRequest.newBuilder().setLocationId(locationId).build());
+        } catch (StatusRuntimeException e) {
+            Status.Code code = e.getStatus().getCode();
+            if (code == Status.Code.NOT_FOUND || code == Status.Code.INVALID_ARGUMENT) {
+                throw new LocationNotFoundException(locationId);
+            }
+            throw failure("GetLocation", e);
+        }
+    }
+
+    /** P7: the vehicle of this one-way hold belongs to the drop-off location now. Repeating it changes nothing. */
+    public void moveVehicle(String hold, Duration timeout) {
+        try {
+            stub.withDeadlineAfter(timeout.toMillis(), TimeUnit.MILLISECONDS).moveVehicle(MoveVehicleRequest.newBuilder().setReservationId(hold).build());
+        } catch (StatusRuntimeException e) {
+            throw failure("MoveVehicle", e);
         }
     }
 

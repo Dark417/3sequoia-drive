@@ -1,11 +1,13 @@
 package com.sequoiadrive.booking;
 
+import com.sequoiadrive.payment.v1.OpenAuthorization;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Set;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.function.IntSupplier;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,7 +18,8 @@ import org.springframework.stereotype.Service;
 /**
  * The hourly clean-up (P6, card D8): release the holds in fleet that no live reservation relies on; the same as 2python's
  * booking_service/orphans.py. booking writes the hold before the row and releases it after the row (Design Doc 4.4), so a stop in
- * between leaves a hold too many. Maintenance is never in the list fleet gives.
+ * between leaves a hold too many. Maintenance is never in the list fleet gives. P7: it also gives back the authorizations in payment
+ * that no reservation relies on.
  */
 @Service
 public class Orphans implements SmartLifecycle {
@@ -27,13 +30,15 @@ public class Orphans implements SmartLifecycle {
 
     private final Reservations reservations;
     private final FleetClient fleet;
+    private final PaymentClient payments;
     private final Clock clock;
     private final long everySeconds;
     private volatile ScheduledExecutorService job;
 
-    Orphans(Reservations reservations, FleetClient fleet, Clock clock, @Value("${orphans.every-seconds}") long everySeconds) {
+    Orphans(Reservations reservations, FleetClient fleet, PaymentClient payments, Clock clock, @Value("${orphans.every-seconds}") long everySeconds) {
         this.reservations = reservations;
         this.fleet = fleet;
+        this.payments = payments;
         this.clock = clock;
         this.everySeconds = everySeconds;
     }
@@ -62,19 +67,52 @@ public class Orphans implements SmartLifecycle {
         return released;
     }
 
-    /** One round of the job. It must not throw: a ScheduledExecutorService drops a task that does. */
+    /** P7: how many authorizations were given back. As {@link #release}; a PaymentException ends the round. */
+    int voidAuthorizations(Duration roundTime) {
+        long stopAt = System.nanoTime() + roundTime.toNanos();
+        int voided = 0;
+        String page = "";
+        do {
+            // payment first, then our own rows, for the same reason as above
+            PaymentClient.OpenPage found = payments.openAuthorizations(clock.instant().minus(OLDER_THAN), page);
+            Set<String> reliedOn = reservations.reliedOnAuthorizations(
+                    found.authorizations().stream().map(OpenAuthorization::getReservationId).collect(Collectors.toSet()));
+            for (OpenAuthorization a : found.authorizations()) {
+                if (reliedOn.contains(a.getAuthorizationKey())) {
+                    continue;
+                }
+                if (System.nanoTime() - stopAt >= 0) {
+                    return voided;
+                }
+                payments.voidAuthorization(a.getAuthorizationKey(), a.getReservationId(), CALL_TIMEOUT);
+                voided++;
+            }
+            page = found.next();
+        } while (!page.isEmpty() && System.nanoTime() - stopAt < 0);
+        return voided;
+    }
+
+    /** One round of the job; fleet can be down and payment not, so they are two. */
     void round() {
+        round("hold", () -> release(ROUND_TIME));
+        if (!Thread.currentThread().isInterrupted()) {
+            round("authorization", () -> voidAuthorizations(ROUND_TIME));
+        }
+    }
+
+    /** It must not throw: a ScheduledExecutorService drops a task that does. */
+    private void round(String what, IntSupplier cleanUp) {
         try {
-            int released = release(ROUND_TIME);
+            int released = cleanUp.getAsInt();
             if (released > 0) {
-                log.info("released {} orphan hold(s)", released);
+                log.info("released {} orphan {}(s)", released, what);
             }
         } catch (RuntimeException e) {
             if (Thread.currentThread().isInterrupted()) {
                 log.info("the orphan clean-up stopped with the service");
                 return;
             }
-            log.error("the orphan clean-up failed; next try in {} s", everySeconds, e);
+            log.error("the orphan clean-up failed ({}s); next try in {} s", what, everySeconds, e);
         }
     }
 

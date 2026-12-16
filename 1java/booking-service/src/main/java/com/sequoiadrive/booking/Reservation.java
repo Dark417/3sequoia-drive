@@ -1,12 +1,21 @@
 package com.sequoiadrive.booking;
 
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Convert;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
 
 /** A customer's booking of one vehicle for [pickupAt, returnAt), with the price fixed at booking time. */
 @Entity
@@ -44,6 +53,19 @@ public class Reservation {
     private String holdKey; // P6: the key of the hold in fleet this reservation relies on; null: its own id, as at booking time
     private String bookedClass; // P6: a VehicleClass; null: the customer chose this very vehicle
 
+    // P7. Where the vehicle was when it was booked, and where it comes back; null on rows from before P7, which have no line items either.
+    private String pickupLocationId;
+    private String dropoffLocationId;
+    private boolean movePending; // a one-way rental is back, and fleet does not know yet where the vehicle belongs now (Pending)
+    private String paymentMethod; // a PaymentMethod; null, like the next one, on rows from before P7
+    private String authorizationKey; // the authorization in payment this reservation relies on; a change of dates gets a new one
+    private boolean paymentPending; // has ended, and payment does not know yet
+    @ElementCollection(fetch = FetchType.EAGER)
+    @Fetch(FetchMode.SUBSELECT) // one further query for a whole list
+    @CollectionTable(name = "reservation_line_items", joinColumns = @JoinColumn(name = "reservation_id"))
+    @OrderColumn(name = "position")
+    private List<LineItem> lineItemRows = new ArrayList<>();
+
     protected Reservation() {}
 
     Reservation(String id, String confirmationCode, String vehicleId, String customerId, Instant pickupAt,
@@ -62,6 +84,31 @@ public class Reservation {
         this.totalCents = price.totalCents();
         this.createdAt = createdAt;
         this.bookedClass = bookedClass;
+        setLineItems(price.items());
+    }
+
+    /** P7, for a new row: the locations, the card and the authorization. */
+    Reservation withRoute(String pickupLocationId, String dropoffLocationId) {
+        this.pickupLocationId = pickupLocationId;
+        this.dropoffLocationId = dropoffLocationId;
+        return this;
+    }
+
+    Reservation withPayment(String paymentMethod, String authorizationKey) {
+        this.paymentMethod = paymentMethod;
+        this.authorizationKey = authorizationKey;
+        return this;
+    }
+
+    void setLineItems(List<Pricing.Item> items) {
+        lineItemRows.clear();
+        items.forEach(item -> lineItemRows.add(new LineItem(item)));
+    }
+
+    /** This copy of the row, after {@link Pending} noted it in the database. */
+    void settled(boolean moved, boolean paid) {
+        movePending &= !moved;
+        paymentPending &= !paid;
     }
 
     void setConfirmationCode(String confirmationCode) { this.confirmationCode = confirmationCode; }
@@ -94,5 +141,23 @@ public class Reservation {
     public Long getFinalTotalCents() { return finalTotalCents; }
 
     public String getBookedClass() { return bookedClass; }
+    public String getPickupLocationId() { return pickupLocationId; }
+    public String getDropoffLocationId() { return dropoffLocationId; }
+    public String getPaymentMethod() { return paymentMethod; }
+    public String getAuthorizationKey() { return authorizationKey; }
+    public boolean isPaymentPending() { return paymentPending; }
+    public boolean isMovePending() { return movePending; }
+
+    /** The lines of the price; of a row from before P7, the two it had. */
+    public List<Pricing.Item> getLineItems() {
+        return lineItemRows.isEmpty() ? List.of(new Pricing.Item("RENTAL", subtotalCents), new Pricing.Item("TAX", taxCents))
+                : lineItemRows.stream().map(LineItem::item).toList();
+    }
+
+    /** The drop-off location of a one-way rental, else "". */
+    public String oneWayTo() {
+        return dropoffLocationId == null || dropoffLocationId.equals(pickupLocationId) ? "" : dropoffLocationId;
+    }
+
     public String getHold() { return holdKey == null ? id : holdKey; }
 }
