@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-16 00:05 · in progress P7-F7-T1 (the self-check part) · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P7 prices and payments, 17 of 20 tasks done. This session reviews the finished P7 code against P7 Plan sections 2, 3 and 7 (both stacks) and fixes what it can prove
+- Status: in progress P7-F7-T1: [ ] install, [ ] verify.py phase P7 on both stacks, [ ] read the money path (python, java, ui), [ ] fix confirmed findings with a red test first, [ ] report in reports/review/
+- Branch: claude/p7-f1-pricing · PR: #14 (draft) · Base: main@e29fad5
+- Verified: 9ae8567: verify.py phase P6 green on python and java; this session: not run yet
+- Review: P7 not reviewed; PR #13 (P6) is merged and review-pending: the PC job reviews it
+- Next: the steps above; the discount (P7-F2) as soon as the P1 number is changed
+- Blocked: P7-F2-T1, P7-F2-T2, so the end of P7-F7-T1 and all of P9 and P10: 30 * DAY must become 6 * DAY in the locked tests/acceptance/P1/test_booking_api.py (line 133), and a cloud session was refused that edit (auto mode)
+- Watch out: tests/acceptance/P7 and contracts/ are locked; a cold container needs gen_proto.py before pip install, and Gradle with --max-workers=1 (Maven Central answers 429)
+- For the user: change 30 * DAY to 6 * DAY in that line, or tell a session directly to do it (recommended); or drop the discount (card D3) and its 8 tests. Also: push the tag p6-done on e29fad5 (the cloud gets 403)
+
 ## 2026-12-15 22:10 · Handoff: P7 done except the discount, which waits for the user · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P7 prices and payments. 17 of 20 tasks done on both stacks and in ui-web. Nothing is in progress; nobody is working on this lane
 - Branch: claude/p7-f1-pricing · PR: #14 (draft) · Base: main@e29fad5
