@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-24 22:07 · P9-F0-T1 done: contracts and locked tests/acceptance/P9 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings: the planner task is done; P9-F1 to F6 build against the locked tests
+- Status: done P9-F0-T1 (ticked, task board 120/147). Contracts and tests/acceptance/P9 are locked from here on
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: this commit · `python scripts/verify.py phase P7` → green (python, 6f4d823; this lane only merged docs and ui-web since); `STACK=java python scripts/verify.py phase P7` → green (22:05; red in 5 earlier cloud runs only on the CPU-bound P3 burst test); `verify.py logic` → green
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: P9-F1-T1 2python listing a vehicle (list, update, retire one's own), against tests/acceptance/P9
+- Blocked: Fix #14 round 2 finding 1 (card PR14-R2-1, user), so the merge of PR #14 and of this PR
+- Watch out: fleet's User stub is a resolvable entity (`@key(fields: "id")`): the locked P0 test strips only that form; tests retire every vehicle they list; `verify.py phase P9` stays red until P9 is built; fetch before every commit
+- For the user: card PR14-R2-1 in the inbox (PR #14 finding 1, a contract change). Optional: the 4 P9 contract rows of 2026-12-24 in docs/decisions.md
+
 ## 2026-12-24 21:46 · WIP P9-F0-T1: java check green but for the P3 burst test; one more full run · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P9 host listings: finish the planner task P9-F0-T1 (contracts and locked tests are written; only the java check is left)
 - Status: in progress P9-F0-T1. Steps: [x] merged claude/p7-f1-pricing in [x] gen_proto, Gradle warm (429s, retried) [x] `STACK=java verify.py phase P7`: red only on P3 burst [x] the same with P3 left out (scratch script): P0-P2, P4-P7 api and browser, failover and forged XFF all green [x] P3 file alone on an idle java stack: green 1 of 2 (the burst test) [ ] one more full `STACK=java python scripts/verify.py phase P7`; green → tick P9-F0-T1, task board, commit

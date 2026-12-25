@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 119 / 147**
+**Done 120 / 147**
 
 - [x] **P0** (4/4)
   - [x] `P0-1` Harness: scripts/verify.py, scripts/dev.py, 2python project, fleet-service with /healthz
@@ -163,9 +163,9 @@
     - [x] `P7-F6-T2` ui-web: test card at booking, payment steps in My trips
   - [x] **P7-F7** (1/1)
     - [x] `P7-F7-T1` Phase exit: parity P7 steps, crash probe, ledger invariants, docs
-- [ ] **P9** (0/16)
-  - [ ] **P9-F0** (0/1)
-    - [ ] `P9-F0-T1` Planner: contracts (fleet, booking, user, fleet.proto), locked tests/acceptance/P9, testids
+- [ ] **P9** (1/16)
+  - [x] **P9-F0** (1/1)
+    - [x] `P9-F0-T1` Planner: contracts (fleet, booking, user, fleet.proto), locked tests/acceptance/P9, testids
   - [ ] **P9-F1** (0/2)
     - [ ] `P9-F1-T1` 2python listing a vehicle: list, update, retire one's own
     - [ ] `P9-F1-T2` 1java listing a vehicle: the same
