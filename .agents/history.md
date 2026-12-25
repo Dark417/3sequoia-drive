@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-24 · Claude Code cloud session (Linux container, scheduled continue, 19:55 run) · claude/p7-f1-pricing, claude/p9-f1-listings
+- Done: Fix #14 finding 1 (settle job rotates its start, both stacks, 0657f83); Fix #14 round 2 finding 2 (ui-web Reserve waits for a quote of the current choices, 5cf46cd); P9-F0-T1 written: contracts, 2python stubs, tests/acceptance/P9, testids (WIP 5f2366f, 6f4d823).
+- Decisions: settle job order; four P9 contract rows (docs/decisions.md).
+- Next: PR #14 round 2 finding 1 (another session's start mark 20:58); java phase P7 check for P9-F0-T1; then P9-F1-T1.
+
 ## 2026-12-24 · Claude Code cloud session (Linux container, scheduled continue, evening) · claude/p7-f1-pricing
 - Done: Codex PR #14 finding 1 (P1) confirmed with red tests on both stacks and fixed (Fix #14: finding 1): the pending job's rounds rotate their start, so reservations behind calls that keep timing out are settled too. verify.py green on both stacks; PR #14 needs-review again.
 - Decisions: settle job order, in docs/decisions.md.

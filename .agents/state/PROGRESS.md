@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-24 21:10 · Handoff: P9-F0-T1 written, java phase check red only on the P3 burst test · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings: the planner task, contracts (fleet, booking, user, fleet.proto, user.proto) and locked tests/acceptance/P9
+- Status: in progress P9-F0-T1, everything written and committed. Steps: [x] contracts [x] decisions (docs/decisions.md, 4 rows) [x] 2python schema stubs [x] tests/acceptance/P9 (30 api tests, 4 browser tests), testids in docs/Tasks.md 11.1 [x] verify.py phase P7 on python → green [ ] verify.py phase P7 on java: red 4 times out of 4, always and only `P3/test_edge_api.py::test_a_burst_over_the_limit...` (all 400 requests got through: the known cloud CPU limit, memory.md); P0 to P2 green on java, P4 to P7 not reached
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: 6f4d823 · `python scripts/verify.py phase P7` → green (python); `STACK=java python scripts/verify.py phase P7` → red (P3 burst only); `./gradlew test` → green
+- Review: n.a. (PR #14 below it is needs-fixes, round 2 finding 1 open; another cloud session has its start mark 20:58)
+- Next: on the PC (or a less loaded run): `STACK=java python scripts/verify.py phase P7`; green → set P9-F0-T1 passes true, run scripts/task-board.py, commit `P9-F0-T1: contracts, locked tests/acceptance/P9`. Then P9-F1-T1. Merge claude/p7-f1-pricing into this lane after each fix there
+- Blocked: none (the java check waits for a machine fast enough for the P3 burst test)
+- Watch out: fleet's User stub is a resolvable entity (`@key(fields: "id")`): the locked P0 test strips only that form; `set_time(code, "expires_at", ...)` needs booking to store expires_at in the text format of pickup_at; tests retire every vehicle they list
+- For the user: optional: check the P9 contract choices in docs/decisions.md (4 rows of 2026-12-24) before P9-F1 starts; say so in the INBOX if one should change
+
 ## 2026-12-24 20:37 · WIP P9-F0-T1: P9 acceptance tests written, P7 check on java running · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P9 host listings: the planner task, contracts (fleet, booking, user, fleet.proto, user.proto), then locked tests/acceptance/P9
 - Status: in progress P9-F0-T1. Steps: [x] contracts after P9 Plan section 4 [x] decisions for what section 4 leaves open (docs/decisions.md, 4 rows) [x] 2python schema stubs [x] tests/acceptance/P9 (api 30 tests, browser 4) and testids in docs/Tasks.md 11.1 [x] verify.py phase P7 on python [ ] verify.py phase P7 on java
