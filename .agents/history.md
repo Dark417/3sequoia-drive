@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-25 · Claude Code cloud session (Linux container, scheduled continue, 06:55 run) · claude/p7-f1-pricing, claude/p9-f1-listings
+- Done: Fix #14 (6087191): two CI-only flaky unit tests named in PR #15 comments: `test_no_show.py` second markNoShows runs with the usual MARK_SECONDS; `BalancingTest` bad-URL test checks twice (cold JDK client vs the 1 s HEALTH_TIMEOUT). Merged the P7 lane into the P9 lane
+- Decisions: none (tests only; production timeouts unchanged)
+- Next: wait for cards P9-D1, P9-D2, PR14-R2-1 (all recommended A)
+
 ## 2026-12-25 · Claude Code cloud session (Linux container, scheduled continue, 00:55 run) · claude/p9-f1-listings
 - Done: java P9 caught up with 2python: P9-F1-T2 listing (fleet host operations, H-<id> places, user displayName and phone over gRPC, booking host) as WIP, blocked on D1; P9-F3-T2 (class rates and class offers skip host vehicles, email private); P9-F5-T2 (host hands over, pickupAddress); P9-F4-T2 (PENDING requests, expiresAt, host rules, hostReservations); P9-F4-T4 (accept, decline, expiry job, host cancel) as WIP, blocked on D2. STACK=java P9 21 of 31 green (the rest = cards D1 and D2), acceptance P5 to P7 java green.
 - Decisions: java listing before P9-F1-T1 is ticked (docs/decisions.md); FleetClient treats a company vehicle as instant-book even when fleet leaves the flag unset.

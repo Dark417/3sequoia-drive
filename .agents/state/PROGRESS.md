@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-25 13:30 · handoff: every remaining task is blocked · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings; this run only fixed the two CI-only flaky unit tests (on the P7 lane, 6087191) and merged that lane in here
+- Status: stopped, nothing in progress. No card was answered since 02:55 (P9-D1, P9-D2, PR14-R2-1 still open). Task board 128/147. P10 cannot start on this branch: it would be a third unmerged phase (phase gate)
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: 6087191 · `pytest 2python/tests/unit/test_no_show.py` → green 3 of 3; `./gradlew :api-gateway:test --tests '*BalancingTest'` → green; P9 state as at 8904f69 (STACK=java and python: P9 api 21 of 31, red = cards P9-D1 and P9-D2)
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: after P9-D1 = A: its planner commit, P9-F2-T1 (python blockDates/unblockDates) and P9-F2-T2 (java, replace the NOT_IMPLEMENTED stubs in HostFetchers.java), tick P9-F1-T1 and P9-F1-T2; after P9-D2 = A: its planner commit, tick P9-F4-T3 and P9-F4-T4; then P9-F7-T1. After PR14-R2-1: fix on the P7 lane, merge it in here
+- Blocked: P9-F1-T1, P9-F1-T2, P9-F2-T1, P9-F2-T2 (card P9-D1); P9-F4-T3, P9-F4-T4 (card P9-D2); Fix #14 round 2 finding 1 (card PR14-R2-1), so the merges of PR #14 and #15, so P10
+- Watch out: verify.py stops at the P3 burst test in the cloud, so run P4+ by hand; Maven Central 429 in a cold container: wait 2 minutes, retry with --max-workers=1; a cold container needs `pip install grpcio-tools` and `python scripts/gen_proto.py` before `pip install -e 2python`
+- For the user: answer cards P9-D1, P9-D2 and PR14-R2-1 (all recommended A) in `.agents/state/INBOX.md`; nothing else can move until then
+
 ## 2026-12-25 02:55 · handoff: every remaining task is blocked · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P9 host listings; java caught up with 2python except where a card blocks both
 - Status: stopped, nothing in progress. Done this run: P9-F3-T2, P9-F5-T2, P9-F4-T2 (java). Code in, blocked: P9-F1-T2 (java listing, 51d5c04; card P9-D1, like P9-F1-T1) and P9-F4-T4 (java accept/decline/expire/host cancel, 8904f69; card P9-D2, like P9-F4-T3). Task board 128/147. Stop reason: every remaining task is blocked or waits for a blocked one (P9-F2-T1/T2 calendar: D1; P9-F7-T1: all of P9)
