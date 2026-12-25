@@ -7,7 +7,7 @@ import time
 import uuid
 from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Self
 
 import strawberry
@@ -37,6 +37,9 @@ CREATE_CALLS_SECONDS = 4  # all gRPC calls of one createReservation; with SQLite
 CREATE_SECONDS = 9  # after this no reservation is committed: the gateway has answered 504, or is about to
 CHANGE_SECONDS = 8  # the same for changeReservationDates, which then still waits up to 1 s for the release of the old hold
 UNDO_SECONDS = 1  # ReleaseHold after a CreateHold without an answer, and CreateHold again with another confirmation code
+REQUEST_HOURS = timedelta(hours=24)  # P9, card D3: how long the host has to answer a request at most
+ANSWER_BEFORE_PICKUP = timedelta(hours=1)  # ... and the answer comes at least this long before the pick-up
+REQUEST_BEFORE_PICKUP = timedelta(hours=2)  # a request closer to the pick-up is TOO_LATE_TO_REQUEST
 
 
 def signed_in(info: Info) -> str:
@@ -289,7 +292,7 @@ class Reservation:
             returned_at=m.returned_at, odometer_in=m.odometer_in, fuel_in=m.fuel_in,
             late_fee_cents=m.late_fee_cents, final_total_cents=m.final_total_cents,
             booked_class=VehicleClass(m.booked_class) if m.booked_class else None,
-            payment_pending=m.payment_pending, host=User(id=strawberry.ID(m.host_id)) if m.host_id else None, address=m.pickup_address, line_items=LineItem.list_of(m.items), pickup_location=_location(m.pickup_location_id), dropoff_location=_location(m.dropoff_location_id),
+            payment_pending=m.payment_pending, expires_at=m.expires_at, cancelled_by_host=m.cancelled_by_host, host=User(id=strawberry.ID(m.host_id)) if m.host_id else None, address=m.pickup_address, line_items=LineItem.list_of(m.items), pickup_location=_location(m.pickup_location_id), dropoff_location=_location(m.dropoff_location_id),
         )
 
     @classmethod
@@ -352,6 +355,18 @@ async def _vehicle_offer(info: Info, vehicle_id: str, timeout: float = TIMEOUT_S
         raise business_error("VEHICLE_NOT_FOUND", f"vehicle '{vehicle_id}' does not exist") from None
     except FleetError as e:
         raise _fleet_down(e) from e
+
+
+def _check_host_rules(info: Info, offer: Offer, wanted: "Wanted", viewer: str | None, booking: bool) -> None:
+    """P9, after VEHICLE_NOT_FOUND: OWN_VEHICLE, NOT_FOR_HOST_VEHICLES (card D8), then (booking only) TOO_LATE_TO_REQUEST."""
+    if not offer.owner_id:
+        return
+    if viewer and offer.owner_id == viewer:
+        raise business_error("OWN_VEHICLE", "this is your own vehicle")
+    if wanted.options or wanted.one_way_to(offer.location_id):
+        raise business_error("NOT_FOR_HOST_VEHICLES", "a host's vehicle has no options and no one-way rental")
+    if booking and not offer.instant_book and wanted.pickup_at - info.context["clock"]() < REQUEST_BEFORE_PICKUP:
+        raise business_error("TOO_LATE_TO_REQUEST", "the host could not answer in time: the pick-up is less than 2 hours away")
 
 
 @dataclass(frozen=True)
@@ -433,13 +448,17 @@ async def _find(info: Info, confirmation_code: str, customer_id: str) -> models.
         ))
 
 
-async def _cancel_confirmed(session_factory, reservation_id: str, customer_id: str) -> models.Reservation | None:
-    """CONFIRMED -> CANCELLED for this customer's row only, as it is now; None when no row matched (gone, not theirs, or raced)."""
+_CANCELLABLE = (ReservationStatus.CONFIRMED.value, ReservationStatus.PENDING.value)  # P9: a request, too
+
+
+async def _cancel_confirmed(session_factory, reservation_id: str, customer_id: str, status: str = ReservationStatus.CONFIRMED.value) -> models.Reservation | None:
+    """`status` (CONFIRMED or, P9, PENDING) -> CANCELLED for this customer's row only, as it is now; None when no row matched (gone,
+    not theirs, or raced: a request the host accepted meanwhile is not cancelled by a cancel that read it PENDING)."""
     async with session_factory() as session:
         row = await session.scalar(
             update(models.Reservation)
             .where(models.Reservation.id == reservation_id, models.Reservation.customer_id == customer_id,
-                   models.Reservation.status == ReservationStatus.CONFIRMED.value)
+                   models.Reservation.status == status)
             .values(status=ReservationStatus.CANCELLED.value, payment_pending=models.Reservation.authorization_key.is_not(None)).returning(models.Reservation)
         )
         await session.commit()
@@ -500,6 +519,7 @@ class Query:
                     options: list[OptionInput] | None = None, dropoff_location_id: strawberry.ID | None = None) -> Quote:
         wanted = Wanted.checked(info, pickup_at, return_at, options, dropoff_location_id)
         offer = await _vehicle_offer(info, vehicle_id)
+        _check_host_rules(info, offer, wanted, info.context.get("customer_id"), booking=False)
         try:
             await wanted.check_dropoff(info)
         except FleetError as e:
@@ -575,6 +595,7 @@ class Mutation:
 
         async def take_hold(wanted: Wanted, reservation_id: str, confirmation_code: str, stop_at: float) -> Offer:
             offer = await _vehicle_offer(info, vehicle_id, stop_at - time.monotonic())  # steps 2 and 3
+            _check_host_rules(info, offer, wanted, customer_id, booking=True)
             await wanted.check_dropoff(info, stop_at - time.monotonic())
             try:
                 await info.context["fleet"].create_hold(
@@ -643,16 +664,16 @@ class Mutation:
             raise _cannot_change()
         return Reservation.from_model(changed)
 
-    @strawberry.mutation(description="CONFIRMED -> CANCELLED, and the vehicle is free again for that time range.")
+    @strawberry.mutation(description="CONFIRMED -> CANCELLED, and the vehicle is free again for that time range. P9: PENDING -> CANCELLED too.")
     async def cancel_reservation(self, info: Info, confirmation_code: str) -> Reservation:
         customer_id = signed_in(info)
         row = await _find(info, confirmation_code, customer_id)
         if row is None:
             raise business_error("RESERVATION_NOT_FOUND", f"no reservation '{confirmation_code}'")
-        if row.status != ReservationStatus.CONFIRMED.value or info.context["clock"]() >= row.pickup_at:
+        if row.status not in _CANCELLABLE or info.context["clock"]() >= row.pickup_at:
             raise business_error("CANNOT_CANCEL", "only a confirmed reservation before pickup can be cancelled")
         # Design Doc 4.4: commit CANCELLED first, then release the hold.
-        row = await _cancel_confirmed(info.context["session_factory"], row.id, customer_id)
+        row = await _cancel_confirmed(info.context["session_factory"], row.id, customer_id, row.status)
         if row is None:  # a concurrent cancel won
             raise business_error("CANNOT_CANCEL", "only a confirmed reservation before pickup can be cancelled")
         fleet = info.context["fleet"]
@@ -724,10 +745,14 @@ async def _book(info: Info, customer_id: str, wanted: Wanted, take_hold: Callabl
         except (DeclinedError, PaymentError) as e:
             raise _not_paid(e) from e
         authorized = True
+        now = info.context["clock"]()
+        request = bool(offer.owner_id) and not offer.instant_book  # P9: waits for the host, held and authorized already (cards D3, D4)
         row = await _insert(info, models.Reservation(  # step 6
             id=reservation_id, confirmation_code=confirmation_code, vehicle_id=offer.vehicle_id, customer_id=customer_id,
-            pickup_at=wanted.pickup_at, return_at=wanted.return_at, status=ReservationStatus.CONFIRMED.value, **models.price_columns(price),
-            created_at=info.context["clock"](), booked_class=booked_class, line_items=models.line_items(price),
+            pickup_at=wanted.pickup_at, return_at=wanted.return_at,
+            status=(ReservationStatus.PENDING if request else ReservationStatus.CONFIRMED).value, **models.price_columns(price),
+            expires_at=min(_whole_seconds(now) + REQUEST_HOURS, wanted.pickup_at - ANSWER_BEFORE_PICKUP) if request else None,
+            created_at=now, booked_class=booked_class, line_items=models.line_items(price),
             pickup_location_id=offer.location_id, dropoff_location_id=wanted.one_way_to(offer.location_id) or offer.location_id,
             payment_method=card, authorization_key=authorization, host_id=offer.owner_id or None,
             pickup_address=offer.pickup_address or None,
@@ -772,7 +797,7 @@ def _not_yet(name: str) -> GraphQLError:
 class HostQuery(Query):
     @strawberry.field(description="P9: the reservations on the signed-in user's own vehicles, newest first (by createdAt, then id).")
     async def host_reservations(self, info: Info) -> list[Reservation]:
-        raise _not_yet("hostReservations")
+        return await _list(info, models.Reservation.host_id == signed_in(info))
 
 
 @strawberry.type(name="Mutation")

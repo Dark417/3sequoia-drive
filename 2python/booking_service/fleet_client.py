@@ -55,6 +55,7 @@ class Offer(NamedTuple):
     airport_fee_cents: int  # of that location (P7)
     owner_id: str = ""  # P9: the host's user id; "" for a company vehicle
     pickup_address: str = ""  # P9: the host's pick-up address; "" for a company vehicle
+    instant_book: bool = True  # P9: false: a request waits for the host; always true for a company vehicle
 
 
 class FleetClient:
@@ -71,7 +72,7 @@ class FleetClient:
             if e.code() in (grpc.StatusCode.NOT_FOUND, grpc.StatusCode.INVALID_ARGUMENT):
                 raise VehicleNotFoundError(vehicle_id) from e
             raise _failure("GetVehicle", e) from e
-        return Offer(vehicle_id, reply.daily_rate_cents, reply.location_id, reply.airport_fee_cents, reply.owner_id, reply.pickup_address)
+        return Offer(vehicle_id, reply.daily_rate_cents, reply.location_id, reply.airport_fee_cents, reply.owner_id, reply.pickup_address, reply.instant_book)
 
     async def create_hold(self, vehicle_id: str, start_at: datetime, end_at: datetime, reservation_id: str,
                           timeout: float = TIMEOUT_SECONDS, *, confirmation_code: str = "", replaces: str = "",

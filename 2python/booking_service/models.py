@@ -64,6 +64,8 @@ class Reservation(Base):
     authorization_key: Mapped[str | None]  # the authorization in payment this reservation relies on; a change of dates gets a new one
     host_id: Mapped[str | None]  # P9: the vehicle's host when it was booked; null: a company vehicle
     pickup_address: Mapped[str | None]  # P9: the host's pick-up address when it was booked (card D1: shown while CONFIRMED to COMPLETED)
+    expires_at: Mapped[datetime | None] = mapped_column(UtcDateTime)  # P9: until when the host can accept a request; null: it did not wait
+    cancelled_by_host: Mapped[bool] = mapped_column(server_default=false(), default=False)  # P9: hostCancelReservation (card D7)
     payment_pending: Mapped[bool] = mapped_column(server_default=false(), default=False, index=True)  # has ended, and payment does not know yet
     line_items: Mapped[list[LineItem]] = relationship(order_by=LineItem.position, lazy="selectin", cascade="all, delete-orphan")
 

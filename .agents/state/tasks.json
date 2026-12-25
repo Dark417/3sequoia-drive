@@ -1933,9 +1933,9 @@
       ],
       "spec": "docs/Tasks.md#p9-f4-t1",
       "check": "P9 的请求测试",
-      "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges. Done 2026-12-25 (cloud): createReservation on a host vehicle with instantBook false = PENDING, held and authorized, expiresAt = min(createdAt + 24 h, pickupAt - 1 h); OWN_VEHICLE, NOT_FOR_HOST_VEHICLES (quote and create), TOO_LATE_TO_REQUEST; the guest cancels a PENDING request (conditional on the status read); hostReservations; orphans count PENDING as live. P9 tests green: short_request, own_vehicle, no_options, company_vehicles; holds_the_vehicle and withdraw green up to acceptReservation (P9-F4-T3). verify.py phase P7 --api-only green."
     },
     {
       "id": "P9-F4-T2",
