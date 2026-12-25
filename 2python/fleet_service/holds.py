@@ -1,6 +1,6 @@
 """The only place that writes vehicle_holds (Design Doc 4.3, invariant I3)."""
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import NamedTuple
 
 from sqlalchemy import delete, exists, func, or_, select
@@ -221,3 +221,56 @@ async def end_maintenance(session_factory: async_sessionmaker[AsyncSession], mai
         done = await session.execute(delete(VehicleHold).where(VehicleHold.reservation_id.startswith(key), VehicleHold.kind == "MAINTENANCE"))
         await session.commit()
         return done.rowcount == 1
+
+
+class DaysBookedError(Exception):
+    """P9: a reservation holds the vehicle on these days (datetimes at 00:00Z, ascending)."""
+
+    def __init__(self, days: list[datetime]):
+        super().__init__("a reservation holds the vehicle on some of these days")
+        self.days = days
+
+
+DAY = timedelta(days=1)
+
+
+def _block_key(vehicle_id: int, day: datetime) -> str:
+    """One key per vehicle and day, so the same day is never blocked twice."""
+    return f"block:{vehicle_id}:{day:%Y-%m-%d}"
+
+
+async def _host_vehicle(session: AsyncSession, vehicle_id: int, owner_id: str) -> Vehicle:
+    vehicle = await session.get(Vehicle, vehicle_id)
+    if vehicle is None or vehicle.owner_id != owner_id:
+        raise VehicleNotFoundError(vehicle_id)
+    return vehicle
+
+
+async def block_days(session_factory: async_sessionmaker[AsyncSession], vehicle_id: int, owner_id: str, days: list[datetime]) -> None:
+    """P9: an OWNER_BLOCK hold for [day, day + 1) each, under the same lock as create_hold, so a booking of the same day and the
+    block never both win. Refused as a whole when a reservation overlaps one of the days; a day blocked already stays as it is."""
+    async with session_factory() as session:
+        await session.connection(execution_options=IMMEDIATE)
+        await _host_vehicle(session, vehicle_id, owner_id)
+        booked = [day for day in days if await session.scalar(select(exists().where(
+            VehicleHold.vehicle_id == vehicle_id, VehicleHold.kind == "RESERVATION", overlaps(day, day + DAY))))]
+        if booked:
+            raise DaysBookedError(booked)
+        have = set(await session.scalars(select(VehicleHold.reservation_id).where(
+            VehicleHold.reservation_id.in_([_block_key(vehicle_id, day) for day in days]))))
+        now = datetime.now(timezone.utc)
+        for day in days:
+            if _block_key(vehicle_id, day) not in have:
+                session.add(VehicleHold(vehicle_id=vehicle_id, start_at=day, end_at=day + DAY, reservation_id=_block_key(vehicle_id, day),
+                                        kind="OWNER_BLOCK", created_at=now))
+        await session.commit()
+
+
+async def unblock_days(session_factory: async_sessionmaker[AsyncSession], vehicle_id: int, owner_id: str, days: list[datetime]) -> None:
+    """P9: the days can be booked again; a day that is not blocked changes nothing."""
+    async with session_factory() as session:
+        await session.connection(execution_options=IMMEDIATE)
+        await _host_vehicle(session, vehicle_id, owner_id)
+        await session.execute(delete(VehicleHold).where(
+            VehicleHold.kind == "OWNER_BLOCK", VehicleHold.reservation_id.in_([_block_key(vehicle_id, day) for day in days])))
+        await session.commit()

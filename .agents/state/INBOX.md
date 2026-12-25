@@ -33,6 +33,8 @@ Problem: `fleet.graphqls` (P9-F0-T1) says blockDates and unblockDates refuse a d
 
 Answer here (e.g. `P9-D1 = A`); the next session makes that planner commit, then finishes P9-F1-T1 and P9-F2-T1.
 
+Status 2026-12-25 15:20 (cloud): python blockDates and unblockDates are built (WIP, P9-F2-T1) with the contract's 366-day rule. **A second defect in the same tests**: `START` is 2041-05-06 **10:00Z**, but `test_blocked_days_cannot_be_booked` and `test_a_booked_day_cannot_be_blocked` count days as if it were midnight. With the 366-day rule lifted (local probe) both stay red: the window `first - 2 h` to `first` (08:00 to 10:00) lies on the blocked day itself, and the booking `START + 40 d 20 h` to `START + 42 d` (06-16 06:00 to 06-17 10:00) covers 06-16 and 06-17, where the test expects 06-15 and 06-16. So option A needs one more line: the two tests count from `START.replace(hour=0)` (or a `MIDNIGHT` constant). Option B (move `START` to a near midnight) fixes both at once. Every other P9 calendar test is green (the block-against-booking race 10 of 10, the refused days, only the host).
+
 ## 2026-12-24 20:45 · from PC review job (Codex) · open
 
 **Fix these first** (PR #14, P7, round 2): `reports/review/Codex Review PR14 2026-12-24 Round 2.md`, 1 P1, 1 P2.

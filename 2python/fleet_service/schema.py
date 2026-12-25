@@ -1,5 +1,6 @@
 import enum
-from datetime import timezone
+import re
+from datetime import date, datetime, time, timedelta, timezone
 from typing import Self
 
 import strawberry
@@ -335,11 +336,6 @@ def signed_in(info: Info) -> str:
     return who.sub
 
 
-def _not_yet(name: str) -> GraphQLError:
-    """P9-F0-T1: in the contract, built by P9-F1 to F5."""
-    return business_error("NOT_IMPLEMENTED", f"{name} comes with P9")
-
-
 @strawberry.type
 class Mutation:
     @strawberry.mutation(description="Admin only (P6): the vehicle can be found and booked at once.")
@@ -486,11 +482,51 @@ class HostMutation(Mutation):
         "(DATES_BOOKED) when a reservation is in the way. Whichever comes first wins when a booking asks for the same day."
     ))
     async def block_dates(self, info: Info, vehicle_id: strawberry.ID, dates: list[str]) -> Vehicle:
-        raise _not_yet("blockDates")
+        return await _change_days(info, vehicle_id, dates, holds.block_days)
 
     @strawberry.mutation(description="P9: the days can be booked again at once. A day that is not blocked changes nothing.")
     async def unblock_dates(self, info: Info, vehicle_id: strawberry.ID, dates: list[str]) -> Vehicle:
-        raise _not_yet("unblockDates")
+        return await _change_days(info, vehicle_id, dates, holds.unblock_days)
+
+
+_DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
+DAYS_AHEAD = 366  # contract: a day more than this many days after today (UTC) is INVALID_DATES (card P9-D1 may change it)
+
+
+def _days(dates: list[str], now: datetime) -> list[datetime]:
+    """P9: the distinct days at 00:00Z, ascending; INVALID_DATES for no day, a day that is not YYYY-MM-DD, before today or too far ahead."""
+    today = now.astimezone(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    days = set()
+    for text in dates:
+        try:
+            if not _DAY.fullmatch(text):
+                raise ValueError
+            day = datetime.combine(date.fromisoformat(text), time(), timezone.utc)
+        except ValueError:
+            raise business_error("INVALID_DATES", f"'{text}' is not a day YYYY-MM-DD") from None
+        if not today <= day <= today + timedelta(days=DAYS_AHEAD):
+            raise business_error("INVALID_DATES", f"{text} is before today or more than {DAYS_AHEAD} days ahead (UTC)")
+        days.add(day)
+    if not days:
+        raise business_error("INVALID_DATES", "give at least one day")
+    return sorted(days)
+
+
+async def _change_days(info: Info, vehicle_id: strawberry.ID, dates: list[str], change) -> Vehicle:
+    """blockDates and unblockDates: the checks in the order of the contract, then `change` in one write transaction."""
+    owner_id = signed_in(info)
+    days = _days(dates, info.context["clock"]())
+    key = parse_id(vehicle_id)
+    try:
+        if key is None:
+            raise holds.VehicleNotFoundError
+        await change(info.context["session_factory"], key, owner_id, days)
+    except holds.VehicleNotFoundError:
+        raise business_error("VEHICLE_NOT_FOUND", f"vehicle '{vehicle_id}' does not exist") from None
+    except holds.DaysBookedError as e:
+        raise business_error("DATES_BOOKED", "a reservation holds the vehicle on some of these days",
+                             dates=[d.strftime("%Y-%m-%d") for d in e.days]) from None
+    return await _vehicle(info, key)
 
 
 schema = Schema(query=HostQuery, mutation=HostMutation, config=StrawberryConfig(scalar_map=SCALAR_MAP))

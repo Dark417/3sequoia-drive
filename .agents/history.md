@@ -9,6 +9,12 @@
 > - Next: <next task>
 
 
+## 2026-12-25 · Claude Code cloud session (Linux container, scheduled continue, 08:55 run) · claude/p9-f1-listings
+- Done: WIP P9-F2-T1: python blockDates and unblockDates (OWNER_BLOCK holds, one key per vehicle and day, under BEGIN IMMEDIATE; DATES_BOOKED lists the booked days); P9 api 28 of 31
+- Decisions: implement the contract as it stands (366 days ahead) until card P9-D1 is answered; found that START in the locked P9 tests is 10:00Z while two calendar tests count from midnight (added to card P9-D1)
+- Next: wait for cards P9-D1, P9-D2, PR14-R2-1
+
+
 ## 2026-12-25 · Claude Code cloud session (Linux container, scheduled continue, 06:55 run) · claude/p7-f1-pricing, claude/p9-f1-listings
 - Done: Fix #14 (6087191): two CI-only flaky unit tests named in PR #15 comments: `test_no_show.py` second markNoShows runs with the usual MARK_SECONDS; `BalancingTest` bad-URL test checks twice (cold JDK client vs the 1 s HEALTH_TIMEOUT). Merged the P7 lane into the P9 lane
 - Decisions: none (tests only; production timeouts unchanged)

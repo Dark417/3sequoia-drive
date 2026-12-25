@@ -170,8 +170,8 @@
     - [ ] `P9-F1-T1` 2python listing a vehicle: list, update, retire one's own · blocked
     - [ ] `P9-F1-T2` 1java listing a vehicle: the same · blocked
   - [ ] **P9-F2** (0/2)
-    - [ ] `P9-F2-T1` 2python calendar: blockDates, unblockDates
-    - [ ] `P9-F2-T2` 1java calendar: the same
+    - [ ] `P9-F2-T1` 2python calendar: blockDates, unblockDates · blocked
+    - [ ] `P9-F2-T2` 1java calendar: the same · blocked
   - [x] **P9-F3** (2/2)
     - [x] `P9-F3-T1` 2python mixed search: ownerType filter, public display name
     - [x] `P9-F3-T2` 1java mixed search: the same

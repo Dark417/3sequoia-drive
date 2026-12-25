@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-25 15:25 · WIP P9-F2-T1 (python calendar), then handoff: every remaining task is blocked · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings; this run built the part of P9-F2-T1 that does not depend on card P9-D1
+- Status: stopped, nothing in progress. P9-F2-T1 is WIP and blocked: python `blockDates` / `unblockDates` work (`holds.block_days`, `holds.unblock_days`, `schema._change_days`), the 366-day rule follows the contract (`DAYS_AHEAD` in `fleet_service/schema.py`). Card P9-D1 got a second defect (START is 10:00Z, the two calendar tests count from midnight). No card answered (P9-D1, P9-D2, PR14-R2-1). Task board 128/147
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: this commit · `python scripts/verify.py logic` → green; P9 api (python, stack by hand) → 28 of 31, red = test_only_the_host_changes_a_vehicle, test_blocked_days_cannot_be_booked, test_a_booked_day_cannot_be_blocked (card P9-D1)
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: after P9-D1 is answered: its planner commit (contract line and/or tests, and the START midnight fix), set `DAYS_AHEAD` to match, finish P9-F2-T1, then P9-F2-T2 (java: the same in HostFetchers.java, which still throws NOT_IMPLEMENTED), tick P9-F1-T1 and P9-F1-T2; after P9-D2: its planner commit, tick P9-F4-T3 and P9-F4-T4; then P9-F7-T1. After PR14-R2-1: fix on the P7 lane, merge it in here
+- Blocked: P9-F1-T1, P9-F1-T2, P9-F2-T1, P9-F2-T2 (card P9-D1); P9-F4-T3, P9-F4-T4 (card P9-D2); Fix #14 round 2 finding 1 (card PR14-R2-1), so the merges of PR #14 and #15, so P10 (phase gate)
+- Watch out: verify.py stops at the P3 burst test in the cloud: run P9 by hand (start_stack + seed_staff + seed_admin from scripts/verify.py, then pytest tests/acceptance/P9); a cold container needs `pip install grpcio-tools`, `python scripts/gen_proto.py`, then `pip install -e 2python[dev]`
+- For the user: answer cards P9-D1 (read its 15:20 status: the tests also need START at midnight), P9-D2 and PR14-R2-1 in `.agents/state/INBOX.md`; nothing else can move until then
+
 ## 2026-12-25 13:30 · handoff: every remaining task is blocked · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P9 host listings; this run only fixed the two CI-only flaky unit tests (on the P7 lane, 6087191) and merged that lane in here
 - Status: stopped, nothing in progress. No card was answered since 02:55 (P9-D1, P9-D2, PR14-R2-1 still open). Task board 128/147. P10 cannot start on this branch: it would be a third unmerged phase (phase gate)
