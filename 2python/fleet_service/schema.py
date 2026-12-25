@@ -5,6 +5,7 @@ import strawberry
 from graphql import GraphQLError
 from sqlalchemy import exists, select
 from sqlalchemy.orm import joinedload
+from strawberry.federation.schema_directives import Key
 from strawberry.schema.config import StrawberryConfig
 from strawberry.types import Info
 
@@ -96,6 +97,17 @@ class Location:
         return cls.from_model(row) if row else None
 
 
+@strawberry.enum(description="P9")
+class OwnerType(enum.Enum):
+    COMPANY = "COMPANY"
+    HOST = "HOST"
+
+
+@strawberry.federation.type(keys=[Key(fields="id", resolvable=False)], description="P9: owned by the user subgraph; fleet only references it by id.")
+class User:
+    id: strawberry.ID
+
+
 @strawberry.federation.type(keys=["id"])
 class Vehicle:
     id: strawberry.ID
@@ -110,6 +122,13 @@ class Vehicle:
     location: Location
     own_daily_rate_cents: int = strawberry.field(description="P6: the vehicle's own rate, used while its class has no rate at this location.")
     retired_at: DateTime | None = strawberry.field(default=None, description="P6: null while the vehicle is in use.")
+    # P9-F0-T1: the contract only; P9-F1 fills these from the vehicle's row.
+    owner_type: OwnerType = strawberry.field(default=OwnerType.COMPANY, description="P9")
+    owner: User | None = strawberry.field(default=None, description="P9: the host; null for a company vehicle. Only displayName is public (user.graphqls).")
+    instant_book: bool = strawberry.field(default=True, description=(
+        "P9: false: a request waits for the host to accept it (booking.graphqls). Always true for a company vehicle."))
+    blocked_dates: list[str] | None = strawberry.field(default=None, description=(
+        "P9: the blocked days from today (UTC) on, ascending, YYYY-MM-DD. Null unless the signed-in user owns the vehicle."))
 
     @classmethod
     def from_model(cls, m: models.Vehicle, daily_rate_cents: int) -> Self:
@@ -210,7 +229,8 @@ class Query:
             "[pickupAt, returnAt) are returned. One without the other, or returnAt <= pickupAt,\n"
             "is an error with extensions.code INVALID_DATES.\n"
             "P6: minSeats keeps vehicles with at least that many seats. sort orders by dailyRateCents, then by id (both ways);\n"
-            "without it the order is by id. Retired vehicles are never in this list."
+            "without it the order is by id. Retired vehicles are never in this list.\n"
+            "P9: ownerType keeps only company or only host vehicles; left out or null: both."
         )
     )
     async def vehicles(
@@ -223,7 +243,10 @@ class Query:
         min_seats: int | None = None,
         transmission: Transmission | None = None,
         sort: VehicleSort | None = None,
+        owner_type: OwnerType | None = None,
     ) -> list[Vehicle]:
+        if owner_type is OwnerType.HOST:  # P9-F0-T1: there are no host vehicles before P9-F1
+            return []
         conditions = [models.Vehicle.retired_at.is_(None)]
         if (pickup_at is None) != (return_at is None) or (pickup_at is not None and return_at <= pickup_at):
             raise GraphQLError("pickupAt and returnAt go together, and returnAt must be after pickupAt",
@@ -285,6 +308,11 @@ class Query:
     async def maintenance(self, info: Info) -> list[Maintenance]:
         admin_only(info)
         return await _maintenance(info, models.VehicleHold.end_at > info.context["clock"]())
+
+
+def _not_yet(name: str) -> GraphQLError:
+    """P9-F0-T1: in the contract, built by P9-F1 to F5."""
+    return business_error("NOT_IMPLEMENTED", f"{name} comes with P9")
 
 
 @strawberry.type
@@ -365,4 +393,57 @@ class Mutation:
         return key is not None and await holds.end_maintenance(info.context["session_factory"], key)
 
 
-schema = Schema(query=Query, mutation=Mutation, config=StrawberryConfig(scalar_map=SCALAR_MAP))
+@strawberry.input(description=(
+    "P9: what a host fills in. make, model, year, vehicleClass, seats, transmission and dailyRateCents have the rules of VehicleInput\n"
+    "(the same code checks both), and so do the text fields. The pick-up place becomes the vehicle's location: its code is H- and its\n"
+    "id, name and city are the city, state is the state, airportFeeCents 0. The address is never on the Location (card D1): only a\n"
+    "confirmed reservation shows it (booking.graphqls)."
+))
+class HostVehicleInput:
+    make: str
+    model: str
+    year: int
+    vehicle_class: VehicleClass
+    seats: int
+    transmission: Transmission
+    daily_rate_cents: int
+    city: str = strawberry.field(description="1 to 100 characters.")
+    state: str = strawberry.field(description="Two letters A-Z, exactly as given.")
+    address: str = strawberry.field(description="1 to 200 characters, e.g. 1200 Main St, Apt 4.")
+    instant_book: bool | None = strawberry.field(default=None, description="Left out or null: true.")
+
+
+@strawberry.type(name="Query")
+class HostQuery(Query):
+    @strawberry.field(description="P9: the signed-in user's own vehicles, retired ones too, ordered by id.")
+    async def my_vehicles(self, info: Info) -> list[Vehicle]:
+        raise _not_yet("myVehicles")
+
+
+@strawberry.type(name="Mutation")
+class HostMutation(Mutation):
+    @strawberry.mutation(description="P9: the signed-in user lists a vehicle of their own. It can be found and booked at once (card D6).")
+    async def list_my_vehicle(self, info: Info, input: HostVehicleInput) -> Vehicle:
+        raise _not_yet("listMyVehicle")
+
+    @strawberry.mutation(description="P9: replaces every field of one of the signed-in user's vehicles. Reservations keep their price.")
+    async def update_my_vehicle(self, info: Info, id: strawberry.ID, input: HostVehicleInput) -> Vehicle:
+        raise _not_yet("updateMyVehicle")
+
+    @strawberry.mutation(description="P9: as retireVehicle, for one of the signed-in user's vehicles. Its reservations stay as they are.")
+    async def retire_my_vehicle(self, info: Info, id: strawberry.ID) -> Vehicle:
+        raise _not_yet("retireMyVehicle")
+
+    @strawberry.mutation(description=(
+        "P9: nobody can book the vehicle on these days (UTC). A day that is blocked already stays blocked; refused as a whole\n"
+        "(DATES_BOOKED) when a reservation is in the way. Whichever comes first wins when a booking asks for the same day."
+    ))
+    async def block_dates(self, info: Info, vehicle_id: strawberry.ID, dates: list[str]) -> Vehicle:
+        raise _not_yet("blockDates")
+
+    @strawberry.mutation(description="P9: the days can be booked again at once. A day that is not blocked changes nothing.")
+    async def unblock_dates(self, info: Info, vehicle_id: strawberry.ID, dates: list[str]) -> Vehicle:
+        raise _not_yet("unblockDates")
+
+
+schema = Schema(query=HostQuery, mutation=HostMutation, config=StrawberryConfig(scalar_map=SCALAR_MAP))

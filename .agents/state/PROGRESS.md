@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-24 20:22 · WIP P9-F0-T1: contracts and 2python stubs · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings: the planner task, contracts (fleet, booking, user, fleet.proto, user.proto), then locked tests/acceptance/P9
+- Status: in progress P9-F0-T1. Steps: [x] contracts after P9 Plan section 4 [ ] decision card for what section 4 leaves open [x] 2python schema stubs (test_schema; NOT_IMPLEMENTED until P9-F1 on) [ ] tests/acceptance/P9 [ ] verify.py phase P7 on both stacks
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: this commit · `python scripts/verify.py logic` → green (611 passed); `npm run compose` in graphql-gateway → composes
+- Review: n.a. (PR #14 below it is needs-review)
+- Next: decision card in docs/decisions.md for the contract details section 4 left open, then tests/acceptance/P9, then verify.py phase P7 on both stacks
+- Blocked: none
+- Watch out: contracts/ and tests/acceptance/** change only in this task; after PR #14 merges, merge origin/main in and change the base of PR #15 to main; fetch before every commit
+- For the user: none yet
+
 ## 2026-12-24 20:36 · P9-F0-T1 start mark: contracts first · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P9 host listings: the planner task, contracts (fleet, booking, user, fleet.proto, user.proto), then locked tests/acceptance/P9
 - Status: in progress P9-F0-T1. Steps: [ ] contracts after P9 Plan section 4 [ ] decision card for what section 4 leaves open [ ] 2python schema stubs (test_schema) [ ] tests/acceptance/P9 [ ] verify.py logic, verify.py phase P7 on both stacks

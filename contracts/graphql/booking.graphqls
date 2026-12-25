@@ -36,6 +36,11 @@
 #   INVALID_READING        pickUp, returnVehicle (P5): odometer below 0, fuel outside 0 to 8, or a return odometer lower than
 #                          the one at pick-up. The status does not change.
 #   INVALID_TRANSITION     pickUp on a reservation that is not CONFIRMED; returnVehicle on one that is not ACTIVE (P5)
+#   OWN_VEHICLE            quote, createReservation (P9): the vehicle is the signed-in user's own (quote: only when somebody is signed in)
+#   TOO_LATE_TO_REQUEST    createReservation (P9): the vehicle is a host's with instantBook false, and pickupAt is less than 2 hours away
+#   NOT_FOR_HOST_VEHICLES  quote, createReservation (P9): options or a one-way drop-off on a host's vehicle (card D8); its own location
+#                          as dropoffLocationId is no one-way rental and is accepted
+#   CANNOT_ACCEPT          acceptReservation, declineReservation (P9): the reservation is not PENDING, or its expiresAt has passed
 #   VEHICLE_NOT_RETURNED   pickUp (P6): another reservation has this vehicle and is still ACTIVE. Take it back first, or swap the
 #                          vehicle when the reservation was booked by class. The status does not change.
 # Validation order when several apply (local checks first, then the calls to user, fleet and payment):
@@ -45,13 +50,19 @@
 # PICKUP_IN_PAST, RENTAL_TOO_LONG, RESERVATION_NOT_FOUND, CANNOT_CHANGE, then (changeReservationDates only) LICENSE_EXPIRED, PRICE_CHANGED (P7),
 # VEHICLE_UNAVAILABLE, PAYMENT_TIMEOUT (P7). A change that fails leaves the reservation and its hold exactly as they were.
 # createReservation for a token whose account no longer exists: UNAUTHENTICATED, where LICENSE_EXPIRED would be checked.
+# P9, createReservation and quote: OWN_VEHICLE right after VEHICLE_NOT_FOUND, then NOT_FOR_HOST_VEHICLES, then TOO_LATE_TO_REQUEST.
+# P9, host operations (hostReservations, acceptReservation, declineReservation, hostCancelReservation): any signed-in user, whatever
+# the role. UNAUTHENTICATED, RESERVATION_NOT_FOUND (a reservation that is not on one of the signed-in user's vehicles looks exactly like
+# one that does not exist), CANNOT_ACCEPT or CANNOT_CANCEL.
 # Staff operations: UNAUTHENTICATED, FORBIDDEN, BAD_USER_INPUT or INVALID_READING (the values alone), RESERVATION_NOT_FOUND
 # (any customer's reservation counts), INVALID_TRANSITION, INVALID_READING (a return odometer lower than the one at pick-up),
 # INVALID_SWAP, VEHICLE_UNAVAILABLE, VEHICLE_NOT_RETURNED (P6).
 #
-# Status changes (P5): CONFIRMED -> ACTIVE -> COMPLETED, CONFIRMED -> CANCELLED, CONFIRMED -> NO_SHOW. Nothing else.
-# booking-service also runs markNoShows by itself every minute.
-# A reservation is live while it is CONFIRMED or ACTIVE; a live reservation always has a hold in fleet. Every hour (P6)
+# Status changes (P5): CONFIRMED -> ACTIVE -> COMPLETED, CONFIRMED -> CANCELLED, CONFIRMED -> NO_SHOW. P9: PENDING -> CONFIRMED,
+# PENDING -> DECLINED, PENDING -> EXPIRED, PENDING -> CANCELLED. Nothing else.
+# booking-service also runs markNoShows by itself every minute, and (P9) marks every PENDING reservation whose expiresAt has passed
+# EXPIRED. Each change is one conditional update, so of an accept, a decline, a cancel and the expiry exactly one wins.
+# A reservation is live while it is CONFIRMED or ACTIVE (P9: or PENDING); a live reservation always has a hold in fleet. Every hour (P6)
 # booking-service releases reservation holds older than 10 minutes that belong to no live reservation.
 #
 # One-way rentals (P7): from pick-up on, the vehicle will not be back at its location. So a one-way reservation needs the vehicle
@@ -62,6 +73,13 @@
 # (what is more than authorized is a separate charge); a cancel or NO_SHOW gives the authorization back. When payment-service is down,
 # returnVehicle, cancelReservation and markNoShows succeed all the same: paymentPending is true, and booking-service tries
 # again every minute. A change of dates authorizes the new total first and gives the old authorization back last.
+#
+# Host vehicles (P9, fleet.graphqls): a vehicle with instantBook true is booked as a company vehicle is (CONFIRMED). Otherwise
+# createReservation makes a request: PENDING, the vehicle held and totalCents authorized at once (cards D3, D4), and
+# expiresAt = the earlier of createdAt + HOST_REPLY_MINUTES (default 1440) and pickupAt - 1 hour. The host accepts (CONFIRMED) or
+# declines (DECLINED); a request that is not answered by expiresAt becomes EXPIRED. DECLINED, EXPIRED and CANCELLED give the hold and
+# the authorization back. Only the host hands over and takes back a host's vehicle (pickUp, returnVehicle; card D5).
+# The rest of the price rules are those of a company vehicle, without options, one-way fee and airport fee (card D8).
 
 extend schema @link(url: "https://specs.apollo.dev/federation/v2.3", import: ["@key"])
 
@@ -92,6 +110,9 @@ type Query {
   Reads only; it does not say whether the vehicle is free.
   """
   quoteChange(confirmationCode: String!, pickupAt: DateTime!, returnAt: DateTime!): Quote!
+
+  "P9: the reservations on the signed-in user's own vehicles, newest first (by createdAt, then id)."
+  hostReservations: [Reservation!]!
 
   "P7: what can be added to a rental, in a fixed order."
   rentalOptions: [RentalOption!]!
@@ -132,11 +153,25 @@ type Mutation {
   """
   changeReservationDates(confirmationCode: String!, pickupAt: DateTime!, returnAt: DateTime!, expectedTotalCents: Int): Reservation!
 
-  "CONFIRMED -> CANCELLED, and the vehicle is free again for that time range."
+  "CONFIRMED -> CANCELLED, and the vehicle is free again for that time range. P9: PENDING -> CANCELLED too."
   cancelReservation(confirmationCode: String!): Reservation!
+
+  "P9, the host: PENDING -> CONFIRMED, before expiresAt. The vehicle is already held, so it is still free."
+  acceptReservation(confirmationCode: String!): Reservation!
+
+  "P9, the host: PENDING -> DECLINED, before expiresAt. The vehicle is free again and the authorization given back."
+  declineReservation(confirmationCode: String!): Reservation!
+
+  """
+  P9, the host (card D7): CONFIRMED -> CANCELLED before pickupAt, as cancelReservation does it for the customer: the vehicle is free
+  again and the authorization given back in full. cancelledByHost is true.
+  """
+  hostCancelReservation(confirmationCode: String!): Reservation!
 
   """
   Staff only (P5): CONFIRMED -> ACTIVE. Fuel is in eighths of a tank, 0 to 8. The pick-up time is not checked.
+  P9: on a host's vehicle, the host only, whatever the host's role; Staff and Admin get FORBIDDEN there, as a customer does
+  for any other reservation.
   P6: vehicleId hands over another vehicle instead. Only for a reservation booked by class; the vehicle must have the same
   class and location and be free for the whole [pickupAt, returnAt) (P7, one-way: without an end). The assigned vehicle's own id, or null, is no swap.
   The price does not change.
@@ -144,7 +179,7 @@ type Mutation {
   pickUp(confirmationCode: String!, odometer: Int!, fuel: Int!, vehicleId: ID): Reservation!
 
   """
-  Staff only (P5): ACTIVE -> COMPLETED; fixes the late fee and the final total.
+  Staff only (P5): ACTIVE -> COMPLETED; fixes the late fee and the final total. P9: on a host's vehicle, the host only, as pickUp.
   P7: captures the final total, and a one-way rental's vehicle belongs to the drop-off location now.
   """
   returnVehicle(confirmationCode: String!, odometer: Int!, fuel: Int!): Reservation!
@@ -289,6 +324,17 @@ type Reservation @key(fields: "id") {
   payments: [Payment!]
   "P7: the return, cancel or no-show still has to reach payment-service; booking-service tries again every minute."
   paymentPending: Boolean!
+  "P9: the host of the vehicle as it was booked; null for a company vehicle. Only displayName is public."
+  host: User
+  "P9: until when the host can accept a request; null when the reservation did not wait for the host."
+  expiresAt: DateTime
+  "P9: true when the host cancelled it (hostCancelReservation)."
+  cancelledByHost: Boolean!
+  """
+  P9: the host's pick-up address, for the customer and the host of this reservation, and only while it is CONFIRMED, ACTIVE or
+  COMPLETED (card D1). Null otherwise and for a company vehicle.
+  """
+  pickupAddress: String
 }
 
 "P7: one row of the ledger."
@@ -328,6 +374,12 @@ enum ReservationStatus {
   ACTIVE
   COMPLETED
   NO_SHOW
+  "P9: waits for the host (acceptReservation)."
+  PENDING
+  "P9: the host said no."
+  DECLINED
+  "P9: the host did not answer by expiresAt."
+  EXPIRED
 }
 
 "Owned by the fleet subgraph; booking only references it by id."

@@ -14,11 +14,24 @@
 #   VEHICLE_HAS_BOOKINGS   updateVehicle: the class or the location changes while a reservation holds the vehicle now or later
 #   MAINTENANCE_CONFLICT   addMaintenance: a reservation or another maintenance overlaps. extensions.confirmationCodes lists the
 #                          reservations (ordered by their start; empty when only maintenance is in the way)
+#   PROFILE_INCOMPLETE     listMyVehicle (P9): the signed-in user has no profile yet (no phone number), see user.graphqls
+#   DATES_BOOKED           blockDates (P9): a reservation holds the vehicle on one of the days. extensions.dates lists those days
+#                          (YYYY-MM-DD, ascending)
+# P9, host operations (listMyVehicle, updateMyVehicle, retireMyVehicle, blockDates, unblockDates, myVehicles): any signed-in user,
+# whatever the role; nobody signed in is UNAUTHENTICATED. The vehicle must be one of the signed-in user's: any other id, a company
+# vehicle included, is VEHICLE_NOT_FOUND (it does not say whose it is). INVALID_VEHICLE: a field breaks its rule, see HostVehicleInput.
+# VEHICLE_HAS_BOOKINGS: updateMyVehicle changes the class or the pick-up place (city, state, address) while a reservation holds
+# the vehicle now or later. INVALID_DATES: blockDates and unblockDates with a day that is not YYYY-MM-DD, before today (UTC), more than
+# 366 days ahead, or with no day at all. Order: UNAUTHENTICATED, INVALID_VEHICLE or INVALID_DATES, VEHICLE_NOT_FOUND,
+# PROFILE_INCOMPLETE, VEHICLE_HAS_BOOKINGS or DATES_BOOKED.
 # Nothing is saved when an operation fails. Order when several apply: UNAUTHENTICATED, FORBIDDEN, the rules about the values
 # alone (INVALID_*), the *_NOT_FOUND of the operation's own id, INVALID_VEHICLE for an unknown location, the others.
 # Admin operations (P6) are marked "Admin only" below.
 # One-way rentals (P7, see booking.graphqls): until the return, the hold of one has no end for every rule here: the vehicle is not free at
 # any later time, and maintenance after its start is a conflict with it.
+# Host vehicles (P9): listed by a signed-in user (the host) rather than by an Admin. Each has its own pick-up place, which is a location
+# of its own: `locations` never returns it. A blocked day is a hold like maintenance, for [day 00:00Z, next day 00:00Z). Admins may
+# still retire a host vehicle (retireVehicle); class rates never apply to it, and booking by class never assigns it.
 
 extend schema @link(url: "https://specs.apollo.dev/federation/v2.3", import: ["@key"])
 
@@ -33,8 +46,9 @@ type Query {
   is an error with extensions.code INVALID_DATES.
   P6: minSeats keeps vehicles with at least that many seats. sort orders by dailyRateCents, then by id (both ways);
   without it the order is by id. Retired vehicles are never in this list.
+  P9: ownerType keeps only company or only host vehicles; left out or null: both.
   """
-  vehicles(locationId: ID, vehicleClass: VehicleClass, pickupAt: DateTime, returnAt: DateTime, minSeats: Int, transmission: Transmission, sort: VehicleSort): [Vehicle!]!
+  vehicles(locationId: ID, vehicleClass: VehicleClass, pickupAt: DateTime, returnAt: DateTime, minSeats: Int, transmission: Transmission, sort: VehicleSort, ownerType: OwnerType): [Vehicle!]!
 
   "One vehicle, or null when the id is unknown. A retired vehicle is still found here: old reservations show it."
   vehicle(id: ID!): Vehicle
@@ -53,6 +67,9 @@ type Query {
 
   "Admin only (P6): maintenance that is not over yet, ordered by startAt, then id."
   maintenance: [Maintenance!]!
+
+  "P9: the signed-in user's own vehicles, retired ones too, ordered by id."
+  myVehicles: [Vehicle!]!
 }
 
 type Mutation {
@@ -91,6 +108,24 @@ type Mutation {
 
   "Admin only (P6): removes the maintenance, so the vehicle is free again at once. False when the id is unknown."
   endMaintenance(id: ID!): Boolean!
+
+  "P9: the signed-in user lists a vehicle of their own. It can be found and booked at once (card D6)."
+  listMyVehicle(input: HostVehicleInput!): Vehicle!
+
+  "P9: replaces every field of one of the signed-in user's vehicles. Reservations keep their price."
+  updateMyVehicle(id: ID!, input: HostVehicleInput!): Vehicle!
+
+  "P9: as retireVehicle, for one of the signed-in user's vehicles. Its reservations stay as they are."
+  retireMyVehicle(id: ID!): Vehicle!
+
+  """
+  P9: nobody can book the vehicle on these days (UTC). A day that is blocked already stays blocked; refused as a whole
+  (DATES_BOOKED) when a reservation is in the way. Whichever comes first wins when a booking asks for the same day.
+  """
+  blockDates(vehicleId: ID!, dates: [String!]!): Vehicle!
+
+  "P9: the days can be booked again at once. A day that is not blocked changes nothing."
+  unblockDates(vehicleId: ID!, dates: [String!]!): Vehicle!
 }
 
 """
@@ -130,6 +165,49 @@ type Vehicle @key(fields: "id") {
   ownDailyRateCents: Int!
   "P6: null while the vehicle is in use."
   retiredAt: DateTime
+  "P9"
+  ownerType: OwnerType!
+  "P9: the host; null for a company vehicle. Only displayName is public (user.graphqls)."
+  owner: User
+  "P9: false: a request waits for the host to accept it (booking.graphqls). Always true for a company vehicle."
+  instantBook: Boolean!
+  "P9: the blocked days from today (UTC) on, ascending, YYYY-MM-DD. Null unless the signed-in user owns the vehicle."
+  blockedDates: [String!]
+}
+
+"P9"
+enum OwnerType {
+  COMPANY
+  HOST
+}
+
+"P9: owned by the user subgraph; fleet only references it by id."
+type User @key(fields: "id", resolvable: false) {
+  id: ID!
+}
+
+"""
+P9: what a host fills in. make, model, year, vehicleClass, seats, transmission and dailyRateCents have the rules of VehicleInput
+(the same code checks both), and so do the text fields. The pick-up place becomes the vehicle's location: its code is H- and its
+id, name and city are the city, state is the state, airportFeeCents 0. The address is never on the Location (card D1): only a
+confirmed reservation shows it (booking.graphqls).
+"""
+input HostVehicleInput {
+  make: String!
+  model: String!
+  year: Int!
+  vehicleClass: VehicleClass!
+  seats: Int!
+  transmission: Transmission!
+  dailyRateCents: Int!
+  "1 to 100 characters."
+  city: String!
+  "Two letters A-Z, exactly as given."
+  state: String!
+  "1 to 200 characters, e.g. 1200 Main St, Apt 4."
+  address: String!
+  "Left out or null: true."
+  instantBook: Boolean
 }
 
 "P6: what a customer sees when booking by class, e.g. Midsize, Toyota Camry or similar."

@@ -64,6 +64,9 @@ class ReservationStatus(enum.Enum):
     ACTIVE = "ACTIVE"
     COMPLETED = "COMPLETED"
     NO_SHOW = "NO_SHOW"
+    PENDING = "PENDING"  # P9: waits for the host (acceptReservation)
+    DECLINED = "DECLINED"  # P9: the host said no
+    EXPIRED = "EXPIRED"  # P9: the host did not answer by expiresAt
 
 
 @strawberry.enum(description="P6: the same enum as in fleet.graphqls; both must stay equal.")
@@ -230,6 +233,15 @@ class Reservation:
 
     payment_pending: bool = strawberry.field(default=False, description=(
         "P7: the return, cancel or no-show still has to reach payment-service; booking-service tries again every minute."))
+    # P9-F0-T1: the contract only; P9-F4 fills these from the row.
+    host: User | None = strawberry.field(default=None, description=(
+        "P9: the host of the vehicle as it was booked; null for a company vehicle. Only displayName is public."))
+    expires_at: DateTime | None = strawberry.field(default=None, description=(
+        "P9: until when the host can accept a request; null when the reservation did not wait for the host."))
+    cancelled_by_host: bool = strawberry.field(default=False, description="P9: true when the host cancelled it (hostCancelReservation).")
+    pickup_address: str | None = strawberry.field(default=None, description=(
+        "P9: the host's pick-up address, for the customer and the host of this reservation, and only while it is CONFIRMED, ACTIVE or\n"
+        "COMPLETED (card D1). Null otherwise and for a company vehicle."))
 
     @strawberry.field(description=(
         "P7: every step so far, oldest first; empty for a reservation from before P7 that is not returned. Null when payment-service\n"
@@ -726,4 +738,34 @@ async def _insert(info: Info, row: models.Reservation, stop_at: float) -> models
     raise AssertionError("unreachable")
 
 
-schema = Schema(query=Query, mutation=Mutation, config=StrawberryConfig(scalar_map=SCALAR_MAP))
+def _not_yet(name: str) -> GraphQLError:
+    """P9-F0-T1: in the contract, built by P9-F4 and F5."""
+    return business_error("NOT_IMPLEMENTED", f"{name} comes with P9")
+
+
+@strawberry.type(name="Query")
+class HostQuery(Query):
+    @strawberry.field(description="P9: the reservations on the signed-in user's own vehicles, newest first (by createdAt, then id).")
+    async def host_reservations(self, info: Info) -> list[Reservation]:
+        raise _not_yet("hostReservations")
+
+
+@strawberry.type(name="Mutation")
+class HostMutation(Mutation):
+    @strawberry.mutation(description="P9, the host: PENDING -> CONFIRMED, before expiresAt. The vehicle is already held, so it is still free.")
+    async def accept_reservation(self, info: Info, confirmation_code: str) -> Reservation:
+        raise _not_yet("acceptReservation")
+
+    @strawberry.mutation(description="P9, the host: PENDING -> DECLINED, before expiresAt. The vehicle is free again and the authorization given back.")
+    async def decline_reservation(self, info: Info, confirmation_code: str) -> Reservation:
+        raise _not_yet("declineReservation")
+
+    @strawberry.mutation(description=(
+        "P9, the host (card D7): CONFIRMED -> CANCELLED before pickupAt, as cancelReservation does it for the customer: the vehicle is free\n"
+        "again and the authorization given back in full. cancelledByHost is true."
+    ))
+    async def host_cancel_reservation(self, info: Info, confirmation_code: str) -> Reservation:
+        raise _not_yet("hostCancelReservation")
+
+
+schema = Schema(query=HostQuery, mutation=HostMutation, config=StrawberryConfig(scalar_map=SCALAR_MAP))

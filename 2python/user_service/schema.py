@@ -74,6 +74,9 @@ class User:
         description="The role stored for this account now (P5). Services trust the role in the token, which is the one at the last login.")
     profile: Profile | None = strawberry.field(
         default=None, description="Null until it is saved once, and null when the viewer is neither this user nor STAFF or ADMIN.")
+    display_name: str | None = strawberry.field(default=None, description=(  # P9-F0-T1: the contract only; P9-F1 fills it
+        "P9: public, for every viewer and for nobody signed in: the first word of profile.fullName (up to the first space). Null until a\n"
+        "profile is saved. This is all a guest sees of a host, and a host of a guest."))
 
     @classmethod
     def from_model(cls, m: models.User, viewer: auth.Identity | None) -> Self:

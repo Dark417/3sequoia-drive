@@ -53,6 +53,11 @@ type User @key(fields: "id") {
   role: Role!
   "Null until it is saved once, and null when the viewer is neither this user nor STAFF or ADMIN."
   profile: Profile
+  """
+  P9: public, for every viewer and for nobody signed in: the first word of profile.fullName (up to the first space). Null until a
+  profile is saved. This is all a guest sees of a host, and a host of a guest.
+  """
+  displayName: String
 }
 
 enum Role {
