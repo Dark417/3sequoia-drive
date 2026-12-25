@@ -25,6 +25,16 @@
 - Blocked: none
 - Watch out: lane claude/p9-f1-listings (PR #15) is stacked on this lane: merge this lane into it after each fix; fetch before every commit
 - For the user: none required
+## 2026-12-24 20:58 · Fix #14 round 2 start mark: findings 1 (early one-way pick-up) and 2 (stale quote in ui-web) · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P7 review fixes, PR #14 round 2: finding 1 (P1) an early one-way pick-up must not take the vehicle from another live booking at its location; finding 2 (P2) ui-web must not book with a stale quote
+- Status: in progress Fix #14 round 2. Steps: [ ] finding 1: red test (python), fix fleet holds/pick-up on python and java, green [ ] finding 2: red test, fix BookingBox.tsx, green [ ] report marked, INBOX entry done, PR #14 needs-review [ ] merge this lane into claude/p9-f1-listings is left to the P9 session
+- Branch: claude/p7-f1-pricing · PR: #14 (needs-fixes) · Base: main@e29fad5
+- Verified: 792f2f7 · not run yet in this session (last green: 0657f83, verify.py on both stacks)
+- Review: needs-fixes (Codex round 2: 1 P1, 1 P2)
+- Next: finding 1, a red test first
+- Blocked: none
+- Watch out: another scheduled session works on claude/p9-f1-listings (P9-F0-T1, started 20:17); this session touches only claude/p7-f1-pricing; fetch before every commit
+- For the user: none
 
 ## 2026-12-24 20:16 · Fix #14 finding 1: settle retry rotates its start, done; PR #14 needs-review · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P7 review fix: PR #14 finding 1 (P1), the settle job no longer starves reservations after the first 10 when payment times out
