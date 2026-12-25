@@ -29,8 +29,9 @@ public class Vehicle {
      * GraphQL, gRPC, and the price sort all read this property.
      */
     // Java/Spring-specific: Hibernate puts this SQL in every query that reads the property; a saved entity keeps its old value.
-    @Formula("coalesce((select r.daily_rate_cents from class_rates r where r.location_id = location_id and r.vehicle_class = vehicle_class),"
-            + " daily_rate_cents)")
+    // P9: class rates never apply to a host's vehicle (owner_id is not null).
+    @Formula("coalesce((select r.daily_rate_cents from class_rates r where r.location_id = location_id and r.vehicle_class = vehicle_class"
+            + " and owner_id is null), daily_rate_cents)")
     private int dailyRateCents;
     @ManyToOne(optional = false)
     @JoinColumn(name = "location_id")

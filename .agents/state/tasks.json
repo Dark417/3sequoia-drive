@@ -1859,8 +1859,8 @@
       "spec": "docs/Tasks.md#p9-f1-t2",
       "check": "同 F1-T1，STACK=java",
       "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+      "status": "blocked",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges. | 2026-12-25 (cloud): code in (51d5c04 and the F3-T2/F5-T2 commits); STACK=java listing tests 5 of 6 green, the 6th is test_only_the_host_changes_a_vehicle (blockDates, card P9-D1), as on python. Tick together with P9-F1-T1."
     },
     {
       "id": "P9-F2-T1",
@@ -1918,9 +1918,9 @@
       ],
       "spec": "docs/Tasks.md#p9-f3-t2",
       "check": "同 F3-T1，STACK=java",
-      "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges. | 2026-12-25 (cloud): done. Vehicle @Formula and FleetData.classOffer/classDailyRate skip host vehicles; User.email FORBIDDEN for anybody but the user, STAFF and ADMIN (UserFetchers.userEmail). Check: STACK=java P9 F8.3 tests 3 of 3 green, acceptance P5-P7 java green (P3 burst test red, CPU-bound in the cloud), ./gradlew test green."
     },
     {
       "id": "P9-F4-T1",

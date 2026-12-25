@@ -134,7 +134,8 @@ public class FleetData {
      */
     public Optional<Offer> classOffer(long locationId, String vehicleClass, Instant startAt, Instant endAt, Long oneWayTo) {
         TypedQuery<Long> query = em.createQuery("select min(v.id) from Vehicle v where v.location.id = :location and v.vehicleClass = :vehicleClass"
-                        + " and v.retiredAt is null and not exists (select 1 from VehicleHold h where h.vehicleId = v.id"
+                        + " and v.retiredAt is null and v.ownerId is null" // P9: booking by class never assigns a host's vehicle
+                        + " and not exists (select 1 from VehicleHold h where h.vehicleId = v.id"
                         + (oneWayTo == null ? " and h.startAt < :endAt" : "") + " and " + Holds.ENDS_AFTER + ":startAt))", Long.class)
                 .setParameter("location", locationId).setParameter("vehicleClass", vehicleClass).setParameter("startAt", startAt);
         if (oneWayTo == null) {
@@ -166,7 +167,7 @@ public class FleetData {
      */
     Integer classDailyRate(long locationId, String vehicleClass) {
         return em.createQuery("select min(v.dailyRateCents) from Vehicle v where v.location.id = :location"
-                        + " and v.vehicleClass = :vehicleClass and v.retiredAt is null", Integer.class)
+                        + " and v.vehicleClass = :vehicleClass and v.retiredAt is null and v.ownerId is null", Integer.class) // P9
                 .setParameter("location", locationId).setParameter("vehicleClass", vehicleClass).getSingleResult();
     }
 
