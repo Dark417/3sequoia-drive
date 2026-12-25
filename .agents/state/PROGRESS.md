@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-24 19:16 · P7-F2-T2: 1java discounts, done · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P7 prices and payments, 19 of 20 tasks done; tick the discount now that the locked P1 case is 6 days (card P7-C1 = A)
+- Status: done P7-F2-T2 (code from 2026-12-16 run 10; nothing changed in this commit but the tick)
+- Branch: claude/p7-f1-pricing · PR: #14 (draft) · Base: main@e29fad5
+- Verified: dbc9302 · `STACK=java python scripts/verify.py phase P7` → green (all P0 to P7, discount tests included)
+- Review: self-check only for P7
+- Next: P7-F7-T1 (crash probe on java still running; parity.py 314 steps, 0 different), label PR #14 needs-review, start P9 stacked on this lane
+- Blocked: none
+- Watch out: tests/acceptance/** and contracts/ stay locked; a cold container needs gen_proto.py before pip install, and Gradle with --max-workers=1 plus a retry loop (429 from Maven Central; test configurations too)
+- For the user: none
+
 ## 2026-12-24 19:15 · P7-F2-T1: 2python weekly and monthly discounts, done · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P7 prices and payments, 18 of 20 tasks done; tick the discount now that the locked P1 case is 6 days (card P7-C1 = A)
 - Status: done P7-F2-T1 (code from 2026-12-16 run 10; nothing changed in this commit but the tick)
