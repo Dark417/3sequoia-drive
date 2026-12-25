@@ -22,7 +22,7 @@ public class VehicleHold {
     @Convert(converter = UtcDateTimeText.class)
     private Instant endAt;
     private String reservationId; // the hold's key: see fleet.proto, "Holds (P6)"
-    private String kind; // P6: RESERVATION or MAINTENANCE
+    private String kind; // P6: RESERVATION or MAINTENANCE; P9: OWNER_BLOCK
     @Convert(converter = UtcDateTimeText.class)
     private Instant createdAt; // P6; null: from before P6
 
@@ -48,6 +48,13 @@ public class VehicleHold {
     static VehicleHold maintenance(long vehicleId, Instant startAt, Instant endAt) {
         VehicleHold hold = new VehicleHold(vehicleId, startAt, endAt, "maintenance:" + UUID.randomUUID());
         hold.kind = "MAINTENANCE";
+        return hold;
+    }
+
+    /** P9: the host blocked the day [startAt, endAt); {@code key} is one per vehicle and day. */
+    static VehicleHold ownerBlock(long vehicleId, Instant startAt, Instant endAt, String key) {
+        VehicleHold hold = new VehicleHold(vehicleId, startAt, endAt, key);
+        hold.kind = "OWNER_BLOCK";
         return hold;
     }
 
