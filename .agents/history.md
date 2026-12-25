@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-24 · Claude Code cloud session (Linux container, scheduled continue, 20:55) · claude/p7-f1-pricing
+- Done: Codex PR #14 round 2: finding 1 (P1, an early one-way pick-up strands another booking) confirmed on both stacks and turned into card PR14-R2-1. Finding 2 fixed here too, with a red e2e test and verify.py plus phase P7 green, but a parallel session pushed the same fix first (5cf46cd); this copy was dropped.
+- Decisions: finding 1 changes the contract (pickUp gets a refusal it does not have): card PR14-R2-1 for the user.
+- Next: PR14-R2-1 once answered; P9-F0-T1 on claude/p9-f1-listings.
+
 ## 2026-12-24 · Claude Code cloud session (Linux container, scheduled continue, evening) · claude/p7-f1-pricing
 - Done: Codex PR #14 finding 1 (P1) confirmed with red tests on both stacks and fixed (Fix #14: finding 1): the pending job's rounds rotate their start, so reservations behind calls that keep timing out are settled too. verify.py green on both stacks; PR #14 needs-review again.
 - Decisions: settle job order, in docs/decisions.md.

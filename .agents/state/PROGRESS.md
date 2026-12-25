@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-24 21:12 · Fix #14 round 2 finding 1 blocked: card PR14-R2-1 (contract change) · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P7 review fixes, PR #14 round 2 (Codex): finding 1 (P1) early one-way pick-up; finding 2 (P2) was fixed at 5cf46cd by a parallel session
+- Status: blocked Fix #14 round 2 finding 1. Confirmed in the code on both stacks (`holds.py` create_hold checks a one-way hold only from its start_at; `counter.py` pick_up and `Counter.java` pickUp do not check the time). Every fix refuses a pickUp that `contracts/graphql/booking.graphqls` allows ("The pick-up time is not checked"): a contract change, the user's call (AGENTS.md 7). This session also fixed finding 2 in parallel (same idea, not pushed, dropped for 5cf46cd)
+- Branch: claude/p7-f1-pricing · PR: #14 (needs-fixes) · Base: main@e29fad5
+- Verified: 5cf46cd · `python scripts/verify.py` → green (python); `python scripts/verify.py phase P7` → green (python) with the same BookingBox idea (this session's copy); this commit changes docs only
+- Review: needs-fixes (finding 1 open, waits for card PR14-R2-1)
+- Next: when the inbox has `PR14-R2-1 = <option>`: red test for finding 1 on both stacks, fix after the option (A: VEHICLE_UNAVAILABLE for a one-way pickUp before its pickupAt while another hold on the vehicle ends after now and starts before that pickupAt; one line in the contract header), `verify.py` on both stacks, `Fix #14: round 2 finding 1`, mark the report, label PR #14 needs-review. Meanwhile P9-F0-T1 on claude/p9-f1-listings (its top Progress entry): merge this lane in there first
+- Blocked: Fix #14 round 2 finding 1: card PR14-R2-1 (contract change); so the merge of PR #14 (no merge with an open P1)
+- Watch out: two scheduled sessions ran at once again (20:55 run and a 19:55 run that lasted to 21:04): both fixed finding 2. A start mark on one lane is not seen from the other: fetch every lane before taking a task
+- For the user: card PR14-R2-1 (`.agents/state/INBOX.md`, entry 2026-12-24 20:45): an early pick-up of a one-way reservation can strand another booking at the pick-up location. A (recommended): refuse it with VEHICLE_UNAVAILABLE while another hold needs the car before its pickupAt; B: never allow an early one-way pick-up; C: accept it (the P1 stays, PR #14 cannot merge). Answer in the inbox, e.g. `PR14-R2-1 = A`
+
 ## 2026-12-24 21:00 · Fix #14 round 2 finding 2: Reserve waits for a quote of the current choices · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P7 review fixes: PR #14 round 2 (Codex, 1 P1, 1 P2)
 - Status: done finding 2 (P2). Open: finding 1 (P1), an early one-way pick-up and return can take the vehicle from another live booking at the pick-up location

@@ -10,6 +10,20 @@
 - 1 (P1): an early one-way pick-up and return can take the vehicle away from another live booking at the pick-up location. Verify it (a test, red before the fix), fix on both stacks, one commit `Fix #14: <finding>`.
 - 2 (P2): ui-web can book with a stale quote after a failed re-quote. Verify, fix, one commit.
 - Mark both in the report, then label PR #14 `needs-review` again.
+
+Status 2026-12-24 21:10 (cloud): **finding 2 fixed** (5cf46cd, `Fix #14: round 2 finding 2`). **Finding 1 confirmed, not fixed: it needs the user.** Any fix refuses a `pickUp` that `contracts/graphql/booking.graphqls` allows ("The pick-up time is not checked"), which is a contract change (AGENTS.md 7).
+
+**Decision card PR14-R2-1: an early pick-up of a one-way reservation**
+
+Problem: vehicle at A; R1 at A, today to tomorrow; R2 one-way A to B, from the day after. Staff can pick up R2 today and take it back today: the vehicle moves to B and R1 has no car.
+
+| Option | What | Cost |
+|---|---|---|
+| A (recommended) | `pickUp` of a one-way reservation before its `pickupAt` is refused with `VEHICLE_UNAVAILABLE` while another hold on the vehicle (reservation or maintenance) ends after now and starts before its `pickupAt`. One line in the contract header, both stacks, a red test each | about one session; no new error code; early one-way pick-ups still work when nothing else needs the car |
+| B | A one-way reservation can never be picked up before its `pickupAt` (refused with `INVALID_TRANSITION`) | smallest code; Staff lose every early one-way pick-up, also when the car is free |
+| C | Accept it: no code, a Staff rule in the docs | nothing to build; the P1 stays open, and PR #14 cannot merge with an open P1 (AGENTS.md 8) |
+
+Answer here (e.g. `PR14-R2-1 = A`); the next session fixes it and labels PR #14 `needs-review`.
 ## 2026-12-24 19:40 · from PC review job (Codex) · done (Fix #14: finding 1, 2026-12-24)
 
 **Fix these first** (PR #14, P7): `reports/review/Codex Review PR14 2026-12-24.md`, 1 P1.
