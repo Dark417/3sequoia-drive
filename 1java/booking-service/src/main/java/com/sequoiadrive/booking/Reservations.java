@@ -180,6 +180,36 @@ public class Reservations {
         });
     }
 
+    /** P9, host operations: RESERVATION_NOT_FOUND unless it is on one of this host's vehicles. */
+    public Reservation findForHost(String confirmationCode, String hostId) {
+        return em.createQuery("select r from Reservation r where r.confirmationCode = :c and r.hostId = :h", Reservation.class)
+                .setParameter("c", confirmationCode).setParameter("h", hostId).getResultList().stream().findFirst().orElseThrow(
+                        () -> new BusinessException("RESERVATION_NOT_FOUND", "no reservation '" + confirmationCode + "'"));
+    }
+
+    /**
+     * P9, one conditional update (P9 Plan section 2): `from` to `to`, as the row is now; empty when another change won. From PENDING only
+     * before expiresAt (the time decides, not the job), from CONFIRMED only before pickupAt. {@code letGo}: the authorization is to be given
+     * back ({@link Pending}); {@code byHost}: cancelledByHost.
+     */
+    public Optional<Reservation> hostChanges(Reservation row, ReservationStatus from, ReservationStatus to, boolean letGo, boolean byHost, Instant now) {
+        return tx.execute(status -> {
+            int updated = em.createQuery("update Reservation r set"
+                            + (letGo ? " r.paymentPending = case when r.authorizationKey is null then false else true end," : "")
+                            + (byHost ? " r.cancelledByHost = true," : "")
+                            + " r.status = :to"
+                            + " where r.id = :id and r.status = :from and "
+                            + (from == ReservationStatus.PENDING ? "r.expiresAt > :now" : "r.pickupAt > :now"))
+                    .setParameter("to", to).setParameter("from", from)
+                    .setParameter("id", row.getId()).setParameter("now", now).executeUpdate();
+            if (updated != 1) {
+                return Optional.<Reservation>empty();
+            }
+            em.clear(); // the row as it is now, not the copy read before the update
+            return Optional.of(em.find(Reservation.class, row.getId()));
+        });
+    }
+
     private static BusinessException cannotCancel() {
         return new BusinessException("CANNOT_CANCEL", "only a confirmed reservation before pickup can be cancelled");
     }

@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-25 02:45 · WIP P9-F4-T4: java accept, decline, expire, host cancel; unit tests green, acceptance run next · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings; java catches up with 2python
+- Status: in progress P9-F4-T4. Steps: [x] acceptReservation, declineReservation, hostCancelReservation as one conditional UPDATE each (Reservations.hostChanges) · [x] expiry PENDING -> EXPIRED in the every-minute NoShows job (NoShows.expire), unit test · [ ] STACK=java P9 request tests · Done this run: P9-F3-T2, P9-F5-T2, P9-F4-T2
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: this commit · `./gradlew :booking-service:test` green but FleetClientTest.happyPath (300 ms deadline on the first gRPC connect of a cold JVM; red also on 2bd1b63 here); acceptance not run yet
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: run STACK=java P9 api tests; P9-F4-T4 then stays blocked like F4-T3 on card P9-D2 (the accept-vs-cancel race test); P9-F7-T1 last
+- Blocked: P9-F4-T3 (card P9-D2); P9-F1-T1, P9-F1-T2, P9-F2-T1, P9-F2-T2 (card P9-D1); Fix #14 round 2 finding 1 (card PR14-R2-1)
+- Watch out: verify.py stops at the P3 burst test in the cloud, so run P4+ by hand; Maven Central 429 in a cold container: retry Gradle after 2 minutes
+- For the user: answer cards P9-D2, P9-D1 and PR14-R2-1 (all recommended A) in `.agents/state/INBOX.md`
+
 ## 2026-12-25 02:30 · P9-F4-T2 done: 1java PENDING requests · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P9 host listings; java catches up with 2python
 - Status: P9-F4-T2 done (requests to a host wait as PENDING, held and authorized; expiresAt; OWN_VEHICLE, NOT_FOR_HOST_VEHICLES, TOO_LATE_TO_REQUEST; hostReservations). Done this run: P9-F3-T2, P9-F5-T2, P9-F4-T2; P9-F1-T2 code in, blocked on card P9-D1 like P9-F1-T1. Task board 128/147
