@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-24 19:58 · Fix #14 finding 1: settle retry rotates its start · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P7 review fix: PR #14 finding 1 (P1), the settle job must not starve reservations after the first 10 when payment times out
+- Status: in progress Fix #14 finding 1. Steps: [ ] red test (2python) [ ] rotate the start in pending.py [ ] red test + fix (1java Pending/Reservations) [ ] verify.py logic + gradle test [ ] mark the report, label needs-review
+- Branch: claude/p7-f1-pricing · PR: #14 (needs-fixes) · Base: main@e29fad5
+- Verified: b426391 · `python scripts/verify.py phase P7` → green on python and java (before this fix)
+- Review: needs-fixes (Codex PR14 2026-12-24, 1 P1)
+- Next: finish the steps above, then label PR #14 needs-review; P9-F0-T1 waits on lane claude/p9-f1-listings (PR #15, stacked)
+- Blocked: none
+- Watch out: fetch before every commit (two scheduled sessions can overlap); tests/acceptance/** and contracts/ stay locked
+- For the user: none
+
 ## 2026-12-24 19:30 · P7-F7-T1: phase exit P7, done; P7 complete, PR #14 needs-review · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P7 prices and payments: 20 of 20 tasks done; the phase ends here
 - Status: done P7-F7-T1; P7 complete (READY (self-check)). PR #14 labelled needs-review. The run stops here (AGENTS.md run limits: end of a phase)
