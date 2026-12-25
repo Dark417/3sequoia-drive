@@ -16,6 +16,17 @@
 > - For the user: <open questions> | none
 
 
+## 2026-12-24 18:20 · Fix #14: P1 locked quote test, 30 days → 6 days (user approved directly) · Claude planning chat (cloud container, linked to the PC)
+- Goal: P7 prices and payments, 17 of 20 tasks done; this commit unblocks the last three (card P7-C1 = A, monthly discount)
+- Status: the one-line locked-test edit is done; the user approved it in the planning chat on 2026-12-24 18:18. Nothing else changed; nobody is working on this lane right now
+- Branch: claude/p7-f1-pricing · PR: #14 (draft) · Base: main@e29fad5
+- Verified: not run in this commit (one parametrize value); the next session runs verify.py phase P7 on both stacks
+- Review: self-check only for P7
+- Next: verify.py phase P7 on python and java; tick P7-F2-T1, P7-F2-T2, P7-F7-T1; card PR13-4 = A (user, 2026-12-24): store the daily rate with a class hold; label PR #14 needs-review; start P9 stacked on this lane
+- Blocked: none
+- Watch out: tests/acceptance/** and contracts/ stay locked otherwise; a cold container needs gen_proto.py before pip install, and Gradle with --max-workers=1
+- For the user: none
+
 ## 2026-12-16 14:26 · Handoff: Codex findings on PR #13 done, one needs a card; one number in a locked test is left · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P7 prices and payments, 17 of 20 tasks done. This session works through the Codex findings on the merged PR #13 (inbox 2026-12-16 13:10); the last three tasks wait for the user
 - Status: stopped: every remaining task waits for the user. PR #13 round 2: 1, 2, 3 confirmed fixed, 5 and 6 fixed, 4 is card PR13-4. Nothing is in progress; nobody is working on this lane
