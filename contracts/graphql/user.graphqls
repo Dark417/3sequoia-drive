@@ -47,7 +47,10 @@ type Mutation {
 
 type User @key(fields: "id") {
   id: ID!
-  "Trimmed and lowercased."
+  """
+  Trimmed and lowercased. P9: only for this user, STAFF and ADMIN (and always in AuthPayload.user); for anybody else, a host's
+  guest or a guest's host included, asking for it is an error with extensions.code FORBIDDEN.
+  """
   email: String!
   "The role stored for this account now (P5). Services trust the role in the token, which is the one at the last login."
   role: Role!

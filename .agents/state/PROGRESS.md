@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-24 20:37 · WIP P9-F0-T1: P9 acceptance tests written, P7 check on java running · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings: the planner task, contracts (fleet, booking, user, fleet.proto, user.proto), then locked tests/acceptance/P9
+- Status: in progress P9-F0-T1. Steps: [x] contracts after P9 Plan section 4 [x] decisions for what section 4 leaves open (docs/decisions.md, 4 rows) [x] 2python schema stubs [x] tests/acceptance/P9 (api 30 tests, browser 4) and testids in docs/Tasks.md 11.1 [x] verify.py phase P7 on python [ ] verify.py phase P7 on java
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: this commit · `python scripts/verify.py phase P7` → green (python); `verify.py logic` → green; java not yet
+- Review: n.a. (PR #14 below it is needs-review)
+- Next: `STACK=java python scripts/verify.py phase P7`; then commit P9-F0-T1 with tasks.json and the task board
+- Blocked: none
+- Watch out: the locked P0 test strips only `@key(fields: "id")` from fleet.graphqls, so fleet's User stub is a plain resolvable entity; fetch before every commit
+- For the user: none yet
+
 ## 2026-12-24 20:22 · WIP P9-F0-T1: contracts and 2python stubs · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P9 host listings: the planner task, contracts (fleet, booking, user, fleet.proto, user.proto), then locked tests/acceptance/P9
 - Status: in progress P9-F0-T1. Steps: [x] contracts after P9 Plan section 4 [ ] decision card for what section 4 leaves open [x] 2python schema stubs (test_schema; NOT_IMPLEMENTED until P9-F1 on) [ ] tests/acceptance/P9 [ ] verify.py phase P7 on both stacks

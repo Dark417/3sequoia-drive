@@ -31,6 +31,7 @@
 - [9. 给实现者的风险清单](#9-给实现者的风险清单)
 - [10. P7 价格和付款](#10-p7-价格和付款)
 - [11. P9 车主的车](#11-p9-车主的车)
+  - [11.1 界面的 data-testid（P9 新增）](#111-界面的-data-testidp9-新增p9-f0-t1)
 - [12. P10 评价和收入](#12-p10-评价和收入)
 
 ---
@@ -1814,6 +1815,28 @@ P7 开始真的扣款，所以最好在 P7 的 F5 以前定。
 **Phase exit: parity P9 steps, accept against cancel probe, docs**
 
 - **Check**：`verify.py phase P9` 两个 stack；`parity.py`；probe。
+
+### 11.1 界面的 `data-testid`（P9 新增，P9-F0-T1）
+
+锁定测试 `tests/acceptance/P9/hosts.acceptance.spec.ts` 用到的。状态的文字在 P5 的基础上加：`Pending`、`Declined`、`Expired`（`trip-status`、`host-request-status` 一样）。
+
+| testid | 元素 | 文字格式 |
+|---|---|---|
+| `nav-host` | 页头，登录后才有 | 链接 `Host`，去 `#/host` |
+| `host-make`、`host-model`、`host-year`、`host-seats`、`host-city`、`host-state`、`host-address` | `#/host` 的挂车表单 | 输入框 |
+| `host-class`、`host-transmission` | 同上 | `<select>`，值是枚举名 |
+| `host-rate` | 同上 | 日租金，美元，如 `40.00` |
+| `host-instant` | 同上 | 复选框，默认勾上（自动接受） |
+| `host-submit` | 同上 | 按钮；成功后表单清空，新车出现在 `host-vehicle` 里 |
+| `host-error` | 同上，失败时 | `PROFILE_INCOMPLETE`：`Add your name and phone number in your account first.`；其他：`Could not list the vehicle. Please try again.` |
+| `host-vehicle` | 自己的每辆车（`myVehicles`）一行 | 里面有 `host-vehicle-name`（`2022 Honda Civic`）、`host-vehicle-retire`（按钮 `Retire`，下架后不显示）、`host-vehicle-retired`（下架后显示 `Retired`） |
+| `host-request` | 自己车上的每张订单（`hostReservations`）一行 | 文字里有确认号；里面有 `host-request-status`、`host-request-guest`（客人的 displayName） |
+| `host-accept`、`host-decline` | `host-request` 里，`PENDING` 时 | 按钮 `Accept`、`Decline` |
+| `host-odometer`、`host-fuel`、`host-pickup`、`host-return` | `host-request` 里，`CONFIRMED`（取车）或 `ACTIVE`（还车）时 | 和 `staff-odometer` 等相同；`host-fuel` 是 `<select>` |
+| `owner-filter` | 找车页 | `<select>`：`All`（值空）、`Company`（`COMPANY`）、`Hosts`（`HOST`） |
+| `vehicle-owner` | 每张 `vehicle-card` 里 | 公司的车 `Sequoia Drive`；车主的车 `Hosted by Avery`（displayName） |
+| `confirmation-expires` | 下单成功后，`PENDING` 时 | 车主最晚什么时候回复（格式自定，含数字）；此时 `confirmation-status` 是 `Waiting for the host` |
+| `trip-address` | `trip-row` 里，车主的车，`CONFIRMED`、`ACTIVE`、`COMPLETED` 时 | 详细地址；其他时候没有这个元素 |
 
 ## 12. P10 评价和收入
 

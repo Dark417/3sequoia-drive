@@ -146,9 +146,9 @@ def set_time(confirmation_code: str, column: str, ago: timedelta) -> None:
     """Moves one reservation's pickup_at or return_at to `ago` before now, in booking's own database.
 
     The only step that is not black box: no API can book in the past, and the late fee and the no-show rule are about
-    the past. Both stacks keep the same table and the same text format (compared by the unit tests of 1java).
+    the past (P9: so is a request that expired). Both stacks keep the same table and the same text format (compared by the unit tests of 1java).
     """
-    assert column in ("pickup_at", "return_at")
+    assert column in ("pickup_at", "return_at", "expires_at")  # P9: expires_at, for a request the host does not answer
     text = (datetime.now(timezone.utc) - ago).strftime("%Y-%m-%d %H:%M:%S.000000")
     with closing(sqlite3.connect(f"file:{_booking_db()}?mode=rw", uri=True, timeout=10)) as db, db:
         done = db.execute(f"UPDATE reservations SET {column} = ? WHERE confirmation_code = ?", (text, confirmation_code))

@@ -76,7 +76,7 @@
 #
 # Host vehicles (P9, fleet.graphqls): a vehicle with instantBook true is booked as a company vehicle is (CONFIRMED). Otherwise
 # createReservation makes a request: PENDING, the vehicle held and totalCents authorized at once (cards D3, D4), and
-# expiresAt = the earlier of createdAt + HOST_REPLY_MINUTES (default 1440) and pickupAt - 1 hour. The host accepts (CONFIRMED) or
+# expiresAt = the earlier of createdAt + 24 hours and pickupAt - 1 hour. The host accepts (CONFIRMED) or
 # declines (DECLINED); a request that is not answered by expiresAt becomes EXPIRED. DECLINED, EXPIRED and CANCELLED give the hold and
 # the authorization back. Only the host hands over and takes back a host's vehicle (pickUp, returnVehicle; card D5).
 # The rest of the price rules are those of a company vehicle, without options, one-way fee and airport fee (card D8).

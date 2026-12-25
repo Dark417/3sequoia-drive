@@ -181,8 +181,8 @@ enum OwnerType {
   HOST
 }
 
-"P9: owned by the user subgraph; fleet only references it by id."
-type User @key(fields: "id", resolvable: false) {
+"P9: owned by the user subgraph; fleet knows only its id (resolving a reference gives the id back)."
+type User @key(fields: "id") {
   id: ID!
 }
 

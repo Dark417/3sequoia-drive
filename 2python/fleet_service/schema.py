@@ -5,7 +5,6 @@ import strawberry
 from graphql import GraphQLError
 from sqlalchemy import exists, select
 from sqlalchemy.orm import joinedload
-from strawberry.federation.schema_directives import Key
 from strawberry.schema.config import StrawberryConfig
 from strawberry.types import Info
 
@@ -103,9 +102,13 @@ class OwnerType(enum.Enum):
     HOST = "HOST"
 
 
-@strawberry.federation.type(keys=[Key(fields="id", resolvable=False)], description="P9: owned by the user subgraph; fleet only references it by id.")
+@strawberry.federation.type(keys=["id"], description="P9: owned by the user subgraph; fleet knows only its id (resolving a reference gives the id back).")
 class User:
     id: strawberry.ID
+
+    @classmethod
+    def resolve_reference(cls, id: strawberry.ID) -> Self:
+        return cls(id=id)
 
 
 @strawberry.federation.type(keys=["id"])
