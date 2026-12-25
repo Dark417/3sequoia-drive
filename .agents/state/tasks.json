@@ -2023,9 +2023,9 @@
       ],
       "spec": "docs/Tasks.md#p9-f6-t1",
       "check": "P9 的浏览器测试",
-      "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges. Done 2026-12-25 (cloud): ui-web #/host (HostPage.tsx): list form (host-*), my vehicles with Retire, reservations on my vehicles with Accept/Decline and hand-over/take-back; nav-host when signed in; status texts Pending, Declined, Expired. The calendar (blockDates) has no testid and waits for P9-F2-T1 (card P9-D1): not on the page yet. Check: the 4 P9 browser tests green (with P9-F6-T2), verify.py phase P7 green with browser tests."
     },
     {
       "id": "P9-F6-T2",

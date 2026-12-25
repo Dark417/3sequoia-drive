@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-25 00:50 · P9-F6-T1 done: ui-web host page · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings in 2python and ui-web; java follows task by task
+- Status: done P9-F6-T1 (ticked, task board 124/147); P9-F6-T2 is next (its code is written, uncommitted). Before: P9-F4-T1 done; P9-F4-T3 code in (WIP ccfa055), blocked on card P9-D2; P9-F1-T1 code in (WIP 27d7da5), blocked on card P9-D1
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: this commit plus the P9-F6-T2 files · `verify.py phase P7` (with browser tests) → green (python); `npx playwright test tests/acceptance/P9` → 4 of 4 green; ui typecheck and unit tests green
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: P9-F6-T2 commit (guest side: owner filter, vehicle-owner, Waiting for the host, trip-address)
+- Blocked: P9-F4-T3 (card P9-D2); P9-F1-T1 and P9-F2-T1 (card P9-D1); java P9 tasks wait for P9-F1-T1; Fix #14 round 2 finding 1 (card PR14-R2-1), so the merge of PR #14 and of this PR
+- Watch out: the host page has no calendar yet (no testid; blockDates waits for P9-D1); a cold container needs `pip install grpcio-tools` and `python scripts/gen_proto.py` before `pip install -e 2python`; fetch before every commit
+- For the user: cards P9-D2 (recommended A), P9-D1 (recommended A) and PR14-R2-1, all in the inbox
+
 ## 2026-12-25 00:35 · WIP P9-F4-T3: 2python accept, decline, expire, host cancels; blocked on card P9-D2 · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P9 host listings in 2python; java follows task by task
 - Status: P9-F4-T3 code in (this WIP commit) but blocked: every P9 request test is green except `test_an_accept_and_a_cancel_at_once_one_wins`, red in 2 of 4 runs (the cancel arrives after the accept has committed, both legal; card P9-D2). Done before: P9-F4-T1, P9-F3-T1, P9-F5-T1 (task board 123/147). Next in progress: P9-F6-T1 (ui-web host page)
