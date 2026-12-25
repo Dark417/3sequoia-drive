@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS reservations (
 	move_pending BOOLEAN DEFAULT 0 NOT NULL, 
 	payment_method VARCHAR, 
 	authorization_key VARCHAR, 
+	host_id VARCHAR, 
 	payment_pending BOOLEAN DEFAULT 0 NOT NULL, 
 	PRIMARY KEY (id), 
 	UNIQUE (confirmation_code)

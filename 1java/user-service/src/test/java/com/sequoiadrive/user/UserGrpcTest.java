@@ -31,9 +31,12 @@ class UserGrpcTest {
         ManagedChannel channel = Grpc.newChannelBuilder("localhost:" + server.port(), InsecureChannelCredentials.create()).build();
         try {
             var stub = UserServiceGrpc.newBlockingStub(channel);
-            Customer expected = Customer.newBuilder().setId(a.getId().toString()).setEmail("grpc-a@example.com").setLicenseExpiresOn("2031-02-28").build();
+            Customer expected = Customer.newBuilder().setId(a.getId().toString()).setEmail("grpc-a@example.com").setLicenseExpiresOn("2031-02-28")
+                    .setPhone("1").build(); // P9: the profile's phone
+
             assertEquals(expected, stub.getCustomer(GetCustomerRequest.newBuilder().setId(a.getId().toString()).build()));
             assertEquals("", stub.getCustomer(GetCustomerRequest.newBuilder().setId(b.getId().toString()).build()).getLicenseExpiresOn());
+            assertEquals("", stub.getCustomer(GetCustomerRequest.newBuilder().setId(b.getId().toString()).build()).getPhone(), "P9: no profile, no phone");
             assertEquals(expected, stub.findCustomerByEmail(FindCustomerByEmailRequest.newBuilder().setEmail("  GRPC-A@Example.COM ").build()));
             for (String nobody : new String[] {"999999", "", "01", "abc", "9".repeat(50)}) {
                 assertNotFound(() -> stub.getCustomer(GetCustomerRequest.newBuilder().setId(nobody).build()));

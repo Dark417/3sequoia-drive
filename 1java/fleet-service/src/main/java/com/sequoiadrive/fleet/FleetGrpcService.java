@@ -74,7 +74,10 @@ class FleetGrpcService extends FleetServiceGrpc.FleetServiceImplBase {
         }
         response.onNext(GetVehicleResponse.newBuilder().setVehicleId(Ids.format(vehicle.getId()))
                 .setDailyRateCents(vehicle.getDailyRateCents()).setLocationId(Ids.format(vehicle.getLocation().getId()))
-                .setAirportFeeCents(vehicle.getLocation().getAirportFeeCents()).build());
+                .setAirportFeeCents(vehicle.getLocation().getAirportFeeCents())
+                // P9
+                .setOwnerId(vehicle.getOwnerId() == null ? "" : vehicle.getOwnerId()).setInstantBook(vehicle.getInstantBook())
+                .setPickupAddress(vehicle.getPickupAddress() == null ? "" : vehicle.getPickupAddress()).build());
         response.onCompleted();
     }
 

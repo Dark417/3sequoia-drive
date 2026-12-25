@@ -100,7 +100,12 @@ public class FleetClient implements DisposableBean {
     }
 
     /** A vehicle and what fleet says about its price; {@code airportFeeCents} of that location (P7). */
-    public record Offer(String vehicleId, long dailyRateCents, String locationId, long airportFeeCents) {}
+    /** @param ownerId P9: the host's user id; "" for a company vehicle */
+    public record Offer(String vehicleId, long dailyRateCents, String locationId, long airportFeeCents, String ownerId) {
+        public Offer(String vehicleId, long dailyRateCents, String locationId, long airportFeeCents) {
+            this(vehicleId, dailyRateCents, locationId, airportFeeCents, "");
+        }
+    }
 
     /** fleet is unreachable or answered unexpectedly. Never a business answer such as "unavailable". */
     public static class FleetException extends RuntimeException {
@@ -134,7 +139,7 @@ public class FleetClient implements DisposableBean {
     public Offer getVehicle(String vehicleId, Deadline deadline) {
         try {
             GetVehicleResponse r = stub.withDeadline(deadline).getVehicle(GetVehicleRequest.newBuilder().setVehicleId(vehicleId).build());
-            return new Offer(vehicleId, r.getDailyRateCents(), r.getLocationId(), r.getAirportFeeCents());
+            return new Offer(vehicleId, r.getDailyRateCents(), r.getLocationId(), r.getAirportFeeCents(), r.getOwnerId());
         } catch (StatusRuntimeException e) {
             Status.Code code = e.getStatus().getCode();
             // INVALID_ARGUMENT here means a malformed id ("abc", ""): no such vehicle either.

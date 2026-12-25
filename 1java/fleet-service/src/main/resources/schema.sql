@@ -31,6 +31,9 @@ CREATE TABLE IF NOT EXISTS vehicles (
 	daily_rate_cents INTEGER NOT NULL, 
 	location_id INTEGER NOT NULL, 
 	retired_at DATETIME, 
+	owner_id VARCHAR, 
+	instant_book BOOLEAN DEFAULT 1 NOT NULL, 
+	pickup_address VARCHAR, 
 	PRIMARY KEY (id), 
 	FOREIGN KEY(location_id) REFERENCES locations (id)
 );

@@ -42,7 +42,7 @@ class ReservationsTest {
     @Autowired EntityManager em;
 
     // The `sql` column of sqlite_master as SQLAlchemy writes it for 2python/booking_service/models.py
-    // (read from a database created by 2python on 2026-12-15); only the whitespace is normalised.
+    // (read from a database created by 2python on 2026-12-15; host_id from P9-F1-T1, the other P9 columns come with P9-F4-T2); only the whitespace is normalised.
     static final Map<String, String> PYTHON_SQL = Map.of(
             "reservations", "CREATE TABLE reservations ( id VARCHAR NOT NULL, confirmation_code VARCHAR NOT NULL,"
                     + " vehicle_id VARCHAR NOT NULL, customer_id VARCHAR NOT NULL, pickup_at DATETIME NOT NULL,"
@@ -52,7 +52,7 @@ class ReservationsTest {
                     + " odometer_out INTEGER, odometer_in INTEGER, fuel_out INTEGER, fuel_in INTEGER, late_fee_cents INTEGER,"
                     + " final_total_cents INTEGER, hold_key VARCHAR, booked_class VARCHAR, pickup_location_id VARCHAR,"
                     + " dropoff_location_id VARCHAR, move_pending BOOLEAN DEFAULT 0 NOT NULL, payment_method VARCHAR, authorization_key VARCHAR,"
-                    + " payment_pending BOOLEAN DEFAULT 0 NOT NULL, PRIMARY KEY (id),"
+                    + " host_id VARCHAR, payment_pending BOOLEAN DEFAULT 0 NOT NULL, PRIMARY KEY (id),"
                     + " UNIQUE (confirmation_code) )",
             "reservation_line_items", "CREATE TABLE reservation_line_items ( reservation_id VARCHAR NOT NULL, position INTEGER NOT NULL,"
                     + " kind VARCHAR NOT NULL, option_code VARCHAR, quantity INTEGER NOT NULL, amount_cents INTEGER NOT NULL,"

@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-25 01:20 · WIP P9-F1-T2: java listing code in, unit tests green; acceptance run next · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings; java catches up with 2python, starting with listing (the other java P9 tasks need it)
+- Status: in progress P9-F1-T2. Steps: [x] fleet Vehicle columns owner_id, instant_book, pickup_address; host Location H-<id>; locations() skips H- · [x] myVehicles, listMyVehicle (PROFILE_INCOMPLETE via user gRPC GetCustomer.phone), updateMyVehicle, retireMyVehicle (HostFetchers.java) · [x] Vehicle ownerType/owner/instantBook/blockedDates, vehicles(ownerType) · [x] GetVehicle owner_id/instant_book/pickup_address; booking Reservation.host (host_id) · [x] user displayName, GetCustomer phone · [x] dev.py USER_GRPC_TARGET for java fleet · [ ] check: P9 listing tests, STACK=java
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: this commit · `./gradlew :fleet-service:test :user-service:test :booking-service:test` → green; acceptance not run yet
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: run `tests/acceptance/P9` F8.1 tests with STACK=java; fix; then java F3-T2, F4-T2, F5-T2
+- Blocked: P9-F4-T3 (card P9-D2); P9-F1-T1, P9-F2-T1 and so the ticks of P9-F1-T2 (card P9-D1); Fix #14 round 2 finding 1 (card PR14-R2-1)
+- Watch out: java blockDates/unblockDates answer NOT_IMPLEMENTED, as python; java booking has host_id only (expires_at, cancelled_by_host come with P9-F4-T2); Maven Central answers 429 in a cold container: retry Gradle with --max-workers=1 after 2 minutes
+- For the user: answer cards P9-D2, P9-D1 and PR14-R2-1 (all recommended A) in `.agents/state/INBOX.md`
+
 ## 2026-12-25 01:00 · Status: in progress P9-F1-T2 (1java listing a vehicle) · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P9 host listings; java catches up with 2python, starting with listing (the other java P9 tasks need it)
 - Status: in progress P9-F1-T2. Steps: [ ] fleet Vehicle columns owner_id, instant_book, pickup_address; host Location H-<id>; locations() skips H- · [ ] myVehicles, listMyVehicle (PROFILE_INCOMPLETE via user gRPC GetCustomer.phone), updateMyVehicle, retireMyVehicle · [ ] Vehicle ownerType/owner/instantBook/blockedDates, vehicles(ownerType) · [ ] GetVehicle owner_id/instant_book/pickup_address; booking Reservation.host · [ ] user displayName, GetCustomer phone · [ ] dev.py USER_GRPC_TARGET for java fleet · [ ] check: P9 listing tests, STACK=java (test_only_the_host_changes_a_vehicle stays red until card P9-D1, as on python)

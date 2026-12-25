@@ -26,7 +26,9 @@ public class FleetData {
     private EntityManager em;
 
     public List<Location> locations() {
-        return em.createQuery("select l from Location l order by l.code", Location.class).getResultList();
+        // P9, card D1: a host's own place is never listed
+        return em.createQuery("select l from Location l where l.code not like '" + Catalogue.HOST_CODE + "%' order by l.code", Location.class)
+                .getResultList();
     }
 
     public Location location(String id) {
@@ -45,14 +47,36 @@ public class FleetData {
         return find("1 = 1", Map.of(), null);
     }
 
+    /** P9: a host's vehicles, retired ones too, ordered by id. */
+    public List<Vehicle> ownVehicles(String ownerId) {
+        return find("v.ownerId = :owner", Map.of("owner", ownerId), null);
+    }
+
+    /** P9: the days blocked by the host from {@code from} on, ascending, YYYY-MM-DD (UTC). */
+    public List<String> blockedDates(long vehicleId, Instant from) {
+        return em.createQuery("select h.startAt from VehicleHold h where h.vehicleId = :v and h.kind = 'OWNER_BLOCK' and h.startAt >= :from"
+                        + " order by h.startAt", Instant.class)
+                .setParameter("v", vehicleId).setParameter("from", from).getResultStream()
+                .map(start -> start.toString().substring(0, 10)).toList();
+    }
+
     /**
      * The vehicles in use. Every filter may be null; they combine with AND. With {@code pickupAt}/{@code returnAt} a vehicle with an overlapping
      * hold is left out. Ordered by id, or by the price and then the id with {@code sort} (PRICE_ASC, PRICE_DESC).
      */
     public List<Vehicle> vehicles(Long locationId, String vehicleClass, Instant pickupAt, Instant returnAt, Integer minSeats,
             String transmission, String sort) {
+        return vehicles(locationId, vehicleClass, pickupAt, returnAt, minSeats, transmission, sort, null);
+    }
+
+    /** P9: {@code ownerType} COMPANY or HOST keeps only those; null: both. */
+    public List<Vehicle> vehicles(Long locationId, String vehicleClass, Instant pickupAt, Instant returnAt, Integer minSeats,
+            String transmission, String sort, String ownerType) {
         List<String> conditions = new ArrayList<>(List.of("v.retiredAt is null"));
         Map<String, Object> values = new HashMap<>();
+        if (ownerType != null) { // P9
+            conditions.add(ownerType.equals("COMPANY") ? "v.ownerId is null" : "v.ownerId is not null");
+        }
         if (locationId != null) {
             conditions.add("l.id = :location");
             values.put("location", locationId);

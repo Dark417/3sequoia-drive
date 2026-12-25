@@ -442,7 +442,7 @@ public class BookingFetchers {
             authorization = key;
             return reservations.insert(new Reservation(reservationId, confirmationCode, held.vehicleId(), customerId, wanted.pickupAt(),
                     wanted.returnAt(), price, clock.instant(), bookedClass).withRoute(held.locationId(), wanted.dropoff(held.locationId()))
-                    .withPayment(card, key), commitBy, this::tellTheHold); // step 6
+                    .withPayment(card, key).withHost(held.ownerId()), commitBy, this::tellTheHold); // step 6
         } catch (RuntimeException e) {
             undo.both(reservationId, authorization, reservationId);
             throw e;
@@ -547,6 +547,13 @@ public class BookingFetchers {
     public Map<String, String> reservationCustomer(DgsDataFetchingEnvironment env) {
         Reservation r = env.getSource();
         return Map.of("id", r.getCustomerId());
+    }
+
+    /** P9: the host of the vehicle as it was booked; null for a company vehicle. */
+    @DgsData(parentType = "Reservation", field = "host")
+    public Map<String, String> reservationHost(DgsDataFetchingEnvironment env) {
+        Reservation r = env.getSource();
+        return r.getHostId() == null ? null : Map.of("id", r.getHostId());
     }
 
     // _entities: an unknown id, another customer's, or nobody signed in gives null for that representation, not an error.

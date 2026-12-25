@@ -59,6 +59,7 @@ public class Reservation {
     private boolean movePending; // a one-way rental is back, and fleet does not know yet where the vehicle belongs now (Pending)
     private String paymentMethod; // a PaymentMethod; null, like the next one, on rows from before P7
     private String authorizationKey; // the authorization in payment this reservation relies on; a change of dates gets a new one
+    private String hostId; // P9: the vehicle's host when it was booked; null: a company vehicle
     private boolean paymentPending; // has ended, and payment does not know yet
     @ElementCollection(fetch = FetchType.EAGER)
     @Fetch(FetchMode.SUBSELECT) // one further query for a whole list
@@ -97,6 +98,12 @@ public class Reservation {
     Reservation withPayment(String paymentMethod, String authorizationKey) {
         this.paymentMethod = paymentMethod;
         this.authorizationKey = authorizationKey;
+        return this;
+    }
+
+    /** P9, for a new row: the host of the vehicle; "" for a company vehicle. */
+    Reservation withHost(String ownerId) {
+        this.hostId = ownerId == null || ownerId.isEmpty() ? null : ownerId;
         return this;
     }
 
@@ -146,6 +153,7 @@ public class Reservation {
     public String getPaymentMethod() { return paymentMethod; }
     public String getAuthorizationKey() { return authorizationKey; }
     public boolean isPaymentPending() { return paymentPending; }
+    public String getHostId() { return hostId; }
     public boolean isMovePending() { return movePending; }
 
     /** The lines of the price; of a row from before P7, the two it had. */

@@ -71,7 +71,7 @@ def _java_services() -> list[dict]:
                            ("user-service", 2), ("payment-service", 6), ("api-gateway", 0))]
     # The secret lives only in this process and its children's environment: never printed, never written.
     jwt = {"JWT_SECRET": os.environ.get("JWT_SECRET") or secrets.token_hex(32)}
-    services[1]["env"] = jwt  # fleet-service: the Admin operations (P6)
+    services[1]["env"] = {"USER_GRPC_TARGET": "localhost:50052", **jwt}  # fleet-service: the Admin operations (P6); P9: listMyVehicle asks for the profile
     services[2]["env"] = {"USER_GRPC_TARGET": "localhost:50052", "PAYMENT_GRPC_TARGET": "localhost:50055", **jwt}  # booking-service: the signed-in customer
     services[3]["env"] = {"LOCAL_CACHE_URL": f"http://localhost:{base + 9}", "USER_GRPC_PORT": "50052", **APP_ENV, **jwt}  # user-service: login counter
     services[4]["env"] = {"PAYMENT_GRPC_PORT": "50055"}

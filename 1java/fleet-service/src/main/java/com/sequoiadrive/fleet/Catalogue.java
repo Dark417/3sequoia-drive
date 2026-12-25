@@ -183,6 +183,69 @@ public class Catalogue {
         return row != null;
     }
 
+    // --- P9: a host's own vehicles (contracts/graphql/fleet.graphqls, "Host vehicles"); the same as 2python's catalogue.py ---
+
+    /** Admin codes are A-Z0-9 only, so a host's place never collides with one. */
+    static final String HOST_CODE = "H-";
+
+    /** The pick-up place of HostVehicleInput. */
+    record HostPlace(String city, String state, String address) {
+        static HostPlace of(Map<String, Object> input) {
+            String state = (String) input.get("state");
+            if (!state.matches("[A-Z]{2}")) {
+                throw new BusinessException("INVALID_VEHICLE", "the state is two letters A-Z");
+            }
+            try {
+                return new HostPlace(Texts.clean((String) input.get("city"), 100), state, Texts.clean((String) input.get("address"), 200));
+            } catch (IllegalArgumentException e) {
+                throw new BusinessException("INVALID_VEHICLE", "the city is 1 to 100 characters, the address 1 to 200");
+            }
+        }
+    }
+
+    /** One of this host's vehicles; any other id, a company vehicle included, is VEHICLE_NOT_FOUND. */
+    private Vehicle ownVehicle(String id, String ownerId) {
+        OptionalLong key = Ids.parse(id);
+        Vehicle row = key.isPresent() ? em.find(Vehicle.class, key.getAsLong()) : null;
+        if (row == null || !ownerId.equals(row.getOwnerId())) {
+            throw new BusinessException("VEHICLE_NOT_FOUND", "vehicle '" + id + "' does not exist");
+        }
+        return row;
+    }
+
+    /** The id of the new vehicle. */
+    @Transactional
+    public String listHostVehicle(String ownerId, VehicleValues values, HostPlace place, boolean instantBook) {
+        Location location = Location.hostPlace(nextId("Location"), place.city(), place.state());
+        em.persist(location);
+        long id = nextId("Vehicle");
+        em.persist(Vehicle.hosted(id, values, location, ownerId, instantBook, place.address()));
+        return Ids.format(id);
+    }
+
+    @Transactional
+    public void updateHostVehicle(String ownerId, String id, VehicleValues values, HostPlace place, boolean instantBook, Instant now) {
+        Vehicle row = ownVehicle(id, ownerId);
+        Location location = row.getLocation();
+        HostPlace placeNow = new HostPlace(location.getCity(), location.getState(), row.getPickupAddress());
+        boolean moves = !row.getVehicleClass().equals(values.vehicleClass()) || !placeNow.equals(place);
+        if (moves && !em.createQuery("select h.id from VehicleHold h where h.vehicleId = :v and h.kind = 'RESERVATION' and " + Holds.ENDS_AFTER + ":now)", Long.class)
+                .setParameter("v", row.getId()).setParameter("now", now).setMaxResults(1).getResultList().isEmpty()) {
+            throw new BusinessException("VEHICLE_HAS_BOOKINGS", "the class and the pick-up place are fixed while a reservation holds the vehicle");
+        }
+        row.setHosted(values, instantBook, place.address());
+        location.setHostPlace(place.city(), place.state());
+    }
+
+    /** A vehicle that is retired already keeps its time. */
+    @Transactional
+    public void retireHostVehicle(String ownerId, String id, Instant now) {
+        Vehicle row = ownVehicle(id, ownerId);
+        if (row.getRetiredAt() == null) {
+            row.setRetiredAt(now);
+        }
+    }
+
     /** Hibernate's SQLite dialect does not translate a unique violation, so look for SQLite's own result code. */
     private static boolean isUniqueViolation(Throwable e) {
         for (; e != null; e = e.getCause()) {

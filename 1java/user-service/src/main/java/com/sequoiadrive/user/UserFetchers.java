@@ -46,13 +46,15 @@ public class UserFetchers {
     }
 
     /** User's GraphQL shape: the id is served as a canonical decimal string. */
-    public record User(String id, String email, String role, Profile profile) {
+    public record User(String id, String email, String role, Profile profile, String displayName) {
         /** The profile is there for its owner and for STAFF and ADMIN only, once it was saved. */
         static User of(UserRow row, Tokens.Identity viewer) {
             String id = Long.toString(row.getId());
             boolean shown = viewer != null && (viewer.isStaff() || viewer.sub().equals(id)) && row.getFullName() != null;
             return new User(id, row.getEmail(), row.getRole(), shown
-                    ? new Profile(row.getFullName(), row.getPhone(), row.getLicenseNumber(), row.getLicenseExpiresOn()) : null);
+                    ? new Profile(row.getFullName(), row.getPhone(), row.getLicenseNumber(), row.getLicenseExpiresOn()) : null,
+                    // P9: public; the first word of the full name (up to the first space), null until a profile is saved
+                    row.getFullName() == null ? null : row.getFullName().split(" ", -1)[0]);
         }
     }
 
