@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-24 18:58 · in progress: phase P7 check on java and python · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P7 prices and payments, 17 of 20 tasks done; the phase check closes P7-F2-T1, P7-F2-T2, P7-F7-T1
+- Status: in progress. Steps: [ ] install (cold container) [ ] verify.py phase P7 STACK=java [ ] verify.py phase P7 python [ ] tick the three tasks, task board [ ] label PR #14 needs-review [ ] start P9 stacked on this lane
+- Branch: claude/p7-f1-pricing · PR: #14 (draft) · Base: main@e29fad5
+- Verified: dbc9302 · 2python unit 610 passed, fleet-service tests green (previous entry); phase checks running
+- Review: self-check only for P7
+- Next: the steps above, in order
+- Blocked: none
+- Watch out: another scheduled session: if this entry is under 2 hours old and not followed by a newer one, this session is still working; tests/acceptance/** and contracts/ stay locked; cold container: gen_proto.py before pip install, Gradle --max-workers=1 with a retry loop
+- For the user: none
+
 ## 2026-12-24 18:40 · Fix #13: finding 4, a retried class hold answers its first price (card PR13-4 = A) · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P7 prices and payments, 17 of 20 tasks done; close the last PR #13 finding before the phase check
 - Status: done. `vehicle_holds` has `daily_rate_cents` and `airport_fee_cents` (nullable, added at start-up); CreateClassHold stores them, a retry answers them. Next: phase P7 on both stacks
