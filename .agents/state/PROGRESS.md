@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-24 19:20 · in progress P9-F0-T1 · lane start claude/p9-f1-listings, stacked on claude/p7-f1-pricing · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings (approved 2026-12-15, every recommended card); P9-F0-T1 = planner: contracts (fleet, booking, user, fleet.proto), locked tests/acceptance/P9, testids
+- Status: in progress P9-F0-T1. Steps: [ ] contracts in their own planner commit (Plan 4, cards D1 to D8 = A), python schema stubs "not implemented", `verify.py logic` green [ ] tests/acceptance/P9 api and browser, testid table in docs/Tasks.md, every Requirements F8 row checked against it [ ] `verify.py phase P7` still green on both stacks [ ] tick
+- Branch: claude/p9-f1-listings · PR: draft, base claude/p7-f1-pricing (stacked; after #14 merges: merge origin/main in, base → main) · Base: claude/p7-f1-pricing@b426391
+- Verified: b426391 · P7 phase checks green on both stacks (lane below)
+- Review: n.a. (P7 PR #14 needs-review)
+- Next: P9-F0-T1 step 1, contracts
+- Blocked: none
+- Watch out: at most two unmerged phases on this branch (P7 and P9); contracts/ and tests/acceptance/** lock with the F0-T1 commit; two scheduled sessions may run at once: fetch before every commit
+- For the user: none
+
 ## 2026-12-24 19:30 · P7-F7-T1: phase exit P7, done; P7 complete, PR #14 needs-review · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P7 prices and payments: 20 of 20 tasks done; the phase ends here
 - Status: done P7-F7-T1; P7 complete (READY (self-check)). PR #14 labelled needs-review. The run stops here (AGENTS.md run limits: end of a phase)
