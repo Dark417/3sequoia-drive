@@ -3,6 +3,13 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-24 20:45 · from PC review job (Codex) · open
+
+**Fix these first** (PR #14, P7, round 2): `reports/review/Codex Review PR14 2026-12-24 Round 2.md`, 1 P1, 1 P2.
+
+- 1 (P1): an early one-way pick-up and return can take the vehicle away from another live booking at the pick-up location. Verify it (a test, red before the fix), fix on both stacks, one commit `Fix #14: <finding>`.
+- 2 (P2): ui-web can book with a stale quote after a failed re-quote. Verify, fix, one commit.
+- Mark both in the report, then label PR #14 `needs-review` again.
 ## 2026-12-24 19:40 · from PC review job (Codex) · done (Fix #14: finding 1, 2026-12-24)
 
 **Fix these first** (PR #14, P7): `reports/review/Codex Review PR14 2026-12-24.md`, 1 P1.
