@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-25 02:55 · handoff: every remaining task is blocked · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings; java caught up with 2python except where a card blocks both
+- Status: stopped, nothing in progress. Done this run: P9-F3-T2, P9-F5-T2, P9-F4-T2 (java). Code in, blocked: P9-F1-T2 (java listing, 51d5c04; card P9-D1, like P9-F1-T1) and P9-F4-T4 (java accept/decline/expire/host cancel, 8904f69; card P9-D2, like P9-F4-T3). Task board 128/147. Stop reason: every remaining task is blocked or waits for a blocked one (P9-F2-T1/T2 calendar: D1; P9-F7-T1: all of P9)
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: 8904f69 · STACK=java: P9 api 21 of 31 green (red: the 9 blockDates tests = card P9-D1, the accept-against-cancel race = card P9-D2, the same set as python); acceptance P5, P6, P7 green; P3 red only on the burst test (CPU-bound in the cloud); `./gradlew test` green but FleetClientTest.happyPath (300 ms deadline on the first gRPC connect of a cold JVM; red also on 2bd1b63 in this container, green before)
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: after P9-D1 = A: its planner commit, P9-F2-T1 (python blockDates/unblockDates) and P9-F2-T2 (java, replace the NOT_IMPLEMENTED stubs in HostFetchers.java), tick P9-F1-T1 and P9-F1-T2; after P9-D2 = A: its planner commit, tick P9-F4-T3 and P9-F4-T4; then P9-F7-T1
+- Blocked: P9-F1-T1, P9-F1-T2, P9-F2-T1, P9-F2-T2 (card P9-D1); P9-F4-T3, P9-F4-T4 (card P9-D2); Fix #14 round 2 finding 1 (card PR14-R2-1), so the merge of PR #14 and of this PR
+- Watch out: verify.py stops at the P3 burst test in the cloud, so run P4+ by hand (scripts as in this run: start_stack, seed staff and admin, pytest per phase); Maven Central 429 in a cold container: retry Gradle with --max-workers=1 after 2 minutes; a cold container needs `pip install grpcio-tools` and `python scripts/gen_proto.py` before `pip install -e 2python`
+- For the user: answer cards P9-D1, P9-D2 and PR14-R2-1 (all recommended A) in `.agents/state/INBOX.md`; nothing else can move until then
+
 ## 2026-12-25 02:45 · WIP P9-F4-T4: java accept, decline, expire, host cancel; unit tests green, acceptance run next · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P9 host listings; java catches up with 2python
 - Status: in progress P9-F4-T4. Steps: [x] acceptReservation, declineReservation, hostCancelReservation as one conditional UPDATE each (Reservations.hostChanges) · [x] expiry PENDING -> EXPIRED in the every-minute NoShows job (NoShows.expire), unit test · [ ] STACK=java P9 request tests · Done this run: P9-F3-T2, P9-F5-T2, P9-F4-T2

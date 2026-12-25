@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-25 · Claude Code cloud session (Linux container, scheduled continue, 00:55 run) · claude/p9-f1-listings
+- Done: java P9 caught up with 2python: P9-F1-T2 listing (fleet host operations, H-<id> places, user displayName and phone over gRPC, booking host) as WIP, blocked on D1; P9-F3-T2 (class rates and class offers skip host vehicles, email private); P9-F5-T2 (host hands over, pickupAddress); P9-F4-T2 (PENDING requests, expiresAt, host rules, hostReservations); P9-F4-T4 (accept, decline, expiry job, host cancel) as WIP, blocked on D2. STACK=java P9 21 of 31 green (the rest = cards D1 and D2), acceptance P5 to P7 java green.
+- Decisions: java listing before P9-F1-T1 is ticked (docs/decisions.md); FleetClient treats a company vehicle as instant-book even when fleet leaves the flag unset.
+- Next: answers of P9-D1, P9-D2 and PR14-R2-1; then P9-F2-T1, P9-F2-T2, the ticks of F1-T1/T2 and F4-T3/T4, P9-F7-T1.
+
 ## 2026-12-25 · Claude Code cloud session (Linux container, scheduled continue, 23:55 run) · claude/p9-f1-listings
 - Done: P9-F4-T1 (2python requests: PENDING with hold and authorization, expiresAt, OWN_VEHICLE, NOT_FOR_HOST_VEHICLES, TOO_LATE_TO_REQUEST, guest withdraws, hostReservations; orphans count PENDING as live); P9-F4-T3 code (accept, decline, host cancel, expiry in the every-minute job) as WIP, blocked; P9-F6-T1 (ui-web #/host) and P9-F6-T2 (owner filter, whose vehicle, waiting for the host, pick-up address). verify.py phase P7 green (with browser tests), the 4 P9 browser tests green.
 - Decisions: P9-F4-T3 before java P9-F4-T2; the expiry shares the no-show job (docs/decisions.md). Card P9-D2 for the user: the locked accept-against-cancel test depends on how close the two requests arrive (red in 2 of 4 runs; both outcomes legal).

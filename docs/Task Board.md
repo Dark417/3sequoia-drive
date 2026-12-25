@@ -179,7 +179,7 @@
     - [x] `P9-F4-T1` 2python PENDING requests: hold and authorization at the request
     - [x] `P9-F4-T2` 1java PENDING requests: the same
     - [ ] `P9-F4-T3` 2python accept, decline, expire, host cancels · blocked
-    - [ ] `P9-F4-T4` 1java accept, decline, expire, host cancels: the same
+    - [ ] `P9-F4-T4` 1java accept, decline, expire, host cancels: the same · blocked
   - [x] **P9-F5** (2/2)
     - [x] `P9-F5-T1` 2python hand-over by the host
     - [x] `P9-F5-T2` 1java hand-over by the host: the same

@@ -1979,8 +1979,8 @@
       "spec": "docs/Tasks.md#p9-f4-t4",
       "check": "同 F4-T3，STACK=java",
       "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+      "status": "blocked",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges. | 2026-12-25 (cloud): code in (WIP 8904f69, as 2python ccfa055): accept, decline, hostCancel as one conditional UPDATE each (Reservations.hostChanges: from PENDING only while expires_at > now, host cancel only while pickup_at > now), expiry PENDING -> EXPIRED in the every-minute NoShows job (NoShows.expire), unit test aRequestExpiresAtItsTimeAndAnAnswerAfterItIsRefused. STACK=java P9 api 21 of 31 green; red: the 9 blockDates tests (card P9-D1) and test_an_accept_and_a_cancel_at_once_one_wins (round 2: accept, then cancel, both won, the serial case of card P9-D2). Blocked on card P9-D2, like P9-F4-T3."
     },
     {
       "id": "P9-F5-T1",

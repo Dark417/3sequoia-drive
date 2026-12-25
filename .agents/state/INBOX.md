@@ -17,6 +17,8 @@ Problem: `test_an_accept_and_a_cancel_at_once_one_wins` sends acceptReservation 
 
 Answer here (e.g. `P9-D2 = A`); the next session makes that planner commit and ticks P9-F4-T3.
 
+Status 2026-12-25 02:50 (cloud): java has the same code now (P9-F4-T4, WIP 8904f69) and shows the same: in one run round 2 had the accept and then the cancel both win. P9-F4-T4 is blocked on this card too.
+
 ## 2026-12-24 23:30 · from cloud session (P9-F1-T1, for the user) · open
 
 **Decision card P9-D1: the locked P9 tests and the contract disagree on how far ahead a day can be blocked**
