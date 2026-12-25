@@ -5,6 +5,7 @@ import io.grpc.Deadline;
 import jakarta.persistence.EntityManager;
 import java.security.SecureRandom;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -130,8 +131,19 @@ public class Reservations {
 
     /** P7: the reservations that fleet or payment still has to hear about ({@link Pending}). */
     public List<Reservation> pending() {
-        return em.createQuery("select r from Reservation r where r.movePending or r.paymentPending order by r.id", Reservation.class)
-                .setMaxResults(PENDING_AT_ONCE).getResultList();
+        return pending("");
+    }
+
+    /** The same, beginning after `after` and going round to the lowest ids (PR #14 finding 1; 2python: pending.settle_all with a Place). */
+    public List<Reservation> pending(String after) {
+        List<Reservation> rows = new ArrayList<>(em.createQuery(
+                "select r from Reservation r where (r.movePending or r.paymentPending) and r.id > :after order by r.id", Reservation.class)
+                .setParameter("after", after).setMaxResults(PENDING_AT_ONCE).getResultList());
+        if (!after.isEmpty() && rows.size() < PENDING_AT_ONCE) {
+            rows.addAll(em.createQuery("select r from Reservation r where (r.movePending or r.paymentPending) and r.id <= :after order by r.id",
+                    Reservation.class).setParameter("after", after).setMaxResults(PENDING_AT_ONCE - rows.size()).getResultList());
+        }
+        return rows;
     }
 
     /**

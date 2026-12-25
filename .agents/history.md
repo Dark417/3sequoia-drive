@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-24 · Claude Code cloud session (Linux container, scheduled continue, evening) · claude/p7-f1-pricing
+- Done: Codex PR #14 finding 1 (P1) confirmed with red tests on both stacks and fixed (Fix #14: finding 1): the pending job's rounds rotate their start, so reservations behind calls that keep timing out are settled too. verify.py green on both stacks; PR #14 needs-review again.
+- Decisions: settle job order, in docs/decisions.md.
+- Next: merge PR #14 (reviewed, or 60 minutes without a review), then P9-F0-T1 on claude/p9-f1-listings.
+
 ## 2026-12-24 · Claude Code cloud session (Linux container, scheduled continue) · claude/p7-f1-pricing
 - Done: card PR13-4 = A on both stacks (Fix #13: finding 4, dbc9302: a retried CreateClassHold answers its first rate and fee, two new nullable columns); P7-F2-T1, P7-F2-T2 and P7-F7-T1 ticked after verify.py phase P7 on both stacks, parity.py and the crash probe on both stacks. P7 is complete; PR #14 labelled needs-review.
 - Decisions: PR13-4 = A (user), in docs/decisions.md.

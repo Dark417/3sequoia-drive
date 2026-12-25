@@ -35,6 +35,11 @@ public class Pending implements SmartLifecycle {
     private final PaymentClient payments;
     private final long everySeconds;
     private volatile ScheduledExecutorService job;
+    /**
+     * Where the next round begins: after the reservation the last round began last (PR #14 finding 1). Without it, calls that keep
+     * timing out at the lowest ids used up every round, and the reservations after them were never settled.
+     */
+    private volatile String after = "";
 
     Pending(Reservations reservations, JdbcTemplate jdbc, FleetClient fleet, PaymentClient payments, @Value("${pending.every-seconds}") long everySeconds) {
         this.reservations = reservations;
@@ -136,10 +141,11 @@ public class Pending implements SmartLifecycle {
     int settleAll(Duration roundTime) {
         long stopAt = System.nanoTime() + roundTime.toNanos();
         int done = 0;
-        for (Reservation row : reservations.pending()) {
+        for (Reservation row : reservations.pending(after)) {
             if (System.nanoTime() - stopAt >= 0) {
                 break;
             }
+            after = row.getId();
             settle(row);
             done += row.isMovePending() || row.isPaymentPending() ? 0 : 1;
         }

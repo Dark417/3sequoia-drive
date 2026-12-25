@@ -5,6 +5,7 @@ import asyncio
 import contextlib
 import logging
 import time
+from dataclasses import dataclass
 
 from sqlalchemy import or_, select, update
 from sqlalchemy.exc import SQLAlchemyError
@@ -72,17 +73,32 @@ async def _note(sessions: async_sessionmaker[AsyncSession], row: Reservation, do
         return row
 
 
+@dataclass
+class Place:
+    """Where the job's next round begins: after the reservation the last round began last (PR #14 finding 1). Without it, calls
+    that keep timing out at the lowest ids used up every round, and the reservations after them were never settled."""
+    after: str = ""
+
+
 async def settle_all(sessions: async_sessionmaker[AsyncSession], fleet: FleetClient, payments: PaymentClient,
-                     stop: asyncio.Event | None = None) -> int:
-    """One round of the job: how many reservations wait for nothing any more. After `stop` no further one is begun."""
+                     stop: asyncio.Event | None = None, place: Place | None = None) -> int:
+    """One round of the job: how many reservations wait for nothing any more. After `stop` no further one is begun.
+    With `place`, the round begins after `place.after` and goes round to the lowest ids; without it, at the lowest id."""
     stop_at = time.monotonic() + ROUND_SECONDS
+    after = place.after if place else ""
+    waiting = or_(Reservation.move_pending, Reservation.payment_pending)
     async with sessions() as session:
-        rows = (await session.scalars(select(Reservation).where(
-            or_(Reservation.move_pending, Reservation.payment_pending)).order_by(Reservation.id).limit(MOST_AT_ONCE))).all()
+        rows = list((await session.scalars(select(Reservation).where(waiting, Reservation.id > after)
+                                           .order_by(Reservation.id).limit(MOST_AT_ONCE))).all())
+        if after and len(rows) < MOST_AT_ONCE:
+            rows += (await session.scalars(select(Reservation).where(waiting, Reservation.id <= after)
+                                           .order_by(Reservation.id).limit(MOST_AT_ONCE - len(rows)))).all()
     done = 0
     for row in rows:
         if time.monotonic() >= stop_at or (stop is not None and stop.is_set()):
             break
+        if place is not None:
+            place.after = row.id
         now = await settle(sessions, fleet, payments, row)
         done += not (now.move_pending or now.payment_pending)
     return done
@@ -90,13 +106,14 @@ async def settle_all(sessions: async_sessionmaker[AsyncSession], fleet: FleetCli
 
 async def run_every_minute(sessions: async_sessionmaker[AsyncSession], fleet: FleetClient, payments: PaymentClient, stop: asyncio.Event) -> None:
     """Until `stop` is set; a round that has begun ends after the reservation it is at. One failed round does not end it."""
+    place = Place()
     while True:
         with contextlib.suppress(TimeoutError):
             await asyncio.wait_for(stop.wait(), EVERY_SECONDS)
         if stop.is_set():
             return
         try:
-            done = await settle_all(sessions, fleet, payments, stop)
+            done = await settle_all(sessions, fleet, payments, stop, place)
             if done:
                 log.info("settled %d reservation(s)", done)
         except Exception:

@@ -146,6 +146,29 @@ class PaymentsTest {
 
     // --- cancel, no-show, return ---
 
+    /** PR #14 finding 1: twelve voids that time out ahead of two that would work; a round has time for about four. */
+    @Test
+    void reservationsAfterOnesThatKeepTimingOutAreSettledToo() {
+        List<String> ids = new java.util.ArrayList<>();
+        for (int i = 0; i < 12; i++) {
+            ids.add(String.format("a-%02d", i));
+            BANK.slow.add(ids.get(i) + ":auth:1");
+        }
+        ids.addAll(List.of("b-0", "b-1"));
+        for (String id : ids) {
+            jdbc.update("insert into reservations (id, confirmation_code, vehicle_id, customer_id, pickup_at, return_at, status, days, daily_rate_cents,"
+                    + " subtotal_cents, tax_cents, total_cents, created_at, authorization_key, payment_pending) values (?, ?, '1', '7',"
+                    + " '2040-01-01 00:00:00.000000', '2040-01-02 00:00:00.000000', 'CANCELLED', 1, 1, 1, 0, 1, '2040-01-01 00:00:00.000000', ?, 1)",
+                    id, "SQ-" + id, id + ":auth:1");
+        }
+        for (int i = 0; i < 5; i++) {
+            pending.settleAll(Duration.ofMillis(200));
+        }
+        List<String> waiting = jdbc.queryForList("select id from reservations where payment_pending", String.class);
+        assertEquals(12, waiting.size(), "still waiting: " + waiting);
+        assertTrue(!waiting.contains("b-0") && !waiting.contains("b-1"), "still waiting: " + waiting);
+    }
+
     @Test
     void aCancelWhilePaymentIsDownIsSettledLater() {
         Reservation booked = book(null);

@@ -3,6 +3,12 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-24 19:40 · from PC review job (Codex) · done (Fix #14: finding 1, 2026-12-24)
+
+**Fix these first** (PR #14, P7): `reports/review/Codex Review PR14 2026-12-24.md`, 1 P1.
+
+- 1 (P1): settle retry starves later reservations when payment keeps timing out. Verify it (a test with a slow payment stub and more than 10 pending rows, red before the fix), fix on both stacks, one commit `Fix #14: <finding>`, mark it in the report.
+- Then label PR #14 `needs-review` again.
 ## 2026-12-16 13:10 · from PC review job (Codex) · done (Fix #13: finding 4, 2026-12-24)
 
 **Fix these first** (merged PR #13, round 2): `reports/review/Codex Review PR13 2026-12-16.md`, 1 P1, 4 P2, 1 P3.

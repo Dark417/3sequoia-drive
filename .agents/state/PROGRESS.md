@@ -35,6 +35,26 @@
 - Next: P9-F0-T1 step 1, contracts
 - Blocked: none
 - Watch out: at most two unmerged phases on this branch (P7 and P9); contracts/ and tests/acceptance/** lock with the F0-T1 commit; two scheduled sessions may run at once: fetch before every commit
+## 2026-12-24 20:16 · Fix #14 finding 1: settle retry rotates its start, done; PR #14 needs-review · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P7 review fix: PR #14 finding 1 (P1), the settle job no longer starves reservations after the first 10 when payment times out
+- Status: done Fix #14 finding 1; PR #14 labelled needs-review again. P7 has no open finding
+- Branch: claude/p7-f1-pricing · PR: #14 (needs-review) · Base: main@e29fad5
+- Verified: this commit · `python scripts/verify.py` → green on python and on java (STACK=java); `python scripts/verify.py logic` → 611 passed; `./gradlew :booking-service:test` → green; the two new tests were red before the fix
+- Review: needs-review (Codex review round 2 of PR #14 to come)
+- Next: merge PR #14 when it is labelled reviewed, or when needs-review is older than 60 minutes with no review (PC off): merge on green, label review-pending, tag p7-done (PC). Then lane claude/p9-f1-listings (PR #15, stacked on this lane): merge origin/main in, change its base to main, P9-F0-T1
+- Blocked: none
+- Watch out: the open inbox entry of 2026-12-15 02:54 waits for the PC; tests/acceptance/** and contracts/ stay locked; a cold container needs grpcio-tools and gen_proto.py before pip install, and Gradle warmed with --max-workers=1 in a retry loop (429 from Maven Central, for every module); fetch before every commit
+- For the user: none required. Optional: push the tags p6-done and p7-done from the PC after the merge (the cloud gets 403)
+
+## 2026-12-24 19:58 · Fix #14 finding 1: settle retry rotates its start · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P7 review fix: PR #14 finding 1 (P1), the settle job must not starve reservations after the first 10 when payment times out
+- Status: in progress Fix #14 finding 1. Steps: [ ] red test (2python) [ ] rotate the start in pending.py [ ] red test + fix (1java Pending/Reservations) [ ] verify.py logic + gradle test [ ] mark the report, label needs-review
+- Branch: claude/p7-f1-pricing · PR: #14 (needs-fixes) · Base: main@e29fad5
+- Verified: b426391 · `python scripts/verify.py phase P7` → green on python and java (before this fix)
+- Review: needs-fixes (Codex PR14 2026-12-24, 1 P1)
+- Next: finish the steps above, then label PR #14 needs-review; P9-F0-T1 waits on lane claude/p9-f1-listings (PR #15, stacked)
+- Blocked: none
+- Watch out: fetch before every commit (two scheduled sessions can overlap); tests/acceptance/** and contracts/ stay locked
 - For the user: none
 
 ## 2026-12-24 19:30 · P7-F7-T1: phase exit P7, done; P7 complete, PR #14 needs-review · Claude Code cloud session (scheduled continue, Linux container)
