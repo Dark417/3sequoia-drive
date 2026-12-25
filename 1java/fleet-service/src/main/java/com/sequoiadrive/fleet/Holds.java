@@ -144,11 +144,18 @@ public class Holds {
                     || !Objects.equals(same.getDropoffLocationId(), data.oneWayTo(locationId, dropoffLocationId))) {
                 throw new HoldOverlapException("reservation " + reservationId + " already holds another window");
             }
-            return Optional.of(data.offer(same.getVehicleId(), locationId, vehicleClass)); // idempotent retry
+            if (same.getDailyRateCents() != null) { // idempotent retry: the first answer (PR13-4)
+                return Optional.of(new FleetData.Offer(same.getVehicleId(), same.getDailyRateCents(), same.getAirportFeeCents()));
+            }
+            return Optional.of(data.offer(same.getVehicleId(), locationId, vehicleClass)); // a hold from before PR13-4
         }
         Long oneWayTo = data.oneWayTo(locationId, dropoffLocationId);
         Optional<FleetData.Offer> offer = data.classOffer(locationId, vehicleClass, startAt, endAt, oneWayTo);
-        offer.ifPresent(o -> em.persist(new VehicleHold(o.vehicleId(), startAt, endAt, reservationId, confirmationCode, oneWayTo)));
+        offer.ifPresent(o -> {
+            VehicleHold hold = new VehicleHold(o.vehicleId(), startAt, endAt, reservationId, confirmationCode, oneWayTo);
+            hold.answered(o.dailyRateCents(), o.airportFeeCents());
+            em.persist(hold);
+        });
         return offer;
     }
 

@@ -151,12 +151,15 @@ async def create_class_hold(session_factory: async_sessionmaker[AsyncSession], l
             if (same.start_at, same.end_at, same.dropoff_location_id) != (
                     start_at, end_at, await _one_way_to(session, location_id, dropoff_location_id)):
                 raise HoldOverlapError(f"reservation {reservation_id} already holds another window")
-            return await _offer(session, same.vehicle_id, location_id, vehicle_class)  # idempotent retry
+            if same.daily_rate_cents is not None:  # idempotent retry: the first answer (PR13-4)
+                return ClassOffer(same.vehicle_id, same.daily_rate_cents, same.airport_fee_cents)
+            return await _offer(session, same.vehicle_id, location_id, vehicle_class)  # a hold from before PR13-4
         offer = await class_offer(session, location_id, vehicle_class, start_at, end_at, dropoff_location_id)
         if offer is not None:
             session.add(VehicleHold(vehicle_id=offer.vehicle_id, start_at=start_at, end_at=end_at, reservation_id=reservation_id,
                                     kind="RESERVATION", created_at=datetime.now(timezone.utc), confirmation_code=confirmation_code or None,
-                                    dropoff_location_id=await _one_way_to(session, location_id, dropoff_location_id)))
+                                    dropoff_location_id=await _one_way_to(session, location_id, dropoff_location_id),
+                                    daily_rate_cents=offer.daily_rate_cents, airport_fee_cents=offer.airport_fee_cents))
             await session.commit()
         return offer
 

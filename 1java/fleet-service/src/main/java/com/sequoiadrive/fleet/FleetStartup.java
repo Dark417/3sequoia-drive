@@ -26,6 +26,8 @@ class FleetStartup {
         holds.put("created_at", "DATETIME");
         holds.put("confirmation_code", "VARCHAR");
         holds.put("dropoff_location_id", "INTEGER"); // P7
+        holds.put("daily_rate_cents", "INTEGER"); // PR13-4
+        holds.put("airport_fee_cents", "INTEGER"); // PR13-4
         ADDED_COLUMNS.put("vehicle_holds", holds);
     }
 

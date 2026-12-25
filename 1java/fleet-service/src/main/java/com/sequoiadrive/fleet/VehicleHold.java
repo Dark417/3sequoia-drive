@@ -31,6 +31,10 @@ public class VehicleHold {
     // P7: a one-way rental to this location; until Holds.moveVehicle the hold counts as if it had no end. Null: back where it was, or moved.
     private Long dropoffLocationId;
 
+    // PR13-4 (card = A): a class hold's answer, so that a retry gives the same one. Null: not by class, or from before.
+    private Integer dailyRateCents;
+    private Integer airportFeeCents;
+
     protected VehicleHold() {}
 
     /** A reservation's hold; an empty code is none. */
@@ -58,10 +62,18 @@ public class VehicleHold {
 
     void setConfirmationCode(String code) { this.confirmationCode = code.isEmpty() ? null : code; }
 
+    /** PR13-4: what CreateClassHold answered. */
+    void answered(int dailyRateCents, int airportFeeCents) {
+        this.dailyRateCents = dailyRateCents;
+        this.airportFeeCents = airportFeeCents;
+    }
+
     /** The vehicle is at its drop-off location: the hold ends at endAt like any other. */
     void moved() { this.dropoffLocationId = null; }
 
     public Long getDropoffLocationId() { return dropoffLocationId; }
+    public Integer getDailyRateCents() { return dailyRateCents; }
+    public Integer getAirportFeeCents() { return airportFeeCents; }
     public Long getId() { return id; }
     public String getReservationId() { return reservationId; }
     public String getConfirmationCode() { return confirmationCode; }

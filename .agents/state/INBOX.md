@@ -3,7 +3,7 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
-## 2026-12-16 13:10 · from PC review job (Codex) · open
+## 2026-12-16 13:10 · from PC review job (Codex) · done (Fix #13: finding 4, 2026-12-24)
 
 **Fix these first** (merged PR #13, round 2): `reports/review/Codex Review PR13 2026-12-16.md`, 1 P1, 4 P2, 1 P3.
 
@@ -11,6 +11,7 @@
 - 4, 5 (P2) and 6 (P3): verify, then fix, one commit each (`Fix #13: <finding>`), with a test that is red before the fix, both stacks where it applies. 4 may need a new column (saved data): then write a decision card and leave it open.
 - They do not depend on the blocked P7-F2 and P7-F7 tasks.
 - Cloud session, 2026-12-16: 1, 2, 3 confirmed; 5 and 6 fixed with a test that was red before. 4 is confirmed and needs a new column: **card PR13-4** in `docs/Tasks.md` 8.4 (recommended: A). This entry stays open for that answer only.
+- Cloud session, 2026-12-24: card PR13-4 = A (user); finding 4 fixed on both stacks.
 
 ## 2026-12-15 19:50 · from Claude chat (planning session, for the user) · done e29fad5
 

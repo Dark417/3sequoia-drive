@@ -65,3 +65,6 @@ class VehicleHold(Base):
     confirmation_code: Mapped[str | None]
     # P7: a one-way rental to this location; until move_vehicle the hold counts as if it had no end. Null: back where it was, or moved.
     dropoff_location_id: Mapped[int | None] = mapped_column(ForeignKey("locations.id"))
+    # PR13-4 (card = A): a class hold's answer, so that a retry gives the same one. Null: not by class, or from before.
+    daily_rate_cents: Mapped[int | None]
+    airport_fee_cents: Mapped[int | None]

@@ -45,6 +45,8 @@ CREATE TABLE IF NOT EXISTS vehicle_holds (
 	created_at DATETIME, 
 	confirmation_code VARCHAR, 
 	dropoff_location_id INTEGER, 
+	daily_rate_cents INTEGER, 
+	airport_fee_cents INTEGER, 
 	PRIMARY KEY (id), 
 	FOREIGN KEY(vehicle_id) REFERENCES vehicles (id), 
 	UNIQUE (reservation_id), 

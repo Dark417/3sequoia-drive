@@ -46,7 +46,7 @@ class FleetTest {
             "vehicle_holds", "CREATE TABLE vehicle_holds ( id INTEGER NOT NULL, vehicle_id INTEGER NOT NULL,"
                     + " start_at DATETIME NOT NULL, end_at DATETIME NOT NULL, reservation_id VARCHAR NOT NULL,"
                     + " kind VARCHAR DEFAULT 'RESERVATION' NOT NULL, created_at DATETIME, confirmation_code VARCHAR,"
-                    + " dropoff_location_id INTEGER, PRIMARY KEY (id), FOREIGN KEY(vehicle_id) REFERENCES vehicles (id), UNIQUE (reservation_id),"
+                    + " dropoff_location_id INTEGER, daily_rate_cents INTEGER, airport_fee_cents INTEGER, PRIMARY KEY (id), FOREIGN KEY(vehicle_id) REFERENCES vehicles (id), UNIQUE (reservation_id),"
                     + " FOREIGN KEY(dropoff_location_id) REFERENCES locations (id) )",
             "ix_vehicle_holds_vehicle_id", "CREATE INDEX ix_vehicle_holds_vehicle_id ON vehicle_holds (vehicle_id)");
 
