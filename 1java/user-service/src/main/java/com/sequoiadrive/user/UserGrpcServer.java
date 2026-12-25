@@ -46,8 +46,9 @@ class UserGrpcServer extends LoopbackGrpcServer {
                 return;
             }
             String expires = row.get().getLicenseExpiresOn();
+            String phone = row.get().getFullName() == null || row.get().getPhone() == null ? "" : row.get().getPhone(); // P9: empty while no profile is saved
             response.onNext(Customer.newBuilder().setId(Ids.format(row.get().getId())).setEmail(row.get().getEmail())
-                    .setLicenseExpiresOn(expires == null ? "" : expires).build());
+                    .setLicenseExpiresOn(expires == null ? "" : expires).setPhone(phone).build());
             response.onCompleted();
         }
     }

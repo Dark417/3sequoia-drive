@@ -23,7 +23,8 @@ EVERY_SECONDS = 3600
 OLDER_THAN = timedelta(minutes=10)  # far more than any booking or change takes between the hold and the row
 ROUND_SECONDS = 60  # what is left then waits for the next hour
 CALL_SECONDS = 3
-LIVE = ("CONFIRMED", "ACTIVE")  # and, until fleet knows, a one-way rental that is back: its hold says where the vehicle belongs (P7)
+# P9: a request (PENDING) holds the vehicle, too. And, until fleet knows, a one-way rental that is back: its hold says where the vehicle belongs (P7)
+LIVE = ("CONFIRMED", "ACTIVE", "PENDING")
 
 
 def _over(stop_at: float, stop: asyncio.Event | None) -> bool:

@@ -102,12 +102,21 @@ public class Reservations {
                 .setParameter("id", id).setParameter("u", customerId).getResultList().stream().findFirst();
     }
 
+    /** P9: the reservations on this host's vehicles, newest first (by createdAt, then id). */
+    public List<Reservation> listForHost(String hostId) {
+        return em.createQuery("select r from Reservation r where r.hostId = :h order by r.createdAt desc, r.id", Reservation.class)
+                .setParameter("h", hostId).getResultList();
+    }
+
     /** The customer's reservations, newest first (by createdAt, then id). */
     public List<Reservation> list(String customerId) {
         return em.createQuery("select r from Reservation r where r.customerId = :u order by r.createdAt desc, r.id",
                         Reservation.class)
                 .setParameter("u", customerId).getResultList();
     }
+
+    /** P9: a request (PENDING) holds the vehicle and its authorization, too. */
+    static final List<ReservationStatus> LIVE = List.of(ReservationStatus.CONFIRMED, ReservationStatus.ACTIVE, ReservationStatus.PENDING);
 
     /**
      * P6: the holds that those of these reservations (by id) rely on which are live: CONFIRMED or ACTIVE. P7: and, until fleet knows,
@@ -116,14 +125,14 @@ public class Reservations {
     public Set<String> liveHolds(Set<String> ids) {
         // getResultList, not getResultStream: outside a transaction the EntityManager is closed before a stream is read, and it is empty.
         return em.createQuery("select r from Reservation r where r.id in :ids and (r.status in :live or r.movePending)", Reservation.class)
-                .setParameter("ids", ids).setParameter("live", List.of(ReservationStatus.CONFIRMED, ReservationStatus.ACTIVE))
+                .setParameter("ids", ids).setParameter("live", LIVE)
                 .getResultList().stream().map(Reservation::getHold).collect(Collectors.toSet());
     }
 
     /** P7: the authorizations that those of these reservations (by id) rely on which are live, or still have to be captured or given back. */
     public Set<String> reliedOnAuthorizations(Set<String> ids) {
         return em.createQuery("select r from Reservation r where r.id in :ids and (r.status in :live or r.paymentPending)", Reservation.class)
-                .setParameter("ids", ids).setParameter("live", List.of(ReservationStatus.CONFIRMED, ReservationStatus.ACTIVE))
+                .setParameter("ids", ids).setParameter("live", LIVE)
                 .getResultList().stream().map(Reservation::getAuthorizationKey).collect(Collectors.toSet());
     }
 
@@ -153,20 +162,51 @@ public class Reservations {
     public Reservation cancel(String confirmationCode, String customerId, Instant now) {
         Reservation row = find(confirmationCode, customerId).orElseThrow(
                 () -> new BusinessException("RESERVATION_NOT_FOUND", "no reservation '" + confirmationCode + "'"));
-        if (!row.canChange(now)) {
+        if (!row.canCancel(now)) {
             throw cannotCancel();
         }
         return tx.execute(status -> {
             int updated = em.createQuery("update Reservation r set r.status = :to,"
                             + " r.paymentPending = case when r.authorizationKey is null then false else true end"
                             + " where r.id = :id and r.customerId = :u and r.status = :from")
-                    .setParameter("to", ReservationStatus.CANCELLED).setParameter("from", ReservationStatus.CONFIRMED)
+                    // P9: from the status read, so a request the host accepted meanwhile is not cancelled by a cancel that read it PENDING
+                    .setParameter("to", ReservationStatus.CANCELLED).setParameter("from", row.getStatus())
                     .setParameter("id", row.getId()).setParameter("u", customerId).executeUpdate();
             if (updated != 1) {
                 throw cannotCancel();
             }
             // As it is now, with the hold to release: the dates may have changed since the read above (P6).
             return findById(row.getId(), customerId).orElseThrow();
+        });
+    }
+
+    /** P9, host operations: RESERVATION_NOT_FOUND unless it is on one of this host's vehicles. */
+    public Reservation findForHost(String confirmationCode, String hostId) {
+        return em.createQuery("select r from Reservation r where r.confirmationCode = :c and r.hostId = :h", Reservation.class)
+                .setParameter("c", confirmationCode).setParameter("h", hostId).getResultList().stream().findFirst().orElseThrow(
+                        () -> new BusinessException("RESERVATION_NOT_FOUND", "no reservation '" + confirmationCode + "'"));
+    }
+
+    /**
+     * P9, one conditional update (P9 Plan section 2): `from` to `to`, as the row is now; empty when another change won. From PENDING only
+     * before expiresAt (the time decides, not the job), from CONFIRMED only before pickupAt. {@code letGo}: the authorization is to be given
+     * back ({@link Pending}); {@code byHost}: cancelledByHost.
+     */
+    public Optional<Reservation> hostChanges(Reservation row, ReservationStatus from, ReservationStatus to, boolean letGo, boolean byHost, Instant now) {
+        return tx.execute(status -> {
+            int updated = em.createQuery("update Reservation r set"
+                            + (letGo ? " r.paymentPending = case when r.authorizationKey is null then false else true end," : "")
+                            + (byHost ? " r.cancelledByHost = true," : "")
+                            + " r.status = :to"
+                            + " where r.id = :id and r.status = :from and "
+                            + (from == ReservationStatus.PENDING ? "r.expiresAt > :now" : "r.pickupAt > :now"))
+                    .setParameter("to", to).setParameter("from", from)
+                    .setParameter("id", row.getId()).setParameter("now", now).executeUpdate();
+            if (updated != 1) {
+                return Optional.<Reservation>empty();
+            }
+            em.clear(); // the row as it is now, not the copy read before the update
+            return Optional.of(em.find(Reservation.class, row.getId()));
         });
     }
 

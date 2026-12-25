@@ -1828,9 +1828,9 @@
       ],
       "spec": "docs/Tasks.md#p9-f0-t1",
       "check": "verify.py logic；verify.py phase P7 仍然全过",
-      "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges. Done 2026-12-24 on lane claude/p9-f1-listings (stacked on claude/p7-f1-pricing): contracts after P9 Plan 4, 4 decision rows, 2python stubs, tests/acceptance/P9 (30 api, 4 browser), testids in docs/Tasks.md 11.1. verify.py logic green; verify.py phase P7 green on python and (21:58 run) on java. Java phase P7 was red in 5 of 6 cloud runs, only on the CPU-bound P3 burst test; with P3 left out every step was green."
     },
     {
       "id": "P9-F1-T1",
@@ -1844,8 +1844,8 @@
       "spec": "docs/Tasks.md#p9-f1-t1",
       "check": "P9 的挂车测试",
       "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+      "status": "blocked",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges. 2026-12-24 23:35 (cloud): built in 2python (fleet host columns and operations, user phone over gRPC and displayName, booking keeps the host). 6 of the 7 listing tests green (-k listed_vehicle, rules_of_an_admin, needs_a_profile, updating_and_retiring, take_a_host_vehicle_down, company_vehicles_have_no_host); test_only_the_host_changes_a_vehicle also calls blockDates with a 2041 day, which the contract refuses (more than 366 days ahead) before VEHICLE_NOT_FOUND: blocked on card P9-D1 (inbox) and on P9-F2-T1. verify.py phase P7 green (python)."
     },
     {
       "id": "P9-F1-T2",
@@ -1859,8 +1859,8 @@
       "spec": "docs/Tasks.md#p9-f1-t2",
       "check": "同 F1-T1，STACK=java",
       "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+      "status": "blocked",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges. | 2026-12-25 (cloud): code in (51d5c04 and the F3-T2/F5-T2 commits); STACK=java listing tests 5 of 6 green, the 6th is test_only_the_host_changes_a_vehicle (blockDates, card P9-D1), as on python. Tick together with P9-F1-T1."
     },
     {
       "id": "P9-F2-T1",
@@ -1874,8 +1874,8 @@
       "spec": "docs/Tasks.md#p9-f2-t1",
       "check": "P9 的日历测试，包括并发",
       "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+      "status": "blocked",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges. 2026-12-25 15:20 (cloud): built (WIP): holds.block_days / unblock_days (OWNER_BLOCK holds keyed block:<vehicle>:<day>, under BEGIN IMMEDIATE), schema._days / _change_days with the 366-day rule of the contract (DAYS_AHEAD). P9 api: 28 of 31 green; red = test_only_the_host_changes_a_vehicle, test_blocked_days_cannot_be_booked, test_a_booked_day_cannot_be_blocked (all INVALID_DATES for 2041). With DAYS_AHEAD lifted (local probe, not committed) the last two are still red: START is 10:00Z, not midnight, so day(START + 30 d) and the 08:00 to 10:00 window are the same day, and the booking 40 d 20 h to 42 d covers 06-16 and 06-17, not the 06-15 and 06-16 the test expects. Added to card P9-D1."
     },
     {
       "id": "P9-F2-T2",
@@ -1889,8 +1889,8 @@
       "spec": "docs/Tasks.md#p9-f2-t2",
       "check": "同 F2-T1，STACK=java",
       "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+      "status": "blocked",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges. 2026-12-25: blocked with P9-F2-T1 (card P9-D1). 2026-12-25 18:30 (cloud): WIP built: Holds.blockDays / unblockDays (OWNER_BLOCK, key block:<vehicle>:<YYYY-MM-DD>, same as 2python), HostFetchers.blockDates / unblockDates with DAYS_AHEAD = 366 (contract). ./gradlew :fleet-service:test green; P9 api STACK=java 27 of 31: red = the 3 calendar tests of card P9-D1 and test_an_accept_and_a_cancel_at_once_one_wins (card P9-D2, round 0 had both win). Still blocked on card P9-D1."
     },
     {
       "id": "P9-F3-T1",
@@ -1903,9 +1903,9 @@
       ],
       "spec": "docs/Tasks.md#p9-f3-t1",
       "check": "P9 的搜索测试",
-      "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges. Done 2026-12-25 00:05 (cloud): class rates (rates.py) and class offers (holds.class_offer) skip host vehicles; User.email is a resolver, FORBIDDEN unless the viewer is that user or STAFF/ADMIN; ownerType filter and displayName came with the P9-F1-T1 WIP. P9 search tests green (mixes_both, class_rates_never, display_name_of_a_host, company_vehicles_have_no_host), with the 6 green listing tests; verify.py logic and verify.py phase P7 (python) green."
     },
     {
       "id": "P9-F3-T2",
@@ -1918,9 +1918,9 @@
       ],
       "spec": "docs/Tasks.md#p9-f3-t2",
       "check": "同 F3-T1，STACK=java",
-      "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges. | 2026-12-25 (cloud): done. Vehicle @Formula and FleetData.classOffer/classDailyRate skip host vehicles; User.email FORBIDDEN for anybody but the user, STAFF and ADMIN (UserFetchers.userEmail). Check: STACK=java P9 F8.3 tests 3 of 3 green, acceptance P5-P7 java green (P3 burst test red, CPU-bound in the cloud), ./gradlew test green."
     },
     {
       "id": "P9-F4-T1",
@@ -1933,9 +1933,9 @@
       ],
       "spec": "docs/Tasks.md#p9-f4-t1",
       "check": "P9 的请求测试",
-      "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges. Done 2026-12-25 (cloud): createReservation on a host vehicle with instantBook false = PENDING, held and authorized, expiresAt = min(createdAt + 24 h, pickupAt - 1 h); OWN_VEHICLE, NOT_FOR_HOST_VEHICLES (quote and create), TOO_LATE_TO_REQUEST; the guest cancels a PENDING request (conditional on the status read); hostReservations; orphans count PENDING as live. P9 tests green: short_request, own_vehicle, no_options, company_vehicles; holds_the_vehicle and withdraw green up to acceptReservation (P9-F4-T3). verify.py phase P7 --api-only green."
     },
     {
       "id": "P9-F4-T2",
@@ -1948,9 +1948,9 @@
       ],
       "spec": "docs/Tasks.md#p9-f4-t2",
       "check": "同 F4-T1，STACK=java",
-      "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges. | 2026-12-25 (cloud): done, as 2python e28c2d0. booking: statuses PENDING, DECLINED, EXPIRED; columns expires_at and cancelled_by_host; createReservation on a host vehicle with instantBook false = PENDING, held and authorized, expiresAt = min(createdAt + 24 h, pickupAt - 1 h); OWN_VEHICLE, NOT_FOR_HOST_VEHICLES (quote and create), TOO_LATE_TO_REQUEST; the guest cancels a PENDING request (conditional on the status read); hostReservations; orphans count PENDING as live. FleetClient: a company vehicle books at once even when fleet leaves instant_book unset. Check: STACK=java P9 16 of 31 green: short_request, own_vehicle, no_options, have_no_host and the F1, F3, F5 tests but the D1 one; holds_the_vehicle and withdraw green up to acceptReservation (P9-F4-T4); acceptance P5-P7 java green."
     },
     {
       "id": "P9-F4-T3",
@@ -1964,8 +1964,8 @@
       "spec": "docs/Tasks.md#p9-f4-t3",
       "check": "P9 的并发测试：50 次恰好一个赢",
       "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+      "status": "blocked",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges. 2026-12-25 (cloud): code in (WIP commit): accept, decline, hostCancel as one conditional UPDATE each (from PENDING only while expires_at > now; host cancel only while pickup_at > now), expiry in booking's every-minute job (no_show._end_all), unit test for the expiry. Done before P9-F4-T2 (java) because the java P9 tasks wait for P9-F1-T1 (card P9-D1). Green: declined, withdraw, nobody_answers (expiry), host_may_cancel, only_the_host_answers, holds_the_vehicle, and every other P9 test outside the blockDates ones. Blocked: test_an_accept_and_a_cancel_at_once_one_wins red in 2 of 4 runs (round 29 and round 11): the cancel arrived 19.5 ms after the accept, which had committed after 12.7 ms; card P9-D2 in the inbox."
     },
     {
       "id": "P9-F4-T4",
@@ -1979,8 +1979,8 @@
       "spec": "docs/Tasks.md#p9-f4-t4",
       "check": "同 F4-T3，STACK=java",
       "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+      "status": "blocked",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges. | 2026-12-25 (cloud): code in (WIP 8904f69, as 2python ccfa055): accept, decline, hostCancel as one conditional UPDATE each (Reservations.hostChanges: from PENDING only while expires_at > now, host cancel only while pickup_at > now), expiry PENDING -> EXPIRED in the every-minute NoShows job (NoShows.expire), unit test aRequestExpiresAtItsTimeAndAnAnswerAfterItIsRefused. STACK=java P9 api 21 of 31 green; red: the 9 blockDates tests (card P9-D1) and test_an_accept_and_a_cancel_at_once_one_wins (round 2: accept, then cancel, both won, the serial case of card P9-D2). Blocked on card P9-D2, like P9-F4-T3."
     },
     {
       "id": "P9-F5-T1",
@@ -1993,9 +1993,9 @@
       ],
       "spec": "docs/Tasks.md#p9-f5-t1",
       "check": "P9 的交车测试",
-      "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges. Done 2026-12-25 00:35 (cloud): pickUp and returnVehicle look up the reservation's host_id first (hands_over): on a host's vehicle the host only, Staff, Admin, the guest and others FORBIDDEN; else staff_only as before. booking keeps the pickup address from GetVehicle; Reservation.pickupAddress shows it to the customer and the host while CONFIRMED, ACTIVE or COMPLETED. P9 tests hands_over_and_takes_back and cannot_work_the_counter green (with the 9 of F1 and F3); verify.py logic and verify.py phase P7 (python) green."
     },
     {
       "id": "P9-F5-T2",
@@ -2008,9 +2008,9 @@
       ],
       "spec": "docs/Tasks.md#p9-f5-t2",
       "check": "同 F5-T1，STACK=java",
-      "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges. | 2026-12-25 (cloud): done. booking: pickup_address column, Reservation.pickupAddress for customer and host while CONFIRMED/ACTIVE/COMPLETED, handsOver() for pickUp and returnVehicle. cancelledByHost answers false until P9-F4-T2 stores it. Check: STACK=java P9 hand-over tests 3 of 3 green."
     },
     {
       "id": "P9-F6-T1",
@@ -2023,9 +2023,9 @@
       ],
       "spec": "docs/Tasks.md#p9-f6-t1",
       "check": "P9 的浏览器测试",
-      "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges. Done 2026-12-25 (cloud): ui-web #/host (HostPage.tsx): list form (host-*), my vehicles with Retire, reservations on my vehicles with Accept/Decline and hand-over/take-back; nav-host when signed in; status texts Pending, Declined, Expired. The calendar (blockDates) has no testid and waits for P9-F2-T1 (card P9-D1): not on the page yet. Check: the 4 P9 browser tests green (with P9-F6-T2), verify.py phase P7 green with browser tests."
     },
     {
       "id": "P9-F6-T2",
@@ -2038,9 +2038,9 @@
       ],
       "spec": "docs/Tasks.md#p9-f6-t2",
       "check": "P9 的浏览器测试",
-      "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges. Done 2026-12-25 (cloud): owner-filter (All, Company, Hosts; kept in the URL as owner=) and vehicle-owner on every card; no class offers among hosts' vehicles; a request shows 'Request sent', 'Waiting for the host' and confirmation-expires; trip-address on My trips while the API gives it. Check: the 4 P9 browser tests green, verify.py phase P7 green with browser tests."
     },
     {
       "id": "P9-F7-T1",

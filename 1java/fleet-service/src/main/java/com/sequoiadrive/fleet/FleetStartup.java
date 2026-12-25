@@ -8,7 +8,7 @@ import javax.sql.DataSource;
 import org.springframework.boot.sql.init.dependency.DependsOnDatabaseInitialization;
 import org.springframework.stereotype.Component;
 
-/** Runs once after schema.sql and before the first request: the columns P6 and P7 added, for an older database. */
+/** Runs once after schema.sql and before the first request: the columns P6, P7 and P9 added, for an older database. */
 @Component
 @DependsOnDatabaseInitialization
 class FleetStartup {
@@ -20,7 +20,12 @@ class FleetStartup {
         locations.put("opening_hours", "VARCHAR");
         locations.put("airport_fee_cents", "INTEGER DEFAULT 0 NOT NULL"); // P7
         ADDED_COLUMNS.put("locations", locations);
-        ADDED_COLUMNS.put("vehicles", Map.of("retired_at", "DATETIME"));
+        Map<String, String> vehicles = new LinkedHashMap<>();
+        vehicles.put("retired_at", "DATETIME");
+        vehicles.put("owner_id", "VARCHAR"); // P9
+        vehicles.put("instant_book", "BOOLEAN DEFAULT 1 NOT NULL"); // P9
+        vehicles.put("pickup_address", "VARCHAR"); // P9
+        ADDED_COLUMNS.put("vehicles", vehicles);
         Map<String, String> holds = new LinkedHashMap<>();
         holds.put("kind", "VARCHAR DEFAULT 'RESERVATION' NOT NULL");
         holds.put("created_at", "DATETIME");

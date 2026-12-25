@@ -54,12 +54,14 @@ class FleetServicer(fleet_pb2_grpc.FleetServiceServicer):
         except ValueError as e:
             await context.abort(grpc.StatusCode.INVALID_ARGUMENT, str(e))
         async with self._sf() as session:
-            found = (await session.execute(select(daily_rate(), Location.id, Location.airport_fee_cents)
+            found = (await session.execute(select(daily_rate(), Location.id, Location.airport_fee_cents, Vehicle.owner_id, Vehicle.instant_book,
+                                                  Vehicle.pickup_address)
                                            .join_from(Vehicle, Location).where(Vehicle.id == vehicle_id))).one_or_none()
         if found is None:
             await context.abort(grpc.StatusCode.NOT_FOUND, f"vehicle {request.vehicle_id} not found")
-        rate, location_id, airport_fee = found
-        return fleet_pb2.GetVehicleResponse(vehicle_id=str(vehicle_id), daily_rate_cents=rate, location_id=str(location_id), airport_fee_cents=airport_fee)
+        rate, location_id, airport_fee, owner_id, instant_book, address = found
+        return fleet_pb2.GetVehicleResponse(vehicle_id=str(vehicle_id), daily_rate_cents=rate, location_id=str(location_id), airport_fee_cents=airport_fee,
+                                            owner_id=owner_id or "", instant_book=instant_book or not owner_id, pickup_address=address or "")
 
     async def CreateHold(self, request, context):
         try:

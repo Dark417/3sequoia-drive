@@ -3,6 +3,38 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-25 00:18 · from cloud session (P9-F4-T3, for the user) · open
+
+**Decision card P9-D2: the locked accept-against-cancel test cannot be green every time**
+
+Problem: `test_an_accept_and_a_cancel_at_once_one_wins` sends acceptReservation (host) and cancelReservation (guest) "at once", 50 times, and wants exactly one to win. In 2 of 4 runs in the cloud container one of the 50 rounds had both win. Measured (debug log in booking): the accept arrived first and committed after 12.7 ms; the cancel only arrived 19.5 ms after the accept, read CONFIRMED and cancelled it. That is two changes one after the other, and both are allowed by the contract (CONFIRMED -> CANCELLED is the customer's right). No implementation can refuse the second one, so the test depends on how close the two requests arrive. Everything else of P9-F4-T3 is green (decline, expiry by time and by the job, host cancel, only the host answers).
+
+| Option | What | Cost |
+|---|---|---|
+| A (recommended) | The test races acceptReservation against declineReservation (both need PENDING, so one after the other the second is always CANNOT_ACCEPT): exactly one wins, every time | one planner commit, about 4 lines in `tests/acceptance/P9/test_hosts_api.py`; accept against cancel is no longer raced in the acceptance tests (the unit test and the conditional UPDATE still cover it) |
+| B | Keep accept against cancel, but also accept the serial outcome: both won, then the final status is CANCELLED, the vehicle is free and the authorization voided | one planner commit, about 6 lines; the test then also passes when the two never overlapped |
+| C | Keep the test as it is | P9-F4-T3 stays red about every other run; a red check blocks the merge (AGENTS.md 8) |
+
+Answer here (e.g. `P9-D2 = A`); the next session makes that planner commit and ticks P9-F4-T3.
+
+Status 2026-12-25 02:50 (cloud): java has the same code now (P9-F4-T4, WIP 8904f69) and shows the same: in one run round 2 had the accept and then the cancel both win. P9-F4-T4 is blocked on this card too.
+
+## 2026-12-24 23:30 · from cloud session (P9-F1-T1, for the user) · open
+
+**Decision card P9-D1: the locked P9 tests and the contract disagree on how far ahead a day can be blocked**
+
+Problem: `fleet.graphqls` (P9-F0-T1) says blockDates and unblockDates refuse a day "more than 366 days ahead" with INVALID_DATES, checked before VEHICLE_NOT_FOUND. The locked tests block days in 2041 (`START`) and expect them to work (`test_blocked_days_cannot_be_booked`, `test_only_the_host_changes_a_vehicle`), and also expect a day 400 days from now to be INVALID_DATES (`test_days_that_are_not_allowed`). No rule passes both, so P9-F1-T1 (one test) and P9-F2-T1 (most calendar tests) cannot be green. Either fix is an edit to `contracts/` or to `tests/acceptance/P9`, which is yours.
+
+| Option | What | Cost |
+|---|---|---|
+| A (recommended) | Drop "more than 366 days ahead" from the contract and the 400-day case from `test_days_that_are_not_allowed`; a call takes at most 366 days instead (bounded work per call) | one planner commit, two lines; tests far in the future keep working |
+| B | Keep the 366-day rule; move `START` in test_hosts_api.py to a few days from now (UTC midnight) | more test lines change; tests near now meet PICKUP_IN_PAST and expiry edges; riskier |
+| C | Keep the rule, drop the 2041 day from the two tests | the calendar tests lose their far-future window; the host-only test checks blockDates on today's days |
+
+Answer here (e.g. `P9-D1 = A`); the next session makes that planner commit, then finishes P9-F1-T1 and P9-F2-T1.
+
+Status 2026-12-25 15:20 (cloud): python blockDates and unblockDates are built (WIP, P9-F2-T1) with the contract's 366-day rule. **A second defect in the same tests**: `START` is 2041-05-06 **10:00Z**, but `test_blocked_days_cannot_be_booked` and `test_a_booked_day_cannot_be_blocked` count days as if it were midnight. With the 366-day rule lifted (local probe) both stay red: the window `first - 2 h` to `first` (08:00 to 10:00) lies on the blocked day itself, and the booking `START + 40 d 20 h` to `START + 42 d` (06-16 06:00 to 06-17 10:00) covers 06-16 and 06-17, where the test expects 06-15 and 06-16. So option A needs one more line: the two tests count from `START.replace(hour=0)` (or a `MIDNIGHT` constant). Option B (move `START` to a near midnight) fixes both at once. Every other P9 calendar test is green (the block-against-booking race 10 of 10, the refused days, only the host).
+
 ## 2026-12-24 20:45 · from PC review job (Codex) · open
 
 **Fix these first** (PR #14, P7, round 2): `reports/review/Codex Review PR14 2026-12-24 Round 2.md`, 1 P1, 1 P2.

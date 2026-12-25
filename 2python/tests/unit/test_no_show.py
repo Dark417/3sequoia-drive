@@ -247,3 +247,19 @@ def test_the_grace_period_comes_from_the_environment(monkeypatch):
         monkeypatch.setenv("NO_SHOW_GRACE_HOURS", bad)
         with pytest.raises(RuntimeError, match="NO_SHOW_GRACE_HOURS"):
             no_show.load_grace()
+
+
+async def test_a_request_expires_at_its_time_and_an_answer_after_it_is_refused(ctx, code):  # noqa: F811  (P9-F4-T3)
+    async with ctx["session_factory"]() as session:
+        await session.execute(text("UPDATE reservations SET status = 'PENDING', expires_at = :t, host_id = 'host'"),
+                              {"t": (ctx["clock"].now + timedelta(hours=1)).strftime("%Y-%m-%d %H:%M:%S.000000")})
+        await session.commit()
+    job = no_show.expire_requests
+    ctx["clock"].now += timedelta(minutes=59, seconds=59)
+    assert await job(ctx["session_factory"], ctx["fleet"], ctx["payments"], ctx["clock"]()) == 0 and await status(ctx, code) == "PENDING"
+    ctx["clock"].now += timedelta(seconds=1)
+    host = {**ctx, "customer_id": "host"}
+    assert await error_of(host, "mutation($c: String!) { acceptReservation(confirmationCode: $c) { status } }", c=code) == "CANNOT_ACCEPT", (
+        "the time decides, not the job")
+    assert await job(ctx["session_factory"], ctx["fleet"], ctx["payments"], ctx["clock"]()) == 1 and await status(ctx, code) == "EXPIRED"
+    assert await job(ctx["session_factory"], ctx["fleet"], ctx["payments"], ctx["clock"]()) == 0 and len(ctx["fleet"].released) == 1

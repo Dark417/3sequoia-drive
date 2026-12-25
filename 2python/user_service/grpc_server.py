@@ -28,6 +28,7 @@ class UserServicer(user_pb2_grpc.UserServiceServicer):
         return user_pb2.Customer(
             id=str(row.id), email=row.email,
             license_expires_on=row.license_expires_on.isoformat() if row.license_expires_on else "",
+            phone=(row.phone or "") if row.full_name is not None else "",  # P9: empty while no profile is saved
         )
 
 

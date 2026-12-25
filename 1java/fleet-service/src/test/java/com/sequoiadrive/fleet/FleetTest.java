@@ -31,7 +31,7 @@ class FleetTest {
     @Autowired ObjectMapper json;
 
     // The `sql` column of sqlite_master as SQLAlchemy writes it for 2python/fleet_service/models.py
-    // (read from a database created by 2python on 2026-12-15); only the whitespace is normalised.
+    // (read from a database created by 2python on 2026-12-15; vehicles again on 2026-12-25, P9); only the whitespace is normalised.
     static final Map<String, String> PYTHON_SQL = Map.of(
             "class_rates", "CREATE TABLE class_rates ( location_id INTEGER NOT NULL, vehicle_class VARCHAR NOT NULL,"
                     + " daily_rate_cents INTEGER NOT NULL, PRIMARY KEY (location_id, vehicle_class),"
@@ -42,7 +42,8 @@ class FleetTest {
             "vehicles", "CREATE TABLE vehicles ( id INTEGER NOT NULL, make VARCHAR NOT NULL, model VARCHAR NOT NULL,"
                     + " year INTEGER NOT NULL, vehicle_class VARCHAR NOT NULL, seats INTEGER NOT NULL,"
                     + " transmission VARCHAR NOT NULL, daily_rate_cents INTEGER NOT NULL, location_id INTEGER NOT NULL,"
-                    + " retired_at DATETIME, PRIMARY KEY (id), FOREIGN KEY(location_id) REFERENCES locations (id) )",
+                    + " retired_at DATETIME, owner_id VARCHAR, instant_book BOOLEAN DEFAULT 1 NOT NULL, pickup_address VARCHAR,"
+                    + " PRIMARY KEY (id), FOREIGN KEY(location_id) REFERENCES locations (id) )",
             "vehicle_holds", "CREATE TABLE vehicle_holds ( id INTEGER NOT NULL, vehicle_id INTEGER NOT NULL,"
                     + " start_at DATETIME NOT NULL, end_at DATETIME NOT NULL, reservation_id VARCHAR NOT NULL,"
                     + " kind VARCHAR DEFAULT 'RESERVATION' NOT NULL, created_at DATETIME, confirmation_code VARCHAR,"

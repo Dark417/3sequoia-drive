@@ -750,6 +750,23 @@ class BookingFetchersTest {
         clock.now = NOW;
     }
 
+    @Test
+    void aRequestExpiresAtItsTimeAndAnAnswerAfterItIsRefused() { // P9-F4-T4 (2python: test_no_show.py, the same name)
+        String c = (String) create("1", P, R).get("confirmationCode");
+        jdbc.update("update reservations set status = 'PENDING', expires_at = ?, host_id = '8'",
+                new UtcDateTimeText().convertToDatabaseColumn(clock.now.plus(java.time.Duration.ofHours(1))));
+        clock.now = clock.now.plus(java.time.Duration.ofMinutes(59)).plusSeconds(59);
+        assertEquals(0, noShows.expire());
+        assertEquals("PENDING", statusOf(c));
+        clock.now = clock.now.plusSeconds(1);
+        assertEquals("CANNOT_ACCEPT", counterCode(executeAs("8", "mutation($c: String!) { acceptReservation(confirmationCode: $c) { status } }",
+                Map.of("c", c))), "the time decides, not the job");
+        assertEquals(1, noShows.expire());
+        assertEquals("EXPIRED", statusOf(c));
+        assertEquals(0, noShows.expire());
+        assertEquals(1, FLEET.released().size());
+    }
+
     /** `n` CONFIRMED reservations that are due, straight into the table; fleet answers every call after `delayMillis`. */
     void backlog(int n, long delayMillis) {
         Instant pickup = Instant.parse(P);

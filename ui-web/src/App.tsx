@@ -7,6 +7,7 @@ import { gql } from './graphql';
 import BrowsePage from './BrowsePage';
 import ClassPage from './ClassPage';
 import DetailPage from './DetailPage';
+import HostPage from './HostPage';
 import StaffPage from './StaffPage';
 import TripsPage from './TripsPage';
 import { useHashRoute } from './useHashRoute';
@@ -61,8 +62,8 @@ export default function App() {
     if (token && (path === '/login' || path === '/register')) window.location.replace(safeNext(params.get('next')) ?? '#/');
   }, [token, path, params]);
 
-  // My trips and My account need an account: send a signed-out customer to log in and come back.
-  const needsLogin = (path === '/trips' || path === '/account') && !token;
+  // My trips, My account and (P9) Host need an account: send a signed-out customer to log in and come back.
+  const needsLogin = (path === '/trips' || path === '/account' || path === '/host') && !token;
   useEffect(() => {
     // getToken(): a login that finished after this render but before this effect must not be sent back to Log in.
     if (needsLogin && !getToken() && window.location.hash.startsWith(`#${path}`)) window.location.replace(loginHash(`#${path}`));
@@ -80,6 +81,7 @@ export default function App() {
             <a href="#/" data-testid="nav-browse">Browse</a>
             <a href="#/trips" data-testid="nav-trips">My trips</a>
             {token && <a href="#/account" data-testid="nav-account">My account</a>}
+            {token && <a href="#/host" data-testid="nav-host">Host</a>}
             {isStaff(token) && <a href="#/staff" data-testid="nav-staff">Counter</a>}
             {isAdmin(token) && <a href="#/admin" data-testid="nav-admin">Fleet</a>}
             <span className="nav-session">
@@ -109,6 +111,8 @@ export default function App() {
             needsLogin ? null : <TripsPage key={token} />
           ) : path === '/account' ? (
             needsLogin ? null : <AccountPage key={token} />
+          ) : path === '/host' ? (
+            needsLogin ? null : <HostPage key={token} />
           ) : path === '/staff' ? (
             isStaff(token) ? <StaffPage key={token} /> : <p className="notice error" data-testid="staff-forbidden" role="alert">Only staff can open this page.</p>
           ) : path === '/admin' ? (

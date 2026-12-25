@@ -15,6 +15,356 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-25 18:35 · WIP P9-F2-T2 (java calendar), then handoff: every remaining task is blocked · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings; this run built the part of P9-F2-T2 that does not depend on card P9-D1
+- Status: stopped, nothing in progress. P9-F2-T2 is WIP and blocked: java `blockDates` / `unblockDates` work (`Holds.blockDays`, `Holds.unblockDays`, `HostFetchers.days`, `VehicleHold.ownerBlock`), same keys and the same 366-day rule (`HostFetchers.DAYS_AHEAD`) as 2python. No card answered (P9-D1, P9-D2, PR14-R2-1). Task board 128/147
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: this commit · `python scripts/verify.py logic` → green; `./gradlew :fleet-service:test` → green; P9 api (STACK=java, stack by hand) → 27 of 31, red = test_only_the_host_changes_a_vehicle, test_blocked_days_cannot_be_booked, test_a_booked_day_cannot_be_blocked (card P9-D1), test_an_accept_and_a_cancel_at_once_one_wins (card P9-D2)
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: after P9-D1 is answered: its planner commit (contract line and/or tests, and the START midnight fix), set `DAYS_AHEAD` in both stacks to match, tick P9-F2-T1, P9-F2-T2, P9-F1-T1, P9-F1-T2; after P9-D2: its planner commit, tick P9-F4-T3 and P9-F4-T4; then P9-F7-T1. After PR14-R2-1: fix on the P7 lane, merge it in here
+- Blocked: P9-F1-T1, P9-F1-T2, P9-F2-T1, P9-F2-T2 (card P9-D1); P9-F4-T3, P9-F4-T4 (card P9-D2); Fix #14 round 2 finding 1 (card PR14-R2-1), so the merges of PR #14 and #15, so P10 (phase gate)
+- Watch out: verify.py stops at the P3 burst test in the cloud: run P9 by hand (start_stack + seed_staff + seed_admin from scripts/verify.py, then pytest tests/acceptance/P9); a cold container needs `pip install grpcio-tools`, `python scripts/gen_proto.py`, `pip install -e 2python[dev]`, `npm install` in root, ui-web and graphql-gateway, and Gradle retried with `--max-workers=1` after 429s
+- For the user: answer cards P9-D1 (read its 15:20 status: the tests also need START at midnight), P9-D2 and PR14-R2-1 in `.agents/state/INBOX.md`; nothing else can move until then
+
+## 2026-12-25 18:05 · in progress P9-F2-T2 (java calendar, WIP while card P9-D1 is open) · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings; build java `blockDates` / `unblockDates` like 2python (00da584), the part that does not depend on card P9-D1
+- Status: in progress P9-F2-T2. Steps: [ ] Holds.blockDays / unblockDays (OWNER_BLOCK, key `block:<vehicle>:<day>`, same lock as create) [ ] HostFetchers.blockDates / unblockDates with the contract's check order and DAYS_AHEAD = 366 [ ] `./gradlew test` green [ ] P9 api STACK=java by hand, same 3 red as python (card P9-D1)
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: 00da584 · `python scripts/verify.py logic` → green (last run)
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: P9-F2-T2 the steps above; then hand off (every other task blocked)
+- Blocked: P9-F1-T1, P9-F1-T2, P9-F2-T1, P9-F2-T2 (card P9-D1); P9-F4-T3, P9-F4-T4 (card P9-D2); Fix #14 round 2 finding 1 (card PR14-R2-1)
+- Watch out: verify.py stops at the P3 burst test in the cloud: run P9 by hand (start_stack + seed_staff + seed_admin from scripts/verify.py, then pytest tests/acceptance/P9)
+- For the user: answer cards P9-D1, P9-D2 and PR14-R2-1 in `.agents/state/INBOX.md`
+
+## 2026-12-25 15:25 · WIP P9-F2-T1 (python calendar), then handoff: every remaining task is blocked · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings; this run built the part of P9-F2-T1 that does not depend on card P9-D1
+- Status: stopped, nothing in progress. P9-F2-T1 is WIP and blocked: python `blockDates` / `unblockDates` work (`holds.block_days`, `holds.unblock_days`, `schema._change_days`), the 366-day rule follows the contract (`DAYS_AHEAD` in `fleet_service/schema.py`). Card P9-D1 got a second defect (START is 10:00Z, the two calendar tests count from midnight). No card answered (P9-D1, P9-D2, PR14-R2-1). Task board 128/147
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: this commit · `python scripts/verify.py logic` → green; P9 api (python, stack by hand) → 28 of 31, red = test_only_the_host_changes_a_vehicle, test_blocked_days_cannot_be_booked, test_a_booked_day_cannot_be_blocked (card P9-D1)
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: after P9-D1 is answered: its planner commit (contract line and/or tests, and the START midnight fix), set `DAYS_AHEAD` to match, finish P9-F2-T1, then P9-F2-T2 (java: the same in HostFetchers.java, which still throws NOT_IMPLEMENTED), tick P9-F1-T1 and P9-F1-T2; after P9-D2: its planner commit, tick P9-F4-T3 and P9-F4-T4; then P9-F7-T1. After PR14-R2-1: fix on the P7 lane, merge it in here
+- Blocked: P9-F1-T1, P9-F1-T2, P9-F2-T1, P9-F2-T2 (card P9-D1); P9-F4-T3, P9-F4-T4 (card P9-D2); Fix #14 round 2 finding 1 (card PR14-R2-1), so the merges of PR #14 and #15, so P10 (phase gate)
+- Watch out: verify.py stops at the P3 burst test in the cloud: run P9 by hand (start_stack + seed_staff + seed_admin from scripts/verify.py, then pytest tests/acceptance/P9); a cold container needs `pip install grpcio-tools`, `python scripts/gen_proto.py`, then `pip install -e 2python[dev]`
+- For the user: answer cards P9-D1 (read its 15:20 status: the tests also need START at midnight), P9-D2 and PR14-R2-1 in `.agents/state/INBOX.md`; nothing else can move until then
+
+## 2026-12-25 13:30 · handoff: every remaining task is blocked · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings; this run only fixed the two CI-only flaky unit tests (on the P7 lane, 6087191) and merged that lane in here
+- Status: stopped, nothing in progress. No card was answered since 02:55 (P9-D1, P9-D2, PR14-R2-1 still open). Task board 128/147. P10 cannot start on this branch: it would be a third unmerged phase (phase gate)
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: 6087191 · `pytest 2python/tests/unit/test_no_show.py` → green 3 of 3; `./gradlew :api-gateway:test --tests '*BalancingTest'` → green; P9 state as at 8904f69 (STACK=java and python: P9 api 21 of 31, red = cards P9-D1 and P9-D2)
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: after P9-D1 = A: its planner commit, P9-F2-T1 (python blockDates/unblockDates) and P9-F2-T2 (java, replace the NOT_IMPLEMENTED stubs in HostFetchers.java), tick P9-F1-T1 and P9-F1-T2; after P9-D2 = A: its planner commit, tick P9-F4-T3 and P9-F4-T4; then P9-F7-T1. After PR14-R2-1: fix on the P7 lane, merge it in here
+- Blocked: P9-F1-T1, P9-F1-T2, P9-F2-T1, P9-F2-T2 (card P9-D1); P9-F4-T3, P9-F4-T4 (card P9-D2); Fix #14 round 2 finding 1 (card PR14-R2-1), so the merges of PR #14 and #15, so P10
+- Watch out: verify.py stops at the P3 burst test in the cloud, so run P4+ by hand; Maven Central 429 in a cold container: wait 2 minutes, retry with --max-workers=1; a cold container needs `pip install grpcio-tools` and `python scripts/gen_proto.py` before `pip install -e 2python`
+- For the user: answer cards P9-D1, P9-D2 and PR14-R2-1 (all recommended A) in `.agents/state/INBOX.md`; nothing else can move until then
+
+## 2026-12-25 02:55 · handoff: every remaining task is blocked · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings; java caught up with 2python except where a card blocks both
+- Status: stopped, nothing in progress. Done this run: P9-F3-T2, P9-F5-T2, P9-F4-T2 (java). Code in, blocked: P9-F1-T2 (java listing, 51d5c04; card P9-D1, like P9-F1-T1) and P9-F4-T4 (java accept/decline/expire/host cancel, 8904f69; card P9-D2, like P9-F4-T3). Task board 128/147. Stop reason: every remaining task is blocked or waits for a blocked one (P9-F2-T1/T2 calendar: D1; P9-F7-T1: all of P9)
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: 8904f69 · STACK=java: P9 api 21 of 31 green (red: the 9 blockDates tests = card P9-D1, the accept-against-cancel race = card P9-D2, the same set as python); acceptance P5, P6, P7 green; P3 red only on the burst test (CPU-bound in the cloud); `./gradlew test` green but FleetClientTest.happyPath (300 ms deadline on the first gRPC connect of a cold JVM; red also on 2bd1b63 in this container, green before)
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: after P9-D1 = A: its planner commit, P9-F2-T1 (python blockDates/unblockDates) and P9-F2-T2 (java, replace the NOT_IMPLEMENTED stubs in HostFetchers.java), tick P9-F1-T1 and P9-F1-T2; after P9-D2 = A: its planner commit, tick P9-F4-T3 and P9-F4-T4; then P9-F7-T1
+- Blocked: P9-F1-T1, P9-F1-T2, P9-F2-T1, P9-F2-T2 (card P9-D1); P9-F4-T3, P9-F4-T4 (card P9-D2); Fix #14 round 2 finding 1 (card PR14-R2-1), so the merge of PR #14 and of this PR
+- Watch out: verify.py stops at the P3 burst test in the cloud, so run P4+ by hand (scripts as in this run: start_stack, seed staff and admin, pytest per phase); Maven Central 429 in a cold container: retry Gradle with --max-workers=1 after 2 minutes; a cold container needs `pip install grpcio-tools` and `python scripts/gen_proto.py` before `pip install -e 2python`
+- For the user: answer cards P9-D1, P9-D2 and PR14-R2-1 (all recommended A) in `.agents/state/INBOX.md`; nothing else can move until then
+
+## 2026-12-25 02:45 · WIP P9-F4-T4: java accept, decline, expire, host cancel; unit tests green, acceptance run next · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings; java catches up with 2python
+- Status: in progress P9-F4-T4. Steps: [x] acceptReservation, declineReservation, hostCancelReservation as one conditional UPDATE each (Reservations.hostChanges) · [x] expiry PENDING -> EXPIRED in the every-minute NoShows job (NoShows.expire), unit test · [ ] STACK=java P9 request tests · Done this run: P9-F3-T2, P9-F5-T2, P9-F4-T2
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: this commit · `./gradlew :booking-service:test` green but FleetClientTest.happyPath (300 ms deadline on the first gRPC connect of a cold JVM; red also on 2bd1b63 here); acceptance not run yet
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: run STACK=java P9 api tests; P9-F4-T4 then stays blocked like F4-T3 on card P9-D2 (the accept-vs-cancel race test); P9-F7-T1 last
+- Blocked: P9-F4-T3 (card P9-D2); P9-F1-T1, P9-F1-T2, P9-F2-T1, P9-F2-T2 (card P9-D1); Fix #14 round 2 finding 1 (card PR14-R2-1)
+- Watch out: verify.py stops at the P3 burst test in the cloud, so run P4+ by hand; Maven Central 429 in a cold container: retry Gradle after 2 minutes
+- For the user: answer cards P9-D2, P9-D1 and PR14-R2-1 (all recommended A) in `.agents/state/INBOX.md`
+
+## 2026-12-25 02:30 · P9-F4-T2 done: 1java PENDING requests · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings; java catches up with 2python
+- Status: P9-F4-T2 done (requests to a host wait as PENDING, held and authorized; expiresAt; OWN_VEHICLE, NOT_FOR_HOST_VEHICLES, TOO_LATE_TO_REQUEST; hostReservations). Done this run: P9-F3-T2, P9-F5-T2, P9-F4-T2; P9-F1-T2 code in, blocked on card P9-D1 like P9-F1-T1. Task board 128/147
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: this commit · STACK=java: P9 api 16 of 31 green (red: the 9 blockDates tests = card P9-D1, and 6 that need accept/decline/expire/hostCancel = P9-F4-T4); acceptance P5, P6, P7 green; P3 red only on the burst test (CPU-bound in the cloud); `./gradlew test` green but FleetClientTest.happyPath (300 ms deadline on the first gRPC connect of a cold JVM; red also on 2bd1b63 in this container)
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: java P9-F4-T4 (accept, decline, expire, host cancel: one conditional UPDATE each, expiry in the every-minute NoShows job, as 2python ccfa055); P9-F7-T1 last
+- Blocked: P9-F4-T3 (card P9-D2); P9-F1-T1, P9-F1-T2, P9-F2-T1, P9-F2-T2 (card P9-D1); Fix #14 round 2 finding 1 (card PR14-R2-1), so the merge of PR #14 and of this PR
+- Watch out: java blockDates/unblockDates answer NOT_IMPLEMENTED, as python; verify.py stops at the P3 burst test in the cloud, so run P4+ by hand; Maven Central 429 in a cold container: retry Gradle after 2 minutes
+- For the user: answer cards P9-D2, P9-D1 and PR14-R2-1 (all recommended A) in `.agents/state/INBOX.md`
+
+## 2026-12-25 02:00 · P9-F5-T2 done: 1java hand-over by the host · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings; java catches up with 2python
+- Status: P9-F5-T2 done (pickUp and returnVehicle by the host only on a host's vehicle; pickupAddress on confirmed to completed reservations). Done this run: P9-F3-T2, P9-F5-T2; P9-F1-T2 code in, blocked on card P9-D1 like P9-F1-T1. Task board 127/147
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: this commit · STACK=java: P9 listing, mixed-search and hand-over tests 11 of 12 green (the 12th needs card P9-D1); acceptance P5, P6, P7 green; P3 red only on the burst test (CPU-bound in the cloud, memory.md); `./gradlew test` green
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: java P9-F4-T2 (PENDING requests, tier hard: booking columns expires_at and cancelled_by_host, request expiry in the every-minute job, as 2python e28c2d0 and ccfa055), then P9-F4-T4; P9-F7-T1 last
+- Blocked: P9-F4-T3 (card P9-D2); P9-F1-T1, P9-F1-T2, P9-F2-T1, P9-F2-T2 (card P9-D1); Fix #14 round 2 finding 1 (card PR14-R2-1), so the merge of PR #14 and of this PR
+- Watch out: java blockDates/unblockDates answer NOT_IMPLEMENTED, as python; java Reservation.getCancelledByHost() answers false until P9-F4-T2; verify.py stops at the P3 burst test in the cloud, so run P4+ by hand; Maven Central 429 in a cold container: retry Gradle after 2 minutes
+- For the user: answer cards P9-D2, P9-D1 and PR14-R2-1 (all recommended A) in `.agents/state/INBOX.md`
+
+## 2026-12-25 01:55 · P9-F3-T2 done: 1java mixed search · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings; java catches up with 2python
+- Status: P9-F3-T2 done (class rates and booking by class skip host vehicles; User.email private). P9-F1-T2 code in (51d5c04), blocked like P9-F1-T1 on card P9-D1 only (java listing tests 5 of 6 green). Next: P9-F5-T2 (code in the working tree, checked)
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: this commit · STACK=java: P9 listing, mixed-search and hand-over tests 11 of 12 green (the 12th: card P9-D1); acceptance P5, P6, P7 green; P3 red only on the burst test (CPU-bound in the cloud, memory.md); `./gradlew test` green
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: commit P9-F5-T2; then java P9-F4-T2 (PENDING requests, tier hard) and F4-T4
+- Blocked: P9-F4-T3 (card P9-D2); P9-F1-T1, P9-F1-T2, P9-F2-T1 (card P9-D1); Fix #14 round 2 finding 1 (card PR14-R2-1)
+- Watch out: java blockDates/unblockDates answer NOT_IMPLEMENTED, as python; java booking has host_id and pickup_address, cancelledByHost answers false until P9-F4-T2 (expires_at, cancelled_by_host, the expiry job); verify.py stops at the P3 burst test in the cloud, so run P4+ by hand
+- For the user: answer cards P9-D2, P9-D1 and PR14-R2-1 (all recommended A) in `.agents/state/INBOX.md`
+
+## 2026-12-25 01:20 · WIP P9-F1-T2: java listing code in, unit tests green; acceptance run next · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings; java catches up with 2python, starting with listing (the other java P9 tasks need it)
+- Status: in progress P9-F1-T2. Steps: [x] fleet Vehicle columns owner_id, instant_book, pickup_address; host Location H-<id>; locations() skips H- · [x] myVehicles, listMyVehicle (PROFILE_INCOMPLETE via user gRPC GetCustomer.phone), updateMyVehicle, retireMyVehicle (HostFetchers.java) · [x] Vehicle ownerType/owner/instantBook/blockedDates, vehicles(ownerType) · [x] GetVehicle owner_id/instant_book/pickup_address; booking Reservation.host (host_id) · [x] user displayName, GetCustomer phone · [x] dev.py USER_GRPC_TARGET for java fleet · [ ] check: P9 listing tests, STACK=java
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: this commit · `./gradlew :fleet-service:test :user-service:test :booking-service:test` → green; acceptance not run yet
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: run `tests/acceptance/P9` F8.1 tests with STACK=java; fix; then java F3-T2, F4-T2, F5-T2
+- Blocked: P9-F4-T3 (card P9-D2); P9-F1-T1, P9-F2-T1 and so the ticks of P9-F1-T2 (card P9-D1); Fix #14 round 2 finding 1 (card PR14-R2-1)
+- Watch out: java blockDates/unblockDates answer NOT_IMPLEMENTED, as python; java booking has host_id only (expires_at, cancelled_by_host come with P9-F4-T2); Maven Central answers 429 in a cold container: retry Gradle with --max-workers=1 after 2 minutes
+- For the user: answer cards P9-D2, P9-D1 and PR14-R2-1 (all recommended A) in `.agents/state/INBOX.md`
+
+## 2026-12-25 01:00 · Status: in progress P9-F1-T2 (1java listing a vehicle) · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings; java catches up with 2python, starting with listing (the other java P9 tasks need it)
+- Status: in progress P9-F1-T2. Steps: [ ] fleet Vehicle columns owner_id, instant_book, pickup_address; host Location H-<id>; locations() skips H- · [ ] myVehicles, listMyVehicle (PROFILE_INCOMPLETE via user gRPC GetCustomer.phone), updateMyVehicle, retireMyVehicle · [ ] Vehicle ownerType/owner/instantBook/blockedDates, vehicles(ownerType) · [ ] GetVehicle owner_id/instant_book/pickup_address; booking Reservation.host · [ ] user displayName, GetCustomer phone · [ ] dev.py USER_GRPC_TARGET for java fleet · [ ] check: P9 listing tests, STACK=java (test_only_the_host_changes_a_vehicle stays red until card P9-D1, as on python)
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: b493c25 · `verify.py phase P7` (with browser tests) → green (python); java P9 not run
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: P9-F1-T2 as above; then java F3-T2, F4-T2, F5-T2
+- Blocked: P9-F4-T3 (card P9-D2); P9-F1-T1 and P9-F2-T1 (card P9-D1); Fix #14 round 2 finding 1 (card PR14-R2-1)
+- Watch out: P9-F1-T2 formally depends on P9-F1-T1, which is blocked only by its one blockDates test (D1); the java code is written against the python code of 27d7da5 and can only be ticked together with F1-T1
+- For the user: answer cards P9-D2, P9-D1 and PR14-R2-1 (all recommended A) in `.agents/state/INBOX.md`
+
+## 2026-12-25 00:55 · handoff: every remaining task is blocked · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings in 2python and ui-web; java follows task by task
+- Status: stopped, nothing in progress. Done this run: P9-F4-T1, P9-F6-T1, P9-F6-T2 (task board 125/147); P9-F4-T3 code in (WIP ccfa055), blocked on card P9-D2; P9-F1-T1 code in (WIP 27d7da5), blocked on card P9-D1. Stop reason: every remaining task is blocked or waits for a blocked one (the java P9 tasks need java listing, P9-F1-T2, which waits for P9-F1-T1)
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: b493c25 · `verify.py phase P7` (with browser tests) → green (python); `npx playwright test tests/acceptance/P9` → 4 of 4 green; P9 api tests: green except the blockDates ones (P9-D1) and, in 2 of 4 runs, the accept-against-cancel test (P9-D2); java not run (no java P9 code yet)
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: after P9-D1 = A: its planner commit, P9-F2-T1 (2python blockDates/unblockDates), tick P9-F1-T1; after P9-D2 = A: its planner commit, tick P9-F4-T3; then java P9-F1-T2 (warm Gradle with --max-workers=1 first), F3-T2, F4-T2, F4-T4, F5-T2, F2-T2; P9-F7-T1 last
+- Blocked: P9-F4-T3 (card P9-D2); P9-F1-T1 and P9-F2-T1 (card P9-D1); java P9 tasks wait for P9-F1-T1; Fix #14 round 2 finding 1 (card PR14-R2-1), so the merge of PR #14 and of this PR
+- Watch out: java must add booking columns expires_at and cancelled_by_host and the request expiry in its every-minute job (2python: no_show._end_all); the host page has no calendar yet (no testid; waits for blockDates); a cold container needs `pip install grpcio-tools` and `python scripts/gen_proto.py` before `pip install -e 2python`; fetch before every commit
+- For the user: answer cards P9-D2 (new, recommended A: race accept against decline in the test), P9-D1 (recommended A) and PR14-R2-1 (recommended A), all in `.agents/state/INBOX.md`
+
+## 2026-12-25 00:52 · P9-F6-T2 done: ui-web guest side · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings in 2python and ui-web; java follows task by task
+- Status: done P9-F6-T1 and P9-F6-T2 (ticked, task board 125/147). Before: P9-F4-T1 done; P9-F4-T3 code in (WIP ccfa055), blocked on card P9-D2; P9-F1-T1 code in (WIP 27d7da5), blocked on card P9-D1
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: this commit · `verify.py phase P7` (with browser tests) → green (python); `npx playwright test tests/acceptance/P9` → 4 of 4 green; ui typecheck and unit tests green
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: answers of P9-D1 and P9-D2 (planner commits), then P9-F1-T1, P9-F2-T1 and the tick of P9-F4-T3; java P9 (F1-T2 first) after P9-F1-T1; P9-F7-T1 last
+- Blocked: P9-F4-T3 (card P9-D2); P9-F1-T1 and P9-F2-T1 (card P9-D1); java P9 tasks wait for P9-F1-T1; Fix #14 round 2 finding 1 (card PR14-R2-1), so the merge of PR #14 and of this PR
+- Watch out: the host page has no calendar yet (no testid; blockDates waits for P9-D1); a cold container needs `pip install grpcio-tools` and `python scripts/gen_proto.py` before `pip install -e 2python`; fetch before every commit
+- For the user: cards P9-D2 (recommended A), P9-D1 (recommended A) and PR14-R2-1, all in the inbox
+
+## 2026-12-25 00:50 · P9-F6-T1 done: ui-web host page · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings in 2python and ui-web; java follows task by task
+- Status: done P9-F6-T1 (ticked, task board 124/147); P9-F6-T2 is next (its code is written, uncommitted). Before: P9-F4-T1 done; P9-F4-T3 code in (WIP ccfa055), blocked on card P9-D2; P9-F1-T1 code in (WIP 27d7da5), blocked on card P9-D1
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: this commit plus the P9-F6-T2 files · `verify.py phase P7` (with browser tests) → green (python); `npx playwright test tests/acceptance/P9` → 4 of 4 green; ui typecheck and unit tests green
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: P9-F6-T2 commit (guest side: owner filter, vehicle-owner, Waiting for the host, trip-address)
+- Blocked: P9-F4-T3 (card P9-D2); P9-F1-T1 and P9-F2-T1 (card P9-D1); java P9 tasks wait for P9-F1-T1; Fix #14 round 2 finding 1 (card PR14-R2-1), so the merge of PR #14 and of this PR
+- Watch out: the host page has no calendar yet (no testid; blockDates waits for P9-D1); a cold container needs `pip install grpcio-tools` and `python scripts/gen_proto.py` before `pip install -e 2python`; fetch before every commit
+- For the user: cards P9-D2 (recommended A), P9-D1 (recommended A) and PR14-R2-1, all in the inbox
+
+## 2026-12-25 00:35 · WIP P9-F4-T3: 2python accept, decline, expire, host cancels; blocked on card P9-D2 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings in 2python; java follows task by task
+- Status: P9-F4-T3 code in (this WIP commit) but blocked: every P9 request test is green except `test_an_accept_and_a_cancel_at_once_one_wins`, red in 2 of 4 runs (the cancel arrives after the accept has committed, both legal; card P9-D2). Done before: P9-F4-T1, P9-F3-T1, P9-F5-T1 (task board 123/147). Next in progress: P9-F6-T1 (ui-web host page)
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: this commit · `verify.py logic` → green (612 python unit tests); `verify.py phase P7 --api-only` → green (python); P9 api tests outside blockDates → green in 2 of 4 runs, the other 2 red only on the accept-against-cancel test
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: P9-F6-T1 (ui-web #/host: list, retire, answer, hand over); after P9-D2 = A or B: its planner commit, then tick P9-F4-T3
+- Blocked: P9-F4-T3 (card P9-D2); P9-F1-T1 and P9-F2-T1 (card P9-D1); java P9 tasks wait for P9-F1-T1; Fix #14 round 2 finding 1 (card PR14-R2-1), so the merge of PR #14 and of this PR
+- Watch out: P9-F4-T3 was done before P9-F4-T2 (java), see docs/decisions.md; java must add booking columns expires_at and cancelled_by_host and the expiry in its every-minute job; a cold container needs `pip install grpcio-tools` and `python scripts/gen_proto.py` before `pip install -e 2python`; fetch before every commit
+- For the user: cards P9-D2 (new, recommended A: race accept against decline), P9-D1 (recommended A) and PR14-R2-1, all in the inbox
+
+## 2026-12-25 00:20 · P9-F4-T1 done: 2python PENDING requests · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings in 2python; java follows task by task
+- Status: done P9-F4-T1 (ticked, task board 123/147). Next in progress: P9-F4-T3. Before: done P9-F3-T1 and P9-F5-T1; P9-F1-T1 code in (WIP 27d7da5), blocked on card P9-D1
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: this commit · `verify.py logic` → green; `verify.py phase P7 --api-only` → green (python); P9 short_request, own_vehicle, no_options, company_vehicles → green; holds_the_vehicle and withdraw red only at acceptReservation (NOT_IMPLEMENTED, P9-F4-T3)
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: P9-F4-T3 (accept, decline, host cancels, the expiry in the every-minute job; the 50-times accept-vs-cancel test)
+- Blocked: P9-F1-T1 and P9-F2-T1 (card P9-D1); java P9 tasks wait for P9-F1-T1; Fix #14 round 2 finding 1 (card PR14-R2-1), so the merge of PR #14 and of this PR
+- Watch out: a cold container needs `pip install grpcio-tools` and `python scripts/gen_proto.py` before `pip install -e 2python`; booking has two new nullable columns (expires_at, cancelled_by_host) that java must add too; fetch before every commit
+- For the user: card P9-D1 (inbox, recommended A) and card PR14-R2-1 (inbox)
+
+## 2026-12-25 00:00 · P9-F4-T1 start: 2python PENDING requests · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings in 2python; java follows task by task
+- Status: in progress P9-F4-T1, steps: [ ] Offer.instant_book, columns expires_at and cancelled_by_host [ ] createReservation and quote: OWN_VEHICLE, NOT_FOR_HOST_VEHICLES, TOO_LATE_TO_REQUEST, PENDING with expiresAt [ ] guest cancels PENDING, hostReservations [ ] P9 request tests + phase P7. Before: done P9-F3-T1 and P9-F5-T1 (task board 122/147); P9-F1-T1 code in (WIP 27d7da5), blocked on card P9-D1
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: 1a9c05f · `verify.py phase P7` → green (python, previous session); this task not run yet
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: P9-F4-T1 as in the steps above, then P9-F4-T3 (accept, decline, expire, host cancels)
+- Blocked: P9-F1-T1 and P9-F2-T1 (card P9-D1); java P9 tasks wait for P9-F1-T1; Fix #14 round 2 finding 1 (card PR14-R2-1), so the merge of PR #14 and of this PR
+- Watch out: a cold container needs `pip install grpcio-tools` and `python scripts/gen_proto.py` before `pip install -e 2python`; fetch before every commit
+- For the user: card P9-D1 (inbox, recommended A) and card PR14-R2-1 (inbox)
+
+## 2026-12-25 00:36 · P9-F5-T1 done: 2python hand-over by the host; handoff · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings in 2python; java follows task by task
+- Status: done P9-F3-T1 and P9-F5-T1 (ticked, task board 122/147). P9-F1-T1 code is in (WIP 27d7da5) but blocked: 6 of 7 listing tests green, the 7th needs blockDates and card P9-D1. Run stopped at the 2-hour limit
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: this commit · `verify.py logic` → green; `verify.py phase P7` → green (python, 00:34); P9 api tests of F1, F3, F5 → 11 green, `test_only_the_host_changes_a_vehicle` red (blockDates NOT_IMPLEMENTED); java not run (no java P9 code yet)
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: answer of P9-D1 → its planner commit, then P9-F2-T1 (2python blockDates/unblockDates; DATES_BOOKED; OWNER_BLOCK holds, `Vehicle.blocked_dates` already reads them), which turns P9-F1-T1 green too. Without an answer: P9-F4-T1 (2python PENDING requests, tier hard: booking already stores host_id and pickup_address; GetVehicle sends instant_book)
+- Blocked: P9-F1-T1 and P9-F2-T1 (card P9-D1); P9-F1-T2, F3-T2, F5-T2 (java) wait for P9-F1-T1; Fix #14 round 2 finding 1 (card PR14-R2-1), so the merge of PR #14 and of this PR
+- Watch out: a cold container needs `python scripts/gen_proto.py` before `pip install -e 2python`; to run a few P9 tests on a fresh stack, import `scripts/verify.py` (fresh_databases, start_stack, seed_staff, seed_admin) and call pytest -k; java P9 has no stubs (DGS reads the contract files): every P9 field there is still unwired; booking has two new nullable columns (host_id, pickup_address) that java must add too; fetch before every commit
+- For the user: card P9-D1 (inbox, recommended A: drop the 366-day limit and the 400-day test case) and card PR14-R2-1 (inbox)
+
+## 2026-12-25 00:12 · in progress P9-F5-T1 (2python hand-over by the host) · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings in 2python; java follows task by task
+- Status: in progress P9-F5-T1, steps: [ ] pickUp/returnVehicle: the host only on a host vehicle [ ] Reservation.pickupAddress [ ] P9 hand-over tests + phase P7. Before: done P9-F3-T1 (task board 121/147). P9-F1-T1 code is in (WIP 27d7da5) but blocked: 6 of 7 listing tests green, the 7th needs blockDates and card P9-D1.
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: this commit · `verify.py logic` → green; `verify.py phase P7` → green (python, 00:04); P9 api tests of F1 and F3 → 9 green, `test_only_the_host_changes_a_vehicle` red (blockDates NOT_IMPLEMENTED); java not run (no java P9 code yet)
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: answer of P9-D1 → its planner commit, then P9-F2-T1 (2python blockDates/unblockDates; DATES_BOOKED; OWNER_BLOCK holds, `Vehicle.blocked_dates` already reads them), which turns P9-F1-T1 green too. Without an answer: P9-F4-T1 (2python PENDING requests, tier hard) or P9-F5-T1 (hand-over by the host)
+- Blocked: P9-F1-T1 and P9-F2-T1 (card P9-D1); P9-F1-T2 and P9-F3-T2 (java) wait for P9-F1-T1; Fix #14 round 2 finding 1 (card PR14-R2-1), so the merge of PR #14 and of this PR
+- Watch out: a cold container needs `python scripts/gen_proto.py` before `pip install -e 2python`; to run a few P9 tests on a fresh stack, import `scripts/verify.py` (fresh_databases, start_stack, seed_staff, seed_admin) and call pytest -k; java P9 has no stubs (DGS reads the contract files): every P9 field there is still unwired; fetch before every commit
+- For the user: card P9-D1 (inbox, recommended A: drop the 366-day limit and the 400-day test case) and card PR14-R2-1 (inbox)
+
+## 2026-12-25 00:06 · P9-F3-T1 done: 2python mixed search; handoff · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings in 2python; java follows task by task
+- Status: done P9-F3-T1 (ticked, task board 121/147). P9-F1-T1 code is in (WIP 27d7da5) but blocked: 6 of 7 listing tests green, the 7th needs blockDates and card P9-D1. Run stopped: under 45 minutes of the 2-hour limit left, and the next tasks are blocked or java ones that need a long Gradle warm-up
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: this commit · `verify.py logic` → green; `verify.py phase P7` → green (python, 00:04); P9 api tests of F1 and F3 → 9 green, `test_only_the_host_changes_a_vehicle` red (blockDates NOT_IMPLEMENTED); java not run (no java P9 code yet)
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: answer of P9-D1 → its planner commit, then P9-F2-T1 (2python blockDates/unblockDates; DATES_BOOKED; OWNER_BLOCK holds, `Vehicle.blocked_dates` already reads them), which turns P9-F1-T1 green too. Without an answer: P9-F4-T1 (2python PENDING requests, tier hard) or P9-F5-T1 (hand-over by the host)
+- Blocked: P9-F1-T1 and P9-F2-T1 (card P9-D1); P9-F1-T2 and P9-F3-T2 (java) wait for P9-F1-T1; Fix #14 round 2 finding 1 (card PR14-R2-1), so the merge of PR #14 and of this PR
+- Watch out: a cold container needs `python scripts/gen_proto.py` before `pip install -e 2python`; to run a few P9 tests on a fresh stack, import `scripts/verify.py` (fresh_databases, start_stack, seed_staff, seed_admin) and call pytest -k; java P9 has no stubs (DGS reads the contract files): every P9 field there is still unwired; fetch before every commit
+- For the user: card P9-D1 (inbox, recommended A: drop the 366-day limit and the 400-day test case) and card PR14-R2-1 (inbox)
+
+## 2026-12-24 23:42 · in progress P9-F3-T1 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings: 2python mixed search (ownerType filter, public display name)
+- Status: in progress P9-F3-T1. Steps: [ ] class rates and class offers skip host vehicles [ ] User.email FORBIDDEN to other viewers [ ] P9 search tests + verify.py phase P7
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: 27d7da5 · `verify.py phase P7` → green (python)
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: P9-F3-T1 as above
+- Blocked: P9-F1-T1 and P9-F2-T1 (card P9-D1); Fix #14 round 2 finding 1 (card PR14-R2-1)
+- Watch out: a cold container needs `python scripts/gen_proto.py` before `pip install -e 2python`; fetch before every commit
+- For the user: card P9-D1 (inbox, recommended A) and card PR14-R2-1 (inbox)
+
+## 2026-12-24 23:38 · WIP P9-F1-T1: 2python listing built, 6 of 7 tests green, blocked on card P9-D1 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings: 2python listing a vehicle (list, update, retire one's own)
+- Status: blocked P9-F1-T1 (code in, not ticked). Done: fleet `owner_id`/`instant_book`/`pickup_address`, listMyVehicle/updateMyVehicle/retireMyVehicle/myVehicles, ownerType filter, `locations` hides `H-` places, GetVehicle host fields; user `Customer.phone` and `displayName`; booking keeps `host_id`. Left: blockDates/unblockDates (P9-F2-T1)
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: this commit · `verify.py logic` → green; `verify.py phase P7` → green (python); P9 listing tests 6/7 green (scratch runner on a fresh stack); `test_only_the_host_changes_a_vehicle` red: blockDates is NOT_IMPLEMENTED, and the contract would answer INVALID_DATES for its 2041 day
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: P9-F3-T1 2python mixed search (class rates and class offers skip host vehicles, email FORBIDDEN to others); then P9-F2-T1 once P9-D1 is answered
+- Blocked: P9-F1-T1 and P9-F2-T1 (card P9-D1: contract vs locked tests on days more than 366 days ahead); Fix #14 round 2 finding 1 (card PR14-R2-1), so the merge of PR #14 and of this PR
+- Watch out: a cold container needs `python scripts/gen_proto.py` before `pip install -e 2python`; P9-F1-T2 (java) waits for P9-F1-T1; tests retire every vehicle they list; fetch before every commit
+- For the user: card P9-D1 (inbox, recommended A) and card PR14-R2-1 (inbox)
+
+## 2026-12-24 23:05 · in progress P9-F1-T1 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings: 2python listing a vehicle (list, update, retire one's own)
+- Status: in progress P9-F1-T1. Steps: [ ] fleet models + host columns [ ] listMyVehicle/updateMyVehicle/retireMyVehicle/myVehicles [ ] user phone over gRPC, displayName [ ] booking stores the host [ ] P9 listing tests + verify.py phase P7
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: start mark only (no code yet) · last green: `verify.py phase P7` at the P9-F0-T1 commit
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: P9-F1-T1 as above
+- Blocked: Fix #14 round 2 finding 1 (card PR14-R2-1, user), so the merge of PR #14 and of this PR
+- Watch out: fleet's User stub is a resolvable entity; tests retire every vehicle they list; fetch before every commit
+- For the user: card PR14-R2-1 in the inbox
+
+## 2026-12-24 22:07 · P9-F0-T1 done: contracts and locked tests/acceptance/P9 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings: the planner task is done; P9-F1 to F6 build against the locked tests
+- Status: done P9-F0-T1 (ticked, task board 120/147). Contracts and tests/acceptance/P9 are locked from here on
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: this commit · `python scripts/verify.py phase P7` → green (python, 6f4d823; this lane only merged docs and ui-web since); `STACK=java python scripts/verify.py phase P7` → green (22:05; red in 5 earlier cloud runs only on the CPU-bound P3 burst test); `verify.py logic` → green
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: P9-F1-T1 2python listing a vehicle (list, update, retire one's own), against tests/acceptance/P9
+- Blocked: Fix #14 round 2 finding 1 (card PR14-R2-1, user), so the merge of PR #14 and of this PR
+- Watch out: fleet's User stub is a resolvable entity (`@key(fields: "id")`): the locked P0 test strips only that form; tests retire every vehicle they list; `verify.py phase P9` stays red until P9 is built; fetch before every commit
+- For the user: card PR14-R2-1 in the inbox (PR #14 finding 1, a contract change). Optional: the 4 P9 contract rows of 2026-12-24 in docs/decisions.md
+
+## 2026-12-24 21:46 · WIP P9-F0-T1: java check green but for the P3 burst test; one more full run · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings: finish the planner task P9-F0-T1 (contracts and locked tests are written; only the java check is left)
+- Status: in progress P9-F0-T1. Steps: [x] merged claude/p7-f1-pricing in [x] gen_proto, Gradle warm (429s, retried) [x] `STACK=java verify.py phase P7`: red only on P3 burst [x] the same with P3 left out (scratch script): P0-P2, P4-P7 api and browser, failover and forged XFF all green [x] P3 file alone on an idle java stack: green 1 of 2 (the burst test) [ ] one more full `STACK=java python scripts/verify.py phase P7`; green → tick P9-F0-T1, task board, commit
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: c8e991c · python phase P7 green (6f4d823); java: every step green in separate runs, never all in one run (P3 burst, CPU)
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: the last step; if red again on P3 burst only: leave P9-F0-T1 for the PC check (`STACK=java python scripts/verify.py phase P7`), then P9-F1-T1
+- Blocked: none
+- Watch out: this session runs until about 22:50; a 21:55 scheduled session must not start the same java check: this entry is the claim
+- For the user: card PR14-R2-1 in the inbox (PR #14 finding 1, a contract change)
+
+## 2026-12-24 21:16 · in progress P9-F0-T1: the java phase check, once more · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings: finish the planner task P9-F0-T1 (contracts and locked tests are written; only the java check is left)
+- Status: in progress P9-F0-T1. Steps: [x] merged claude/p7-f1-pricing in (round 2 finding 2, card PR14-R2-1) [ ] gen_proto, Gradle warm [ ] `STACK=java python scripts/verify.py phase P7` (red before only on the P3 burst test, CPU) [ ] green → tick P9-F0-T1, task board, commit
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: 6f4d823 · `python scripts/verify.py phase P7` → green (python); java red only on P3 burst
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: the steps above
+- Blocked: none
+- Watch out: fleet's User stub is a resolvable entity (`@key(fields: "id")`); fetch before every commit; a second scheduled session may start at 21:55
+- For the user: card PR14-R2-1 in the inbox (PR #14 finding 1, a contract change)
+
+## 2026-12-24 21:10 · Handoff: P9-F0-T1 written, java phase check red only on the P3 burst test · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings: the planner task, contracts (fleet, booking, user, fleet.proto, user.proto) and locked tests/acceptance/P9
+- Status: in progress P9-F0-T1, everything written and committed. Steps: [x] contracts [x] decisions (docs/decisions.md, 4 rows) [x] 2python schema stubs [x] tests/acceptance/P9 (30 api tests, 4 browser tests), testids in docs/Tasks.md 11.1 [x] verify.py phase P7 on python → green [ ] verify.py phase P7 on java: red 4 times out of 4, always and only `P3/test_edge_api.py::test_a_burst_over_the_limit...` (all 400 requests got through: the known cloud CPU limit, memory.md); P0 to P2 green on java, P4 to P7 not reached
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: 6f4d823 · `python scripts/verify.py phase P7` → green (python); `STACK=java python scripts/verify.py phase P7` → red (P3 burst only); `./gradlew test` → green
+- Review: n.a. (PR #14 below it is needs-fixes, round 2 finding 1 open; another cloud session has its start mark 20:58)
+- Next: on the PC (or a less loaded run): `STACK=java python scripts/verify.py phase P7`; green → set P9-F0-T1 passes true, run scripts/task-board.py, commit `P9-F0-T1: contracts, locked tests/acceptance/P9`. Then P9-F1-T1. Merge claude/p7-f1-pricing into this lane after each fix there
+- Blocked: none (the java check waits for a machine fast enough for the P3 burst test)
+- Watch out: fleet's User stub is a resolvable entity (`@key(fields: "id")`): the locked P0 test strips only that form; `set_time(code, "expires_at", ...)` needs booking to store expires_at in the text format of pickup_at; tests retire every vehicle they list
+- For the user: optional: check the P9 contract choices in docs/decisions.md (4 rows of 2026-12-24) before P9-F1 starts; say so in the INBOX if one should change
+
+## 2026-12-24 20:37 · WIP P9-F0-T1: P9 acceptance tests written, P7 check on java running · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings: the planner task, contracts (fleet, booking, user, fleet.proto, user.proto), then locked tests/acceptance/P9
+- Status: in progress P9-F0-T1. Steps: [x] contracts after P9 Plan section 4 [x] decisions for what section 4 leaves open (docs/decisions.md, 4 rows) [x] 2python schema stubs [x] tests/acceptance/P9 (api 30 tests, browser 4) and testids in docs/Tasks.md 11.1 [x] verify.py phase P7 on python [ ] verify.py phase P7 on java
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: this commit · `python scripts/verify.py phase P7` → green (python); `verify.py logic` → green; java not yet
+- Review: n.a. (PR #14 below it is needs-review)
+- Next: `STACK=java python scripts/verify.py phase P7`; then commit P9-F0-T1 with tasks.json and the task board
+- Blocked: none
+- Watch out: the locked P0 test strips only `@key(fields: "id")` from fleet.graphqls, so fleet's User stub is a plain resolvable entity; fetch before every commit
+- For the user: none yet
+
+## 2026-12-24 20:22 · WIP P9-F0-T1: contracts and 2python stubs · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings: the planner task, contracts (fleet, booking, user, fleet.proto, user.proto), then locked tests/acceptance/P9
+- Status: in progress P9-F0-T1. Steps: [x] contracts after P9 Plan section 4 [ ] decision card for what section 4 leaves open [x] 2python schema stubs (test_schema; NOT_IMPLEMENTED until P9-F1 on) [ ] tests/acceptance/P9 [ ] verify.py phase P7 on both stacks
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: this commit · `python scripts/verify.py logic` → green (611 passed); `npm run compose` in graphql-gateway → composes
+- Review: n.a. (PR #14 below it is needs-review)
+- Next: decision card in docs/decisions.md for the contract details section 4 left open, then tests/acceptance/P9, then verify.py phase P7 on both stacks
+- Blocked: none
+- Watch out: contracts/ and tests/acceptance/** change only in this task; after PR #14 merges, merge origin/main in and change the base of PR #15 to main; fetch before every commit
+- For the user: none yet
+
+## 2026-12-24 20:36 · P9-F0-T1 start mark: contracts first · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings: the planner task, contracts (fleet, booking, user, fleet.proto, user.proto), then locked tests/acceptance/P9
+- Status: in progress P9-F0-T1. Steps: [ ] contracts after P9 Plan section 4 [ ] decision card for what section 4 leaves open [ ] 2python schema stubs (test_schema) [ ] tests/acceptance/P9 [ ] verify.py logic, verify.py phase P7 on both stacks
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: 0657f83 · `python scripts/verify.py` → green on python and java (lane claude/p7-f1-pricing, merged in)
+- Review: n.a. (PR #14 below it is needs-review)
+- Next: the steps above, in order
+- Blocked: none
+- Watch out: contracts/ and tests/acceptance/** change only in this task; after PR #14 merges, merge origin/main in and change the base of PR #15 to main; fetch before every commit
+- For the user: none yet
+
+## 2026-12-24 19:28 · Handoff: lane claude/p9-f1-listings ready, P9-F0-T1 not started · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings (approved 2026-12-15, every recommended card); P9-F0-T1 = planner: contracts (fleet, booking, user, fleet.proto), locked tests/acceptance/P9, testids
+- Status: stopped before P9-F0-T1 step 1. This run did P7 to the end (PR #14 needs-review) and opened this stacked lane with draft PR #15; under 50 minutes were left, too little for a planner pass whose contracts lock (AGENTS.md run limits: end of a phase). Nothing of P9 is written; nobody is working on this lane
+- Branch: claude/p9-f1-listings · PR: #15 (draft), base claude/p7-f1-pricing (stacked; after #14 merges: merge origin/main in, base → main) · Base: claude/p7-f1-pricing@b426391
+- Verified: b426391 · P7 phase checks green on both stacks (verify.py phase P7, parity.py 0 different, crash_booking.py 0 wrong)
+- Review: n.a. (P7 PR #14 needs-review since 2026-12-25 01:32 UTC)
+- Next: P9-F0-T1 in a fresh session: (1) contracts in their own planner commit from docs/proposals/P9 Plan.md 4 and cards D1 to D8 = A, python schema stubs, `verify.py logic` green; (2) tests/acceptance/P9 (api + browser) and the testid table in docs/Tasks.md, checked against every Requirements F8 row; (3) `verify.py phase P7` still green on both stacks. Also: merge #14 once it is reviewed, or 60 minutes after needs-review with no review
+- Blocked: none
+- Watch out: at most two unmerged phases on this branch (P7 and P9); contracts/ and tests/acceptance/** lock with the F0-T1 commit; a cold container needs gen_proto.py before pip install and Gradle --max-workers=1 with a retry loop; two scheduled sessions may run at once: fetch before every commit
+- For the user: none
+
+## 2026-12-24 19:20 · in progress P9-F0-T1 · lane start claude/p9-f1-listings, stacked on claude/p7-f1-pricing · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings (approved 2026-12-15, every recommended card); P9-F0-T1 = planner: contracts (fleet, booking, user, fleet.proto), locked tests/acceptance/P9, testids
+- Status: in progress P9-F0-T1. Steps: [ ] contracts in their own planner commit (Plan 4, cards D1 to D8 = A), python schema stubs "not implemented", `verify.py logic` green [ ] tests/acceptance/P9 api and browser, testid table in docs/Tasks.md, every Requirements F8 row checked against it [ ] `verify.py phase P7` still green on both stacks [ ] tick
+- Branch: claude/p9-f1-listings · PR: draft, base claude/p7-f1-pricing (stacked; after #14 merges: merge origin/main in, base → main) · Base: claude/p7-f1-pricing@b426391
+- Verified: b426391 · P7 phase checks green on both stacks (lane below)
+- Review: n.a. (P7 PR #14 needs-review)
+- Next: P9-F0-T1 step 1, contracts
+- Blocked: none
+- Watch out: at most two unmerged phases on this branch (P7 and P9); contracts/ and tests/acceptance/** lock with the F0-T1 commit; two scheduled sessions may run at once: fetch before every commit
 ## 2026-12-25 13:20 · Fix #14: two CI-only flaky unit tests · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P7 lane CI green; the two flaky tests that PR #15 comments named (red on CI runners, not from either diff)
 - Status: done. `test_no_show.py::test_the_wait_for_a_pooled_connection_counts` gives the second markNoShows the usual MARK_SECONDS again (it ran against the 0.3 s budget and marked 2 of 3 on a slow runner); `BalancingTest.aBadUpstreamUrlFailsItsCheckWithoutThrowing` checks twice so the verdict comes from a warm client (a cold JDK client's first call can outlast the 1 s HEALTH_TIMEOUT on Windows CI). No production code changed

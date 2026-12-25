@@ -4,6 +4,7 @@ import com.sequoiadrive.common.Emails;
 import com.sequoiadrive.common.Texts;
 import com.sequoiadrive.common.Tokens;
 import com.netflix.graphql.dgs.DgsComponent;
+import com.netflix.graphql.dgs.DgsData;
 import com.netflix.graphql.dgs.DgsDataFetchingEnvironment;
 import com.netflix.graphql.dgs.context.DgsContext;
 import com.netflix.graphql.dgs.DgsEntityFetcher;
@@ -46,14 +47,28 @@ public class UserFetchers {
     }
 
     /** User's GraphQL shape: the id is served as a canonical decimal string. */
-    public record User(String id, String email, String role, Profile profile) {
+    public record User(String id, String email, String role, Profile profile, String displayName) {
         /** The profile is there for its owner and for STAFF and ADMIN only, once it was saved. */
         static User of(UserRow row, Tokens.Identity viewer) {
             String id = Long.toString(row.getId());
-            boolean shown = viewer != null && (viewer.isStaff() || viewer.sub().equals(id)) && row.getFullName() != null;
-            return new User(id, row.getEmail(), row.getRole(), shown
-                    ? new Profile(row.getFullName(), row.getPhone(), row.getLicenseNumber(), row.getLicenseExpiresOn()) : null);
+            boolean ownOrStaff = viewer != null && (viewer.isStaff() || viewer.sub().equals(id));
+            boolean shown = ownOrStaff && row.getFullName() != null;
+            // P9: the email is null here when this viewer may not see it; asking for it is FORBIDDEN then (userEmail)
+            return new User(id, ownOrStaff ? row.getEmail() : null, row.getRole(), shown
+                    ? new Profile(row.getFullName(), row.getPhone(), row.getLicenseNumber(), row.getLicenseExpiresOn()) : null,
+                    // P9: public; the first word of the full name (up to the first space), null until a profile is saved
+                    row.getFullName() == null ? null : row.getFullName().split(" ", -1)[0]);
         }
+    }
+
+    /** P9: only for this user, STAFF and ADMIN (and always in AuthPayload.user); for anybody else FORBIDDEN. */
+    @DgsData(parentType = "User", field = "email")
+    public String userEmail(DgsDataFetchingEnvironment dfe) {
+        User user = dfe.getSource();
+        if (user.email() == null) {
+            throw new BusinessException("FORBIDDEN", "only this user and the staff see the email");
+        }
+        return user.email();
     }
 
     public record Profile(String fullName, String phone, String licenseNumber, String licenseExpiresOn) {}

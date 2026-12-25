@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 119 / 147**
+**Done 128 / 147**
 
 - [x] **P0** (4/4)
   - [x] `P0-1` Harness: scripts/verify.py, scripts/dev.py, 2python project, fleet-service with /healthz
@@ -163,29 +163,29 @@
     - [x] `P7-F6-T2` ui-web: test card at booking, payment steps in My trips
   - [x] **P7-F7** (1/1)
     - [x] `P7-F7-T1` Phase exit: parity P7 steps, crash probe, ledger invariants, docs
-- [ ] **P9** (0/16)
-  - [ ] **P9-F0** (0/1)
-    - [ ] `P9-F0-T1` Planner: contracts (fleet, booking, user, fleet.proto), locked tests/acceptance/P9, testids
+- [ ] **P9** (9/16)
+  - [x] **P9-F0** (1/1)
+    - [x] `P9-F0-T1` Planner: contracts (fleet, booking, user, fleet.proto), locked tests/acceptance/P9, testids
   - [ ] **P9-F1** (0/2)
-    - [ ] `P9-F1-T1` 2python listing a vehicle: list, update, retire one's own
-    - [ ] `P9-F1-T2` 1java listing a vehicle: the same
+    - [ ] `P9-F1-T1` 2python listing a vehicle: list, update, retire one's own · blocked
+    - [ ] `P9-F1-T2` 1java listing a vehicle: the same · blocked
   - [ ] **P9-F2** (0/2)
-    - [ ] `P9-F2-T1` 2python calendar: blockDates, unblockDates
-    - [ ] `P9-F2-T2` 1java calendar: the same
-  - [ ] **P9-F3** (0/2)
-    - [ ] `P9-F3-T1` 2python mixed search: ownerType filter, public display name
-    - [ ] `P9-F3-T2` 1java mixed search: the same
-  - [ ] **P9-F4** (0/4)
-    - [ ] `P9-F4-T1` 2python PENDING requests: hold and authorization at the request
-    - [ ] `P9-F4-T2` 1java PENDING requests: the same
-    - [ ] `P9-F4-T3` 2python accept, decline, expire, host cancels
-    - [ ] `P9-F4-T4` 1java accept, decline, expire, host cancels: the same
-  - [ ] **P9-F5** (0/2)
-    - [ ] `P9-F5-T1` 2python hand-over by the host
-    - [ ] `P9-F5-T2` 1java hand-over by the host: the same
-  - [ ] **P9-F6** (0/2)
-    - [ ] `P9-F6-T1` ui-web: host pages (my vehicles, calendar, requests, hand-over)
-    - [ ] `P9-F6-T2` ui-web: guest side (whose vehicle, waiting for the host)
+    - [ ] `P9-F2-T1` 2python calendar: blockDates, unblockDates · blocked
+    - [ ] `P9-F2-T2` 1java calendar: the same · blocked
+  - [x] **P9-F3** (2/2)
+    - [x] `P9-F3-T1` 2python mixed search: ownerType filter, public display name
+    - [x] `P9-F3-T2` 1java mixed search: the same
+  - [ ] **P9-F4** (2/4)
+    - [x] `P9-F4-T1` 2python PENDING requests: hold and authorization at the request
+    - [x] `P9-F4-T2` 1java PENDING requests: the same
+    - [ ] `P9-F4-T3` 2python accept, decline, expire, host cancels · blocked
+    - [ ] `P9-F4-T4` 1java accept, decline, expire, host cancels: the same · blocked
+  - [x] **P9-F5** (2/2)
+    - [x] `P9-F5-T1` 2python hand-over by the host
+    - [x] `P9-F5-T2` 1java hand-over by the host: the same
+  - [x] **P9-F6** (2/2)
+    - [x] `P9-F6-T1` ui-web: host pages (my vehicles, calendar, requests, hand-over)
+    - [x] `P9-F6-T2` ui-web: guest side (whose vehicle, waiting for the host)
   - [ ] **P9-F7** (0/1)
     - [ ] `P9-F7-T1` Phase exit: parity P9 steps, accept against cancel probe, docs
 - [ ] **P10** (0/12)

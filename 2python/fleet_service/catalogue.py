@@ -144,3 +144,72 @@ async def clear_rate(session_factory, location_id: str, vehicle_class: str) -> b
         if row is not None:
             await session.delete(row)
         return row is not None
+
+
+# --- P9: a host's own vehicles (contracts/graphql/fleet.graphqls, "Host vehicles") ---
+
+HOST_CODE = "H-"  # Admin codes are A-Z0-9 only, so a host's place never collides with one
+
+
+def host_place_columns(city: str, state: str, address: str) -> dict:
+    """The pick-up place of HostVehicleInput; INVALID_VEHICLE when a field breaks its rule."""
+    if not _STATE.fullmatch(state):
+        raise business_error("INVALID_VEHICLE", "the state is two letters A-Z")
+    try:
+        return {"city": clean_text(city, 100), "state": state, "address": clean_text(address, 200)}
+    except ValueError:
+        raise business_error("INVALID_VEHICLE", "the city is 1 to 100 characters, the address 1 to 200") from None
+
+
+async def _own_vehicle(session: AsyncSession, vehicle_id: str, owner_id: str) -> Vehicle:
+    """One of this host's vehicles; any other id, a company vehicle included, is VEHICLE_NOT_FOUND."""
+    key = parse_id(vehicle_id)
+    row = key is not None and await session.get(Vehicle, key, options=[joinedload(Vehicle.location)])
+    if not row or row.owner_id != owner_id:
+        raise business_error("VEHICLE_NOT_FOUND", f"vehicle '{vehicle_id}' does not exist")
+    return row
+
+
+async def list_host_vehicle(session_factory, owner_id: str, columns: dict, vehicle_class: str, transmission: str, place: dict,
+                            instant_book: bool) -> int:
+    async with _writing(session_factory) as session:
+        location = Location(code=f"{HOST_CODE}new-{owner_id}", name=place["city"], city=place["city"], state=place["state"],
+                            airport_fee_cents=0)
+        session.add(location)
+        await session.flush()
+        location.code = f"{HOST_CODE}{location.id}"
+        row = Vehicle(**columns, vehicle_class=vehicle_class, transmission=transmission, location=location, owner_id=owner_id,
+                      instant_book=instant_book, pickup_address=place["address"])
+        session.add(row)
+        await session.flush()
+        return row.id
+
+
+async def update_host_vehicle(session_factory, owner_id: str, vehicle_id: str, columns: dict, vehicle_class: str, transmission: str,
+                              place: dict, instant_book: bool, now: datetime) -> int:
+    """The location row stays the vehicle's own: a new place changes it in place."""
+    async with _writing(session_factory) as session:
+        row = await _own_vehicle(session, vehicle_id, owner_id)
+        place_now = {"city": row.location.city, "state": row.location.state, "address": row.pickup_address}
+        if (row.vehicle_class, place_now) != (vehicle_class, place) and await session.scalar(select(exists().where(
+                VehicleHold.vehicle_id == row.id, VehicleHold.kind == "RESERVATION", ends_after(now)))):
+            raise business_error("VEHICLE_HAS_BOOKINGS", "the class and the pick-up place are fixed while a reservation holds the vehicle")
+        for name, value in columns.items():
+            setattr(row, name, value)
+        row.vehicle_class, row.transmission, row.instant_book, row.pickup_address = vehicle_class, transmission, instant_book, place["address"]
+        row.location.name, row.location.city, row.location.state = place["city"], place["city"], place["state"]
+        return row.id
+
+
+async def retire_host_vehicle(session_factory, owner_id: str, vehicle_id: str, now: datetime) -> int:
+    async with _writing(session_factory) as session:
+        row = await _own_vehicle(session, vehicle_id, owner_id)
+        if row.retired_at is None:
+            row.retired_at = now
+        return row.id
+
+
+async def own_vehicle_id(session_factory, owner_id: str, vehicle_id: str) -> int:
+    """VEHICLE_NOT_FOUND unless the vehicle is this host's."""
+    async with session_factory() as session:
+        return (await _own_vehicle(session, vehicle_id, owner_id)).id

@@ -26,6 +26,7 @@ import org.sqlite.SQLiteErrorCode;
 /**
  * Nobody came for the vehicle (P5, cards D4 and D5): CONFIRMED to NO_SHOW after the grace period, then release the hold;
  * the same as 2python's booking_service/no_show.py. Runs by itself every minute, and when Staff ask (markNoShows).
+ * P9: the same job ends a request the host did not answer by its expiresAt: PENDING to EXPIRED ({@link #expire}).
  */
 @Service
 public class NoShows implements SmartLifecycle {
@@ -73,37 +74,55 @@ public class NoShows implements SmartLifecycle {
         return mark(grace, MARK_TIME);
     }
 
+    /** What a round ends: `from` to `to` where `due` (SQL with one `?`, the time) holds, the oldest by `oldestFirst` first. */
+    private record Rule(String from, String due, String oldestFirst, String to, String what) {}
+
+    private static final Rule NO_SHOW = new Rule("CONFIRMED", "pickup_at < ?", "pickup_at", "NO_SHOW", "no-show");
+    private static final Rule EXPIRED = new Rule("PENDING", "expires_at <= ?", "expires_at", "EXPIRED", "expired");
+
     int mark(Duration after, Duration markTime) {
+        return end(NO_SHOW, clock.instant().minus(after), markTime);
+    }
+
+    /**
+     * P9: how many requests this call marked EXPIRED. An accept, a decline or a cancel at the same moment wins or loses on the status
+     * in the UPDATE; an accept after expiresAt is refused whether this job has run or not (P9 Plan section 2).
+     */
+    public int expire() {
+        return end(EXPIRED, clock.instant(), MARK_TIME);
+    }
+
+    private int end(Rule rule, java.time.Instant time, Duration markTime) {
         long stopAt = System.nanoTime() + markTime.toNanos();
-        String before = new UtcDateTimeText().convertToDatabaseColumn(clock.instant().minus(after));
+        String before = new UtcDateTimeText().convertToDatabaseColumn(time);
         // Java/Spring-specific: plain JDBC, one connection for the whole round, so that its wait for the lock can be set.
         try {
             return jdbc.execute((Connection connection) -> {
                 SQLiteConnection sqlite = connection.unwrap(SQLiteConnection.class);
                 int usual = sqlite.getBusyTimeout();
                 try {
-                    return mark(connection, sqlite, before, stopAt);
+                    return mark(rule, connection, sqlite, before, stopAt);
                 } finally { // the connection goes back to the pool
                     sqlite.setBusyTimeout(usual);
                 }
             });
         } catch (CannotGetJdbcConnectionException e) { // after hikari.connection-timeout, which is MARK_TIME: nothing is marked yet
-            log.warn("the no-show round stopped early: no free database connection");
+            log.warn("the {} round stopped early: no free database connection", rule.what());
             return 0;
         }
     }
 
     /** Each statement is its own transaction and waits for SQLite's lock until `stopAt` at the latest, not for the usual 5 s. */
-    private int mark(Connection connection, SQLiteConnection sqlite, String before, long stopAt) throws SQLException {
+    private int mark(Rule rule, Connection connection, SQLiteConnection sqlite, String before, long stopAt) throws SQLException {
         Semaphore slots = new Semaphore(RELEASES_AT_ONCE);
         int marked = 0;
         // close() waits for every release, also when an UPDATE fails: what is marked is released.
         try (ExecutorService releases = Executors.newVirtualThreadPerTaskExecutor();
-                PreparedStatement update = connection.prepareStatement("UPDATE reservations SET status = 'NO_SHOW',"
+                PreparedStatement update = connection.prepareStatement("UPDATE reservations SET status = '" + rule.to() + "',"
                         + " payment_pending = authorization_key IS NOT NULL WHERE id = ?"
-                        + " AND status = 'CONFIRMED' AND pickup_at < ? RETURNING coalesce(hold_key, id), authorization_key")) {
+                        + " AND status = '" + rule.from() + "' AND " + rule.due() + " RETURNING coalesce(hold_key, id), authorization_key")) {
             sqlite.setBusyTimeout(millisUntil(stopAt));
-            for (String id : late(connection, before)) {
+            for (String id : late(rule, connection, before)) {
                 slots.acquireUninterruptibly();
                 int left = millisUntil(stopAt);
                 if (left == 0) {
@@ -125,7 +144,7 @@ public class NoShows implements SmartLifecycle {
                 marked++;
                 releases.execute(() -> {
                     try {
-                        Undo.atOnce(() -> release(hold), () -> {
+                        Undo.atOnce(() -> release(hold, rule), () -> {
                             if (authorization != null) { // null: from before P7
                                 pending.giveBack(id, authorization);
                             }
@@ -139,7 +158,7 @@ public class NoShows implements SmartLifecycle {
             if (e.getErrorCode() != SQLiteErrorCode.SQLITE_BUSY.code) {
                 throw e;
             }
-            log.warn("the no-show round stopped early: another writer held the database; marked {}", marked);
+            log.warn("the {} round stopped early: another writer held the database; marked {}", rule.what(), marked);
         }
         return marked;
     }
@@ -148,9 +167,9 @@ public class NoShows implements SmartLifecycle {
         return (int) Math.max(0, TimeUnit.NANOSECONDS.toMillis(stopAt - System.nanoTime()));
     }
 
-    private static List<String> late(Connection connection, String before) throws SQLException {
-        try (PreparedStatement select = connection.prepareStatement(
-                "SELECT id FROM reservations WHERE status = 'CONFIRMED' AND pickup_at < ? ORDER BY pickup_at LIMIT " + MOST_AT_ONCE)) {
+    private static List<String> late(Rule rule, Connection connection, String before) throws SQLException {
+        try (PreparedStatement select = connection.prepareStatement("SELECT id FROM reservations WHERE status = '" + rule.from() + "' AND "
+                + rule.due() + " ORDER BY " + rule.oldestFirst() + " LIMIT " + MOST_AT_ONCE)) {
             select.setString(1, before);
             List<String> ids = new ArrayList<>();
             try (ResultSet rows = select.executeQuery()) {
@@ -163,24 +182,29 @@ public class NoShows implements SmartLifecycle {
     }
 
     /** Design Doc 4.4: the status is committed first, then the hold is released. */
-    private void release(String hold) {
+    private void release(String hold, Rule rule) {
         try {
             fleet.releaseHold(hold, RELEASE_TIMEOUT);
         } catch (FleetClient.FleetException e) {
-            // Not retried: the reservation is no longer CONFIRMED. The hold is an orphan, never a double booking.
-            log.error("ReleaseHold failed for no-show reservation {}", hold, e);
+            // Not retried: the reservation is no longer CONFIRMED (or PENDING). The hold is an orphan, never a double booking.
+            log.error("ReleaseHold failed for {} reservation {}", rule.what(), hold, e);
         }
     }
 
     /** One round of the job. It must not throw: a ScheduledExecutorService drops a task that does. */
     void round() {
+        round("no-show", this::mark);
+        round("expired", this::expire); // P9; one failing does not stop the other
+    }
+
+    private void round(String what, java.util.function.IntSupplier marking) {
         try {
-            int marked = mark();
+            int marked = marking.getAsInt();
             if (marked > 0) {
-                log.info("marked {} no-show reservation(s)", marked);
+                log.info("marked {} {} reservation(s)", marked, what);
             }
         } catch (RuntimeException e) {
-            log.error("the no-show job failed; next try in {} s", everySeconds, e);
+            log.error("the {} job failed; next try in {} s", what, everySeconds, e);
         }
     }
 
