@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 118 / 147**
+**Done 119 / 147**
 
 - [x] **P0** (4/4)
   - [x] `P0-1` Harness: scripts/verify.py, scripts/dev.py, 2python project, fleet-service with /healthz
@@ -134,7 +134,7 @@
     - [x] `P6-F9-T2` 1java reconciliation: the same
   - [x] **P6-F10** (1/1)
     - [x] `P6-F10-T1` Phase exit: parity P6 steps, two concurrency probes, docs
-- [ ] **P7** (19/20)
+- [x] **P7** (20/20)
   - [x] **P7-F0** (3/3)
     - [x] `P7-F0-T1` Planner: contracts (booking, fleet, payment.proto), locked tests/acceptance/P7, testids
     - [x] `P7-F0-T2` 2python payment-service skeleton: ports, ledger table, /healthz, dev.py
@@ -161,8 +161,8 @@
   - [x] **P7-F6** (2/2)
     - [x] `P7-F6-T1` ui-web: options, drop-off location, line items
     - [x] `P7-F6-T2` ui-web: test card at booking, payment steps in My trips
-  - [ ] **P7-F7** (0/1)
-    - [ ] `P7-F7-T1` Phase exit: parity P7 steps, crash probe, ledger invariants, docs
+  - [x] **P7-F7** (1/1)
+    - [x] `P7-F7-T1` Phase exit: parity P7 steps, crash probe, ledger invariants, docs
 - [ ] **P9** (0/16)
   - [ ] **P9-F0** (0/1)
     - [ ] `P9-F0-T1` Planner: contracts (fleet, booking, user, fleet.proto), locked tests/acceptance/P9, testids

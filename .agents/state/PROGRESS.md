@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-24 19:30 · P7-F7-T1: phase exit P7, done; P7 complete, PR #14 needs-review · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P7 prices and payments: 20 of 20 tasks done; the phase ends here
+- Status: done P7-F7-T1; P7 complete (READY (self-check)). PR #14 labelled needs-review. The run stops here (AGENTS.md run limits: end of a phase)
+- Branch: claude/p7-f1-pricing · PR: #14 (needs-review) · Base: main@e29fad5
+- Verified: dbc9302 · `python scripts/verify.py phase P7` → green on python and on java; `parity.py` → 314 steps, 0 different; `crash_booking.py` → 0 wrong on both stacks (40 kills each)
+- Review: needs-review (self-check only for P7)
+- Next: merge PR #14 when it is labelled reviewed, or when needs-review is older than 60 minutes with no review (PC off): merge on green, label review-pending, tag p7-done (PC). Then P9-F0-T1 (planner: contracts and locked tests/acceptance/P9) on a new lane claude/p9-f1-listings from main, or stacked on this lane while PR #14 waits
+- Blocked: none
+- Watch out: the open inbox entry of 2026-12-15 02:54 waits for the PC (review round 6 of PR #2); tests/acceptance/** and contracts/ stay locked; a cold container needs gen_proto.py before pip install, and Gradle with --max-workers=1 plus a retry loop (429 from Maven Central, test configurations too); two scheduled sessions ran on this lane at once on 2026-12-24 (start mark 18:58): fetch before every commit
+- For the user: none required. Optional: push the tags p6-done (exists) and p7-done after the merge from the PC (the cloud gets 403)
+
 ## 2026-12-24 19:16 · P7-F2-T2: 1java discounts, done · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P7 prices and payments, 19 of 20 tasks done; tick the discount now that the locked P1 case is 6 days (card P7-C1 = A)
 - Status: done P7-F2-T2 (code from 2026-12-16 run 10; nothing changed in this commit but the tick)

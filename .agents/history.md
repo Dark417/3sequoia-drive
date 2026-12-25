@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-24 · Claude Code cloud session (Linux container, scheduled continue) · claude/p7-f1-pricing
+- Done: card PR13-4 = A on both stacks (Fix #13: finding 4, dbc9302: a retried CreateClassHold answers its first rate and fee, two new nullable columns); P7-F2-T1, P7-F2-T2 and P7-F7-T1 ticked after verify.py phase P7 on both stacks, parity.py and the crash probe on both stacks. P7 is complete; PR #14 labelled needs-review.
+- Decisions: PR13-4 = A (user), in docs/decisions.md.
+- Next: merge PR #14 (reviewed, or 60 minutes without a review), then P9-F0-T1.
+
 ## 2026-12-16 · Claude Code cloud session (Linux container, scheduled continue, run 12) · claude/p7-f1-pricing
 - Done: the Codex findings on the merged PR #13 (round 2): 1, 2, 3 confirmed as fixed by P7; 5 (class offers follow the filters) and 6 (the change probe can fail) fixed with red tests first; 4 reproduced. Phase P7 on both stacks green but for the known 30-day case.
 - Decisions: with a seats or transmission filter no class is offered (docs/decisions.md). Finding 4 needs a new column: card PR13-4, open.
