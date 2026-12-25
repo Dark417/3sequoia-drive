@@ -69,7 +69,16 @@ class ProfileInput:
 @strawberry.federation.type(keys=["id"])
 class User:
     id: strawberry.ID
-    email: str = strawberry.field(description="Trimmed and lowercased.")
+    email_shown: strawberry.Private[str | None]  # P9: None when this viewer may not see it
+
+    @strawberry.field(description=(
+        "Trimmed and lowercased. P9: only for this user, STAFF and ADMIN (and always in AuthPayload.user); for anybody else, a host's\n"
+        "guest or a guest's host included, asking for it is an error with extensions.code FORBIDDEN."))
+    def email(self) -> str:
+        if self.email_shown is None:
+            raise business_error("FORBIDDEN", "only this user and the staff see the email")
+        return self.email_shown
+
     role: Role = strawberry.field(
         description="The role stored for this account now (P5). Services trust the role in the token, which is the one at the last login.")
     profile: Profile | None = strawberry.field(
@@ -80,8 +89,9 @@ class User:
 
     @classmethod
     def from_model(cls, m: models.User, viewer: auth.Identity | None) -> Self:
-        shown = viewer is not None and (viewer.is_staff or viewer.sub == str(m.id)) and m.full_name is not None
-        return cls(id=strawberry.ID(str(m.id)), email=m.email, role=Role(m.role), profile=Profile(
+        own_or_staff = viewer is not None and (viewer.is_staff or viewer.sub == str(m.id))
+        shown = own_or_staff and m.full_name is not None
+        return cls(id=strawberry.ID(str(m.id)), email_shown=m.email if own_or_staff else None, role=Role(m.role), profile=Profile(
             full_name=m.full_name, phone=m.phone, license_number=m.license_number,
             license_expires_on=m.license_expires_on.isoformat() if m.license_expires_on else None,
         ) if shown else None, display_name=m.full_name.split(" ")[0] if m.full_name is not None else None)

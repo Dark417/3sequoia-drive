@@ -132,6 +132,7 @@ async def class_offer(session: AsyncSession, location_id: int, vehicle_class: st
     one_way = await _one_way_to(session, location_id, dropoff_location_id) is not None
     vehicle_id = await session.scalar(select(func.min(Vehicle.id)).where(
         Vehicle.location_id == location_id, Vehicle.vehicle_class == vehicle_class, Vehicle.retired_at.is_(None),
+        Vehicle.owner_id.is_(None),  # P9: booking by class never assigns a host's vehicle
         ~exists().where(VehicleHold.vehicle_id == Vehicle.id, overlaps(start_at, None if one_way else end_at))))
     return None if vehicle_id is None else await _offer(session, vehicle_id, location_id, vehicle_class)
 

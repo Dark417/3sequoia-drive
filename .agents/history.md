@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-24 · Claude Code cloud session (Linux container, scheduled continue, 22:55 run) · claude/p9-f1-listings
+- Done: P9-F1-T1 built in 2python (fleet host vehicles, user phone over gRPC and displayName, booking keeps the host), 6 of 7 listing tests green, committed as WIP and blocked; P9-F3-T1 (class rates and class offers skip host vehicles, User.email FORBIDDEN to others) done, its tests green. verify.py phase P7 green (python) after each.
+- Decisions: host places as their own `H-<id>` locations (docs/decisions.md); card P9-D1 for the user: the contract's 366-day limit contradicts the locked tests' 2041 days.
+- Next: card P9-D1, then P9-F1-T1 and P9-F2-T1; java P9-F1-T2 after F1-T1.
+
 ## 2026-12-24 · Claude Code cloud session (Linux container, scheduled continue, 19:55 run) · claude/p7-f1-pricing, claude/p9-f1-listings
 - Done: Fix #14 finding 1 (settle job rotates its start, both stacks, 0657f83); Fix #14 round 2 finding 2 (ui-web Reserve waits for a quote of the current choices, 5cf46cd); P9-F0-T1 written: contracts, 2python stubs, tests/acceptance/P9, testids (WIP 5f2366f, 6f4d823).
 - Decisions: settle job order; four P9 contract rows (docs/decisions.md).

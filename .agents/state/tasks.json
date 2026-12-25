@@ -1903,9 +1903,9 @@
       ],
       "spec": "docs/Tasks.md#p9-f3-t1",
       "check": "P9 的搜索测试",
-      "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges. Done 2026-12-25 00:05 (cloud): class rates (rates.py) and class offers (holds.class_offer) skip host vehicles; User.email is a resolver, FORBIDDEN unless the viewer is that user or STAFF/ADMIN; ownerType filter and displayName came with the P9-F1-T1 WIP. P9 search tests green (mixes_both, class_rates_never, display_name_of_a_host, company_vehicles_have_no_host), with the 6 green listing tests; verify.py logic and verify.py phase P7 (python) green."
     },
     {
       "id": "P9-F3-T2",
