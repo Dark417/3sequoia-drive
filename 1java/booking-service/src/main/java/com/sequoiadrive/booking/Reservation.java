@@ -60,6 +60,7 @@ public class Reservation {
     private String paymentMethod; // a PaymentMethod; null, like the next one, on rows from before P7
     private String authorizationKey; // the authorization in payment this reservation relies on; a change of dates gets a new one
     private String hostId; // P9: the vehicle's host when it was booked; null: a company vehicle
+    private String pickupAddress; // P9: the host's pick-up address when it was booked (card D1: shown while CONFIRMED to COMPLETED)
     private boolean paymentPending; // has ended, and payment does not know yet
     @ElementCollection(fetch = FetchType.EAGER)
     @Fetch(FetchMode.SUBSELECT) // one further query for a whole list
@@ -101,9 +102,10 @@ public class Reservation {
         return this;
     }
 
-    /** P9, for a new row: the host of the vehicle; "" for a company vehicle. */
-    Reservation withHost(String ownerId) {
+    /** P9, for a new row: the host of the vehicle and the pick-up address; "" for a company vehicle. */
+    Reservation withHost(String ownerId, String pickupAddress) {
         this.hostId = ownerId == null || ownerId.isEmpty() ? null : ownerId;
+        this.pickupAddress = pickupAddress == null || pickupAddress.isEmpty() ? null : pickupAddress;
         return this;
     }
 
@@ -154,6 +156,9 @@ public class Reservation {
     public String getAuthorizationKey() { return authorizationKey; }
     public boolean isPaymentPending() { return paymentPending; }
     public String getHostId() { return hostId; }
+    public String getPickupAddress() { return pickupAddress; }
+    /** P9: false until P9-F4-T2 stores who cancelled (column cancelled_by_host, as 2python). */
+    public boolean getCancelledByHost() { return false; }
     public boolean isMovePending() { return movePending; }
 
     /** The lines of the price; of a row from before P7, the two it had. */

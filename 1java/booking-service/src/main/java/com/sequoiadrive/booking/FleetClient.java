@@ -100,10 +100,13 @@ public class FleetClient implements DisposableBean {
     }
 
     /** A vehicle and what fleet says about its price; {@code airportFeeCents} of that location (P7). */
-    /** @param ownerId P9: the host's user id; "" for a company vehicle */
-    public record Offer(String vehicleId, long dailyRateCents, String locationId, long airportFeeCents, String ownerId) {
+    /**
+     * @param ownerId P9: the host's user id; "" for a company vehicle
+     * @param pickupAddress P9: the host's pick-up address; "" for a company vehicle
+     */
+    public record Offer(String vehicleId, long dailyRateCents, String locationId, long airportFeeCents, String ownerId, String pickupAddress) {
         public Offer(String vehicleId, long dailyRateCents, String locationId, long airportFeeCents) {
-            this(vehicleId, dailyRateCents, locationId, airportFeeCents, "");
+            this(vehicleId, dailyRateCents, locationId, airportFeeCents, "", "");
         }
     }
 
@@ -139,7 +142,7 @@ public class FleetClient implements DisposableBean {
     public Offer getVehicle(String vehicleId, Deadline deadline) {
         try {
             GetVehicleResponse r = stub.withDeadline(deadline).getVehicle(GetVehicleRequest.newBuilder().setVehicleId(vehicleId).build());
-            return new Offer(vehicleId, r.getDailyRateCents(), r.getLocationId(), r.getAirportFeeCents(), r.getOwnerId());
+            return new Offer(vehicleId, r.getDailyRateCents(), r.getLocationId(), r.getAirportFeeCents(), r.getOwnerId(), r.getPickupAddress());
         } catch (StatusRuntimeException e) {
             Status.Code code = e.getStatus().getCode();
             // INVALID_ARGUMENT here means a malformed id ("abc", ""): no such vehicle either.

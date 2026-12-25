@@ -2008,9 +2008,9 @@
       ],
       "spec": "docs/Tasks.md#p9-f5-t2",
       "check": "同 F5-T1，STACK=java",
-      "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges. | 2026-12-25 (cloud): done. booking: pickup_address column, Reservation.pickupAddress for customer and host while CONFIRMED/ACTIVE/COMPLETED, handsOver() for pickUp and returnVehicle. cancelledByHost answers false until P9-F4-T2 stores it. Check: STACK=java P9 hand-over tests 3 of 3 green."
     },
     {
       "id": "P9-F6-T1",

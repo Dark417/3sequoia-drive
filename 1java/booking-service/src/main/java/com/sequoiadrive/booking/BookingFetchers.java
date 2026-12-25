@@ -442,7 +442,7 @@ public class BookingFetchers {
             authorization = key;
             return reservations.insert(new Reservation(reservationId, confirmationCode, held.vehicleId(), customerId, wanted.pickupAt(),
                     wanted.returnAt(), price, clock.instant(), bookedClass).withRoute(held.locationId(), wanted.dropoff(held.locationId()))
-                    .withPayment(card, key).withHost(held.ownerId()), commitBy, this::tellTheHold); // step 6
+                    .withPayment(card, key).withHost(held.ownerId(), held.pickupAddress()), commitBy, this::tellTheHold); // step 6
         } catch (RuntimeException e) {
             undo.both(reservationId, authorization, reservationId);
             throw e;
@@ -481,7 +481,7 @@ public class BookingFetchers {
     @DgsMutation
     public Reservation pickUp(@InputArgument("confirmationCode") String confirmationCode, @InputArgument("odometer") int odometer,
             @InputArgument("fuel") int fuel, @InputArgument("vehicleId") String vehicleId, DgsDataFetchingEnvironment dfe) {
-        staffOnly(dfe);
+        handsOver(confirmationCode, dfe);
         try {
             return counter.pickUp(confirmationCode, odometer, fuel, Pricing.wholeSeconds(clock.instant()), vehicleId);
         } catch (FleetClient.VehicleUnavailableException e) {
@@ -494,8 +494,19 @@ public class BookingFetchers {
     @DgsMutation
     public Reservation returnVehicle(@InputArgument("confirmationCode") String confirmationCode, @InputArgument("odometer") int odometer,
             @InputArgument("fuel") int fuel, DgsDataFetchingEnvironment dfe) {
-        staffOnly(dfe);
+        handsOver(confirmationCode, dfe);
         return pending.settle(counter.returnVehicle(confirmationCode, odometer, fuel, Pricing.wholeSeconds(clock.instant())));
+    }
+
+    /** pickUp and returnVehicle (P9, card D5): on a host's vehicle the host only, whatever the role; else {@link #staffOnly}. */
+    private void handsOver(String confirmationCode, DgsDataFetchingEnvironment dfe) {
+        String who = signedIn(dfe);
+        String hostId = counter.find(confirmationCode).map(Reservation::getHostId).orElse(null);
+        if (hostId == null) {
+            staffOnly(dfe);
+        } else if (!hostId.equals(who)) {
+            throw new BusinessException("FORBIDDEN", "only the host hands over and takes back this vehicle");
+        }
     }
 
     @DgsMutation
@@ -554,6 +565,21 @@ public class BookingFetchers {
     public Map<String, String> reservationHost(DgsDataFetchingEnvironment env) {
         Reservation r = env.getSource();
         return r.getHostId() == null ? null : Map.of("id", r.getHostId());
+    }
+
+    private static final java.util.Set<ReservationStatus> ADDRESS_SHOWN =
+            java.util.EnumSet.of(ReservationStatus.CONFIRMED, ReservationStatus.ACTIVE, ReservationStatus.COMPLETED); // P9, card D1
+
+    /** P9: for the customer and the host of this reservation, while it is CONFIRMED, ACTIVE or COMPLETED; else null. */
+    @DgsData(parentType = "Reservation", field = "pickupAddress")
+    public String reservationPickupAddress(DgsDataFetchingEnvironment env) {
+        Reservation r = env.getSource();
+        String viewer = customer(env);
+        if (r.getPickupAddress() == null || !ADDRESS_SHOWN.contains(r.getStatus()) || viewer == null
+                || !(viewer.equals(r.getCustomerId()) || viewer.equals(r.getHostId()))) {
+            return null;
+        }
+        return r.getPickupAddress();
     }
 
     // _entities: an unknown id, another customer's, or nobody signed in gives null for that representation, not an error.
