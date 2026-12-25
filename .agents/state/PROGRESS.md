@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-25 01:00 · Status: in progress P9-F1-T2 (1java listing a vehicle) · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings; java catches up with 2python, starting with listing (the other java P9 tasks need it)
+- Status: in progress P9-F1-T2. Steps: [ ] fleet Vehicle columns owner_id, instant_book, pickup_address; host Location H-<id>; locations() skips H- · [ ] myVehicles, listMyVehicle (PROFILE_INCOMPLETE via user gRPC GetCustomer.phone), updateMyVehicle, retireMyVehicle · [ ] Vehicle ownerType/owner/instantBook/blockedDates, vehicles(ownerType) · [ ] GetVehicle owner_id/instant_book/pickup_address; booking Reservation.host · [ ] user displayName, GetCustomer phone · [ ] dev.py USER_GRPC_TARGET for java fleet · [ ] check: P9 listing tests, STACK=java (test_only_the_host_changes_a_vehicle stays red until card P9-D1, as on python)
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: b493c25 · `verify.py phase P7` (with browser tests) → green (python); java P9 not run
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: P9-F1-T2 as above; then java F3-T2, F4-T2, F5-T2
+- Blocked: P9-F4-T3 (card P9-D2); P9-F1-T1 and P9-F2-T1 (card P9-D1); Fix #14 round 2 finding 1 (card PR14-R2-1)
+- Watch out: P9-F1-T2 formally depends on P9-F1-T1, which is blocked only by its one blockDates test (D1); the java code is written against the python code of 27d7da5 and can only be ticked together with F1-T1
+- For the user: answer cards P9-D2, P9-D1 and PR14-R2-1 (all recommended A) in `.agents/state/INBOX.md`
+
 ## 2026-12-25 00:55 · handoff: every remaining task is blocked · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P9 host listings in 2python and ui-web; java follows task by task
 - Status: stopped, nothing in progress. Done this run: P9-F4-T1, P9-F6-T1, P9-F6-T2 (task board 125/147); P9-F4-T3 code in (WIP ccfa055), blocked on card P9-D2; P9-F1-T1 code in (WIP 27d7da5), blocked on card P9-D1. Stop reason: every remaining task is blocked or waits for a blocked one (the java P9 tasks need java listing, P9-F1-T2, which waits for P9-F1-T1)
