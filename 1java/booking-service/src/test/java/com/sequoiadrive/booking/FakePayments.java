@@ -40,6 +40,7 @@ final class FakePayments extends PaymentServiceGrpc.PaymentServiceImplBase {
     final List<Row> rows = new ArrayList<>();
     final Set<String> closed = new HashSet<>(); // voided before they were authorized
     final Set<String> down = new HashSet<>();
+    final Set<String> slow = new HashSet<>(); // authorization keys whose Void waits 50 ms and then times out
     final Set<String> lost = new HashSet<>();
     private final Server server;
 
@@ -64,6 +65,7 @@ final class FakePayments extends PaymentServiceGrpc.PaymentServiceImplBase {
         closed.clear();
         down.clear();
         lost.clear();
+        slow.clear();
     }
 
     /** "AUTHORIZE 100, VOID 100" of all rows, in order. */
@@ -132,6 +134,15 @@ final class FakePayments extends PaymentServiceGrpc.PaymentServiceImplBase {
 
     @Override
     public void void_(VoidRequest r, StreamObserver<VoidResponse> response) {
+        if (slow.contains(r.getAuthorizationKey())) {
+            try {
+                Thread.sleep(50);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            response.onError(Status.DEADLINE_EXCEEDED.asRuntimeException());
+            return;
+        }
         answer("Void", response, () -> {
             Row authorized = row(r.getAuthorizationKey());
             if (authorized == null) {
