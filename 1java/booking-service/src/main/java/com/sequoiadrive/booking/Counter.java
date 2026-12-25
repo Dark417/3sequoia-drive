@@ -67,7 +67,7 @@ public class Counter {
         try {
             return changes.replaceHold(row, vehicleId, row.getPickupAt(), row.getReturnAt(),
                             holdBy, commitBy, values,
-                            " and not exists (select 1 from Reservation o where o.vehicleId = :vehicle and o.status = :status)", () -> true)
+                            " and not exists (select 1 from Reservation o where o.vehicleId = :vehicle and o.status = :status)", () -> true, null)
                     // not back; or cancelled, handed over or given other dates at the same moment
                     .orElseThrow(() -> isOut(vehicleId) ? notReturned() : invalidTransition());
         } catch (FleetClient.HoldNotAllowedException | FleetClient.VehicleNotFoundException e) {
@@ -97,9 +97,11 @@ public class Counter {
         }
         long lateFee = LateFee.cents(row.getReturnAt(), now, row.getDailyRateCents());
         return change(code, ReservationStatus.ACTIVE, () -> em.createQuery("update Reservation r set r.status = :to, r.returnedAt = :now,"
-                        + " r.odometerIn = :odometer, r.fuelIn = :fuel, r.lateFeeCents = :late, r.finalTotalCents = :total"
+                        + " r.odometerIn = :odometer, r.fuelIn = :fuel, r.lateFeeCents = :late, r.finalTotalCents = :total,"
+                        + " r.movePending = :moves, r.paymentPending = true"
                         + " where r.confirmationCode = :c and r.status = :from")
                 .setParameter("to", ReservationStatus.COMPLETED)
+                .setParameter("moves", !row.oneWayTo().isEmpty()) // one-way: fleet has to hear it too
                 .setParameter("late", lateFee).setParameter("total", row.getTotalCents() + lateFee), odometer, fuel, now);
     }
 

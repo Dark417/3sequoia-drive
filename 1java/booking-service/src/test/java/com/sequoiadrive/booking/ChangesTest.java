@@ -33,20 +33,24 @@ class ChangesTest {
     static final Instant T0 = Instant.parse("2030-06-01T10:00:00Z");
     static final Deadline LATER = Deadline.after(600, TimeUnit.SECONDS);
     static final FakeFleet FLEET = new FakeFleet();
+    static final FakePayments BANK = new FakePayments();
 
     @DynamicPropertySource
     static void fleetTarget(DynamicPropertyRegistry registry) {
         registry.add("fleet.grpc.target", FLEET::target);
+        registry.add("payment.grpc.target", BANK::target);
     }
 
     @AfterAll
     static void stopFleet() throws InterruptedException {
         FLEET.stop();
+        BANK.stop();
     }
 
     @Autowired Changes changes;
     @Autowired Reservations reservations;
     @Autowired NoShows noShows;
+    @Autowired Undo undo;
     @Autowired FleetClient client;
     @Autowired JdbcTemplate jdbc;
     @Autowired EntityManager em;
@@ -58,6 +62,8 @@ class ChangesTest {
     @BeforeEach
     void book() {
         FLEET.reset();
+        BANK.reset();
+        jdbc.update("delete from reservation_line_items");
         jdbc.update("delete from reservations");
         Instant end = day(2);
         client.createHold("1", T0, end, "r1");
@@ -159,7 +165,7 @@ class ChangesTest {
                 super.executeWithoutResult(action);
                 throw new IllegalStateException("no answer to the commit");
             }
-        }, client);
+        }, client, undo);
         assertThrows(IllegalStateException.class, () -> failing.replaceHold(booked, "1", day(3), day(5), LATER, LATER, Map.of("pickupAt", day(3)), () -> true));
         assertEquals(List.of("0-2", "3-5"), held());
     }

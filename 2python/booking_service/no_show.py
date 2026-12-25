@@ -7,21 +7,24 @@ import sqlite3
 import time
 from datetime import datetime, timedelta
 
-from sqlalchemy import func, select, update
+from sqlalchemy import select, update
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from booking_service.fleet_client import FleetClient, FleetError
+from booking_service import pending
 from booking_service.models import Reservation
+from booking_service.payment_client import PaymentClient
 
 log = logging.getLogger(__name__)
 
 EVERY_SECONDS = 60
-MARK_SECONDS = 4  # with RELEASE_TIMEOUT_SECONDS at most about 7 s, below the gateway's 10 s (1java: the same four)
+MARK_SECONDS = 4  # with RELEASE_TIMEOUT_SECONDS and pending.NOTE_SECONDS at most about 8 s, below the gateway's 10 s (1java: the same four)
 MOST_AT_ONCE = 1000  # reservations read by one call, the longest overdue first
 RELEASE_TIMEOUT_SECONDS = 3
 RELEASES_AT_ONCE = 10
-STOP_SECONDS = 5  # how long a stopping service waits for the round in progress (1java: NoShows.stop)
+SETTLED_BY = (Reservation.id, Reservation.hold_key, Reservation.status, Reservation.authorization_key, Reservation.payment_pending,
+              Reservation.move_pending)  # what the release and pending.settle look at
 
 
 def load_grace() -> timedelta:
@@ -55,7 +58,7 @@ async def _until(sessions: async_sessionmaker[AsyncSession], stop_at: float):
             await conn.exec_driver_sql(f"PRAGMA busy_timeout = {usual}")
 
 
-async def mark_no_shows(sessions: async_sessionmaker[AsyncSession], fleet: FleetClient, now: datetime, grace: timedelta) -> int:
+async def mark_no_shows(sessions: async_sessionmaker[AsyncSession], fleet: FleetClient, payments: PaymentClient, now: datetime, grace: timedelta) -> int:
     """How many this call marked. A pick-up or cancel at the same moment wins or loses on the status in the UPDATE.
 
     Bounded, so that Staff get an answer before the gateway's 10 s are over: MARK_SECONDS from the start of the call no
@@ -66,14 +69,16 @@ async def mark_no_shows(sessions: async_sessionmaker[AsyncSession], fleet: Fleet
     slots = asyncio.Semaphore(RELEASES_AT_ONCE)
     releases: list[asyncio.Task] = []
 
-    async def release(hold: str) -> None:
-        try:  # Design Doc 4.4: the status is committed first, then the hold is released
+    async def let_go(hold: str) -> None:
+        try:
             await fleet.release_hold(hold, RELEASE_TIMEOUT_SECONDS)
-        except (FleetError, asyncio.CancelledError) as e:
+        except FleetError:
             # Not retried: the reservation is no longer CONFIRMED. The hold is an orphan, never a double booking.
             log.error("ReleaseHold failed for no-show reservation %s", hold, exc_info=True)
-            if isinstance(e, asyncio.CancelledError):  # the service gave up waiting for this round
-                raise
+
+    async def release(row: Reservation) -> None:
+        try:  # Design Doc 4.4: the status is committed first, then the hold is released and the authorization given back (P7)
+            await asyncio.gather(let_go(row.hold), pending.settle(sessions, fleet, payments, row))
         finally:
             slots.release()
 
@@ -86,17 +91,13 @@ async def mark_no_shows(sessions: async_sessionmaker[AsyncSession], fleet: Fleet
                 await slots.acquire()
                 if time.monotonic() >= stop_at:
                     break
-                hold = (await execute(update(Reservation).where(
+                row = (await execute(update(Reservation).where(
                     Reservation.id == reservation_id, Reservation.status == "CONFIRMED", Reservation.pickup_at < now - grace,
-                ).values(status="NO_SHOW").returning(func.coalesce(Reservation.hold_key, Reservation.id)))).scalar_one_or_none()
-                if hold is not None:  # the hold as it is now: the customer may have changed the dates meanwhile (P6)
-                    releases.append(asyncio.create_task(release(hold)))
+                ).values(status="NO_SHOW", payment_pending=Reservation.authorization_key.is_not(None)).returning(*SETTLED_BY))).one_or_none()
+                if row is not None:  # as it is now: the customer may have changed the dates meanwhile (P6)
+                    releases.append(asyncio.create_task(release(Reservation(**row._mapping))))
                 else:
                     slots.release()
-    except asyncio.CancelledError:  # the service gave up waiting for this round, wherever it was
-        for task in releases:
-            task.cancel()
-        raise
     except TimeoutError:
         log.warning("the no-show round stopped early: no free database connection")
     except OperationalError as e:
@@ -108,7 +109,7 @@ async def mark_no_shows(sessions: async_sessionmaker[AsyncSession], fleet: Fleet
     return len(releases)
 
 
-async def run_every_minute(sessions: async_sessionmaker[AsyncSession], fleet: FleetClient, clock, grace: timedelta,
+async def run_every_minute(sessions: async_sessionmaker[AsyncSession], fleet: FleetClient, payments: PaymentClient, clock, grace: timedelta,
                            stop: asyncio.Event) -> None:
     """The background job, until `stop` is set; a round that has begun is finished first. One failed round does not end it."""
     while True:
@@ -117,7 +118,7 @@ async def run_every_minute(sessions: async_sessionmaker[AsyncSession], fleet: Fl
         if stop.is_set():
             return
         try:
-            marked = await mark_no_shows(sessions, fleet, clock(), grace)
+            marked = await mark_no_shows(sessions, fleet, payments, clock(), grace)
             if marked:
                 log.info("marked %d no-show reservation(s)", marked)
         except Exception:

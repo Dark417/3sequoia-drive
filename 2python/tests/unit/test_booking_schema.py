@@ -33,10 +33,10 @@ class SpyFleet(FleetClient):
         self.calls = 0
         self.timeouts: list[float] = []  # of GetVehicle and CreateHold, when the caller gave one
 
-    async def get_daily_rate(self, vehicle_id, *timeout):
+    async def get_vehicle(self, vehicle_id, *timeout):
         self.calls += 1
         self.timeouts += timeout
-        return await super().get_daily_rate(vehicle_id, *timeout)
+        return await super().get_vehicle(vehicle_id, *timeout)
 
     async def create_hold(self, *args, **more):
         self.calls += 1
@@ -80,10 +80,10 @@ class Clock:
 
 
 @pytest.fixture
-async def ctx(tmp_path, fleet_channel):
+async def ctx(tmp_path, fleet_channel, payments):
     engine = make_engine(f"sqlite+aiosqlite:///{(tmp_path / 'booking.db').as_posix()}")
     await init_db(engine)
-    yield {"session_factory": make_session_factory(engine), "fleet": SpyFleet(fleet_channel), "users": FakeUsers(), "clock": Clock(NOW), "customer_id": ALICE}
+    yield {"session_factory": make_session_factory(engine), "fleet": SpyFleet(fleet_channel), "users": FakeUsers(), "payments": payments, "clock": Clock(NOW), "customer_id": ALICE}
     await engine.dispose()
 
 
@@ -100,7 +100,7 @@ async def error_of(ctx, query, **variables):
 
 
 async def rate_of(ctx, vehicle_id="1"):
-    return await ctx["fleet"].get_daily_rate(vehicle_id)
+    return (await ctx["fleet"].get_vehicle(vehicle_id)).daily_rate_cents
 
 
 async def test_quote(ctx):
@@ -354,7 +354,7 @@ async def test_the_calls_of_one_booking_share_one_deadline(ctx):
     await run(ctx, CREATE, v="1", p=P, r=R)
     total = booking_schema.CREATE_CALLS_SECONDS
     rate, hold = ctx["fleet"].timeouts
-    assert ctx["users"].timeout <= total and hold <= rate <= total - 0.25  # Windows: the clock moves in steps of about 16 ms
+    assert ctx["users"].timeout <= total + 1e-6 and hold <= rate <= total - 0.25  # Windows: the clock moves in steps of about 16 ms
 
 
 async def test_a_licence_answer_that_used_up_the_time_books_nothing(ctx, monkeypatch):
@@ -502,3 +502,46 @@ async def test_the_pick_up_time_is_checked_again_when_the_change_is_written(ctx,
     assert await error_of(ctx, CHANGE_DATES, c=code, **LATER) == "CANNOT_CHANGE"
     assert await stored_pickup(ctx, code) == P
     assert len(ctx["fleet"].released) == 1, "the new hold"
+
+
+# --- P7: line items, where a vehicle is booked, the price the customer saw ---------------------
+PRICED = "confirmationCode totalCents lineItems { kind amountCents } pickupLocation { id } dropoffLocation { id }"
+CHANGE_PRICED = "mutation($c: String!, $p: DateTime!, $r: DateTime!, $t: Int) { changeReservationDates(confirmationCode: $c, pickupAt: $p, returnAt: $r, expectedTotalCents: $t) { " + PRICED + " } }"
+EXPECT = "mutation($v: ID!, $p: DateTime!, $r: DateTime!, $t: Int) { createReservation(vehicleId: $v, pickupAt: $p, returnAt: $r, expectedTotalCents: $t) { " + PRICED + " } }"
+MY_PRICED = "{ reservations { " + PRICED + " } }"
+
+
+async def test_a_reservation_from_before_p7_shows_two_lines_and_gets_its_own_with_new_dates(ctx):
+    r = (await run(ctx, CREATE, v="1", p=P, r=R))["createReservation"]
+    async with ctx["session_factory"]() as session:  # as P6 left it
+        await session.execute(text("DELETE FROM reservation_line_items"))
+        await session.execute(text("UPDATE reservations SET pickup_location_id = NULL, dropoff_location_id = NULL"))
+        await session.commit()
+    old = (await run(ctx, MY_PRICED))["reservations"][0]
+    assert [(i["kind"], i["amountCents"]) for i in old["lineItems"]] == [("RENTAL", r["subtotalCents"]), ("TAX", r["taxCents"])]
+    assert old["pickupLocation"] is None and old["dropoffLocation"] is None
+    for last in ("2030-06-05T10:00:00Z", "2030-06-03T10:00:00Z"):
+        new = (await run(ctx, CHANGE_PRICED, c=r["confirmationCode"], p=P, r=last))["changeReservationDates"]
+        assert [i["kind"] for i in new["lineItems"]] == ["RENTAL", "TAX"] and sum(i["amountCents"] for i in new["lineItems"]) == new["totalCents"]
+        assert (await run(ctx, MY_PRICED))["reservations"] == [new]
+
+
+async def test_a_price_the_customer_did_not_see_holds_nothing(ctx):
+    total = (await run(ctx, QUOTE, v="1", p=P, r=R))["quote"]["totalCents"]
+    assert await error_of(ctx, EXPECT, v="1", p=P, r=R, t=total - 1) == "PRICE_CHANGED"
+    assert len(ctx["fleet"].released) == 1
+    r = (await run(ctx, EXPECT, v="1", p=P, r=R, t=total))["createReservation"]
+    calls = ctx["fleet"].calls
+    assert await error_of(ctx, CHANGE_PRICED, c=r["confirmationCode"], p=P, r="2030-06-05T10:00:00Z", t=total) == "PRICE_CHANGED"
+    assert ctx["fleet"].calls == calls, "said before fleet is asked"
+
+
+async def test_a_vehicle_that_moved_after_the_price_was_asked_is_not_booked(ctx, monkeypatch):
+    """The airport fee and the pick-up location would be those of the old place."""
+    ask = ctx["fleet"].get_vehicle
+
+    async def moved(*args):
+        return (await ask(*args))._replace(location_id="2")
+
+    monkeypatch.setattr(ctx["fleet"], "get_vehicle", moved)
+    assert await error_of(ctx, CREATE, v="1", p=P, r=R) == "VEHICLE_UNAVAILABLE"

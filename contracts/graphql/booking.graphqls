@@ -6,6 +6,7 @@
 #                          (A DateTime argument that cannot be parsed is still INVALID_DATES: it is refused before any operation runs.)
 #                          Needed by reservations, reservation, createReservation, cancelReservation; not by quote.
 #                          P6: also by createClassReservation, quoteChange, changeReservationDates; not by quoteClass.
+#                          P7: not by rentalOptions.
 #   VEHICLE_NOT_FOUND      the vehicleId does not exist
 #   INVALID_DATES          returnAt <= pickupAt, or a DateTime that is malformed or has no offset
 #   PICKUP_IN_PAST         pickupAt is before now
@@ -20,6 +21,14 @@
 #   RESERVATION_NOT_FOUND  the signed-in customer has no reservation with that confirmation code
 #                          (another customer's reservation looks exactly like one that does not exist)
 #   CANNOT_CANCEL          the reservation is not CONFIRMED, or pickupAt has passed
+#   INVALID_OPTION         quote, quoteClass, createReservation, createClassReservation (P7): an option has an unknown code, is listed
+#                          twice, or its quantity is below 1 or over maxQuantity
+#   LOCATION_NOT_FOUND     the same four operations (P7): dropoffLocationId names no location
+#   PRICE_CHANGED          createReservation, createClassReservation, changeReservationDates (P7): expectedTotalCents is given and the
+#                          price is another one now. extensions.totalCents is the new total. Nothing is booked, held or changed.
+#   PAYMENT_DECLINED       createReservation, createClassReservation (P7): the card was declined. Nothing is booked or held.
+#   PAYMENT_TIMEOUT        the same two and changeReservationDates (P7): payment-service did not answer in time, or is down. Nothing
+#                          is booked or changed, and an authorization that got through all the same is given back.
 #   LICENSE_EXPIRED        createReservation (P5): the licence on file expires before the pick-up date (the UTC date of
 #                          pickupAt). No licence date on file does not block. No vehicle is held.
 #   FORBIDDEN              a staff operation, signed in, but the token's role is not STAFF or ADMIN (P5)
@@ -29,11 +38,12 @@
 #   INVALID_TRANSITION     pickUp on a reservation that is not CONFIRMED; returnVehicle on one that is not ACTIVE (P5)
 #   VEHICLE_NOT_RETURNED   pickUp (P6): another reservation has this vehicle and is still ACTIVE. Take it back first, or swap the
 #                          vehicle when the reservation was booked by class. The status does not change.
-# Validation order when several apply (local checks first, then the calls to user and fleet):
-# INVALID_DATES, PICKUP_IN_PAST, RENTAL_TOO_LONG, LICENSE_EXPIRED, VEHICLE_NOT_FOUND, VEHICLE_UNAVAILABLE.
-# P6, by class: the same with CLASS_UNAVAILABLE at the end. P6, quoteChange and changeReservationDates: INVALID_DATES,
-# PICKUP_IN_PAST, RENTAL_TOO_LONG, RESERVATION_NOT_FOUND, CANNOT_CHANGE, then (changeReservationDates only) LICENSE_EXPIRED,
-# VEHICLE_UNAVAILABLE. A change that fails leaves the reservation and its hold exactly as they were.
+# Validation order when several apply (local checks first, then the calls to user, fleet and payment):
+# INVALID_DATES, PICKUP_IN_PAST, RENTAL_TOO_LONG, INVALID_OPTION (P7), LICENSE_EXPIRED, VEHICLE_NOT_FOUND, LOCATION_NOT_FOUND (P7),
+# VEHICLE_UNAVAILABLE, PRICE_CHANGED, PAYMENT_DECLINED and PAYMENT_TIMEOUT (P7).
+# P6, by class: the same without the two about a vehicle; CLASS_UNAVAILABLE comes after LOCATION_NOT_FOUND. P6, quoteChange and changeReservationDates: INVALID_DATES,
+# PICKUP_IN_PAST, RENTAL_TOO_LONG, RESERVATION_NOT_FOUND, CANNOT_CHANGE, then (changeReservationDates only) LICENSE_EXPIRED, PRICE_CHANGED (P7),
+# VEHICLE_UNAVAILABLE, PAYMENT_TIMEOUT (P7). A change that fails leaves the reservation and its hold exactly as they were.
 # createReservation for a token whose account no longer exists: UNAUTHENTICATED, where LICENSE_EXPIRED would be checked.
 # Staff operations: UNAUTHENTICATED, FORBIDDEN, BAD_USER_INPUT or INVALID_READING (the values alone), RESERVATION_NOT_FOUND
 # (any customer's reservation counts), INVALID_TRANSITION, INVALID_READING (a return odometer lower than the one at pick-up),
@@ -43,6 +53,15 @@
 # booking-service also runs markNoShows by itself every minute.
 # A reservation is live while it is CONFIRMED or ACTIVE; a live reservation always has a hold in fleet. Every hour (P6)
 # booking-service releases reservation holds older than 10 minutes that belong to no live reservation.
+#
+# One-way rentals (P7): from pick-up on, the vehicle will not be back at its location. So a one-way reservation needs the vehicle
+# free from pickupAt on without an end (no reservation and no maintenance later), and while it is live nothing can be booked on the
+# vehicle that ends after its pickupAt. At the return the vehicle moves to the drop-off location and only [pickupAt, returnAt) counts again.
+#
+# Payments (P7, simulated): a reservation is authorized for totalCents before it is written. The return captures finalTotalCents
+# (what is more than authorized is a separate charge); a cancel or NO_SHOW gives the authorization back. When payment-service is down,
+# returnVehicle, cancelReservation and markNoShows succeed all the same: paymentPending is true, and booking-service tries
+# again every minute. A change of dates authorizes the new total first and gives the old authorization back last.
 
 extend schema @link(url: "https://specs.apollo.dev/federation/v2.3", import: ["@key"])
 
@@ -55,20 +74,27 @@ Anything else (no offset, lowercase z, a space for T) is rejected with extension
 scalar DateTime
 
 type Query {
-  "Price for renting one vehicle for a time range. Reads only; holds nothing."
-  quote(vehicleId: ID!, pickupAt: DateTime!, returnAt: DateTime!): Quote!
+  """
+  Price for renting one vehicle for a time range. Reads only; holds nothing.
+  P7: dropoffLocationId left out, null or the vehicle's own location is no one-way rental.
+  """
+  quote(vehicleId: ID!, pickupAt: DateTime!, returnAt: DateTime!, options: [OptionInput!], dropoffLocationId: ID): Quote!
 
   """
   P6: price for renting any vehicle of a class at a location (fleet's ClassOffer.dailyRateCents). Reads only; holds nothing.
-  vehicle is the example of the offer, not a promise.
+  vehicle is the example of the offer, not a promise. P7: for a one-way rental, the example can be rented one way then.
   """
-  quoteClass(locationId: ID!, vehicleClass: VehicleClass!, pickupAt: DateTime!, returnAt: DateTime!): Quote!
+  quoteClass(locationId: ID!, vehicleClass: VehicleClass!, pickupAt: DateTime!, returnAt: DateTime!, options: [OptionInput!], dropoffLocationId: ID): Quote!
 
   """
   P6: what one of the signed-in customer's reservations would cost with other dates: its own dailyRateCents for the new days.
+  P7: the discount and the options follow the new days too; the one-way fee and the airport fee stay as they were booked.
   Reads only; it does not say whether the vehicle is free.
   """
   quoteChange(confirmationCode: String!, pickupAt: DateTime!, returnAt: DateTime!): Quote!
+
+  "P7: what can be added to a rental, in a fixed order."
+  rentalOptions: [RentalOption!]!
 
   "The signed-in customer's reservations, newest first (by createdAt, then id)."
   reservations: [Reservation!]!
@@ -84,21 +110,27 @@ type Query {
 }
 
 type Mutation {
-  "Books the vehicle for [pickupAt, returnAt) for the signed-in customer. The price is the quote for the same arguments."
-  createReservation(vehicleId: ID!, pickupAt: DateTime!, returnAt: DateTime!): Reservation!
+  """
+  Books the vehicle for [pickupAt, returnAt) for the signed-in customer. The price is the quote for the same arguments.
+  P7: totalCents is authorized on paymentMethod, TEST_APPROVED when it is left out or null.
+  expectedTotalCents is the total the customer saw: another price is PRICE_CHANGED. Left out or null: not checked.
+  """
+  createReservation(vehicleId: ID!, pickupAt: DateTime!, returnAt: DateTime!, options: [OptionInput!], dropoffLocationId: ID, paymentMethod: PaymentMethod, expectedTotalCents: Int): Reservation!
 
   """
   P6: books "this class at this location" for the signed-in customer. A free vehicle is assigned and held at once (the one
   with the lowest id); Staff may swap it at pick-up. The price is the quoteClass for the same arguments.
+  P7: paymentMethod and expectedTotalCents as in createReservation.
   """
-  createClassReservation(locationId: ID!, vehicleClass: VehicleClass!, pickupAt: DateTime!, returnAt: DateTime!): Reservation!
+  createClassReservation(locationId: ID!, vehicleClass: VehicleClass!, pickupAt: DateTime!, returnAt: DateTime!, options: [OptionInput!], dropoffLocationId: ID, paymentMethod: PaymentMethod, expectedTotalCents: Int): Reservation!
 
   """
   P6: moves a CONFIRMED reservation of the signed-in customer to other dates, on the same vehicle. The confirmation code and
   dailyRateCents stay; days, subtotalCents, taxCents and totalCents follow the new dates. The old dates are free again.
-  The new dates may overlap the old ones.
+  The new dates may overlap the old ones. P7: lineItems as in quoteChange; the new total is authorized on the same card;
+  expectedTotalCents as in createReservation.
   """
-  changeReservationDates(confirmationCode: String!, pickupAt: DateTime!, returnAt: DateTime!): Reservation!
+  changeReservationDates(confirmationCode: String!, pickupAt: DateTime!, returnAt: DateTime!, expectedTotalCents: Int): Reservation!
 
   "CONFIRMED -> CANCELLED, and the vehicle is free again for that time range."
   cancelReservation(confirmationCode: String!): Reservation!
@@ -106,12 +138,15 @@ type Mutation {
   """
   Staff only (P5): CONFIRMED -> ACTIVE. Fuel is in eighths of a tank, 0 to 8. The pick-up time is not checked.
   P6: vehicleId hands over another vehicle instead. Only for a reservation booked by class; the vehicle must have the same
-  class and location and be free for the whole [pickupAt, returnAt). The assigned vehicle's own id, or null, is no swap.
+  class and location and be free for the whole [pickupAt, returnAt) (P7, one-way: without an end). The assigned vehicle's own id, or null, is no swap.
   The price does not change.
   """
   pickUp(confirmationCode: String!, odometer: Int!, fuel: Int!, vehicleId: ID): Reservation!
 
-  "Staff only (P5): ACTIVE -> COMPLETED; fixes the late fee and the final total."
+  """
+  Staff only (P5): ACTIVE -> COMPLETED; fixes the late fee and the final total.
+  P7: captures the final total, and a one-way rental's vehicle belongs to the drop-off location now.
+  """
   returnVehicle(confirmationCode: String!, odometer: Int!, fuel: Int!): Reservation!
 
   """
@@ -124,8 +159,9 @@ type Mutation {
 """
 days = ceil((returnAt - pickupAt) / 24h), at least 1.
 subtotalCents = days * dailyRateCents.
-taxCents = subtotalCents * 8.25%, rounded half up to a whole cent.
-totalCents = subtotalCents + taxCents.
+taxCents = (subtotalCents + every other line item) * 8.25%, rounded half up to a whole cent.
+totalCents = the sum of lineItems.
+Without a discount, options, a one-way fee and an airport fee (all P7) that is subtotalCents + taxCents, as before P7.
 """
 type Quote {
   vehicle: Vehicle!
@@ -136,6 +172,68 @@ type Quote {
   subtotalCents: Int!
   taxCents: Int!
   totalCents: Int!
+  "P7"
+  lineItems: [LineItem!]!
+  "P7: where the vehicle is now."
+  pickupLocation: Location!
+  "P7: the pick-up location unless it is a one-way rental."
+  dropoffLocation: Location!
+}
+
+"""
+P7: one line of the price, always in this order: RENTAL, WEEKLY_DISCOUNT or MONTHLY_DISCOUNT, OPTION (in the order of rentalOptions),
+ONE_WAY_FEE, AIRPORT_FEE, TAX. RENTAL and TAX are always there, the others only when they are not 0. amountCents:
+RENTAL = subtotalCents.
+WEEKLY_DISCOUNT = -(RENTAL * 10%) from 7 days on, MONTHLY_DISCOUNT = -(RENTAL * 20%) from 28 days on; the percentage is rounded
+half up to a whole cent, then made negative. Never both.
+OPTION = days * dailyPriceCents * quantity.
+ONE_WAY_FEE = 7500, once. AIRPORT_FEE = the pick-up location's airportFeeCents, once.
+TAX = taxCents.
+"""
+type LineItem {
+  kind: LineItemKind!
+  "The code of the RentalOption; null when kind is not OPTION."
+  optionCode: String
+  "1 when kind is not OPTION."
+  quantity: Int!
+  "Negative for a discount."
+  amountCents: Int!
+}
+
+"P7"
+enum LineItemKind {
+  RENTAL
+  WEEKLY_DISCOUNT
+  MONTHLY_DISCOUNT
+  OPTION
+  ONE_WAY_FEE
+  AIRPORT_FEE
+  TAX
+}
+
+"P7"
+type RentalOption {
+  "INSURANCE, CHILD_SEAT or EXTRA_DRIVER."
+  code: String!
+  name: String!
+  "For one, per rental day."
+  dailyPriceCents: Int!
+  maxQuantity: Int!
+}
+
+"P7"
+input OptionInput {
+  code: String!
+  quantity: Int!
+}
+
+"P7: simulated cards. There is no card number anywhere."
+enum PaymentMethod {
+  TEST_APPROVED
+  "Always declined: PAYMENT_DECLINED."
+  TEST_DECLINED
+  "The bank never answers in time: PAYMENT_TIMEOUT."
+  TEST_TIMEOUT
 }
 
 type Reservation @key(fields: "id") {
@@ -178,6 +276,38 @@ type Reservation @key(fields: "id") {
   not the vehicle: Staff may still swap it.
   """
   bookedClass: VehicleClass
+  "P7: the price as it was booked; the sum is totalCents. The late fee is not in it. Reservations from before P7: RENTAL and TAX."
+  lineItems: [LineItem!]!
+  "P7: the vehicle's location when it was booked. Null for reservations from before P7."
+  pickupLocation: Location
+  "P7: the pick-up location unless it is a one-way rental. Null for reservations from before P7."
+  dropoffLocation: Location
+  """
+  P7: every step so far, oldest first; empty for a reservation from before P7 that is not returned. Null when payment-service
+  does not answer.
+  """
+  payments: [Payment!]
+  "P7: the return, cancel or no-show still has to reach payment-service; booking-service tries again every minute."
+  paymentPending: Boolean!
+}
+
+"P7: one row of the ledger."
+type Payment {
+  kind: PaymentKind!
+  amountCents: Int!
+  at: DateTime!
+}
+
+"P7"
+enum PaymentKind {
+  "The amount is reserved on the card."
+  AUTHORIZED
+  "The authorized amount is taken (at the return)."
+  CAPTURED
+  "Taken on top of the authorized amount: the late fee."
+  CHARGED
+  "The authorization is given back."
+  VOIDED
 }
 
 "P6: the same enum as in fleet.graphqls; both must stay equal."
@@ -202,6 +332,11 @@ enum ReservationStatus {
 
 "Owned by the fleet subgraph; booking only references it by id."
 type Vehicle @key(fields: "id", resolvable: false) {
+  id: ID!
+}
+
+"P7. Owned by the fleet subgraph; booking only references it by id."
+type Location @key(fields: "id", resolvable: false) {
   id: ID!
 }
 

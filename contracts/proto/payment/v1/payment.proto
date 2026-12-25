@@ -1,0 +1,135 @@
+// East-west contract of payment-service (P7). booking-service is the only caller. Simulated money: no card number anywhere.
+// Source of truth for 1java and 2python. Change this file first.
+//
+// Times are RFC 3339 UTC strings (YYYY-MM-DDTHH:MM:SSZ). Amounts are whole US cents.
+//
+// The ledger only grows: no row is changed or deleted. Every row has a key, unique.
+//   AUTHORIZE  key = AuthorizeRequest.idempotency_key. Reserves the amount.
+//   CAPTURE    key = CaptureRequest.idempotency_key. Takes the amount, or the authorized amount when that is less.
+//   CHARGE     key = "<CaptureRequest.idempotency_key>:charge". What a capture takes beyond the authorization.
+//   VOID       key = "<authorization_key>:void". Gives the authorization back. Amount: the authorized one; 0 when the
+//              authorization never came (see Void).
+// An authorization ends at most once: by one CAPTURE or by one VOID. It is open until then.
+// Each call is one write transaction, so of two calls at the same time one sees what the other wrote.
+//
+// Errors use gRPC status codes:
+//   INVALID_ARGUMENT     an empty key or reservation_id, a key over 200 characters, an amount below 1, an unknown card, a
+//                        malformed time or page token
+//   ALREADY_EXISTS       the idempotency_key was used before with another reservation, amount or authorization. Void: the
+//                        authorization is another reservation's.
+//   FAILED_PRECONDITION  Authorize: the key was voided before. Capture: the authorization is voided, or was captured under another
+//                        key. Void: the authorization is captured.
+//   NOT_FOUND            Capture: authorization_key names no authorization of this reservation
+// Order: INVALID_ARGUMENT, the same idempotency_key again (the first answer once more, or ALREADY_EXISTS), the others.
+syntax = "proto3";
+
+package payment.v1;
+
+option java_package = "com.sequoiadrive.payment.v1";
+option java_multiple_files = true;
+
+service PaymentService {
+  // Reserves an amount on a test card. Idempotent on idempotency_key: the same request again writes nothing and gets the same
+  // answer. A declined card writes nothing.
+  rpc Authorize(AuthorizeRequest) returns (AuthorizeResponse);
+
+  // Takes the money at the return: one CAPTURE, and one CHARGE when amount_cents is more than was authorized. Without an
+  // authorization (a reservation from before P7) all of it is a CHARGE. Idempotent on idempotency_key.
+  rpc Capture(CaptureRequest) returns (CaptureResponse);
+
+  // Gives an authorization back. Idempotent: voiding it again writes nothing.
+  // Works before the authorization arrives, too: the key is closed then, and an Authorize that comes later is refused. So a
+  // caller that got no answer from Authorize voids the same key and is done, whatever happened.
+  rpc Void(VoidRequest) returns (VoidResponse);
+
+  // Every row of one reservation, in the order they were written, at most 500. Voids with amount 0 are left out.
+  rpc ListEntries(ListEntriesRequest) returns (ListEntriesResponse);
+
+  // For the hourly clean-up: open authorizations created before created_before, in the order they were written, at most 500
+  // per page.
+  rpc ListOpenAuthorizations(ListOpenAuthorizationsRequest) returns (ListOpenAuthorizationsResponse);
+}
+
+// The simulated cards (card D7). The names are those of the GraphQL enum PaymentMethod.
+enum TestCard {
+  TEST_CARD_UNSPECIFIED = 0;
+  TEST_APPROVED = 1;
+  // Always declined.
+  TEST_DECLINED = 2;
+  // The answer takes 10 seconds, longer than booking waits; then as TEST_APPROVED.
+  TEST_TIMEOUT = 3;
+}
+
+message AuthorizeRequest {
+  string idempotency_key = 1;
+  string reservation_id = 2;
+  int32 amount_cents = 3;
+  TestCard card = 4;
+}
+
+message AuthorizeResponse {
+  // False: the card is declined.
+  bool approved = 1;
+}
+
+message CaptureRequest {
+  string idempotency_key = 1;
+  string reservation_id = 2;
+  // Empty: the reservation has no authorization.
+  string authorization_key = 3;
+  int32 amount_cents = 4;
+}
+
+message CaptureResponse {
+  // The amount of the CAPTURE row; 0 when there is none.
+  int32 captured_cents = 1;
+  // The amount of the CHARGE row; 0 when there is none.
+  int32 charged_cents = 2;
+}
+
+message VoidRequest {
+  string authorization_key = 1;
+  string reservation_id = 2;
+}
+
+message VoidResponse {}
+
+message ListEntriesRequest {
+  string reservation_id = 1;
+}
+
+message ListEntriesResponse {
+  repeated LedgerEntry entries = 1;
+}
+
+message LedgerEntry {
+  string key = 1;
+  EntryKind kind = 2;
+  int32 amount_cents = 3;
+  string created_at = 4;
+}
+
+enum EntryKind {
+  ENTRY_KIND_UNSPECIFIED = 0;
+  AUTHORIZE = 1;
+  CAPTURE = 2;
+  CHARGE = 3;
+  VOID = 4;
+}
+
+message ListOpenAuthorizationsRequest {
+  string created_before = 1;
+  // next_page_token of the page before; empty for the first.
+  string page_token = 2;
+}
+
+message ListOpenAuthorizationsResponse {
+  repeated OpenAuthorization authorizations = 1;
+  // Empty on the last page.
+  string next_page_token = 2;
+}
+
+message OpenAuthorization {
+  string authorization_key = 1;
+  string reservation_id = 2;
+}

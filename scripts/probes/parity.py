@@ -5,7 +5,8 @@
 Starts each stack in turn (dev.start_stack, empty SQLite files in a temp folder, no UI needed but started anyway),
 sends one fixed scenario through its edge (finding cars, quotes, booking, cancelling, accounts, every error code,
 bad requests; P5: profile, roles, licence, pick-up, return, late fee, no-show; P6: Admin
-operations, search filters, class booking, date changes, swap), and keeps status, content-type, Retry-After and the JSON body of each answer. Values that differ by
+operations, search filters, class booking, date changes, swap; P7: options, one-way rentals, airport fee, changed prices,
+every card, the ledger of each reservation), and keeps status, content-type, Retry-After and the JSON body of each answer. Values that differ by
 nature (user and reservation ids, confirmation codes, createdAt) become placeholders numbered by first appearance,
 so a Java id that points at the wrong row still shows. Tokens are opaque (`<token>`): two tokens issued in the same
 second may be equal, so their behaviour is checked by the next authenticated request instead. A step whose token is
@@ -131,6 +132,7 @@ def scenario() -> list[tuple[str, dict]]:
     ]
     steps += counter_steps(login, create, vehicles)
     steps += fleet_steps(login, create)
+    steps += payment_steps()
     steps += [(f"login limit {i + 1}", gql(login, {"e": "parity.b@example.com", "p": "wrong " + str(i)})) for i in range(10)]
     steps.append(("login limit 11 right password", gql(login, {"e": "parity.b@example.com", "p": PASSWORD})))
     return steps
@@ -326,6 +328,69 @@ def fleet_steps(login: str, create: str) -> list[tuple[str, dict]]:
     return steps
 
 
+def payment_steps() -> list[tuple[str, dict]]:
+    """P7, on a location of its own (6, with an airport fee) with vehicles 25 and 26. b books, as in fleet_steps."""
+    place = "id code airportFeeCents"
+    priced = ("days totalCents taxCents lineItems { kind optionCode quantity amountCents } pickupLocation { id code } dropoffLocation { id code }")
+    paid = RES + " bookedClass finalTotalCents paymentPending payments { kind amountCents at } " + priced
+    late = "status totalCents lateFeeCents finalTotalCents paymentPending payments { kind amountCents at }"  # not returnAt: set_time moved it
+    args = ", $p: DateTime!, $r: DateTime!, $o: [OptionInput!], $d: ID"
+    given = ", pickupAt: $p, returnAt: $r, options: $o, dropoffLocationId: $d"
+    quote = "query($v: ID!" + args + ") { quote(vehicleId: $v" + given + ") { " + priced + " } }"
+    quote_class = "query($l: ID!, $c: VehicleClass!" + args + ") { quoteClass(locationId: $l, vehicleClass: $c" + given + ") { vehicle { id } " + priced + " } }"
+    card = args + ", $m: PaymentMethod, $t: Int"
+    with_card = given + ", paymentMethod: $m, expectedTotalCents: $t"
+    book = "mutation($v: ID!" + card + ") { createReservation(vehicleId: $v" + with_card + ") { " + paid + " } }"
+    book_class = "mutation($l: ID!, $c: VehicleClass!" + card + ") { createClassReservation(locationId: $l, vehicleClass: $c" + with_card + ") { " + paid + " } }"
+    change = ("mutation($c: String!, $p: DateTime!, $r: DateTime!, $t: Int) { changeReservationDates(confirmationCode: $c, pickupAt: $p, returnAt: $r,"
+              " expectedTotalCents: $t) { " + paid + " } }")
+    cancel = "mutation($c: String!) { cancelReservation(confirmationCode: $c) { " + paid + " } }"
+    pick_up = "mutation($c: String!) { pickUp(confirmationCode: $c, odometer: 1, fuel: 8) { " + paid + " } }"
+    give_back = "mutation($c: String!) { returnVehicle(confirmationCode: $c, odometer: 2, fuel: 8) { " + paid + " } }"
+    one = "query($c: String!) { reservation(confirmationCode: $c) { " + paid + " } }"
+    add_place = "mutation($i: LocationInput!) { addLocation(input: $i) { " + place + " } }"
+    add_vehicle = "mutation($i: VehicleInput!) { addVehicle(input: $i) { id location { " + place + " } } }"
+    where = "query($id: ID!) { vehicle(id: $id) { location { code } } }"
+    search = "query($l: ID, $p: DateTime, $r: DateTime) { vehicles(locationId: $l, pickupAt: $p, returnAt: $r) { id } }"
+
+    def days(first: int, last: int, **more) -> dict:
+        return {"p": f"2032-05-{first:02}T10:00:00Z", "r": f"2032-05-{last:02}T10:00:00Z", **more}
+
+    def options(*chosen: tuple[str, int]) -> list[dict]:
+        return [{"code": c, "quantity": q} for c, q in chosen]
+
+    tyler = {"code": "TYR", "name": "Tyler", "city": "Tyler", "state": "TX", "airportFeeCents": 1250}
+    car = {"make": "Kia", "model": "K5", "year": 2026, "vehicleClass": "FULLSIZE", "seats": 5, "transmission": "AUTOMATIC", "dailyRateCents": 5005, "locationId": "6"}
+    by_class = {"l": "6", "c": "FULLSIZE"}
+    extras = options(("EXTRA_DRIVER", 3), ("INSURANCE", 1))
+    steps = [("rental options", gql("{ rentalOptions { code name dailyPriceCents maxQuantity } }")),
+             ("airport fee -1", gql(add_place, {"i": {**tyler, "airportFeeCents": -1}}, "admin")),
+             ("airport fee too high", gql(add_place, {"i": {**tyler, "airportFeeCents": 100_001}}, "admin")),
+             ("add location 6", gql(add_place, {"i": tyler}, "admin")),
+             ("add vehicle 25", gql(add_vehicle, {"i": car}, "admin")), ("add vehicle 26", gql(add_vehicle, {"i": car}, "admin"))]
+    steps += [(f"price of {n} days", gql(quote, {"v": "25", **days(1, 1 + n)})) for n in (1, 6, 7, 27, 28, 30)]
+    for name, bad in (("unknown", [("GPS", 1)]), ("none of it", [("INSURANCE", 0)]), ("too many", [("CHILD_SEAT", 4)]), ("twice", [("CHILD_SEAT", 1), ("CHILD_SEAT", 1)])):
+        steps.append((f"option {name}", gql(quote, {"v": "25", **days(1, 2, o=options(*bad))})))
+    steps += [(f"drop-off {d!r}", gql(quote, {"v": "25", **days(1, 2, d=d)})) for d in ("99", "x", "", "06", "6", "1")]
+    steps += [
+        ("option before drop-off", gql(quote, {"v": "99999", **days(1, 2, d="99", o=options(("GPS", 1)))})), ("vehicle before drop-off", gql(quote, {"v": "99999", **days(1, 2, d="99")})),
+        ("class price", gql(quote_class, {**by_class, **days(1, 4, o=extras, d="1")})), ("class drop-off 99", gql(quote_class, {**by_class, **days(1, 4, d="99")})),
+        ("card declined", gql(book, {"v": "25", **days(1, 4, m="TEST_DECLINED")}, "b")), ("card without an answer", gql(book, {"v": "25", **days(1, 4, m="TEST_TIMEOUT")}, "b")),
+        ("no such card", gql(book, {"v": "25", **days(1, 4, m="VISA")}, "b")), ("free after the cards", gql(search, {"l": "6", **days(1, 4)})),
+        ("another price was expected", gql(book, {"v": "25", **days(1, 4, t=1)}, "b")), ("another class price was expected", gql(book_class, {**by_class, **days(1, 4, t=1)}, "b")),
+        ("book with everything", {**gql(book, {"v": "25", **days(10, 13, o=extras, d="1")}, "b"), "save": "code9"}),
+        ("after a one-way rental", gql(book, {"v": "25", **days(20, 21)}, "b")), ("before a one-way rental", {**gql(book, {"v": "25", **days(8, 10)}, "b"), "save": "code10"}),
+        ("class one-way", {**gql(book_class, {**by_class, **days(1, 3, d="1")}, "b"), "save": "code11"}), ("class, none left for one-way", gql(book_class, {**by_class, **days(1, 2, d="1")}, "b")),
+        ("new dates, another price", gql(change, {"c": "@code9", **days(11, 15), "t": 5}, "b")), ("new dates with everything", gql(change, {"c": "@code9", **days(11, 15)}, "b")),
+        ("cancel gives back", gql(cancel, {"c": "@code10"}, "b")), ("hand over one-way", gql(pick_up, {"c": "@code9"}, "staff")),
+        ("where it was", gql(where, {"id": "25"})), ("return one-way", gql(give_back, {"c": "@code9"}, "staff")), ("where it is", gql(where, {"id": "25"})),
+        ("free after the move", gql(search, {"l": "1", **days(15, 20)})), ("hand over late", gql(pick_up, {"c": "@code11"}, "staff")),
+        ("c11 was due 3.5 hours ago", {"set_time": ("code11", "return_at", timedelta(hours=3, minutes=20))}), ("late return is charged", gql(give_back.replace(paid, late), {"c": "@code11"}, "staff")),
+        ("read it again", gql(one, {"c": "@code9"}, "b")),
+    ]
+    return steps
+
+
 def set_time(db_file: str, confirmation_code: str, column: str, ago: timedelta) -> None:
     text = (datetime.now(timezone.utc) - ago).strftime("%Y-%m-%d %H:%M:%S.000000")
     with closing(sqlite3.connect(db_file, timeout=10)) as db, db:
@@ -350,6 +415,8 @@ def normalize(body, names: dict) -> object:
             for k, x in v.items():
                 if k == "token" and isinstance(x, str):  # opaque: equal or not depends on the second it was issued
                     out[k] = "<token>"
+                elif k == "at" and isinstance(x, str):  # the time of a payment
+                    out[k] = "<at>"
                 elif k in VARIABLE_KEYS and isinstance(x, str):
                     # createdAt with its reservation: two created in the same second on one stack only are no difference
                     value = f"{v.get('id')} {k} {x}" if VARIABLE_KEYS[k] == "time" else x
@@ -461,7 +528,7 @@ def collect(stack: str) -> dict[str, dict]:
         scheme = "jdbc:sqlite:" if stack == "java" else "sqlite+aiosqlite:///"
         folder = pathlib.Path(tmp).as_posix()
         env = {"USER_DB_URL": f"{scheme}{folder}/user.db", "BOOKING_DB_URL": f"{scheme}{folder}/booking.db",
-               "FLEET_DB_URL": f"{scheme}{folder}/fleet.db", "STACK": stack, "SEED_STAFF_EMAIL": "", "SEED_ADMIN_EMAIL": "",
+               "FLEET_DB_URL": f"{scheme}{folder}/fleet.db", "PAYMENT_DB_URL": f"{scheme}{folder}/payment.db", "STACK": stack, "SEED_STAFF_EMAIL": "", "SEED_ADMIN_EMAIL": "",
                "NO_SHOW_GRACE_HOURS": "24"}  # the scenario moves a pick-up 25 hours back
         saved = {k: os.environ.get(k) for k in env}
         os.environ.update(env)

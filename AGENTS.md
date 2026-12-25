@@ -20,8 +20,8 @@
 
 - **What**: **Sequoia Drive** — a car rental platform with GraphQL Federation north-south, gRPC east-west, and switchable AWS vs handwritten Load Balancer, Router, and Sliding-Window + Burst Rate Limiter.
 - **Stacks**:
-  - `1java/`: Java 21, Spring Boot 3, Netflix DGS (Federation v2), Spring Data JPA, `grpc-java` (HTTP `8080-8089`, gRPC `50052-50054`).
-  - `2python/`: Python 3.11+, FastAPI, Strawberry (Federation v2), SQLAlchemy 2.0, `grpcio` (HTTP `9080-9089`, gRPC `50062-50064`).
+  - `1java/`: Java 21, Spring Boot 3, Netflix DGS (Federation v2), Spring Data JPA, `grpc-java` (HTTP `8080-8089`, gRPC `50052-50055`).
+  - `2python/`: Python 3.11+, FastAPI, Strawberry (Federation v2), SQLAlchemy 2.0, `grpcio` (HTTP `9080-9089`, gRPC `50062-50065`).
   - `ui-web/`: React, TypeScript, Vite (`5173`), shared across both backend stacks.
   - `infra/`: AWS Terraform primary (`infra/aws/`, ECS + ALB + Aurora PostgreSQL + ElastiCache Redis; **offline validate only until asked**); GCP backup placeholder (`infra/gcp/`).
 - **Environments**: `local` (`SQLite` + `Local Cache`) and `dev` (`Aurora PostgreSQL` + `Redis` on AWS ECS) only.
@@ -83,13 +83,14 @@ These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
 | Compare the two stacks | `python scripts/probes/parity.py` (starts each stack in turn; exit 0 = same answers) |
 | Two Staff, one pick-up | `python scripts/probes/concurrent_pickup.py` (starts its own stack; exit 0 = exactly one won every time) |
 | Twenty customers, one class | `python scripts/probes/concurrent_class.py` (starts its own stack; exit 0 = exactly as many booked as vehicles were free) |
+| Kill booking in the middle (P7) | `python scripts/probes/crash_booking.py` (starts its own stack; exit 0 = after the clean-up no hold and no authorization is left over, and every reservation was charged its final total) |
 | Change the dates and cancel at once | `python scripts/probes/change_vs_cancel.py` (starts its own stack; exit 0 = no hold missing, none left over) |
 
 - `STACK=python` (default) or `STACK=java` selects which backend the scripts start and test.
 - `SEED_STAFF_EMAIL`: `user-service` makes that registered account `STAFF` when it starts (`APP_ENV=local` only, which `dev.py` sets). `verify.py phase P5` and later set it themselves.
 - `SEED_ADMIN_EMAIL` (P6): the same for `ADMIN`, from `CUSTOMER` or `STAFF`. `verify.py phase P6` and later set it themselves. `fleet-service` needs `JWT_SECRET` from P6 on (`dev.py` sets it).
 - `NO_SHOW_GRACE_HOURS` (default `24`, whole hours, `0` allowed): how long after the pick-up time `booking-service` marks a reservation `NO_SHOW`.
-- gRPC ports and targets: `FLEET_GRPC_PORT` / `FLEET_GRPC_TARGET` (50063 python, 50053 java), `USER_GRPC_PORT` / `USER_GRPC_TARGET` (50062 python, 50052 java); `dev.py` sets them.
+- gRPC ports and targets: `FLEET_GRPC_PORT` / `FLEET_GRPC_TARGET` (50063 python, 50053 java), `USER_GRPC_PORT` / `USER_GRPC_TARGET` (50062 python, 50052 java), `PAYMENT_GRPC_PORT` / `PAYMENT_GRPC_TARGET` (50065 python, 50055 java, from P7); `dev.py` sets them.
 
 ## 5. Architecture Guardrails
 

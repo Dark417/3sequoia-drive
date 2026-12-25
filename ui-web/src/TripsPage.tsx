@@ -1,7 +1,15 @@
 import { useEffect, useState } from 'react';
 import ChangeDates from './ChangeDates';
+import TripDetails from './TripDetails';
 import { cancelErrorText, canCancel, formatLocation, formatMoney, formatRange, formatStatus, formatTripVehicle } from './format';
 import { ApiError, failureText, gql } from './graphql';
+import { LINE_ITEMS, RENTAL_OPTIONS, type LineItem, type RentalOption } from './price';
+
+interface Place {
+  id: string;
+  code: string;
+  name: string;
+}
 
 interface Trip {
   id: string;
@@ -13,14 +21,20 @@ interface Trip {
   lateFeeCents: number | null;
   finalTotalCents: number | null;
   bookedClass: string | null;
+  lineItems: LineItem[];
+  pickupLocation: Place | null; // null, like the next one: booked before P7
+  dropoffLocation: Place | null;
   vehicle: { make: string; model: string; year: number; location: { code: string; name: string } };
 }
 
-const TRIPS = `query Trips { reservations { id confirmationCode status pickupAt returnAt totalCents lateFeeCents finalTotalCents bookedClass vehicle { make model year location { code name } } } }`;
+const TRIPS = `query Trips { reservations { id confirmationCode status pickupAt returnAt totalCents lateFeeCents finalTotalCents bookedClass
+  ${LINE_ITEMS} pickupLocation { id code name } dropoffLocation { id code name } vehicle { make model year location { code name } } } ${RENTAL_OPTIONS} }`;
 const CANCEL = `mutation Cancel($c: String!) { cancelReservation(confirmationCode: $c) { id status } }`;
 
 export default function TripsPage() {
   const [trips, setTrips] = useState<Trip[] | null>(null);
+  const [options, setOptions] = useState<RentalOption[]>([]);
+  const [open, setOpen] = useState<string | null>(null); // the one trip whose details are shown
   const [loadError, setLoadError] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [now] = useState(() => new Date());
@@ -29,8 +43,12 @@ export default function TripsPage() {
 
   useEffect(() => {
     let current = true;
-    gql<{ reservations: Trip[] }>(TRIPS)
-      .then((d) => current && setTrips(d.reservations))
+    gql<{ reservations: Trip[]; rentalOptions: RentalOption[] }>(TRIPS)
+      .then((d) => {
+        if (!current) return;
+        setTrips(d.reservations);
+        setOptions(d.rentalOptions);
+      })
       .catch((e) => current && setLoadError(failureText(e, 'Could not load your trips. Please try again.')));
     return () => {
       current = false;
@@ -66,8 +84,15 @@ export default function TripsPage() {
           <div>
             <strong data-testid="trip-code">{t.confirmationCode}</strong>
             <h2 data-testid="trip-vehicle">{formatTripVehicle(t)}</h2>
-            <p className="meta" data-testid="trip-location">{formatLocation(t.vehicle.location)}</p>
+            <p className="meta" data-testid="trip-location">{formatLocation(t.pickupLocation ?? t.vehicle.location)}</p>
+            {t.dropoffLocation && t.dropoffLocation.id !== t.pickupLocation?.id && (
+              <p className="meta" data-testid="trip-dropoff">{`Drop-off: ${formatLocation(t.dropoffLocation)}`}</p>
+            )}
             <p className="meta" data-testid="trip-dates">{formatRange(t.pickupAt, t.returnAt)}</p>
+            <button type="button" className="more" data-testid="trip-details" aria-expanded={open === t.id} onClick={() => setOpen(open === t.id ? null : t.id)}>
+              {open === t.id ? 'Hide price and payment' : 'Price and payment'}
+            </button>
+            {open === t.id && <TripDetails key={`${t.status} ${t.pickupAt} ${t.returnAt}`} code={t.confirmationCode} items={t.lineItems} options={options} />}
             {changing === t.id && (
               <ChangeDates
                 code={t.confirmationCode}

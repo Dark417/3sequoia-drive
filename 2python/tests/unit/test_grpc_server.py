@@ -1,5 +1,6 @@
 import asyncio
 import sqlite3
+from datetime import datetime, timezone
 
 import grpc
 import pytest
@@ -111,6 +112,31 @@ async def test_create_class_hold_picks_retries_and_sells_out(stub):
     assert await code_of(stub.CreateClassHold(class_hold("c1", end_at="2030-06-05T10:00:00Z"))) == grpc.StatusCode.ALREADY_EXISTS
     await stub.ReleaseHold(fleet_pb2.ReleaseHoldRequest(reservation_id="c1"))
     assert (await stub.CreateClassHold(class_hold("c3"))).vehicle_id == "3"
+
+
+async def test_a_retried_class_hold_answers_the_price_of_the_first_answer(tmp_path):
+    """Review PR #13 round 2, finding 4 (card PR13-4 = A): the rate and fee are stored with the hold; a hold from before has none."""
+    engine = make_engine(f"sqlite+aiosqlite:///{(tmp_path / 'retry.db').as_posix()}")
+    await init_db(engine)
+    sf = make_session_factory(engine)
+    server, port = await start_grpc_server(sf, 0)
+    async with grpc.aio.insecure_channel(f"localhost:{port}") as channel:
+        stub = fleet_pb2_grpc.FleetServiceStub(channel)
+        first = await stub.CreateClassHold(class_hold())
+        assert (first.vehicle_id, first.daily_rate_cents) == ("3", 6800)
+        await catalogue.set_rate(sf, "1", "SUV", 7000)
+        again = await stub.CreateClassHold(class_hold())
+        assert (again.vehicle_id, again.daily_rate_cents, again.airport_fee_cents) == ("3", 6800, first.airport_fee_cents)
+        for vehicle_id in ("3", "4"):
+            await catalogue.set_retired(sf, vehicle_id, datetime(2030, 1, 1, tzinfo=timezone.utc))
+        assert (await stub.CreateClassHold(class_hold())).daily_rate_cents == 6800, "not 0 when the class has no vehicle in use"
+        await catalogue.set_retired(sf, "4", None)
+        writer = sqlite3.connect(tmp_path / "retry.db", isolation_level=None)
+        writer.execute("UPDATE vehicle_holds SET daily_rate_cents = NULL, airport_fee_cents = NULL")  # a hold from before PR13-4
+        writer.close()
+        assert (await stub.CreateClassHold(class_hold())).daily_rate_cents == 7000, "worked out as before"
+    await server.stop(0)
+    await engine.dispose()
 
 
 @pytest.mark.parametrize("change", [

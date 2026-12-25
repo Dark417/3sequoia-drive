@@ -31,7 +31,7 @@ export function formatCount(n: number): string {
 }
 
 export function formatMoney(cents: number): string {
-  return `$${(cents / 100).toFixed(2)}`;
+  return `${cents < 0 ? '-' : ''}$${(Math.abs(cents) / 100).toFixed(2)}`;
 }
 
 const INSTANT = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -135,6 +135,9 @@ const CHANGE_TEXT: Record<string, string> = {
   CANNOT_CHANGE: 'This trip can no longer be changed.',
   LICENSE_EXPIRED: 'Your driving license expires before the new pickup date.',
   RESERVATION_NOT_FOUND: 'This trip no longer exists.',
+  PRICE_CHANGED: 'The price has changed. Look at the new total and confirm again.',
+  PAYMENT_DECLINED: 'The card was declined. Your trip stays as it was.',
+  PAYMENT_TIMEOUT: 'The bank did not answer. Your trip stays as it was; please try again.',
 };
 
 export function changeErrorText(code: string | undefined, pickupIso: string, returnIso: string): string {
@@ -148,7 +151,7 @@ export function dollarsToCents(text: string): number | null {
 
 const ADMIN_TEXT: Record<string, string> = {
   INVALID_VEHICLE: 'Check the vehicle: make and model, a year from 1990, 1 to 15 seats, a rate from $1 to $10,000, and a location.',
-  INVALID_LOCATION: 'Check the location: a code of 2 to 8 letters or digits, a name, a city and a two-letter state.',
+  INVALID_LOCATION: 'Check the location: a code of 2 to 8 letters or digits, a name, a city, a two-letter state, and an airport fee of at most $1,000.',
   INVALID_RATE: 'Choose a location and enter a rate from $1 to $10,000.',
   INVALID_DATES: 'The end must be after the start.',
   LOCATION_CODE_TAKEN: 'Another location already has this code.',

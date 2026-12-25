@@ -1,6 +1,6 @@
 # Sequoia Drive — Python Stack (`2python`)
 
-> Python sibling implementation of Sequoia Drive on ports `9080-9089` (HTTP) and `50062-50064` (gRPC), sharing `contracts/` and `ui-web/` with `1java/`.
+> Python sibling implementation of Sequoia Drive on ports `9080-9089` (HTTP) and `50062-50065` (gRPC), sharing `contracts/` and `ui-web/` with `1java/`.
 
 ## Stack
 
@@ -23,4 +23,5 @@ From the repo root: `pip install -e "2python[dev]"`, then `python scripts/dev.py
 | `user-service` | `9082` | `50062` | Customer profiles & auth subgraph |
 | `fleet-service` | `9083` | `50063` | Vehicle catalog, pricing & availability holds |
 | `booking-service` | `9084` | `50064` | Reservations & rental lifecycle |
+| `payment-service` | `9086` | `50065` | Simulated payments: the ledger (P7; no GraphQL, only booking-service calls it) |
 | `local-cache` | `9089` | n/a | Local counter/cache server for `APP_ENV=local` |

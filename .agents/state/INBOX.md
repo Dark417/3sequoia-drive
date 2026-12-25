@@ -3,13 +3,52 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
-## 2026-12-15 19:50 · from Claude chat (planning session, for the user) · open
+## 2026-12-24 20:45 · from PC review job (Codex) · open
+
+**Fix these first** (PR #14, P7, round 2): `reports/review/Codex Review PR14 2026-12-24 Round 2.md`, 1 P1, 1 P2.
+
+- 1 (P1): an early one-way pick-up and return can take the vehicle away from another live booking at the pick-up location. Verify it (a test, red before the fix), fix on both stacks, one commit `Fix #14: <finding>`.
+- 2 (P2): ui-web can book with a stale quote after a failed re-quote. Verify, fix, one commit.
+- Mark both in the report, then label PR #14 `needs-review` again.
+
+Status 2026-12-24 21:10 (cloud): **finding 2 fixed** (5cf46cd, `Fix #14: round 2 finding 2`). **Finding 1 confirmed, not fixed: it needs the user.** Any fix refuses a `pickUp` that `contracts/graphql/booking.graphqls` allows ("The pick-up time is not checked"), which is a contract change (AGENTS.md 7).
+
+**Decision card PR14-R2-1: an early pick-up of a one-way reservation**
+
+Problem: vehicle at A; R1 at A, today to tomorrow; R2 one-way A to B, from the day after. Staff can pick up R2 today and take it back today: the vehicle moves to B and R1 has no car.
+
+| Option | What | Cost |
+|---|---|---|
+| A (recommended) | `pickUp` of a one-way reservation before its `pickupAt` is refused with `VEHICLE_UNAVAILABLE` while another hold on the vehicle (reservation or maintenance) ends after now and starts before its `pickupAt`. One line in the contract header, both stacks, a red test each | about one session; no new error code; early one-way pick-ups still work when nothing else needs the car |
+| B | A one-way reservation can never be picked up before its `pickupAt` (refused with `INVALID_TRANSITION`) | smallest code; Staff lose every early one-way pick-up, also when the car is free |
+| C | Accept it: no code, a Staff rule in the docs | nothing to build; the P1 stays open, and PR #14 cannot merge with an open P1 (AGENTS.md 8) |
+
+Answer here (e.g. `PR14-R2-1 = A`); the next session fixes it and labels PR #14 `needs-review`.
+## 2026-12-24 19:40 · from PC review job (Codex) · done (Fix #14: finding 1, 2026-12-24)
+
+**Fix these first** (PR #14, P7): `reports/review/Codex Review PR14 2026-12-24.md`, 1 P1.
+
+- 1 (P1): settle retry starves later reservations when payment keeps timing out. Verify it (a test with a slow payment stub and more than 10 pending rows, red before the fix), fix on both stacks, one commit `Fix #14: <finding>`, mark it in the report.
+- Then label PR #14 `needs-review` again.
+## 2026-12-16 13:10 · from PC review job (Codex) · done (Fix #13: finding 4, 2026-12-24)
+
+**Fix these first** (merged PR #13, round 2): `reports/review/Codex Review PR13 2026-12-16.md`, 1 P1, 4 P2, 1 P3.
+
+- 1 (P1), 2 and 3 look handled by the P7 work on this lane already: confirm each one with a test, then mark it in the report.
+- 4, 5 (P2) and 6 (P3): verify, then fix, one commit each (`Fix #13: <finding>`), with a test that is red before the fix, both stacks where it applies. 4 may need a new column (saved data): then write a decision card and leave it open.
+- They do not depend on the blocked P7-F2 and P7-F7 tasks.
+- Cloud session, 2026-12-16: 1, 2, 3 confirmed; 5 and 6 fixed with a test that was red before. 4 is confirmed and needs a new column: **card PR13-4** in `docs/Tasks.md` 8.4 (recommended: A). This entry stays open for that answer only.
+- Cloud session, 2026-12-24: card PR13-4 = A (user); finding 4 fixed on both stacks.
+
+## 2026-12-15 19:50 · from Claude chat (planning session, for the user) · done e29fad5
 
 The user (19:45): "不要停" — never sit idle while waiting for a review or a merge.
 - Cards **P6-C1 = A** and **P7-C1 = A** (the user takes the recommended options, 2026-12-15 17:10). Rows in `docs/decisions.md`; unblock P7-F2-T1 and P7-F2-T2.
 - **While PR #13 waits** (review or the 60-minute rule): start the P7 lane **on top of this lane**: `claude/p7-f1-pricing` from `origin/claude/p6-f1-fleet` (the user approved stacking: the phase gate allows two unmerged phases). Open its PR with base `claude/p6-f1-fleet`; after PR #13 merges, merge `origin/main` into the P7 lane (never rebase) and change the PR base to `main` (`gh api -X PATCH repos/Dark417/3sequoia-drive/pulls/<n> -f base=main`). Fixes for PR #13 go on `claude/p6-f1-fleet`, then merge that branch into the P7 lane.
 - Same pattern for every later phase: never stop because a PR waits; at most two unmerged phases on one branch.
 - The PC review job runs now for PR #13 (the PC is on).
+- Cloud session, 20:50: cards recorded and P7-F2 unblocked (bfcaa4d); lane `claude/p7-f1-pricing` opened on top of P6. Left: PR #13 (review, merge, then change the base of the P7 PR) and the P7 tasks.
+- Cloud session, 21:00: PR #13 merged on green after 87 minutes without a review (`review-pending`), `main` merged into the P7 lane, base of PR #14 is `main`. The P7 tasks are in `tasks.json`; P7-F2 waits for the one-number edit of the locked P1 test (see the top Progress entry).
 
 ## 2026-12-15 18:49 · from PC review job (Codex) · done (7b5b722, f8d7cf8, dcebcff; finding 3 is card P6-C1 in docs/Tasks.md 8.4; finding 6 comes with P7)
 
