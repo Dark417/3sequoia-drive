@@ -51,6 +51,7 @@ export default function BookingBox({ pickupAt, returnAt, quote: plain, price, re
   const identityUnknown = !!token && !email; // a token whose owner the server has not confirmed yet
   const [offer, setOffer] = useState<Offer>({ locations: [], rentalOptions: [] });
   const [quote, setQuote] = useState(plain);
+  const [quotedFor, setQuotedFor] = useState(JSON.stringify({ o: [], d: null })); // the extras `quote` is the price of (PR #14 round 2, finding 2)
   const [chosen, setChosen] = useState<Record<string, number>>({}); // option code to quantity
   const [dropoff, setDropoff] = useState(''); // '' = where it is picked up
   const [card, setCard] = useState(CARDS[0].method);
@@ -95,8 +96,12 @@ export default function BookingBox({ pickupAt, returnAt, quote: plain, price, re
     setError(null);
     setLicenseExpired(false);
     try {
-      const answer = await price(extras(options, to));
-      if (question === asked.current) setQuote(answer);
+      const wanted = extras(options, to);
+      const answer = await price(wanted);
+      if (question === asked.current) {
+        setQuote(answer);
+        setQuotedFor(JSON.stringify(wanted));
+      }
     } catch (e) {
       if (question === asked.current) setError(errorText(e, to, 'Could not load the price. Please try again.'));
     } finally {
@@ -190,7 +195,7 @@ export default function BookingBox({ pickupAt, returnAt, quote: plain, price, re
             )}
           </p>
         )}
-        <button type="button" className="primary" data-testid="reserve-button" disabled={reserving || pricing || identityUnknown} onClick={go}>
+        <button type="button" className="primary" data-testid="reserve-button" disabled={reserving || pricing || identityUnknown || quotedFor !== JSON.stringify(extras(chosen, dropoff))} onClick={go}>
           Reserve
         </button>
       </div>
