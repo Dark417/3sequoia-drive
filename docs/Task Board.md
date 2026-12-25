@@ -167,7 +167,7 @@
   - [x] **P9-F0** (1/1)
     - [x] `P9-F0-T1` Planner: contracts (fleet, booking, user, fleet.proto), locked tests/acceptance/P9, testids
   - [ ] **P9-F1** (0/2)
-    - [ ] `P9-F1-T1` 2python listing a vehicle: list, update, retire one's own
+    - [ ] `P9-F1-T1` 2python listing a vehicle: list, update, retire one's own · blocked
     - [ ] `P9-F1-T2` 1java listing a vehicle: the same
   - [ ] **P9-F2** (0/2)
     - [ ] `P9-F2-T1` 2python calendar: blockDates, unblockDates

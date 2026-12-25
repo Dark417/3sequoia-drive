@@ -74,7 +74,7 @@ class User:
         description="The role stored for this account now (P5). Services trust the role in the token, which is the one at the last login.")
     profile: Profile | None = strawberry.field(
         default=None, description="Null until it is saved once, and null when the viewer is neither this user nor STAFF or ADMIN.")
-    display_name: str | None = strawberry.field(default=None, description=(  # P9-F0-T1: the contract only; P9-F1 fills it
+    display_name: str | None = strawberry.field(default=None, description=(
         "P9: public, for every viewer and for nobody signed in: the first word of profile.fullName (up to the first space). Null until a\n"
         "profile is saved. This is all a guest sees of a host, and a host of a guest."))
 
@@ -84,7 +84,7 @@ class User:
         return cls(id=strawberry.ID(str(m.id)), email=m.email, role=Role(m.role), profile=Profile(
             full_name=m.full_name, phone=m.phone, license_number=m.license_number,
             license_expires_on=m.license_expires_on.isoformat() if m.license_expires_on else None,
-        ) if shown else None)
+        ) if shown else None, display_name=m.full_name.split(" ")[0] if m.full_name is not None else None)
 
     @classmethod
     async def resolve_reference(cls, info: Info, id: strawberry.ID) -> Self | None:

@@ -1,4 +1,5 @@
 import enum
+from datetime import timezone
 from typing import Self
 
 import strawberry
@@ -125,21 +126,33 @@ class Vehicle:
     location: Location
     own_daily_rate_cents: int = strawberry.field(description="P6: the vehicle's own rate, used while its class has no rate at this location.")
     retired_at: DateTime | None = strawberry.field(default=None, description="P6: null while the vehicle is in use.")
-    # P9-F0-T1: the contract only; P9-F1 fills these from the vehicle's row.
     owner_type: OwnerType = strawberry.field(default=OwnerType.COMPANY, description="P9")
     owner: User | None = strawberry.field(default=None, description="P9: the host; null for a company vehicle. Only displayName is public (user.graphqls).")
     instant_book: bool = strawberry.field(default=True, description=(
         "P9: false: a request waits for the host to accept it (booking.graphqls). Always true for a company vehicle."))
-    blocked_dates: list[str] | None = strawberry.field(default=None, description=(
-        "P9: the blocked days from today (UTC) on, ascending, YYYY-MM-DD. Null unless the signed-in user owns the vehicle."))
+    owner_id: strawberry.Private[str | None] = None
+
+    @strawberry.field(description="P9: the blocked days from today (UTC) on, ascending, YYYY-MM-DD. Null unless the signed-in user owns the vehicle.")
+    async def blocked_dates(self, info: Info) -> list[str] | None:
+        who = info.context.get("identity")
+        if who is None or self.owner_id is None or who.sub != self.owner_id:
+            return None
+        today = info.context["clock"]().astimezone(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+        stmt = (select(models.VehicleHold.start_at).where(models.VehicleHold.vehicle_id == int(self.id), models.VehicleHold.kind == "OWNER_BLOCK",
+                                                          models.VehicleHold.start_at >= today).order_by(models.VehicleHold.start_at))
+        async with info.context["session_factory"]() as session:
+            return [start.strftime("%Y-%m-%d") for start in await session.scalars(stmt)]
 
     @classmethod
     def from_model(cls, m: models.Vehicle, daily_rate_cents: int) -> Self:
+        hosted = m.owner_id is not None
         return cls(
             id=strawberry.ID(str(m.id)), make=m.make, model=m.model, year=m.year,
             vehicle_class=VehicleClass(m.vehicle_class), seats=m.seats,
             transmission=Transmission(m.transmission), daily_rate_cents=daily_rate_cents,
             location=Location.from_model(m.location), own_daily_rate_cents=m.daily_rate_cents, retired_at=m.retired_at,
+            owner_type=OwnerType.HOST if hosted else OwnerType.COMPANY, owner=User(id=strawberry.ID(m.owner_id)) if hosted else None,
+            instant_book=m.instant_book or not hosted, owner_id=m.owner_id,
         )
 
     @classmethod
@@ -222,7 +235,8 @@ class Query:
     @strawberry.field(description="All rental locations, ordered by code.")
     async def locations(self, info: Info) -> list[Location]:
         async with info.context["session_factory"]() as session:
-            rows = await session.scalars(select(models.Location).order_by(models.Location.code))
+            rows = await session.scalars(select(models.Location).where(~models.Location.code.startswith(catalogue.HOST_CODE))  # P9, card D1
+                                         .order_by(models.Location.code))
             return [Location.from_model(r) for r in rows]
 
     @strawberry.field(
@@ -248,9 +262,9 @@ class Query:
         sort: VehicleSort | None = None,
         owner_type: OwnerType | None = None,
     ) -> list[Vehicle]:
-        if owner_type is OwnerType.HOST:  # P9-F0-T1: there are no host vehicles before P9-F1
-            return []
         conditions = [models.Vehicle.retired_at.is_(None)]
+        if owner_type is not None:
+            conditions.append(models.Vehicle.owner_id.is_(None) if owner_type is OwnerType.COMPANY else models.Vehicle.owner_id.is_not(None))
         if (pickup_at is None) != (return_at is None) or (pickup_at is not None and return_at <= pickup_at):
             raise GraphQLError("pickupAt and returnAt go together, and returnAt must be after pickupAt",
                                extensions={"code": "INVALID_DATES"})
@@ -311,6 +325,14 @@ class Query:
     async def maintenance(self, info: Info) -> list[Maintenance]:
         admin_only(info)
         return await _maintenance(info, models.VehicleHold.end_at > info.context["clock"]())
+
+
+def signed_in(info: Info) -> str:
+    """P9, host operations: the signed-in user's id, whatever the role; else UNAUTHENTICATED. Call it before anything else."""
+    who = info.context.get("identity")
+    if who is None:
+        raise business_error("UNAUTHENTICATED", "sign in first")
+    return who.sub
 
 
 def _not_yet(name: str) -> GraphQLError:
@@ -415,27 +437,49 @@ class HostVehicleInput:
     address: str = strawberry.field(description="1 to 200 characters, e.g. 1200 Main St, Apt 4.")
     instant_book: bool | None = strawberry.field(default=None, description="Left out or null: true.")
 
+    def columns(self) -> tuple[dict, dict]:
+        """The vehicle's plain values and its pick-up place; INVALID_VEHICLE when one breaks its rule (the code of VehicleInput)."""
+        return (catalogue.vehicle_columns(self.make, self.model, self.year, self.seats, self.daily_rate_cents),
+                catalogue.host_place_columns(self.city, self.state, self.address))
+
+    def books_at_once(self) -> bool:
+        return self.instant_book is not False
+
 
 @strawberry.type(name="Query")
 class HostQuery(Query):
     @strawberry.field(description="P9: the signed-in user's own vehicles, retired ones too, ordered by id.")
     async def my_vehicles(self, info: Info) -> list[Vehicle]:
-        raise _not_yet("myVehicles")
+        return await _fetch_vehicles(info, models.Vehicle.owner_id == signed_in(info))
 
 
 @strawberry.type(name="Mutation")
 class HostMutation(Mutation):
     @strawberry.mutation(description="P9: the signed-in user lists a vehicle of their own. It can be found and booked at once (card D6).")
     async def list_my_vehicle(self, info: Info, input: HostVehicleInput) -> Vehicle:
-        raise _not_yet("listMyVehicle")
+        owner_id = signed_in(info)
+        columns, place = input.columns()
+        phone = await info.context["users"].phone(owner_id)
+        if phone is None:  # the token outlived its account
+            raise business_error("UNAUTHENTICATED", "sign in first")
+        if not phone:
+            raise business_error("PROFILE_INCOMPLETE", "save your profile (a phone number) before you list a vehicle")
+        return await _vehicle(info, await catalogue.list_host_vehicle(
+            info.context["session_factory"], owner_id, columns, input.vehicle_class.value, input.transmission.value, place, input.books_at_once()))
 
     @strawberry.mutation(description="P9: replaces every field of one of the signed-in user's vehicles. Reservations keep their price.")
     async def update_my_vehicle(self, info: Info, id: strawberry.ID, input: HostVehicleInput) -> Vehicle:
-        raise _not_yet("updateMyVehicle")
+        owner_id = signed_in(info)
+        columns, place = input.columns()
+        return await _vehicle(info, await catalogue.update_host_vehicle(
+            info.context["session_factory"], owner_id, id, columns, input.vehicle_class.value, input.transmission.value, place,
+            input.books_at_once(), info.context["clock"]()))
 
     @strawberry.mutation(description="P9: as retireVehicle, for one of the signed-in user's vehicles. Its reservations stay as they are.")
     async def retire_my_vehicle(self, info: Info, id: strawberry.ID) -> Vehicle:
-        raise _not_yet("retireMyVehicle")
+        owner_id = signed_in(info)
+        now = info.context["clock"]().replace(microsecond=0)
+        return await _vehicle(info, await catalogue.retire_host_vehicle(info.context["session_factory"], owner_id, id, now))
 
     @strawberry.mutation(description=(
         "P9: nobody can book the vehicle on these days (UTC). A day that is blocked already stays blocked; refused as a whole\n"

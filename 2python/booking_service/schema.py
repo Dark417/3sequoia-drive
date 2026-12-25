@@ -233,7 +233,7 @@ class Reservation:
 
     payment_pending: bool = strawberry.field(default=False, description=(
         "P7: the return, cancel or no-show still has to reach payment-service; booking-service tries again every minute."))
-    # P9-F0-T1: the contract only; P9-F4 fills these from the row.
+    # P9-F0-T1: the contract; host is filled from the row since P9-F1-T1, the others come with P9-F4 and F5.
     host: User | None = strawberry.field(default=None, description=(
         "P9: the host of the vehicle as it was booked; null for a company vehicle. Only displayName is public."))
     expires_at: DateTime | None = strawberry.field(default=None, description=(
@@ -265,7 +265,7 @@ class Reservation:
             returned_at=m.returned_at, odometer_in=m.odometer_in, fuel_in=m.fuel_in,
             late_fee_cents=m.late_fee_cents, final_total_cents=m.final_total_cents,
             booked_class=VehicleClass(m.booked_class) if m.booked_class else None,
-            payment_pending=m.payment_pending, line_items=LineItem.list_of(m.items), pickup_location=_location(m.pickup_location_id), dropoff_location=_location(m.dropoff_location_id),
+            payment_pending=m.payment_pending, host=User(id=strawberry.ID(m.host_id)) if m.host_id else None, line_items=LineItem.list_of(m.items), pickup_location=_location(m.pickup_location_id), dropoff_location=_location(m.dropoff_location_id),
         )
 
     @classmethod
@@ -705,7 +705,7 @@ async def _book(info: Info, customer_id: str, wanted: Wanted, take_hold: Callabl
             pickup_at=wanted.pickup_at, return_at=wanted.return_at, status=ReservationStatus.CONFIRMED.value, **models.price_columns(price),
             created_at=info.context["clock"](), booked_class=booked_class, line_items=models.line_items(price),
             pickup_location_id=offer.location_id, dropoff_location_id=wanted.one_way_to(offer.location_id) or offer.location_id,
-            payment_method=card, authorization_key=authorization,
+            payment_method=card, authorization_key=authorization, host_id=offer.owner_id or None,
         ), began + CREATE_SECONDS)
     except Exception:
         # What cannot be undone now is an orphan for the clean-up, never a double booking.

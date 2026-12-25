@@ -1844,8 +1844,8 @@
       "spec": "docs/Tasks.md#p9-f1-t1",
       "check": "P9 的挂车测试",
       "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+      "status": "blocked",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges. 2026-12-24 23:35 (cloud): built in 2python (fleet host columns and operations, user phone over gRPC and displayName, booking keeps the host). 6 of the 7 listing tests green (-k listed_vehicle, rules_of_an_admin, needs_a_profile, updating_and_retiring, take_a_host_vehicle_down, company_vehicles_have_no_host); test_only_the_host_changes_a_vehicle also calls blockDates with a 2041 day, which the contract refuses (more than 366 days ahead) before VEHICLE_NOT_FOUND: blocked on card P9-D1 (inbox) and on P9-F2-T1. verify.py phase P7 green (python)."
     },
     {
       "id": "P9-F1-T2",

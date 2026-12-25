@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-24 23:38 · WIP P9-F1-T1: 2python listing built, 6 of 7 tests green, blocked on card P9-D1 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings: 2python listing a vehicle (list, update, retire one's own)
+- Status: blocked P9-F1-T1 (code in, not ticked). Done: fleet `owner_id`/`instant_book`/`pickup_address`, listMyVehicle/updateMyVehicle/retireMyVehicle/myVehicles, ownerType filter, `locations` hides `H-` places, GetVehicle host fields; user `Customer.phone` and `displayName`; booking keeps `host_id`. Left: blockDates/unblockDates (P9-F2-T1)
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: this commit · `verify.py logic` → green; `verify.py phase P7` → green (python); P9 listing tests 6/7 green (scratch runner on a fresh stack); `test_only_the_host_changes_a_vehicle` red: blockDates is NOT_IMPLEMENTED, and the contract would answer INVALID_DATES for its 2041 day
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: P9-F3-T1 2python mixed search (class rates and class offers skip host vehicles, email FORBIDDEN to others); then P9-F2-T1 once P9-D1 is answered
+- Blocked: P9-F1-T1 and P9-F2-T1 (card P9-D1: contract vs locked tests on days more than 366 days ahead); Fix #14 round 2 finding 1 (card PR14-R2-1), so the merge of PR #14 and of this PR
+- Watch out: a cold container needs `python scripts/gen_proto.py` before `pip install -e 2python`; P9-F1-T2 (java) waits for P9-F1-T1; tests retire every vehicle they list; fetch before every commit
+- For the user: card P9-D1 (inbox, recommended A) and card PR14-R2-1 (inbox)
+
 ## 2026-12-24 23:05 · in progress P9-F1-T1 · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P9 host listings: 2python listing a vehicle (list, update, retire one's own)
 - Status: in progress P9-F1-T1. Steps: [ ] fleet models + host columns [ ] listMyVehicle/updateMyVehicle/retireMyVehicle/myVehicles [ ] user phone over gRPC, displayName [ ] booking stores the host [ ] P9 listing tests + verify.py phase P7

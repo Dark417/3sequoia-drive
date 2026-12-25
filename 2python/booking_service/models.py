@@ -62,6 +62,7 @@ class Reservation(Base):
     move_pending: Mapped[bool] = mapped_column(server_default=false(), default=False, index=True)
     payment_method: Mapped[str | None]  # PaymentMethod enum name; null, like the next one, on rows from before P7
     authorization_key: Mapped[str | None]  # the authorization in payment this reservation relies on; a change of dates gets a new one
+    host_id: Mapped[str | None]  # P9: the vehicle's host when it was booked; null: a company vehicle
     payment_pending: Mapped[bool] = mapped_column(server_default=false(), default=False, index=True)  # has ended, and payment does not know yet
     line_items: Mapped[list[LineItem]] = relationship(order_by=LineItem.position, lazy="selectin", cascade="all, delete-orphan")
 

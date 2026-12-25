@@ -3,6 +3,20 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-24 23:30 · from cloud session (P9-F1-T1, for the user) · open
+
+**Decision card P9-D1: the locked P9 tests and the contract disagree on how far ahead a day can be blocked**
+
+Problem: `fleet.graphqls` (P9-F0-T1) says blockDates and unblockDates refuse a day "more than 366 days ahead" with INVALID_DATES, checked before VEHICLE_NOT_FOUND. The locked tests block days in 2041 (`START`) and expect them to work (`test_blocked_days_cannot_be_booked`, `test_only_the_host_changes_a_vehicle`), and also expect a day 400 days from now to be INVALID_DATES (`test_days_that_are_not_allowed`). No rule passes both, so P9-F1-T1 (one test) and P9-F2-T1 (most calendar tests) cannot be green. Either fix is an edit to `contracts/` or to `tests/acceptance/P9`, which is yours.
+
+| Option | What | Cost |
+|---|---|---|
+| A (recommended) | Drop "more than 366 days ahead" from the contract and the 400-day case from `test_days_that_are_not_allowed`; a call takes at most 366 days instead (bounded work per call) | one planner commit, two lines; tests far in the future keep working |
+| B | Keep the 366-day rule; move `START` in test_hosts_api.py to a few days from now (UTC midnight) | more test lines change; tests near now meet PICKUP_IN_PAST and expiry edges; riskier |
+| C | Keep the rule, drop the 2041 day from the two tests | the calendar tests lose their far-future window; the host-only test checks blockDates on today's days |
+
+Answer here (e.g. `P9-D1 = A`); the next session makes that planner commit, then finishes P9-F1-T1 and P9-F2-T1.
+
 ## 2026-12-24 20:45 · from PC review job (Codex) · open
 
 **Fix these first** (PR #14, P7, round 2): `reports/review/Codex Review PR14 2026-12-24 Round 2.md`, 1 P1, 1 P2.

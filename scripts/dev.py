@@ -143,7 +143,7 @@ def _services(stack: str) -> list[dict]:
         # and a server on 127.0.0.1 only costs every client a 2 s fallback.
         "cmd": [sys.executable, "-m", "uvicorn", "fleet_service.main:app", "--host", "localhost", "--port", str(fleet_port)],
         "cwd": REPO / "2python",
-        "env": {"FLEET_GRPC_PORT": "50063", **jwt},
+        "env": {"FLEET_GRPC_PORT": "50063", "USER_GRPC_TARGET": "localhost:50062", **jwt},  # P9: listMyVehicle asks for the profile
     }, {
         "name": "payment-service",
         "url": f"http://localhost:{payment_port}/healthz",
