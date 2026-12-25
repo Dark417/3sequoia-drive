@@ -32,6 +32,8 @@ CREATE TABLE IF NOT EXISTS reservations (
 	authorization_key VARCHAR, 
 	host_id VARCHAR, 
 	pickup_address VARCHAR, 
+	expires_at DATETIME, 
+	cancelled_by_host BOOLEAN DEFAULT 0 NOT NULL, 
 	payment_pending BOOLEAN DEFAULT 0 NOT NULL, 
 	PRIMARY KEY (id), 
 	UNIQUE (confirmation_code)

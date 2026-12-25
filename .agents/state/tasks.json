@@ -1948,9 +1948,9 @@
       ],
       "spec": "docs/Tasks.md#p9-f4-t2",
       "check": "同 F4-T1，STACK=java",
-      "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges. | 2026-12-25 (cloud): done, as 2python e28c2d0. booking: statuses PENDING, DECLINED, EXPIRED; columns expires_at and cancelled_by_host; createReservation on a host vehicle with instantBook false = PENDING, held and authorized, expiresAt = min(createdAt + 24 h, pickupAt - 1 h); OWN_VEHICLE, NOT_FOR_HOST_VEHICLES (quote and create), TOO_LATE_TO_REQUEST; the guest cancels a PENDING request (conditional on the status read); hostReservations; orphans count PENDING as live. FleetClient: a company vehicle books at once even when fleet leaves instant_book unset. Check: STACK=java P9 16 of 31 green: short_request, own_vehicle, no_options, have_no_host and the F1, F3, F5 tests but the D1 one; holds_the_vehicle and withdraw green up to acceptReservation (P9-F4-T4); acceptance P5-P7 java green."
     },
     {
       "id": "P9-F4-T3",

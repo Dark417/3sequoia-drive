@@ -223,6 +223,7 @@ public class BookingFetchers {
             @InputArgument("returnAt") Instant returnAt, @InputArgument("dropoffLocationId") String dropoffLocationId, DgsDataFetchingEnvironment dfe) {
         Wanted wanted = wanted(pickupAt, returnAt, dropoffLocationId, dfe);
         FleetClient.Offer offer = vehicleOffer(vehicleId, after(FleetClient.TIMEOUT));
+        checkHostRules(offer, wanted, customer(dfe), false);
         try {
             checkDropoff(wanted, after(FleetClient.TIMEOUT));
         } catch (FleetClient.FleetException e) {
@@ -357,6 +358,7 @@ public class BookingFetchers {
         Wanted wanted = wanted(pickupAt, returnAt, dropoffLocationId, dfe);
         return book(customerId, wanted, null, paymentMethod, expectedTotalCents, (reservationId, confirmationCode, deadline) -> {
             FleetClient.Offer offer = vehicleOffer(vehicleId, deadline); // steps 2 and 3
+            checkHostRules(offer, wanted, customerId, true);
             checkDropoff(wanted, deadline);
             try {
                 fleet.createHold(vehicleId, wanted.pickupAt(), wanted.returnAt(), reservationId, confirmationCode, "", offer.locationId(),
@@ -368,6 +370,26 @@ public class BookingFetchers {
             }
             return offer;
         });
+    }
+
+    static final Duration REQUEST_HOURS = Duration.ofHours(24); // P9, card D3: how long the host has to answer a request at most
+    static final Duration ANSWER_BEFORE_PICKUP = Duration.ofHours(1); // ... and the answer comes at least this long before the pick-up
+    static final Duration REQUEST_BEFORE_PICKUP = Duration.ofHours(2); // a request closer to the pick-up is TOO_LATE_TO_REQUEST
+
+    /** P9, after VEHICLE_NOT_FOUND: OWN_VEHICLE, NOT_FOR_HOST_VEHICLES (card D8), then (booking only) TOO_LATE_TO_REQUEST. */
+    private void checkHostRules(FleetClient.Offer offer, Wanted wanted, String viewer, boolean booking) {
+        if (offer.ownerId().isEmpty()) {
+            return;
+        }
+        if (offer.ownerId().equals(viewer)) {
+            throw new BusinessException("OWN_VEHICLE", "this is your own vehicle");
+        }
+        if (!wanted.options().isEmpty() || !wanted.oneWayTo(offer.locationId()).isEmpty()) {
+            throw new BusinessException("NOT_FOR_HOST_VEHICLES", "a host's vehicle has no options and no one-way rental");
+        }
+        if (booking && !offer.instantBook() && Duration.between(clock.instant(), wanted.pickupAt()).compareTo(REQUEST_BEFORE_PICKUP) < 0) {
+            throw new BusinessException("TOO_LATE_TO_REQUEST", "the host could not answer in time: the pick-up is less than 2 hours away");
+        }
     }
 
     private static BusinessException classUnavailable(String vehicleClass) {
@@ -440,9 +462,16 @@ public class BookingFetchers {
                 throw notPaid(e);
             }
             authorization = key;
-            return reservations.insert(new Reservation(reservationId, confirmationCode, held.vehicleId(), customerId, wanted.pickupAt(),
-                    wanted.returnAt(), price, clock.instant(), bookedClass).withRoute(held.locationId(), wanted.dropoff(held.locationId()))
-                    .withPayment(card, key).withHost(held.ownerId(), held.pickupAddress()), commitBy, this::tellTheHold); // step 6
+            Instant now = clock.instant();
+            Reservation row = new Reservation(reservationId, confirmationCode, held.vehicleId(), customerId, wanted.pickupAt(),
+                    wanted.returnAt(), price, now, bookedClass).withRoute(held.locationId(), wanted.dropoff(held.locationId()))
+                    .withPayment(card, key).withHost(held.ownerId(), held.pickupAddress());
+            if (!held.ownerId().isEmpty() && !held.instantBook()) { // P9: waits for the host, held and authorized already (cards D3, D4)
+                Instant byTime = Pricing.wholeSeconds(now).plus(REQUEST_HOURS);
+                Instant beforePickup = wanted.pickupAt().minus(ANSWER_BEFORE_PICKUP);
+                row.asRequest(byTime.isBefore(beforePickup) ? byTime : beforePickup);
+            }
+            return reservations.insert(row, commitBy, this::tellTheHold); // step 6
         } catch (RuntimeException e) {
             undo.both(reservationId, authorization, reservationId);
             throw e;
@@ -459,6 +488,12 @@ public class BookingFetchers {
         // back within a minute (Pending).
         Undo.atOnce(() -> undo.release(row.getHold()), () -> pending.settle(row));
         return row;
+    }
+
+    /** P9: the reservations on the signed-in user's own vehicles, newest first (by createdAt, then id). */
+    @DgsQuery
+    public List<Reservation> hostReservations(DgsDataFetchingEnvironment dfe) {
+        return reservations.listForHost(signedIn(dfe));
     }
 
     @DgsQuery

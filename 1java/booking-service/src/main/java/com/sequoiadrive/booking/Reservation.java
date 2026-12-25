@@ -61,6 +61,9 @@ public class Reservation {
     private String authorizationKey; // the authorization in payment this reservation relies on; a change of dates gets a new one
     private String hostId; // P9: the vehicle's host when it was booked; null: a company vehicle
     private String pickupAddress; // P9: the host's pick-up address when it was booked (card D1: shown while CONFIRMED to COMPLETED)
+    @Convert(converter = UtcDateTimeText.class)
+    private Instant expiresAt; // P9: until when the host can accept a request; null: it did not wait
+    private boolean cancelledByHost; // P9: hostCancelReservation (card D7)
     private boolean paymentPending; // has ended, and payment does not know yet
     @ElementCollection(fetch = FetchType.EAGER)
     @Fetch(FetchMode.SUBSELECT) // one further query for a whole list
@@ -100,6 +103,18 @@ public class Reservation {
         this.paymentMethod = paymentMethod;
         this.authorizationKey = authorizationKey;
         return this;
+    }
+
+    /** P9, for a new row: a request waits for the host until {@code expiresAt} (cards D3, D4); it is held and authorized already. */
+    Reservation asRequest(Instant expiresAt) {
+        this.status = ReservationStatus.PENDING;
+        this.expiresAt = expiresAt;
+        return this;
+    }
+
+    /** P9: the customer may cancel a request, too (pickup not passed). */
+    public boolean canCancel(Instant now) {
+        return (status == ReservationStatus.CONFIRMED || status == ReservationStatus.PENDING) && now.isBefore(pickupAt);
     }
 
     /** P9, for a new row: the host of the vehicle and the pick-up address; "" for a company vehicle. */
@@ -157,8 +172,8 @@ public class Reservation {
     public boolean isPaymentPending() { return paymentPending; }
     public String getHostId() { return hostId; }
     public String getPickupAddress() { return pickupAddress; }
-    /** P9: false until P9-F4-T2 stores who cancelled (column cancelled_by_host, as 2python). */
-    public boolean getCancelledByHost() { return false; }
+    public boolean getCancelledByHost() { return cancelledByHost; }
+    public Instant getExpiresAt() { return expiresAt; }
     public boolean isMovePending() { return movePending; }
 
     /** The lines of the price; of a row from before P7, the two it had. */

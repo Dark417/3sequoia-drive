@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-25 02:30 · P9-F4-T2 done: 1java PENDING requests · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings; java catches up with 2python
+- Status: P9-F4-T2 done (requests to a host wait as PENDING, held and authorized; expiresAt; OWN_VEHICLE, NOT_FOR_HOST_VEHICLES, TOO_LATE_TO_REQUEST; hostReservations). Done this run: P9-F3-T2, P9-F5-T2, P9-F4-T2; P9-F1-T2 code in, blocked on card P9-D1 like P9-F1-T1. Task board 128/147
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: this commit · STACK=java: P9 api 16 of 31 green (red: the 9 blockDates tests = card P9-D1, and 6 that need accept/decline/expire/hostCancel = P9-F4-T4); acceptance P5, P6, P7 green; P3 red only on the burst test (CPU-bound in the cloud); `./gradlew test` green but FleetClientTest.happyPath (300 ms deadline on the first gRPC connect of a cold JVM; red also on 2bd1b63 in this container)
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: java P9-F4-T4 (accept, decline, expire, host cancel: one conditional UPDATE each, expiry in the every-minute NoShows job, as 2python ccfa055); P9-F7-T1 last
+- Blocked: P9-F4-T3 (card P9-D2); P9-F1-T1, P9-F1-T2, P9-F2-T1, P9-F2-T2 (card P9-D1); Fix #14 round 2 finding 1 (card PR14-R2-1), so the merge of PR #14 and of this PR
+- Watch out: java blockDates/unblockDates answer NOT_IMPLEMENTED, as python; verify.py stops at the P3 burst test in the cloud, so run P4+ by hand; Maven Central 429 in a cold container: retry Gradle after 2 minutes
+- For the user: answer cards P9-D2, P9-D1 and PR14-R2-1 (all recommended A) in `.agents/state/INBOX.md`
+
 ## 2026-12-25 02:00 · P9-F5-T2 done: 1java hand-over by the host · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P9 host listings; java catches up with 2python
 - Status: P9-F5-T2 done (pickUp and returnVehicle by the host only on a host's vehicle; pickupAddress on confirmed to completed reservations). Done this run: P9-F3-T2, P9-F5-T2; P9-F1-T2 code in, blocked on card P9-D1 like P9-F1-T1. Task board 127/147

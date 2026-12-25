@@ -102,12 +102,21 @@ public class Reservations {
                 .setParameter("id", id).setParameter("u", customerId).getResultList().stream().findFirst();
     }
 
+    /** P9: the reservations on this host's vehicles, newest first (by createdAt, then id). */
+    public List<Reservation> listForHost(String hostId) {
+        return em.createQuery("select r from Reservation r where r.hostId = :h order by r.createdAt desc, r.id", Reservation.class)
+                .setParameter("h", hostId).getResultList();
+    }
+
     /** The customer's reservations, newest first (by createdAt, then id). */
     public List<Reservation> list(String customerId) {
         return em.createQuery("select r from Reservation r where r.customerId = :u order by r.createdAt desc, r.id",
                         Reservation.class)
                 .setParameter("u", customerId).getResultList();
     }
+
+    /** P9: a request (PENDING) holds the vehicle and its authorization, too. */
+    static final List<ReservationStatus> LIVE = List.of(ReservationStatus.CONFIRMED, ReservationStatus.ACTIVE, ReservationStatus.PENDING);
 
     /**
      * P6: the holds that those of these reservations (by id) rely on which are live: CONFIRMED or ACTIVE. P7: and, until fleet knows,
@@ -116,14 +125,14 @@ public class Reservations {
     public Set<String> liveHolds(Set<String> ids) {
         // getResultList, not getResultStream: outside a transaction the EntityManager is closed before a stream is read, and it is empty.
         return em.createQuery("select r from Reservation r where r.id in :ids and (r.status in :live or r.movePending)", Reservation.class)
-                .setParameter("ids", ids).setParameter("live", List.of(ReservationStatus.CONFIRMED, ReservationStatus.ACTIVE))
+                .setParameter("ids", ids).setParameter("live", LIVE)
                 .getResultList().stream().map(Reservation::getHold).collect(Collectors.toSet());
     }
 
     /** P7: the authorizations that those of these reservations (by id) rely on which are live, or still have to be captured or given back. */
     public Set<String> reliedOnAuthorizations(Set<String> ids) {
         return em.createQuery("select r from Reservation r where r.id in :ids and (r.status in :live or r.paymentPending)", Reservation.class)
-                .setParameter("ids", ids).setParameter("live", List.of(ReservationStatus.CONFIRMED, ReservationStatus.ACTIVE))
+                .setParameter("ids", ids).setParameter("live", LIVE)
                 .getResultList().stream().map(Reservation::getAuthorizationKey).collect(Collectors.toSet());
     }
 
@@ -153,14 +162,15 @@ public class Reservations {
     public Reservation cancel(String confirmationCode, String customerId, Instant now) {
         Reservation row = find(confirmationCode, customerId).orElseThrow(
                 () -> new BusinessException("RESERVATION_NOT_FOUND", "no reservation '" + confirmationCode + "'"));
-        if (!row.canChange(now)) {
+        if (!row.canCancel(now)) {
             throw cannotCancel();
         }
         return tx.execute(status -> {
             int updated = em.createQuery("update Reservation r set r.status = :to,"
                             + " r.paymentPending = case when r.authorizationKey is null then false else true end"
                             + " where r.id = :id and r.customerId = :u and r.status = :from")
-                    .setParameter("to", ReservationStatus.CANCELLED).setParameter("from", ReservationStatus.CONFIRMED)
+                    // P9: from the status read, so a request the host accepted meanwhile is not cancelled by a cancel that read it PENDING
+                    .setParameter("to", ReservationStatus.CANCELLED).setParameter("from", row.getStatus())
                     .setParameter("id", row.getId()).setParameter("u", customerId).executeUpdate();
             if (updated != 1) {
                 throw cannotCancel();
