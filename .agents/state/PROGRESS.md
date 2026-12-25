@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-25 00:00 · P9-F4-T1 start: 2python PENDING requests · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings in 2python; java follows task by task
+- Status: in progress P9-F4-T1, steps: [ ] Offer.instant_book, columns expires_at and cancelled_by_host [ ] createReservation and quote: OWN_VEHICLE, NOT_FOR_HOST_VEHICLES, TOO_LATE_TO_REQUEST, PENDING with expiresAt [ ] guest cancels PENDING, hostReservations [ ] P9 request tests + phase P7. Before: done P9-F3-T1 and P9-F5-T1 (task board 122/147); P9-F1-T1 code in (WIP 27d7da5), blocked on card P9-D1
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: 1a9c05f · `verify.py phase P7` → green (python, previous session); this task not run yet
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: P9-F4-T1 as in the steps above, then P9-F4-T3 (accept, decline, expire, host cancels)
+- Blocked: P9-F1-T1 and P9-F2-T1 (card P9-D1); java P9 tasks wait for P9-F1-T1; Fix #14 round 2 finding 1 (card PR14-R2-1), so the merge of PR #14 and of this PR
+- Watch out: a cold container needs `pip install grpcio-tools` and `python scripts/gen_proto.py` before `pip install -e 2python`; fetch before every commit
+- For the user: card P9-D1 (inbox, recommended A) and card PR14-R2-1 (inbox)
+
 ## 2026-12-25 00:36 · P9-F5-T1 done: 2python hand-over by the host; handoff · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P9 host listings in 2python; java follows task by task
 - Status: done P9-F3-T1 and P9-F5-T1 (ticked, task board 122/147). P9-F1-T1 code is in (WIP 27d7da5) but blocked: 6 of 7 listing tests green, the 7th needs blockDates and card P9-D1. Run stopped at the 2-hour limit
