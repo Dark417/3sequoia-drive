@@ -321,6 +321,17 @@
 - Next: P9-F0-T1 step 1, contracts
 - Blocked: none
 - Watch out: at most two unmerged phases on this branch (P7 and P9); contracts/ and tests/acceptance/** lock with the F0-T1 commit; two scheduled sessions may run at once: fetch before every commit
+## 2026-12-25 13:20 · Fix #14: two CI-only flaky unit tests · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P7 lane CI green; the two flaky tests that PR #15 comments named (red on CI runners, not from either diff)
+- Status: done. `test_no_show.py::test_the_wait_for_a_pooled_connection_counts` gives the second markNoShows the usual MARK_SECONDS again (it ran against the 0.3 s budget and marked 2 of 3 on a slow runner); `BalancingTest.aBadUpstreamUrlFailsItsCheckWithoutThrowing` checks twice so the verdict comes from a warm client (a cold JDK client's first call can outlast the 1 s HEALTH_TIMEOUT on Windows CI). No production code changed
+- Branch: claude/p7-f1-pricing · PR: #14 (needs-fixes) · Base: main@e29fad5
+- Verified: this commit · `pytest tests/unit/test_no_show.py` → green 3 of 3; `./gradlew :api-gateway:test --tests '*BalancingTest'` → green (9 tests); full verify not run (only tests changed)
+- Review: needs-fixes (finding 1 open, waits for card PR14-R2-1)
+- Next: when the inbox has `PR14-R2-1 = <option>`: red test for finding 1 on both stacks, fix after the option, `verify.py` on both stacks, `Fix #14: round 2 finding 1`, mark the report, label PR #14 needs-review. Merge this lane into claude/p9-f1-listings after each change here
+- Blocked: Fix #14 round 2 finding 1: card PR14-R2-1 (contract change); so the merge of PR #14
+- Watch out: Maven Central 429 in a cold container: wait 2 minutes, retry with --max-workers=1 (it worked on the third try)
+- For the user: card PR14-R2-1 (`.agents/state/INBOX.md`, entry 2026-12-24 20:45), recommended A. Answer in the inbox, e.g. `PR14-R2-1 = A`
+
 ## 2026-12-24 21:12 · Fix #14 round 2 finding 1 blocked: card PR14-R2-1 (contract change) · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P7 review fixes, PR #14 round 2 (Codex): finding 1 (P1) early one-way pick-up; finding 2 (P2) was fixed at 5cf46cd by a parallel session
 - Status: blocked Fix #14 round 2 finding 1. Confirmed in the code on both stacks (`holds.py` create_hold checks a one-way hold only from its start_at; `counter.py` pick_up and `Counter.java` pickUp do not check the time). Every fix refuses a pickUp that `contracts/graphql/booking.graphqls` allows ("The pick-up time is not checked"): a contract change, the user's call (AGENTS.md 7). This session also fixed finding 2 in parallel (same idea, not pushed, dropped for 5cf46cd)
