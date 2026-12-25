@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-24 19:28 · Handoff: lane claude/p9-f1-listings ready, P9-F0-T1 not started · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings (approved 2026-12-15, every recommended card); P9-F0-T1 = planner: contracts (fleet, booking, user, fleet.proto), locked tests/acceptance/P9, testids
+- Status: stopped before P9-F0-T1 step 1. This run did P7 to the end (PR #14 needs-review) and opened this stacked lane with draft PR #15; under 50 minutes were left, too little for a planner pass whose contracts lock (AGENTS.md run limits: end of a phase). Nothing of P9 is written; nobody is working on this lane
+- Branch: claude/p9-f1-listings · PR: #15 (draft), base claude/p7-f1-pricing (stacked; after #14 merges: merge origin/main in, base → main) · Base: claude/p7-f1-pricing@b426391
+- Verified: b426391 · P7 phase checks green on both stacks (verify.py phase P7, parity.py 0 different, crash_booking.py 0 wrong)
+- Review: n.a. (P7 PR #14 needs-review since 2026-12-25 01:32 UTC)
+- Next: P9-F0-T1 in a fresh session: (1) contracts in their own planner commit from docs/proposals/P9 Plan.md 4 and cards D1 to D8 = A, python schema stubs, `verify.py logic` green; (2) tests/acceptance/P9 (api + browser) and the testid table in docs/Tasks.md, checked against every Requirements F8 row; (3) `verify.py phase P7` still green on both stacks. Also: merge #14 once it is reviewed, or 60 minutes after needs-review with no review
+- Blocked: none
+- Watch out: at most two unmerged phases on this branch (P7 and P9); contracts/ and tests/acceptance/** lock with the F0-T1 commit; a cold container needs gen_proto.py before pip install and Gradle --max-workers=1 with a retry loop; two scheduled sessions may run at once: fetch before every commit
+- For the user: none
+
 ## 2026-12-24 19:20 · in progress P9-F0-T1 · lane start claude/p9-f1-listings, stacked on claude/p7-f1-pricing · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P9 host listings (approved 2026-12-15, every recommended card); P9-F0-T1 = planner: contracts (fleet, booking, user, fleet.proto), locked tests/acceptance/P9, testids
 - Status: in progress P9-F0-T1. Steps: [ ] contracts in their own planner commit (Plan 4, cards D1 to D8 = A), python schema stubs "not implemented", `verify.py logic` green [ ] tests/acceptance/P9 api and browser, testid table in docs/Tasks.md, every Requirements F8 row checked against it [ ] `verify.py phase P7` still green on both stacks [ ] tick
