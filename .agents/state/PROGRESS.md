@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-25 18:05 · in progress P9-F2-T2 (java calendar, WIP while card P9-D1 is open) · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings; build java `blockDates` / `unblockDates` like 2python (00da584), the part that does not depend on card P9-D1
+- Status: in progress P9-F2-T2. Steps: [ ] Holds.blockDays / unblockDays (OWNER_BLOCK, key `block:<vehicle>:<day>`, same lock as create) [ ] HostFetchers.blockDates / unblockDates with the contract's check order and DAYS_AHEAD = 366 [ ] `./gradlew test` green [ ] P9 api STACK=java by hand, same 3 red as python (card P9-D1)
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: 00da584 · `python scripts/verify.py logic` → green (last run)
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: P9-F2-T2 the steps above; then hand off (every other task blocked)
+- Blocked: P9-F1-T1, P9-F1-T2, P9-F2-T1, P9-F2-T2 (card P9-D1); P9-F4-T3, P9-F4-T4 (card P9-D2); Fix #14 round 2 finding 1 (card PR14-R2-1)
+- Watch out: verify.py stops at the P3 burst test in the cloud: run P9 by hand (start_stack + seed_staff + seed_admin from scripts/verify.py, then pytest tests/acceptance/P9)
+- For the user: answer cards P9-D1, P9-D2 and PR14-R2-1 in `.agents/state/INBOX.md`
+
 ## 2026-12-25 15:25 · WIP P9-F2-T1 (python calendar), then handoff: every remaining task is blocked · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P9 host listings; this run built the part of P9-F2-T1 that does not depend on card P9-D1
 - Status: stopped, nothing in progress. P9-F2-T1 is WIP and blocked: python `blockDates` / `unblockDates` work (`holds.block_days`, `holds.unblock_days`, `schema._change_days`), the 366-day rule follows the contract (`DAYS_AHEAD` in `fleet_service/schema.py`). Card P9-D1 got a second defect (START is 10:00Z, the two calendar tests count from midnight). No card answered (P9-D1, P9-D2, PR14-R2-1). Task board 128/147
