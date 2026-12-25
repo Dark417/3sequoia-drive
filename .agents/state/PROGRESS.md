@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-24 20:36 · P9-F0-T1 start mark: contracts first · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings: the planner task, contracts (fleet, booking, user, fleet.proto, user.proto), then locked tests/acceptance/P9
+- Status: in progress P9-F0-T1. Steps: [ ] contracts after P9 Plan section 4 [ ] decision card for what section 4 leaves open [ ] 2python schema stubs (test_schema) [ ] tests/acceptance/P9 [ ] verify.py logic, verify.py phase P7 on both stacks
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: 0657f83 · `python scripts/verify.py` → green on python and java (lane claude/p7-f1-pricing, merged in)
+- Review: n.a. (PR #14 below it is needs-review)
+- Next: the steps above, in order
+- Blocked: none
+- Watch out: contracts/ and tests/acceptance/** change only in this task; after PR #14 merges, merge origin/main in and change the base of PR #15 to main; fetch before every commit
+- For the user: none yet
+
 ## 2026-12-24 19:28 · Handoff: lane claude/p9-f1-listings ready, P9-F0-T1 not started · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P9 host listings (approved 2026-12-15, every recommended card); P9-F0-T1 = planner: contracts (fleet, booking, user, fleet.proto), locked tests/acceptance/P9, testids
 - Status: stopped before P9-F0-T1 step 1. This run did P7 to the end (PR #14 needs-review) and opened this stacked lane with draft PR #15; under 50 minutes were left, too little for a planner pass whose contracts lock (AGENTS.md run limits: end of a phase). Nothing of P9 is written; nobody is working on this lane
