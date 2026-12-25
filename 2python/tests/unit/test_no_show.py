@@ -207,6 +207,7 @@ async def test_another_writer_does_not_stretch_the_call(ctx, staff, monkeypatch,
 
 async def test_the_wait_for_a_pooled_connection_counts(ctx, staff, monkeypatch):  # noqa: F811  (review round 3, finding 2)
     await backlog(ctx, 3)
+    usual = no_show.MARK_SECONDS
     monkeypatch.setattr(no_show, "MARK_SECONDS", 0.3)
     engine = ctx["session_factory"].kw["bind"]
     taken = [await engine.connect() for _ in range(engine.pool.size() + engine.pool._max_overflow)]
@@ -215,6 +216,7 @@ async def test_the_wait_for_a_pooled_connection_counts(ctx, staff, monkeypatch):
     assert time.monotonic() - began < 2, "the pool's usual wait is 30 s"
     for conn in taken:
         await conn.close()
+    monkeypatch.setattr(no_show, "MARK_SECONDS", usual)  # the 0.3 s budget was for the wait above, not for a slow CI runner
     assert (await run(staff, MARK))["markNoShows"] == 3
 
 
