@@ -26,6 +26,7 @@ from booking_service.fleet_client import (TIMEOUT_SECONDS, ClassUnavailableError
 from booking_service.payment_client import DeclinedError, PaymentError, PaymentUnreachableError
 from booking_service.user_client import UserServiceError, UserServiceUnreachableError
 from sequoia_common.gql import Schema, business_error
+from sequoia_common.ids import is_unicode
 from sequoia_common.scalars import SCALAR_MAP, DateTime
 
 log = logging.getLogger(__name__)
@@ -51,6 +52,19 @@ def staff_only(info: Info) -> None:
     signed_in(info)
     if not info.context.get("is_staff"):
         raise business_error("FORBIDDEN", "only staff can do this")
+
+
+async def hands_over(info: Info, confirmation_code: str) -> None:
+    """pickUp and returnVehicle (P9, card D5): on a host's vehicle the host only, whatever the role; else staff_only."""
+    who = signed_in(info)
+    host_id = None
+    if is_unicode(confirmation_code):  # SQLite cannot take a lone surrogate: no such code
+        async with info.context["session_factory"]() as session:
+            host_id = await session.scalar(select(models.Reservation.host_id).where(models.Reservation.confirmation_code == confirmation_code))
+    if host_id is None:
+        staff_only(info)
+    elif host_id != who:
+        raise business_error("FORBIDDEN", "only the host hands over and takes back this vehicle")
 
 
 def new_confirmation_code() -> str:
@@ -192,6 +206,9 @@ class Quote:
     dropoff_location: Location = strawberry.field(description="P7: the pick-up location unless it is a one-way rental.")
 
 
+_ADDRESS_SHOWN = {ReservationStatus.CONFIRMED, ReservationStatus.ACTIVE, ReservationStatus.COMPLETED}  # P9, card D1
+
+
 @strawberry.federation.type(keys=["id"])
 class Reservation:
     id: strawberry.ID
@@ -239,9 +256,16 @@ class Reservation:
     expires_at: DateTime | None = strawberry.field(default=None, description=(
         "P9: until when the host can accept a request; null when the reservation did not wait for the host."))
     cancelled_by_host: bool = strawberry.field(default=False, description="P9: true when the host cancelled it (hostCancelReservation).")
-    pickup_address: str | None = strawberry.field(default=None, description=(
+    address: strawberry.Private[str | None] = None
+
+    @strawberry.field(description=(
         "P9: the host's pick-up address, for the customer and the host of this reservation, and only while it is CONFIRMED, ACTIVE or\n"
         "COMPLETED (card D1). Null otherwise and for a company vehicle."))
+    def pickup_address(self, info: Info) -> str | None:
+        viewer = info.context.get("customer_id")
+        if self.address is None or self.status not in _ADDRESS_SHOWN or viewer not in (self.customer.id, self.host and self.host.id):
+            return None
+        return self.address
 
     @strawberry.field(description=(
         "P7: every step so far, oldest first; empty for a reservation from before P7 that is not returned. Null when payment-service\n"
@@ -265,7 +289,7 @@ class Reservation:
             returned_at=m.returned_at, odometer_in=m.odometer_in, fuel_in=m.fuel_in,
             late_fee_cents=m.late_fee_cents, final_total_cents=m.final_total_cents,
             booked_class=VehicleClass(m.booked_class) if m.booked_class else None,
-            payment_pending=m.payment_pending, host=User(id=strawberry.ID(m.host_id)) if m.host_id else None, line_items=LineItem.list_of(m.items), pickup_location=_location(m.pickup_location_id), dropoff_location=_location(m.dropoff_location_id),
+            payment_pending=m.payment_pending, host=User(id=strawberry.ID(m.host_id)) if m.host_id else None, address=m.pickup_address, line_items=LineItem.list_of(m.items), pickup_location=_location(m.pickup_location_id), dropoff_location=_location(m.dropoff_location_id),
         )
 
     @classmethod
@@ -644,7 +668,7 @@ class Mutation:
         "The price does not change."
     ))
     async def pick_up(self, info: Info, confirmation_code: str, odometer: int, fuel: int, vehicle_id: strawberry.ID | None = None) -> Reservation:
-        staff_only(info)
+        await hands_over(info, confirmation_code)
         now = _whole_seconds(info.context["clock"]())
         return await _at_the_counter(
             confirmation_code, counter.pick_up(info.context["session_factory"], confirmation_code, odometer, fuel, now, info.context["fleet"], vehicle_id))
@@ -654,7 +678,7 @@ class Mutation:
         "P7: captures the final total, and a one-way rental's vehicle belongs to the drop-off location now."
     ))
     async def return_vehicle(self, info: Info, confirmation_code: str, odometer: int, fuel: int) -> Reservation:
-        staff_only(info)
+        await hands_over(info, confirmation_code)
         now = _whole_seconds(info.context["clock"]())
         sessions, fleet = info.context["session_factory"], info.context["fleet"]
 
@@ -706,6 +730,7 @@ async def _book(info: Info, customer_id: str, wanted: Wanted, take_hold: Callabl
             created_at=info.context["clock"](), booked_class=booked_class, line_items=models.line_items(price),
             pickup_location_id=offer.location_id, dropoff_location_id=wanted.one_way_to(offer.location_id) or offer.location_id,
             payment_method=card, authorization_key=authorization, host_id=offer.owner_id or None,
+            pickup_address=offer.pickup_address or None,
         ), began + CREATE_SECONDS)
     except Exception:
         # What cannot be undone now is an orphan for the clean-up, never a double booking.

@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-25 00:36 · P9-F5-T1 done: 2python hand-over by the host; handoff · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings in 2python; java follows task by task
+- Status: done P9-F3-T1 and P9-F5-T1 (ticked, task board 122/147). P9-F1-T1 code is in (WIP 27d7da5) but blocked: 6 of 7 listing tests green, the 7th needs blockDates and card P9-D1. Run stopped at the 2-hour limit
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: this commit · `verify.py logic` → green; `verify.py phase P7` → green (python, 00:34); P9 api tests of F1, F3, F5 → 11 green, `test_only_the_host_changes_a_vehicle` red (blockDates NOT_IMPLEMENTED); java not run (no java P9 code yet)
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: answer of P9-D1 → its planner commit, then P9-F2-T1 (2python blockDates/unblockDates; DATES_BOOKED; OWNER_BLOCK holds, `Vehicle.blocked_dates` already reads them), which turns P9-F1-T1 green too. Without an answer: P9-F4-T1 (2python PENDING requests, tier hard: booking already stores host_id and pickup_address; GetVehicle sends instant_book)
+- Blocked: P9-F1-T1 and P9-F2-T1 (card P9-D1); P9-F1-T2, F3-T2, F5-T2 (java) wait for P9-F1-T1; Fix #14 round 2 finding 1 (card PR14-R2-1), so the merge of PR #14 and of this PR
+- Watch out: a cold container needs `python scripts/gen_proto.py` before `pip install -e 2python`; to run a few P9 tests on a fresh stack, import `scripts/verify.py` (fresh_databases, start_stack, seed_staff, seed_admin) and call pytest -k; java P9 has no stubs (DGS reads the contract files): every P9 field there is still unwired; booking has two new nullable columns (host_id, pickup_address) that java must add too; fetch before every commit
+- For the user: card P9-D1 (inbox, recommended A: drop the 366-day limit and the 400-day test case) and card PR14-R2-1 (inbox)
+
 ## 2026-12-25 00:12 · in progress P9-F5-T1 (2python hand-over by the host) · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P9 host listings in 2python; java follows task by task
 - Status: in progress P9-F5-T1, steps: [ ] pickUp/returnVehicle: the host only on a host vehicle [ ] Reservation.pickupAddress [ ] P9 hand-over tests + phase P7. Before: done P9-F3-T1 (task board 121/147). P9-F1-T1 code is in (WIP 27d7da5) but blocked: 6 of 7 listing tests green, the 7th needs blockDates and card P9-D1.

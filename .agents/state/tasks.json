@@ -1993,9 +1993,9 @@
       ],
       "spec": "docs/Tasks.md#p9-f5-t1",
       "check": "P9 的交车测试",
-      "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges. Done 2026-12-25 00:35 (cloud): pickUp and returnVehicle look up the reservation's host_id first (hands_over): on a host's vehicle the host only, Staff, Admin, the guest and others FORBIDDEN; else staff_only as before. booking keeps the pickup address from GetVehicle; Reservation.pickupAddress shows it to the customer and the host while CONFIRMED, ACTIVE or COMPLETED. P9 tests hands_over_and_takes_back and cannot_work_the_counter green (with the 9 of F1 and F3); verify.py logic and verify.py phase P7 (python) green."
     },
     {
       "id": "P9-F5-T2",
