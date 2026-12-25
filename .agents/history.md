@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-25 · Claude Code cloud session (Linux container, scheduled continue, 23:55 run) · claude/p9-f1-listings
+- Done: P9-F4-T1 (2python requests: PENDING with hold and authorization, expiresAt, OWN_VEHICLE, NOT_FOR_HOST_VEHICLES, TOO_LATE_TO_REQUEST, guest withdraws, hostReservations; orphans count PENDING as live); P9-F4-T3 code (accept, decline, host cancel, expiry in the every-minute job) as WIP, blocked; P9-F6-T1 (ui-web #/host) and P9-F6-T2 (owner filter, whose vehicle, waiting for the host, pick-up address). verify.py phase P7 green (with browser tests), the 4 P9 browser tests green.
+- Decisions: P9-F4-T3 before java P9-F4-T2; the expiry shares the no-show job (docs/decisions.md). Card P9-D2 for the user: the locked accept-against-cancel test depends on how close the two requests arrive (red in 2 of 4 runs; both outcomes legal).
+- Next: answers of P9-D1, P9-D2 and PR14-R2-1; then P9-F1-T1, P9-F2-T1, tick P9-F4-T3; java P9 from P9-F1-T2. Stopped: every remaining task is blocked or waits for a blocked one (java needs java listing, P9-F1-T2, which waits for P9-F1-T1).
+
 ## 2026-12-24 · Claude Code cloud session (Linux container, scheduled continue, 22:55 run) · claude/p9-f1-listings
 - Done: P9-F1-T1 built in 2python (fleet host vehicles, user phone over gRPC and displayName, booking keeps the host), 6 of 7 listing tests green, committed as WIP and blocked; P9-F3-T1 (class rates and class offers skip host vehicles, User.email FORBIDDEN to others) and P9-F5-T1 (only the host hands over and takes back a host's vehicle; Reservation.pickupAddress) done, their tests green. verify.py phase P7 green (python) after each.
 - Decisions: host places as their own `H-<id>` locations (docs/decisions.md); card P9-D1 for the user: the contract's 366-day limit contradicts the locked tests' 2041 days.
