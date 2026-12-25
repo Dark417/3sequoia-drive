@@ -3,6 +3,20 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-25 00:18 · from cloud session (P9-F4-T3, for the user) · open
+
+**Decision card P9-D2: the locked accept-against-cancel test cannot be green every time**
+
+Problem: `test_an_accept_and_a_cancel_at_once_one_wins` sends acceptReservation (host) and cancelReservation (guest) "at once", 50 times, and wants exactly one to win. In 2 of 4 runs in the cloud container one of the 50 rounds had both win. Measured (debug log in booking): the accept arrived first and committed after 12.7 ms; the cancel only arrived 19.5 ms after the accept, read CONFIRMED and cancelled it. That is two changes one after the other, and both are allowed by the contract (CONFIRMED -> CANCELLED is the customer's right). No implementation can refuse the second one, so the test depends on how close the two requests arrive. Everything else of P9-F4-T3 is green (decline, expiry by time and by the job, host cancel, only the host answers).
+
+| Option | What | Cost |
+|---|---|---|
+| A (recommended) | The test races acceptReservation against declineReservation (both need PENDING, so one after the other the second is always CANNOT_ACCEPT): exactly one wins, every time | one planner commit, about 4 lines in `tests/acceptance/P9/test_hosts_api.py`; accept against cancel is no longer raced in the acceptance tests (the unit test and the conditional UPDATE still cover it) |
+| B | Keep accept against cancel, but also accept the serial outcome: both won, then the final status is CANCELLED, the vehicle is free and the authorization voided | one planner commit, about 6 lines; the test then also passes when the two never overlapped |
+| C | Keep the test as it is | P9-F4-T3 stays red about every other run; a red check blocks the merge (AGENTS.md 8) |
+
+Answer here (e.g. `P9-D2 = A`); the next session makes that planner commit and ticks P9-F4-T3.
+
 ## 2026-12-24 23:30 · from cloud session (P9-F1-T1, for the user) · open
 
 **Decision card P9-D1: the locked P9 tests and the contract disagree on how far ahead a day can be blocked**

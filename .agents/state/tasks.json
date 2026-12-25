@@ -1964,8 +1964,8 @@
       "spec": "docs/Tasks.md#p9-f4-t3",
       "check": "P9 的并发测试：50 次恰好一个赢",
       "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+      "status": "blocked",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges. 2026-12-25 (cloud): code in (WIP commit): accept, decline, hostCancel as one conditional UPDATE each (from PENDING only while expires_at > now; host cancel only while pickup_at > now), expiry in booking's every-minute job (no_show._end_all), unit test for the expiry. Done before P9-F4-T2 (java) because the java P9 tasks wait for P9-F1-T1 (card P9-D1). Green: declined, withdraw, nobody_answers (expiry), host_may_cancel, only_the_host_answers, holds_the_vehicle, and every other P9 test outside the blockDates ones. Blocked: test_an_accept_and_a_cancel_at_once_one_wins red in 2 of 4 runs (round 29 and round 11): the cancel arrived 19.5 ms after the accept, which had committed after 12.7 ms; card P9-D2 in the inbox."
     },
     {
       "id": "P9-F4-T4",

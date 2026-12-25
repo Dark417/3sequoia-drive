@@ -788,9 +788,37 @@ async def _insert(info: Info, row: models.Reservation, stop_at: float) -> models
     raise AssertionError("unreachable")
 
 
-def _not_yet(name: str) -> GraphQLError:
-    """P9-F0-T1: in the contract, built by P9-F4 and F5."""
-    return business_error("NOT_IMPLEMENTED", f"{name} comes with P9")
+async def _as_host(info: Info, confirmation_code: str) -> models.Reservation:
+    """P9, host operations: UNAUTHENTICATED, then RESERVATION_NOT_FOUND unless it is on one of the signed-in user's vehicles."""
+    who = signed_in(info)
+    async with info.context["session_factory"]() as session:
+        row = await session.scalar(select(models.Reservation).where(counter.has_code(confirmation_code), models.Reservation.host_id == who))
+    if row is None:
+        raise business_error("RESERVATION_NOT_FOUND", f"no reservation '{confirmation_code}'")
+    return row
+
+
+async def _host_changes(info: Info, row: models.Reservation, before: str, after: str, **values) -> models.Reservation | None:
+    """One conditional update (P9 Plan section 2): `before` -> `after`, as the row is now; None when another change won.
+    From PENDING, only before expiresAt: the time decides, not the job."""
+    now = info.context["clock"]()
+    when = models.Reservation.expires_at > now if before == ReservationStatus.PENDING.value else models.Reservation.pickup_at > now
+    async with info.context["session_factory"]() as session:
+        changed = await session.scalar(update(models.Reservation).where(models.Reservation.id == row.id, models.Reservation.status == before, when)
+                                       .values(status=after, **values).returning(models.Reservation))
+        await session.commit()
+    return changed
+
+
+async def _let_go(info: Info, row: models.Reservation) -> Reservation:
+    """The status is committed: release the hold and give the authorization back, as cancelReservation does (Design Doc 4.4)."""
+    fleet = info.context["fleet"]
+    _, row = await asyncio.gather(changes.release(fleet, row.hold), pending.settle(info.context["session_factory"], fleet, info.context["payments"], row))
+    return Reservation.from_model(row)
+
+
+def _cannot_accept() -> GraphQLError:
+    return business_error("CANNOT_ACCEPT", "only a request that has not expired can be answered")
 
 
 @strawberry.type(name="Query")
@@ -804,18 +832,29 @@ class HostQuery(Query):
 class HostMutation(Mutation):
     @strawberry.mutation(description="P9, the host: PENDING -> CONFIRMED, before expiresAt. The vehicle is already held, so it is still free.")
     async def accept_reservation(self, info: Info, confirmation_code: str) -> Reservation:
-        raise _not_yet("acceptReservation")
+        row = await _host_changes(info, await _as_host(info, confirmation_code), ReservationStatus.PENDING.value, ReservationStatus.CONFIRMED.value)
+        if row is None:
+            raise _cannot_accept()
+        return Reservation.from_model(row)
 
     @strawberry.mutation(description="P9, the host: PENDING -> DECLINED, before expiresAt. The vehicle is free again and the authorization given back.")
     async def decline_reservation(self, info: Info, confirmation_code: str) -> Reservation:
-        raise _not_yet("declineReservation")
+        row = await _host_changes(info, await _as_host(info, confirmation_code), ReservationStatus.PENDING.value, ReservationStatus.DECLINED.value,
+                                  payment_pending=models.Reservation.authorization_key.is_not(None))
+        if row is None:
+            raise _cannot_accept()
+        return await _let_go(info, row)
 
     @strawberry.mutation(description=(
         "P9, the host (card D7): CONFIRMED -> CANCELLED before pickupAt, as cancelReservation does it for the customer: the vehicle is free\n"
         "again and the authorization given back in full. cancelledByHost is true."
     ))
     async def host_cancel_reservation(self, info: Info, confirmation_code: str) -> Reservation:
-        raise _not_yet("hostCancelReservation")
+        row = await _host_changes(info, await _as_host(info, confirmation_code), ReservationStatus.CONFIRMED.value, ReservationStatus.CANCELLED.value,
+                                  cancelled_by_host=True, payment_pending=models.Reservation.authorization_key.is_not(None))
+        if row is None:
+            raise business_error("CANNOT_CANCEL", "only a confirmed reservation before pickup can be cancelled")
+        return await _let_go(info, row)
 
 
 schema = Schema(query=HostQuery, mutation=HostMutation, config=StrawberryConfig(scalar_map=SCALAR_MAP))

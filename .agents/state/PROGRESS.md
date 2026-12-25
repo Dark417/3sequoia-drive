@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-25 00:35 · WIP P9-F4-T3: 2python accept, decline, expire, host cancels; blocked on card P9-D2 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings in 2python; java follows task by task
+- Status: P9-F4-T3 code in (this WIP commit) but blocked: every P9 request test is green except `test_an_accept_and_a_cancel_at_once_one_wins`, red in 2 of 4 runs (the cancel arrives after the accept has committed, both legal; card P9-D2). Done before: P9-F4-T1, P9-F3-T1, P9-F5-T1 (task board 123/147). Next in progress: P9-F6-T1 (ui-web host page)
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: this commit · `verify.py logic` → green (612 python unit tests); `verify.py phase P7 --api-only` → green (python); P9 api tests outside blockDates → green in 2 of 4 runs, the other 2 red only on the accept-against-cancel test
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: P9-F6-T1 (ui-web #/host: list, retire, answer, hand over); after P9-D2 = A or B: its planner commit, then tick P9-F4-T3
+- Blocked: P9-F4-T3 (card P9-D2); P9-F1-T1 and P9-F2-T1 (card P9-D1); java P9 tasks wait for P9-F1-T1; Fix #14 round 2 finding 1 (card PR14-R2-1), so the merge of PR #14 and of this PR
+- Watch out: P9-F4-T3 was done before P9-F4-T2 (java), see docs/decisions.md; java must add booking columns expires_at and cancelled_by_host and the expiry in its every-minute job; a cold container needs `pip install grpcio-tools` and `python scripts/gen_proto.py` before `pip install -e 2python`; fetch before every commit
+- For the user: cards P9-D2 (new, recommended A: race accept against decline), P9-D1 (recommended A) and PR14-R2-1, all in the inbox
+
 ## 2026-12-25 00:20 · P9-F4-T1 done: 2python PENDING requests · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P9 host listings in 2python; java follows task by task
 - Status: done P9-F4-T1 (ticked, task board 123/147). Next in progress: P9-F4-T3. Before: done P9-F3-T1 and P9-F5-T1; P9-F1-T1 code in (WIP 27d7da5), blocked on card P9-D1
