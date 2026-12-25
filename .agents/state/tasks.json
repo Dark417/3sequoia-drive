@@ -2038,9 +2038,9 @@
       ],
       "spec": "docs/Tasks.md#p9-f6-t2",
       "check": "P9 的浏览器测试",
-      "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges. Done 2026-12-25 (cloud): owner-filter (All, Company, Hosts; kept in the URL as owner=) and vehicle-owner on every card; no class offers among hosts' vehicles; a request shows 'Request sent', 'Waiting for the host' and confirmation-expires; trip-address on My trips while the API gives it. Check: the 4 P9 browser tests green, verify.py phase P7 green with browser tests."
     },
     {
       "id": "P9-F7-T1",

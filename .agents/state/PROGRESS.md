@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-25 00:52 · P9-F6-T2 done: ui-web guest side · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings in 2python and ui-web; java follows task by task
+- Status: done P9-F6-T1 and P9-F6-T2 (ticked, task board 125/147). Before: P9-F4-T1 done; P9-F4-T3 code in (WIP ccfa055), blocked on card P9-D2; P9-F1-T1 code in (WIP 27d7da5), blocked on card P9-D1
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: this commit · `verify.py phase P7` (with browser tests) → green (python); `npx playwright test tests/acceptance/P9` → 4 of 4 green; ui typecheck and unit tests green
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: answers of P9-D1 and P9-D2 (planner commits), then P9-F1-T1, P9-F2-T1 and the tick of P9-F4-T3; java P9 (F1-T2 first) after P9-F1-T1; P9-F7-T1 last
+- Blocked: P9-F4-T3 (card P9-D2); P9-F1-T1 and P9-F2-T1 (card P9-D1); java P9 tasks wait for P9-F1-T1; Fix #14 round 2 finding 1 (card PR14-R2-1), so the merge of PR #14 and of this PR
+- Watch out: the host page has no calendar yet (no testid; blockDates waits for P9-D1); a cold container needs `pip install grpcio-tools` and `python scripts/gen_proto.py` before `pip install -e 2python`; fetch before every commit
+- For the user: cards P9-D2 (recommended A), P9-D1 (recommended A) and PR14-R2-1, all in the inbox
+
 ## 2026-12-25 00:50 · P9-F6-T1 done: ui-web host page · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P9 host listings in 2python and ui-web; java follows task by task
 - Status: done P9-F6-T1 (ticked, task board 124/147); P9-F6-T2 is next (its code is written, uncommitted). Before: P9-F4-T1 done; P9-F4-T3 code in (WIP ccfa055), blocked on card P9-D2; P9-F1-T1 code in (WIP 27d7da5), blocked on card P9-D1

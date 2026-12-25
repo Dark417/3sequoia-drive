@@ -25,10 +25,11 @@ interface Trip {
   pickupLocation: Place | null; // null, like the next one: booked before P7
   dropoffLocation: Place | null;
   vehicle: { make: string; model: string; year: number; location: { code: string; name: string } };
+  pickupAddress: string | null; // P9: a host's vehicle, while CONFIRMED to COMPLETED
 }
 
 const TRIPS = `query Trips { reservations { id confirmationCode status pickupAt returnAt totalCents lateFeeCents finalTotalCents bookedClass
-  ${LINE_ITEMS} pickupLocation { id code name } dropoffLocation { id code name } vehicle { make model year location { code name } } } ${RENTAL_OPTIONS} }`;
+  ${LINE_ITEMS} pickupLocation { id code name } dropoffLocation { id code name } vehicle { make model year location { code name } } pickupAddress } ${RENTAL_OPTIONS} }`;
 const CANCEL = `mutation Cancel($c: String!) { cancelReservation(confirmationCode: $c) { id status } }`;
 
 export default function TripsPage() {
@@ -89,6 +90,7 @@ export default function TripsPage() {
               <p className="meta" data-testid="trip-dropoff">{`Drop-off: ${formatLocation(t.dropoffLocation)}`}</p>
             )}
             <p className="meta" data-testid="trip-dates">{formatRange(t.pickupAt, t.returnAt)}</p>
+            {t.pickupAddress && <p className="meta">Pick-up at <span data-testid="trip-address">{t.pickupAddress}</span></p>}
             <button type="button" className="more" data-testid="trip-details" aria-expanded={open === t.id} onClick={() => setOpen(open === t.id ? null : t.id)}>
               {open === t.id ? 'Hide price and payment' : 'Price and payment'}
             </button>

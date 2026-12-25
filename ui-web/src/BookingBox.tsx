@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import PriceLines from './PriceLines';
-import { dateErrorText, formatDays, formatLocation, formatMoney, formatRange, formatRate, formatStatus } from './format';
+import { dateErrorText, formatDays, formatInstant, formatLocation, formatMoney, formatRange, formatRate, formatStatus } from './format';
 import { getToken, loginHash, useSession } from './auth';
 import { ApiError, failureText, gql } from './graphql';
 import { CARDS, LINE_ITEMS, RENTAL_OPTIONS, priceErrorText, type LineItem, type RentalOption } from './price';
@@ -17,6 +17,7 @@ export interface Reservation {
   confirmationCode: string;
   status: string;
   totalCents: number;
+  expiresAt?: string | null; // P9: a request waits for the host until then
 }
 /** What the customer adds, as variables of a quote: `$o: [OptionInput!], $d: ID`. */
 export interface Extras {
@@ -138,14 +139,19 @@ export default function BookingBox({ pickupAt, returnAt, quote: plain, price, re
   if (done)
     return (
       <div className="confirmation">
-        <h3>Reservation confirmed</h3>
+        <h3>{done.status === 'PENDING' ? 'Request sent' : 'Reservation confirmed'}</h3>
         <p>
           Confirmation code: <strong data-testid="confirmation-code">{done.confirmationCode}</strong>
         </p>
         <p data-testid="confirmation-dates">{range}</p>
         <p>
-          Status: <span data-testid="confirmation-status">{formatStatus(done.status)}</span>
+          Status: <span data-testid="confirmation-status">{done.status === 'PENDING' ? 'Waiting for the host' : formatStatus(done.status)}</span>
         </p>
+        {done.status === 'PENDING' && done.expiresAt && (
+          <p>
+            The host answers by <span data-testid="confirmation-expires">{formatInstant(done.expiresAt)}</span>
+          </p>
+        )}
         <p>
           Total: <strong data-testid="confirmation-total">{formatMoney(done.totalCents)}</strong>
         </p>
