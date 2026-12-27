@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-26 19:05 · in progress P9-F7-T1 (WIP: parity P9 steps only) · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings; while cards P9-D1, P9-D2 and PR14-R2-1 wait, build the part of the phase exit that does not depend on them: P9 steps in `scripts/probes/parity.py`
+- Status: in progress P9-F7-T1 (WIP). Steps: [ ] host_steps() in parity.py (list, update, retire, myVehicles, calendar near today, request accept / decline, host cancel, hostReservations, OWN_VEHICLE, NOT_FOR_HOST_VEHICLES, ownerType); [ ] normalize the new reservation parents and expiresAt; [ ] `python scripts/probes/parity.py` green; [ ] WIP commit. Not in scope: the accept-against-cancel probe (card P9-D2)
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: not run yet (last: 2026-12-25 18:35, `verify.py logic` green; P9 api java 27 of 31, red = cards P9-D1, P9-D2)
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: finish the parity steps above; then still: answers to P9-D1, P9-D2, PR14-R2-1
+- Blocked: P9-F1-T1, P9-F1-T2, P9-F2-T1, P9-F2-T2 (card P9-D1); P9-F4-T3, P9-F4-T4 (card P9-D2); Fix #14 round 2 finding 1 (card PR14-R2-1); P9-F7-T1 can only finish after them
+- Watch out: a cold container needs `pip install grpcio-tools`, `python scripts/gen_proto.py`, `pip install -e 2python[dev]`, the three `npm install`, Gradle with `--max-workers=1`
+- For the user: answer cards P9-D1, P9-D2 and PR14-R2-1 in `.agents/state/INBOX.md`
+
 ## 2026-12-25 18:35 · WIP P9-F2-T2 (java calendar), then handoff: every remaining task is blocked · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P9 host listings; this run built the part of P9-F2-T2 that does not depend on card P9-D1
 - Status: stopped, nothing in progress. P9-F2-T2 is WIP and blocked: java `blockDates` / `unblockDates` work (`Holds.blockDays`, `Holds.unblockDays`, `HostFetchers.days`, `VehicleHold.ownerBlock`), same keys and the same 366-day rule (`HostFetchers.DAYS_AHEAD`) as 2python. No card answered (P9-D1, P9-D2, PR14-R2-1). Task board 128/147
