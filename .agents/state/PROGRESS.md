@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-26 19:50 · WIP P9-F7-T1 (parity P9 steps done), then handoff: every remaining task is blocked · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 host listings; this run built the part of the phase exit P9-F7-T1 that does not wait for a card: 58 P9 steps in `scripts/probes/parity.py`
+- Status: stopped, nothing in progress. P9-F7-T1 is WIP: `host_steps()` (list, update, retire, myVehicles, ownerType, OWN_VEHICLE, NOT_FOR_HOST_VEHICLES, TOO_LATE_TO_REQUEST, blockDates / unblockDates near today, a request accepted, one declined, one cancelled by the guest, a host cancel, hostReservations, Staff FORBIDDEN on a host vehicle). Still to do in P9-F7-T1: the accept-against-cancel probe (card P9-D2), `verify.py phase P9` on both stacks, docs. No card answered (P9-D1, P9-D2, PR14-R2-1). Task board 128/147
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: this commit · `python scripts/probes/parity.py` → green (377 steps, 0 different, 0 not run); `python scripts/verify.py logic` → green
+- Review: n.a. (PR #14 below it is needs-fixes: finding 1 waits for card PR14-R2-1)
+- Next: after P9-D1 is answered: its planner commit (contract line and/or tests, and the START midnight fix), set `DAYS_AHEAD` in both stacks to match, tick P9-F2-T1, P9-F2-T2, P9-F1-T1, P9-F1-T2; after P9-D2: its planner commit, tick P9-F4-T3 and P9-F4-T4, then the probe of P9-F7-T1. After PR14-R2-1: fix on the P7 lane, merge it in here. If P9-D1 changes the 366-day rule, the parity step "block 400 days ahead" changes its answer on both stacks alike
+- Blocked: P9-F1-T1, P9-F1-T2, P9-F2-T1, P9-F2-T2 (card P9-D1); P9-F4-T3, P9-F4-T4 (card P9-D2); Fix #14 round 2 finding 1 (card PR14-R2-1), so the merges of PR #14 and #15, so P10 (phase gate); P9-F7-T1 can only finish after them
+- Watch out: the parity host steps book near today (module constant `TODAY`): a run that crosses 00:00 UTC between the two stacks can show differences. verify.py stops at the P3 burst test in the cloud: run P9 by hand. A cold container needs `pip install grpcio-tools`, `python scripts/gen_proto.py`, `pip install -e 2python[dev]`, the three `npm install`, Gradle with `--max-workers=1`
+- For the user: answer cards P9-D1 (read its 15:20 status: the tests also need START at midnight), P9-D2 and PR14-R2-1 in `.agents/state/INBOX.md`; nothing else can move until then
+
 ## 2026-12-26 19:05 · in progress P9-F7-T1 (WIP: parity P9 steps only) · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P9 host listings; while cards P9-D1, P9-D2 and PR14-R2-1 wait, build the part of the phase exit that does not depend on them: P9 steps in `scripts/probes/parity.py`
 - Status: in progress P9-F7-T1 (WIP). Steps: [ ] host_steps() in parity.py (list, update, retire, myVehicles, calendar near today, request accept / decline, host cancel, hostReservations, OWN_VEHICLE, NOT_FOR_HOST_VEHICLES, ownerType); [ ] normalize the new reservation parents and expiresAt; [ ] `python scripts/probes/parity.py` green; [ ] WIP commit. Not in scope: the accept-against-cancel probe (card P9-D2)

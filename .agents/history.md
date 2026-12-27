@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-26 · Claude Code cloud session (Linux container, scheduled continue, 18:55 run) · claude/p9-f1-listings
+- Done: P9-F7-T1 (WIP): 58 P9 steps in `scripts/probes/parity.py` (`host_steps`, expiresAt as a time placeholder, host and owner ids as user placeholders); both stacks answer alike (377 steps). Two steps first tested the wrong code (INVALID_OPTION, RENTAL_TOO_LONG) and were fixed so they hit NOT_FOR_HOST_VEHICLES and TOO_LATE_TO_REQUEST
+- Decisions: the host steps use days near today, because the contract refuses days more than 366 days ahead (card P9-D1 is open)
+- Next: answers to cards P9-D1, P9-D2, PR14-R2-1; every other task is blocked on them
+
 ## 2026-12-25 · Claude Code cloud session (Linux container, scheduled continue, 11:55 run) · claude/p9-f1-listings
 - Done: P9-F2-T2 WIP: java blockDates / unblockDates like 2python (OWNER_BLOCK holds per day, DATES_BOOKED with extensions.dates, the contract's 366-day rule); fleet-service tests green, P9 api STACK=java 27/31 (red only on cards P9-D1 and P9-D2).
 - Decisions: none new (same hold key and checks as 2python).

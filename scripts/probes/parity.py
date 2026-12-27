@@ -6,7 +6,7 @@ Starts each stack in turn (dev.start_stack, empty SQLite files in a temp folder,
 sends one fixed scenario through its edge (finding cars, quotes, booking, cancelling, accounts, every error code,
 bad requests; P5: profile, roles, licence, pick-up, return, late fee, no-show; P6: Admin
 operations, search filters, class booking, date changes, swap; P7: options, one-way rentals, airport fee, changed prices,
-every card, the ledger of each reservation), and keeps status, content-type, Retry-After and the JSON body of each answer. Values that differ by
+every card, the ledger of each reservation; P9: host vehicles, the calendar, requests, accept, decline, host cancel), and keeps status, content-type, Retry-After and the JSON body of each answer. Values that differ by
 nature (user and reservation ids, confirmation codes, createdAt) become placeholders numbered by first appearance,
 so a Java id that points at the wrong row still shows. Tokens are opaque (`<token>`): two tokens issued in the same
 second may be equal, so their behaviour is checked by the next authenticated request instead. A step whose token is
@@ -133,6 +133,7 @@ def scenario() -> list[tuple[str, dict]]:
     steps += counter_steps(login, create, vehicles)
     steps += fleet_steps(login, create)
     steps += payment_steps()
+    steps += host_steps()
     steps += [(f"login limit {i + 1}", gql(login, {"e": "parity.b@example.com", "p": "wrong " + str(i)})) for i in range(10)]
     steps.append(("login limit 11 right password", gql(login, {"e": "parity.b@example.com", "p": PASSWORD})))
     return steps
@@ -391,6 +392,98 @@ def payment_steps() -> list[tuple[str, dict]]:
     return steps
 
 
+# P9: the host steps book near today, because blockDates refuses days more than 366 days ahead. Fixed once per run, so the two
+# stacks get the same days (a run that crosses 00:00 UTC between the stacks can differ).
+NOW = datetime.now(timezone.utc).replace(second=0, microsecond=0)
+TODAY = NOW.replace(hour=0, minute=0)
+
+
+def host_steps() -> list[tuple[str, dict]]:
+    """P9, on vehicles 27 to 29 that "a" (who has a profile: Jane) lists; b is the guest."""
+    vehicle = (" id make model year vehicleClass seats transmission dailyRateCents ownerType instantBook retiredAt blockedDates"
+               " owner { id displayName } location { id code name city state airportFeeCents } ")
+    put = "mutation($i: HostVehicleInput!) { listMyVehicle(input: $i) {" + vehicle + "} }"
+    update = "mutation($v: ID!, $i: HostVehicleInput!) { updateMyVehicle(id: $v, input: $i) {" + vehicle + "} }"
+    retire = "mutation($v: ID!) { retireMyVehicle(id: $v) { id retiredAt } }"
+    block = "mutation($v: ID!, $d: [String!]!) { blockDates(vehicleId: $v, dates: $d) { id blockedDates } }"
+    unblock = block.replace("blockDates(", "unblockDates(")
+    mine = "{ myVehicles { id retiredAt } }"
+    one = "query($v: ID!) { vehicle(id: $v) {" + vehicle + "} }"
+    search = "query($o: OwnerType) { vehicles(ownerType: $o) { id ownerType } }"
+    res = (" id confirmationCode status pickupAt returnAt totalCents expiresAt cancelledByHost pickupAddress paymentPending"
+           " payments { kind amountCents } host { id displayName } customer { id displayName } lineItems { kind amountCents } ")
+    book = ("mutation($v: ID!, $p: DateTime!, $r: DateTime!, $o: [OptionInput!], $d: ID) { createReservation(vehicleId: $v, pickupAt: $p,"
+            " returnAt: $r, options: $o, dropoffLocationId: $d) {" + res + "} }")
+    quote = "query($v: ID!, $p: DateTime!, $r: DateTime!, $o: [OptionInput!], $d: ID) { quote(vehicleId: $v, pickupAt: $p, returnAt: $r, options: $o, dropoffLocationId: $d) { totalCents } }"
+    view = "query($c: String!) { reservation(confirmationCode: $c) {" + res + "} }"
+    host_view = "{ hostReservations {" + res + "} }"
+    accept = "mutation($c: String!) { acceptReservation(confirmationCode: $c) {" + res + "} }"
+    decline = accept.replace("acceptReservation(", "declineReservation(")
+    host_cancel = accept.replace("acceptReservation(", "hostCancelReservation(")
+    cancel = accept.replace("acceptReservation(", "cancelReservation(")
+    pick_up = "mutation($c: String!) { pickUp(confirmationCode: $c, odometer: 1, fuel: 8) { status } }"
+    car = {"make": "Honda", "model": "Civic", "year": 2022, "vehicleClass": "COMPACT", "seats": 5, "transmission": "AUTOMATIC",
+           "dailyRateCents": 4000, "city": "Plano", "state": "TX", "address": "1200 Main St, Apt 4"}
+
+    def day(n: int) -> str:
+        return (TODAY + timedelta(days=n)).strftime("%Y-%m-%d")
+
+    def days(first: int, last: int, **more) -> dict:
+        return {"p": f"{day(first)}T10:00:00Z", "r": f"{day(last)}T10:00:00Z", **more}
+
+    soon = {"p": (NOW + timedelta(minutes=90)).strftime("%Y-%m-%dT%H:%M:%SZ"), "r": (NOW + timedelta(days=2)).strftime("%Y-%m-%dT%H:%M:%SZ")}
+    return [
+        ("host list nobody", gql(put, {"i": car})),
+        ("host list without a profile", gql(put, {"i": car}, "admin")),
+        ("host list bad year", gql(put, {"i": {**car, "year": 1800}}, "a")),
+        ("host list bad state", gql(put, {"i": {**car, "state": "tx"}}, "a")),
+        ("host list empty address", gql(put, {"i": {**car, "address": ""}}, "a")),
+        ("host list 27", gql(put, {"i": car}, "a")),
+        ("host list 28 on request", gql(put, {"i": {**car, "model": "Fit", "instantBook": False}}, "a")),
+        ("host list 29", gql(put, {"i": {**car, "city": "Allen"}}, "a")),
+        ("my vehicles a", gql(mine, token="a")), ("my vehicles b", gql(mine, token="b")), ("my vehicles nobody", gql(mine)),
+        ("no host place in locations", gql("{ locations { id code } }")),
+        ("search host vehicles", gql(search, {"o": "HOST"})), ("search company vehicles", gql(search, {"o": "COMPANY"})),
+        ("vehicle 27 as the host", gql(one, {"v": "27"}, "a")), ("vehicle 27 as a guest", gql(one, {"v": "27"}, "b")),
+        ("vehicle 27 for nobody", gql(one, {"v": "27"})),
+        ("update not mine", gql(update, {"v": "27", "i": car}, "b")), ("update a company vehicle", gql(update, {"v": "1", "i": car}, "a")),
+        ("update 27", gql(update, {"v": "27", "i": {**car, "model": "Accord", "dailyRateCents": 4500}}, "a")),
+        ("retire not mine", gql(retire, {"v": "29"}, "b")), ("retire 29", gql(retire, {"v": "29"}, "a")),
+        ("my vehicles after retire", gql(mine, token="a")),
+        ("own vehicle quote", gql(quote, {"v": "27", **days(20, 22)}, "a")), ("own vehicle book", gql(book, {"v": "27", **days(20, 22)}, "a")),
+        ("host vehicle quote nobody", gql(quote, {"v": "27", **days(20, 22)})),
+        ("host vehicle options", gql(quote, {"v": "27", **days(20, 22, o=[{"code": "CHILD_SEAT", "quantity": 1}])}, "b")),
+        ("host vehicle one-way", gql(quote, {"v": "27", **days(20, 22, d="1")}, "b")),
+        ("book 27 at once", {**gql(book, {"v": "27", **days(20, 22)}, "b"), "save": "code20"}),
+        ("update with a booking", gql(update, {"v": "27", "i": {**car, "city": "Frisco"}}, "a")),
+        ("block a booked day", gql(block, {"v": "27", "d": [day(30), day(21)]}, "a")),
+        ("block days", gql(block, {"v": "27", "d": [day(31), day(30), day(31)]}, "a")),
+        ("block not a day", gql(block, {"v": "27", "d": ["2041-13-01"]}, "a")), ("block no day", gql(block, {"v": "27", "d": []}, "a")),
+        ("block yesterday", gql(block, {"v": "27", "d": [day(-1)]}, "a")), ("block 400 days ahead", gql(block, {"v": "27", "d": [day(400)]}, "a")),
+        ("block not mine", gql(block, {"v": "27", "d": [day(32)]}, "b")), ("block nobody", gql(block, {"v": "27", "d": [day(32)]})),
+        ("book a blocked day", gql(book, {"v": "27", **days(29, 31)}, "b")),
+        ("unblock", gql(unblock, {"v": "27", "d": [day(31), day(35)]}, "a")),
+        ("book after unblock", gql(quote, {"v": "27", **days(31, 32)}, "b")),
+        ("guest sees the address", gql(view, {"c": "@code20"}, "b")),
+        ("guest cannot host cancel", gql(host_cancel, {"c": "@code20"}, "b")),
+        ("host cancel", gql(host_cancel, {"c": "@code20"}, "a")), ("host cancel again", gql(host_cancel, {"c": "@code20"}, "a")),
+        ("too late to request", gql(book, {"v": "28", **soon}, "b")),
+        ("request 28", {**gql(book, {"v": "28", **days(20, 22)}, "b"), "save": "code21"}),
+        ("request 28 overlap", gql(book, {"v": "28", **days(21, 23)}, "b")),
+        ("guest accepts", gql(accept, {"c": "@code21"}, "b")),
+        ("host reservations a", gql(host_view, token="a")), ("host reservations b", gql(host_view, token="b")),
+        ("host reservations nobody", gql(host_view)),
+        ("accept", gql(accept, {"c": "@code21"}, "a")), ("accept again", gql(accept, {"c": "@code21"}, "a")),
+        ("decline an accepted one", gql(decline, {"c": "@code21"}, "a")),
+        ("staff picks up a host vehicle", gql(pick_up, {"c": "@code21"}, "staff")),
+        ("request 28 later", {**gql(book, {"v": "28", **days(25, 26)}, "b"), "save": "code22"}),
+        ("decline", gql(decline, {"c": "@code22"}, "a")), ("decline again", gql(decline, {"c": "@code22"}, "a")),
+        ("request 28 to cancel", {**gql(book, {"v": "28", **days(27, 28)}, "b"), "save": "code23"}),
+        ("guest cancels a request", gql(cancel, {"c": "@code23"}, "b")), ("accept a cancelled request", gql(accept, {"c": "@code23"}, "a")),
+        ("free after decline and cancel", gql(quote, {"v": "28", **days(25, 28)}, "b")),
+    ]
+
+
 def set_time(db_file: str, confirmation_code: str, column: str, ago: timedelta) -> None:
     text = (datetime.now(timezone.utc) - ago).strftime("%Y-%m-%d %H:%M:%S.000000")
     with closing(sqlite3.connect(db_file, timeout=10)) as db, db:
@@ -398,12 +491,13 @@ def set_time(db_file: str, confirmation_code: str, column: str, ago: timedelta) 
             raise RuntimeError(f"no reservation {confirmation_code} in {db_file}")
 
 
-VARIABLE_KEYS = {"confirmationCode": "code", "createdAt": "time", "pickedUpAt": "time", "returnedAt": "time", "retiredAt": "time"}
+VARIABLE_KEYS = {"confirmationCode": "code", "createdAt": "time", "expiresAt": "time", "pickedUpAt": "time", "returnedAt": "time", "retiredAt": "time"}
 
 
-USER_PARENTS = ("user", "customer", "me", "updateProfile")
+USER_PARENTS = ("user", "customer", "me", "updateProfile", "host", "owner")
 RESERVATION_PARENTS = ("createReservation", "reservation", "reservations", "cancelReservation", "staffReservations", "pickUp", "returnVehicle",
-                       "createClassReservation", "changeReservationDates")
+                       "createClassReservation", "changeReservationDates", "hostReservations", "acceptReservation", "declineReservation",
+                       "hostCancelReservation")
 
 
 def normalize(body, names: dict) -> object:

@@ -2068,7 +2068,7 @@
       "check": "verify.py phase P9 两个 stack；parity.py；probe",
       "passes": false,
       "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges."
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p9-f1-hosts from main after P7 merges. 2026-12-26 (cloud, WIP): parity P9 steps built (host_steps, 58 steps; 377 steps, PARITY OK). Left: the accept-against-cancel probe (waits for card P9-D2), verify.py phase P9 on both stacks (waits for P9-D1, P9-D2), docs."
     },
     {
       "id": "P10-F0-T1",
