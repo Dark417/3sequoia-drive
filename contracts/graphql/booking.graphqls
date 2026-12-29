@@ -57,6 +57,8 @@
 # One-way rentals (P7): from pick-up on, the vehicle will not be back at its location. So a one-way reservation needs the vehicle
 # free from pickupAt on without an end (no reservation and no maintenance later), and while it is live nothing can be booked on the
 # vehicle that ends after its pickupAt. At the return the vehicle moves to the drop-off location and only [pickupAt, returnAt) counts again.
+# pickUp of a one-way reservation before its pickupAt (P7, card PR14-R2-1): VEHICLE_UNAVAILABLE while another CONFIRMED reservation
+# of the vehicle starts before its pickupAt and ends after now (the vehicle would leave its location too soon). A round trip is not checked.
 #
 # Payments (P7, simulated): a reservation is authorized for totalCents before it is written. The return captures finalTotalCents
 # (what is more than authorized is a separate charge); a cancel or NO_SHOW gives the authorization back. When payment-service is down,

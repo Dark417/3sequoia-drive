@@ -14,6 +14,7 @@ import com.sequoiadrive.user.v1.Customer;
 import graphql.ExecutionResult;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -273,6 +274,24 @@ class PaymentsTest {
         assertEquals(1, pending.settleAll(Pending.ROUND_TIME));
         assertEquals(List.of(booked.getHold()), FLEET.moved);
         assertEquals(1, orphans.release(Orphans.ROUND_TIME));
+    }
+
+    @Test
+    void anEarlyOneWayPickUpWaitsForTheBookingsBeforeIt() {
+        // Review PR #14 round 2, finding 1 (card PR14-R2-1 = A); 2python: test_one_way.py. "first" has vehicle 1 two days before "away",
+        // which goes one way: picking "away" up while "first" still needs the vehicle is VEHICLE_UNAVAILABLE.
+        String first = book(null).getConfirmationCode();
+        synchronized (FLEET) {
+            FLEET.holds.clear(); // fleet is not what is checked here
+        }
+        jdbc.update("update reservations set pickup_at = '2040-05-30 10:00:00.000000', return_at = '2040-05-31 10:00:00.000000'");
+        assertNull(codeOf(CREATE, Map.of("d", "2")));
+        String away = jdbc.queryForObject("select confirmation_code from reservations where confirmation_code <> ?", String.class, first);
+        Instant early = Instant.parse("2040-05-30T12:00:00Z");
+        org.junit.jupiter.api.Assertions.assertThrows(FleetClient.VehicleUnavailableException.class,
+                () -> counter.pickUp(away, 1, 8, early, null)); // VEHICLE_UNAVAILABLE
+        assertEquals(ReservationStatus.CONFIRMED, counter.find(away).orElseThrow().getStatus());
+        assertEquals(ReservationStatus.ACTIVE, counter.pickUp(away, 1, 8, Instant.parse("2040-05-31T10:00:00Z"), null).getStatus(), "first is over");
     }
 
     @Test

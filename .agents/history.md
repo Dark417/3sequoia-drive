@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-29 · Claude Code cloud session (Linux container, scheduled continue, 22:42) · claude/p7-f1-pricing
+- Done: Fix #14 round 2 finding 1 after PR14-R2-1 = A: an early one-way pick-up waits for every CONFIRMED booking of the vehicle before it, on both stacks, with a red test each; contract header line; report marked; PR #14 labelled needs-review. P9 lane left alone (another session).
+- Decisions: the check is in booking (the hand-over UPDATE), not in fleet: fleet keeps the holds of returned reservations, and a hold from now refused a locked P7 test. Maintenance is unchecked: card PR14-R2-2.
+- Next: PC review of PR #14; card PR14-R2-2.
+
 ## 2026-12-24 · Claude Code cloud session (Linux container, scheduled continue, 20:55) · claude/p7-f1-pricing
 - Done: Codex PR #14 round 2: finding 1 (P1, an early one-way pick-up strands another booking) confirmed on both stacks and turned into card PR14-R2-1. Finding 2 fixed here too, with a red e2e test and verify.py plus phase P7 green, but a parallel session pushed the same fix first (5cf46cd); this copy was dropped.
 - Decisions: finding 1 changes the contract (pickUp gets a refusal it does not have): card PR14-R2-1 for the user.
