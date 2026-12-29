@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-29 23:55 · Fix #14: round 3 finding 1 (start) · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P7, PR #14 round 3 finding 1 (P2): a Capture without an authorization does not claim its own key
+- Status: in progress Fix #14 round 3 finding 1. Steps: [ ] red test python [ ] red test java [ ] fix both (Authorize also refuses a key whose `<key>:charge` row is there) [ ] unit tests both stacks [ ] verify.py logic [ ] mark report, label needs-review
+- Branch: claude/p7-f1-pricing · PR: #14 (needs-fixes) · Base: main@e29fad5
+- Verified: not yet
+- Review: needs-fixes (round 3)
+- Next: the steps above
+- Blocked: nothing
+- Watch out: claude/p9-f1-listings is another session's lane (in progress): do not touch it
+- For the user: card PR14-R2-2 (`.agents/state/INBOX.md`, entry 2026-12-29 23:40), recommended A
+
 ## 2026-12-29 23:40 · Fix #14: round 2 finding 1 · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P7, PR #14 finding 1 (P1) after card PR14-R2-1 = A (user, 2026-12-29)
 - Status: done. An early `pickUp` of a one-way reservation is `VEHICLE_UNAVAILABLE` while another CONFIRMED reservation of the vehicle starts before its pickupAt and ends after now: one more condition in the hand-over UPDATE (`counter.py` `no_booking_before`, `Counter.java` `NO_BOOKING_BEFORE`), also for a swap. Contract header line, decisions row, report marked fixed. Maintenance is not checked: card PR14-R2-2 (a first try through fleet, a hold from now, broke a locked P7 test)
