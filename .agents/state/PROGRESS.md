@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-29 22:50 · Fix #14: round 2 finding 1 (start) · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P7, PR #14 finding 1 (P1) after card PR14-R2-1 = A (user, 2026-12-29)
+- Status: in progress Fix #14 round 2 finding 1. Steps: [ ] red test python [ ] red test java [ ] fix both (an early one-way pickUp replaces its hold with one from now, so fleet refuses it while another hold ends after now) [ ] contract line [ ] decisions row [ ] verify.py both stacks, phase P7 [ ] mark report, label needs-review
+- Branch: claude/p7-f1-pricing · PR: #14 (needs-fixes) · Base: main@e29fad5
+- Verified: not yet
+- Review: needs-fixes
+- Next: the steps above
+- Blocked: nothing
+- Watch out: do not work on claude/p9-f1-listings (inbox 2026-12-29 16:55: another session)
+- For the user: nothing yet
+
 ## 2026-12-25 13:20 · Fix #14: two CI-only flaky unit tests · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P7 lane CI green; the two flaky tests that PR #15 comments named (red on CI runners, not from either diff)
 - Status: done. `test_no_show.py::test_the_wait_for_a_pooled_connection_counts` gives the second markNoShows the usual MARK_SECONDS again (it ran against the 0.3 s budget and marked 2 of 3 on a slow runner); `BalancingTest.aBadUpstreamUrlFailsItsCheckWithoutThrowing` checks twice so the verdict comes from a warm client (a cold JDK client's first call can outlast the 1 s HEALTH_TIMEOUT on Windows CI). No production code changed
