@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import aliased
 
 from booking_service.changes import replace_hold
-from booking_service.fleet_client import FleetClient, HoldNotAllowedError, VehicleNotFoundError
+from booking_service.fleet_client import FleetClient, HoldNotAllowedError, VehicleNotFoundError, VehicleUnavailableError
 from booking_service.models import Reservation
 from sequoia_common.ids import is_unicode
 from sequoia_common.late_fee import late_fee_cents
@@ -57,28 +57,51 @@ def check_readings(odometer: int, fuel: int) -> None:
 async def pick_up(sessions: async_sessionmaker[AsyncSession], code: str, odometer: int, fuel: int, now: datetime,
                   fleet: FleetClient | None = None, vehicle_id: str | None = None) -> Reservation:
     """`vehicle_id` (P6): hand over this vehicle; another one than the assigned is a swap, which also passes on the errors of
-    FleetClient.create_hold."""
+    FleetClient.create_hold.
+    P7, card PR14-R2-1: an early pick-up of a one-way rental raises VehicleUnavailableError while another CONFIRMED reservation of
+    the vehicle starts before it and ends after `now`."""
     check_readings(odometer, fuel)
     values = {"status": "ACTIVE", "picked_up_at": now, "odometer_out": odometer, "fuel_out": fuel}
-    if vehicle_id is not None:
-        began = time.monotonic()  # before the first read: it may wait for a connection, too
-        row = await _read(sessions, code, "CONFIRMED")
-        if vehicle_id != row.vehicle_id:
-            if row.booked_class is None:
-                raise InvalidSwapError
-            try:
-                changed = await replace_hold(sessions, fleet, row, vehicle_id, row.pickup_at, row.return_at, began + SWAP_HOLD_SECONDS,
-                                             began + SWAP_SECONDS, is_back(vehicle_id), **values)
-            except (HoldNotAllowedError, VehicleNotFoundError):
-                raise InvalidSwapError from None
-            if changed is None:  # not back; or cancelled, handed over or given other dates at the same moment
-                raise NotReturnedError if not await _holds(sessions, is_back(vehicle_id)) else InvalidTransitionError
-            return changed
+    began = time.monotonic()  # before the first read: it may wait for a connection, too
+    row = await _read(sessions, code, "CONFIRMED")
+    handed = row.vehicle_id if vehicle_id is None else vehicle_id
+    # Card PR14-R2-1: a one-way vehicle picked up early leaves now, so no booking before this one may still need it here.
+    in_time = [no_booking_before(handed, row, now)] if row.one_way_to and now < row.pickup_at else []
+    if handed != row.vehicle_id:
+        if row.booked_class is None:
+            raise InvalidSwapError
+        try:
+            changed = await replace_hold(sessions, fleet, row, handed, row.pickup_at, row.return_at, began + SWAP_HOLD_SECONDS,
+                                         began + SWAP_SECONDS, is_back(handed), *in_time, **values)
+        except (HoldNotAllowedError, VehicleNotFoundError):
+            raise InvalidSwapError from None
+        if changed is None:  # booked before; not back; or cancelled, handed over or given other dates at the same moment
+            raise await _why_not(sessions, code, handed, in_time, swapped=True)
+        return changed
     try:
-        return await _change(sessions, code, "CONFIRMED", is_back(Reservation.vehicle_id), **values)
+        return await _change(sessions, code, "CONFIRMED", is_back(Reservation.vehicle_id), *in_time, **values)
     except InvalidTransitionError:
+        raise await _why_not(sessions, code, handed, in_time) from None
+
+
+def no_booking_before(vehicle_id: str, row: Reservation, now: datetime) -> ColumnElement[bool]:
+    """P7, card PR14-R2-1: no other CONFIRMED reservation of the vehicle starts before `row` and ends after `now`. Part of the
+    UPDATE that hands the vehicle over, as is_back."""
+    other = aliased(Reservation)
+    return ~exists().where(other.vehicle_id == vehicle_id, other.status == "CONFIRMED", other.id != row.id,
+                           other.pickup_at < row.pickup_at, other.return_at > now)
+
+
+async def _why_not(sessions: async_sessionmaker[AsyncSession], code: str, vehicle_id: str, in_time: list[ColumnElement[bool]],
+                   swapped: bool = False) -> Exception:
+    """The error of a hand-over that changed no row; VEHICLE_UNAVAILABLE comes before VEHICLE_NOT_RETURNED (the contract's order)."""
+    if not swapped:
         await _read(sessions, code, "CONFIRMED")  # raises when it is the status
-        raise NotReturnedError from None
+    if in_time and not await _holds(sessions, in_time[0]):
+        return VehicleUnavailableError(vehicle_id)
+    if swapped and await _holds(sessions, is_back(vehicle_id)):
+        return InvalidTransitionError()
+    return NotReturnedError()
 
 
 async def return_vehicle(sessions: async_sessionmaker[AsyncSession], code: str, odometer: int, fuel: int, now: datetime) -> Reservation:

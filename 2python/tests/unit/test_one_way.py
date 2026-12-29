@@ -92,3 +92,39 @@ async def test_a_move_that_got_lost_is_made_by_the_job_and_its_hold_is_no_orphan
     assert (await fleet.get_vehicle("1")).location_id == "2"
     assert await release_orphans(sessions, fleet, datetime.now(timezone.utc) + DAY) == 1
     await engine.dispose()
+
+
+async def test_an_early_one_way_pick_up_waits_for_the_bookings_before_it(tmp_path, fleet_channel):
+    """Review PR #14 round 2, finding 1 (card PR14-R2-1 = A): vehicle 1 at location 1; "first" there from now to tomorrow, "away"
+    one way to location 2 from the day after. Picking "away" up now would leave "first" without a car: VEHICLE_UNAVAILABLE.
+    A round trip picked up early is not checked."""
+    from booking_service import counter
+    from booking_service.fleet_client import VehicleUnavailableError
+
+    engine = make_booking_engine(f"sqlite+aiosqlite:///{(tmp_path / 'booking.db').as_posix()}")
+    await init_booking_db(engine)
+    sessions, fleet = make_session_factory(engine), FleetClient(fleet_channel)
+
+    def row(key: str, code: str, first: int, to: str, status: str = "CONFIRMED") -> Reservation:
+        return Reservation(id=key, confirmation_code=code, vehicle_id="1", customer_id="7", pickup_at=T0 + first * DAY, return_at=T0 + (first + 1) * DAY,
+                           status=status, days=1, daily_rate_cents=4200, subtotal_cents=4200, tax_cents=347, total_cents=4547, created_at=T0,
+                           pickup_location_id="1", dropoff_location_id=to)
+
+    async with sessions() as session:  # "done" was returned early: its hold may stay, it needs the vehicle no more
+        session.add_all([row("r0", "SQ-DONE", 0, "1", "COMPLETED"), row("r1", "SQ-FIRST", 0, "1"), row("r2", "SQ-AWAY", 2, "2"),
+                         row("r3", "SQ-ROUND", 4, "1")])
+        await session.commit()
+
+    with pytest.raises(VehicleUnavailableError):
+        await counter.pick_up(sessions, "SQ-AWAY", 100, 8, T0, fleet)
+    async with sessions() as session:
+        assert (await session.get(Reservation, "r2")).status == "CONFIRMED"
+    async with sessions() as session:
+        (await session.get(Reservation, "r1")).return_at = T0 + DAY / 2
+        await session.commit()
+    assert (await counter.pick_up(sessions, "SQ-AWAY", 100, 8, T0 + DAY / 2, fleet)).status == "ACTIVE"  # "first" is over by then
+    async with sessions() as session:
+        (await session.get(Reservation, "r2")).status = "COMPLETED"
+        await session.commit()
+    assert (await counter.pick_up(sessions, "SQ-ROUND", 100, 8, T0, fleet)).status == "ACTIVE"  # a round trip: not checked
+    await engine.dispose()

@@ -3,6 +3,19 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-29 23:40 · from cloud session (Fix #14 round 2 finding 1) · open
+
+Finding 1 is fixed after PR14-R2-1 = A, but **without the maintenance part**. Option A said "another hold (reservation or maintenance)". Asking fleet (a hold from now) also counts the holds of returned reservations, which fleet keeps until their `returnAt`: that refused the locked P7 test `test_six_returns_at_the_same_time_move_the_vehicle_once` (an early one-way pick-up right after an early return). So booking checks its own CONFIRMED reservations only.
+
+**Decision card PR14-R2-2: maintenance before an early one-way pick-up**
+
+| Option | What | Cost |
+|---|---|---|
+| A (recommended) | Leave it: maintenance is planned by Staff, who also do the pick-up; the P1 (a customer left without a car) is fixed | nothing |
+| B | Add-only proto field: `CreateHold` or a new `IsFree` call that skips the holds of finished reservations; fleet then checks maintenance too | a contract change, both stacks, about one session |
+
+Answer here (e.g. `PR14-R2-2 = A`).
+
 ## 2026-12-29 16:55 · from Claude planning chat (records the user's answers of 2026-12-29) · open
 
 - **P9-D1 = A and P9-D2 = A.** The user picked "两张都 A，批准改 (Recommended)" in the planning chat. The planner commit is this one: contract line, `tests/acceptance/P9/test_hosts_api.py`, two decision rows. Not run yet.
@@ -42,7 +55,13 @@ Answer here (e.g. `P9-D1 = A`); the next session makes that planner commit, then
 
 Status 2026-12-25 15:20 (cloud): python blockDates and unblockDates are built (WIP, P9-F2-T1) with the contract's 366-day rule. **A second defect in the same tests**: `START` is 2041-05-06 **10:00Z**, but `test_blocked_days_cannot_be_booked` and `test_a_booked_day_cannot_be_blocked` count days as if it were midnight. With the 366-day rule lifted (local probe) both stay red: the window `first - 2 h` to `first` (08:00 to 10:00) lies on the blocked day itself, and the booking `START + 40 d 20 h` to `START + 42 d` (06-16 06:00 to 06-17 10:00) covers 06-16 and 06-17, where the test expects 06-15 and 06-16. So option A needs one more line: the two tests count from `START.replace(hour=0)` (or a `MIDNIGHT` constant). Option B (move `START` to a near midnight) fixes both at once. Every other P9 calendar test is green (the block-against-booking race 10 of 10, the refused days, only the host).
 
-## 2026-12-24 20:45 · from PC review job (Codex) · open
+## 2026-12-29 16:55 · from Claude planning chat (records the user's answer of 2026-12-29) · done (Fix #14: round 2 finding 1)
+
+- **PR14-R2-1 = A.** The user picked "A 有冲突才拒绝 (Recommended)" in the planning chat, including one line in the contract header. Build option A of the card below on both stacks: a red test each, the contract line in `contracts/graphql/booking.graphqls`, a row in `docs/decisions.md`, commit `Fix #14: <finding>`.
+- Mark the finding in the round 2 report, rerun the P7 phase check on both stacks, label PR #14 `needs-review` (remove `needs-fixes`). The PC reviews it.
+- P9 goes on in another session on `claude/p9-f1-listings`: do not work on that branch.
+
+## 2026-12-24 20:45 · from PC review job (Codex) · done (Fix #14: round 2 finding 1)
 
 **Fix these first** (PR #14, P7, round 2): `reports/review/Codex Review PR14 2026-12-24 Round 2.md`, 1 P1, 1 P2.
 
