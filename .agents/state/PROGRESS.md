@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-29 16:55 · Planner commit: cards P9-D1 = A, P9-D2 = A · Claude planning chat (cloud container, linked to the PC)
+- Goal: P9 host listings; the user answered the cards that blocked it
+- Status: contract line and locked P9 tests changed as the user approved in the planning chat; no service code changed yet
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: test file compiles; acceptance tests not run (they need the DAYS_AHEAD change on both stacks first)
+- Review: n.a.
+- Next: the open inbox entry of 2026-12-29 16:55: DAYS_AHEAD -> at most 366 days per call on both stacks, parity step, tick six tasks, P9-F7-T1
+- Blocked: none on this lane; the merge waits for PR #14 (PR14-R2-1 = A, being fixed on claude/p7-f1-pricing)
+- Watch out: verify.py stops at the P3 burst test in the cloud: run P9 by hand. A cold container needs `pip install grpcio-tools`, `python scripts/gen_proto.py`, `pip install -e 2python[dev]`, the three `npm install`, Gradle with `--max-workers=1`
+- For the user: none
+
 ## 2026-12-26 19:50 · WIP P9-F7-T1 (parity P9 steps done), then handoff: every remaining task is blocked · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P9 host listings; this run built the part of the phase exit P9-F7-T1 that does not wait for a card: 58 P9 steps in `scripts/probes/parity.py`
 - Status: stopped, nothing in progress. P9-F7-T1 is WIP: `host_steps()` (list, update, retire, myVehicles, ownerType, OWN_VEHICLE, NOT_FOR_HOST_VEHICLES, TOO_LATE_TO_REQUEST, blockDates / unblockDates near today, a request accepted, one declined, one cancelled by the guest, a host cancel, hostReservations, Staff FORBIDDEN on a host vehicle). Still to do in P9-F7-T1: the accept-against-cancel probe (card P9-D2), `verify.py phase P9` on both stacks, docs. No card answered (P9-D1, P9-D2, PR14-R2-1). Task board 128/147

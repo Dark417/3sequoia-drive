@@ -48,6 +48,7 @@ ADDRESS = "1200 Main St, Apt 4"
 CAR = {"make": "Honda", "model": "Civic", "year": 2022, "vehicleClass": "COMPACT", "seats": 5, "transmission": "AUTOMATIC",
        "dailyRateCents": 4000, "city": "Plano", "state": "TX", "address": ADDRESS}
 START = datetime(2041, 5, 6, 10, tzinfo=timezone.utc)
+MIDNIGHT = START.replace(hour=0)
 
 
 def z(t: datetime) -> str:
@@ -218,7 +219,7 @@ def test_an_admin_may_take_a_host_vehicle_down(anon_gw, host, listed, office):
 
 def test_blocked_days_cannot_be_booked(anon_gw, host, guest, listed):
     v = listed(host)
-    first, second = START + 30 * DAY, START + 31 * DAY
+    first, second = MIDNIGHT + 30 * DAY, MIDNIGHT + 31 * DAY
     blocked = host(BLOCK, {"v": v["id"], "d": [day(second), day(first), day(first)]})["blockDates"]["blockedDates"]
     assert blocked == [day(first), day(second)]
     assert host(BLOCK, {"v": v["id"], "d": [day(first)]})["blockDates"]["blockedDates"] == blocked, "blocked already stays blocked"
@@ -232,15 +233,15 @@ def test_blocked_days_cannot_be_booked(anon_gw, host, guest, listed):
 
 def test_a_booked_day_cannot_be_blocked(host, guest, listed):
     v = listed(host)
-    guest(CREATE, {"v": v["id"], "p": z(START + 40 * DAY + 20 * HOUR), "r": z(START + 42 * DAY)})
-    asked = [day(START + d * DAY) for d in (39, 40, 41, 42, 43)]
+    guest(CREATE, {"v": v["id"], "p": z(MIDNIGHT + 40 * DAY + 20 * HOUR), "r": z(MIDNIGHT + 42 * DAY)})
+    asked = [day(MIDNIGHT + d * DAY) for d in (39, 40, 41, 42, 43)]
     body = host.gql.raw(BLOCK, {"v": v["id"], "d": asked})
     assert body["errors"][0]["extensions"]["code"] == "DATES_BOOKED"
-    assert body["errors"][0]["extensions"]["dates"] == [day(START + 40 * DAY), day(START + 41 * DAY)]
+    assert body["errors"][0]["extensions"]["dates"] == [day(MIDNIGHT + 40 * DAY), day(MIDNIGHT + 41 * DAY)]
     assert host(ONE, {"v": v["id"]})["vehicle"]["blockedDates"] == [], "refused as a whole"
 
 
-@pytest.mark.parametrize("dates", [[], ["2041-13-01"], ["2041-5-6"], ["2041-05-06T00:00:00Z"], ["2001-01-01"], [day(datetime.now(timezone.utc) + 400 * DAY)]])
+@pytest.mark.parametrize("dates", [[], ["2041-13-01"], ["2041-5-6"], ["2041-05-06T00:00:00Z"], ["2001-01-01"], [day(MIDNIGHT + d * DAY) for d in range(367)]])
 def test_days_that_are_not_allowed(host, listed, dates):
     v = listed(host)
     assert host.error_code(BLOCK, {"v": v["id"], "d": dates}) == "INVALID_DATES"
@@ -351,8 +352,8 @@ def test_a_request_nobody_answers_expires(anon_gw, host, guest, listed):
     assert steps(done) == [("AUTHORIZED", r["totalCents"]), ("VOIDED", r["totalCents"])]
 
 
-def test_an_accept_and_a_cancel_at_once_one_wins(anon_gw, host, listed):
-    """Plan section 3, F8.4: 50 times, exactly one of the two."""
+def test_an_accept_and_a_decline_at_once_one_wins(anon_gw, host, listed):
+    """Plan section 3, F8.4: 50 times, exactly one of the two. Both need PENDING (card P9-D2 = A): a cancel may follow an accept."""
     v = listed(host, instantBook=False)
     guest = Person(anon_gw)
     for i in range(50):
@@ -360,11 +361,11 @@ def test_an_accept_and_a_cancel_at_once_one_wins(anon_gw, host, listed):
         n = r["confirmationCode"]
         with ThreadPoolExecutor(2) as pool:
             accept = pool.submit(host.gql.raw, ACCEPT, {"n": n})
-            cancel = pool.submit(guest.gql.raw, CANCEL, {"n": n})
-        won = [not f.result().get("errors") for f in (accept, cancel)]
-        assert won.count(True) == 1, (i, accept.result(), cancel.result())
+            decline = pool.submit(host.gql.raw, DECLINE, {"n": n})
+        won = [not f.result().get("errors") for f in (accept, decline)]
+        assert won.count(True) == 1, (i, accept.result(), decline.result())
         status = guest(GUEST_VIEW, {"n": n})["reservation"]["status"]
-        assert status == ("CONFIRMED" if won[0] else "CANCELLED")
+        assert status == ("CONFIRMED" if won[0] else "DECLINED")
         if won[0]:
             guest(CANCEL, {"n": n})
 

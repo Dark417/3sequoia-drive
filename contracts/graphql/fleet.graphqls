@@ -21,8 +21,8 @@
 # whatever the role; nobody signed in is UNAUTHENTICATED. The vehicle must be one of the signed-in user's: any other id, a company
 # vehicle included, is VEHICLE_NOT_FOUND (it does not say whose it is). INVALID_VEHICLE: a field breaks its rule, see HostVehicleInput.
 # VEHICLE_HAS_BOOKINGS: updateMyVehicle changes the class or the pick-up place (city, state, address) while a reservation holds
-# the vehicle now or later. INVALID_DATES: blockDates and unblockDates with a day that is not YYYY-MM-DD, before today (UTC), more than
-# 366 days ahead, or with no day at all. Order: UNAUTHENTICATED, INVALID_VEHICLE or INVALID_DATES, VEHICLE_NOT_FOUND,
+# the vehicle now or later. INVALID_DATES: blockDates and unblockDates with a day that is not YYYY-MM-DD, before today (UTC), with
+# no day at all, or with more than 366 days in one call (how far ahead a day lies does not matter). Order: UNAUTHENTICATED, INVALID_VEHICLE or INVALID_DATES, VEHICLE_NOT_FOUND,
 # PROFILE_INCOMPLETE, VEHICLE_HAS_BOOKINGS or DATES_BOOKED.
 # Nothing is saved when an operation fails. Order when several apply: UNAUTHENTICATED, FORBIDDEN, the rules about the values
 # alone (INVALID_*), the *_NOT_FOUND of the operation's own id, INVALID_VEHICLE for an unknown location, the others.

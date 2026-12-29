@@ -3,7 +3,14 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
-## 2026-12-25 00:18 · from cloud session (P9-F4-T3, for the user) · open
+## 2026-12-29 16:55 · from Claude planning chat (records the user's answers of 2026-12-29) · open
+
+- **P9-D1 = A and P9-D2 = A.** The user picked "两张都 A，批准改 (Recommended)" in the planning chat. The planner commit is this one: contract line, `tests/acceptance/P9/test_hosts_api.py`, two decision rows. Not run yet.
+- To do: replace `DAYS_AHEAD` in both stacks with "at most 366 days in one call", update the parity step "block 400 days ahead" and its comment, unblock and tick P9-F1-T1/T2, P9-F2-T1/T2, P9-F4-T3/T4, then P9-F7-T1. The race probe of P9-F7-T1 follows P9-D2: accept against decline.
+- **PR14-R2-1 = A**: the fix belongs to the lane `claude/p7-f1-pricing` (another session); merge that lane in here when it lands.
+- Then P10 (approved 2026-12-15) as soon as the phase gate allows it.
+
+## 2026-12-25 00:18 · from cloud session (P9-F4-T3, for the user) · done (P9-D2 = A, planner commit 2026-12-29)
 
 **Decision card P9-D2: the locked accept-against-cancel test cannot be green every time**
 
@@ -19,7 +26,7 @@ Answer here (e.g. `P9-D2 = A`); the next session makes that planner commit and t
 
 Status 2026-12-25 02:50 (cloud): java has the same code now (P9-F4-T4, WIP 8904f69) and shows the same: in one run round 2 had the accept and then the cancel both win. P9-F4-T4 is blocked on this card too.
 
-## 2026-12-24 23:30 · from cloud session (P9-F1-T1, for the user) · open
+## 2026-12-24 23:30 · from cloud session (P9-F1-T1, for the user) · done (P9-D1 = A, planner commit 2026-12-29)
 
 **Decision card P9-D1: the locked P9 tests and the contract disagree on how far ahead a day can be blocked**
 
