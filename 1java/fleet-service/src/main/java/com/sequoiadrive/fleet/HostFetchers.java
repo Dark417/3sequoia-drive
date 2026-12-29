@@ -128,12 +128,12 @@ public class HostFetchers {
         return data.vehicle(vehicleId);
     }
 
-    /** Contract: a day more than this many days after today (UTC) is INVALID_DATES (card P9-D1 may change it). As 2python's DAYS_AHEAD. */
-    static final int DAYS_AHEAD = 366;
+    /** Contract (card P9-D1 = A): more distinct days in one call is INVALID_DATES; how far ahead a day lies does not matter. As 2python's DAYS_PER_CALL. */
+    static final int DAYS_PER_CALL = 366;
     private static final Pattern DAY_TEXT = Pattern.compile("\\d{4}-\\d{2}-\\d{2}");
     private static final DateTimeFormatter DAY = DateTimeFormatter.ISO_LOCAL_DATE.withZone(ZoneOffset.UTC);
 
-    /** P9: the distinct days at 00:00Z, ascending; INVALID_DATES for no day, a day that is not YYYY-MM-DD, before today or too far ahead. */
+    /** P9: the distinct days at 00:00Z, ascending; INVALID_DATES for no day, a day that is not YYYY-MM-DD, one before today, or more than DAYS_PER_CALL days. */
     static List<Instant> days(List<String> dates, Instant now) {
         LocalDate today = LocalDate.ofInstant(now, ZoneOffset.UTC);
         TreeSet<Instant> days = new TreeSet<>();
@@ -147,10 +147,13 @@ public class HostFetchers {
             } catch (DateTimeParseException e) {
                 throw new BusinessException("INVALID_DATES", "'" + text + "' is not a day YYYY-MM-DD");
             }
-            if (day.isBefore(today) || day.isAfter(today.plusDays(DAYS_AHEAD))) {
-                throw new BusinessException("INVALID_DATES", text + " is before today or more than " + DAYS_AHEAD + " days ahead (UTC)");
+            if (day.isBefore(today)) {
+                throw new BusinessException("INVALID_DATES", text + " is before today (UTC)");
             }
             days.add(day.atStartOfDay(ZoneOffset.UTC).toInstant());
+        }
+        if (days.size() > DAYS_PER_CALL) {
+            throw new BusinessException("INVALID_DATES", "more than " + DAYS_PER_CALL + " days in one call");
         }
         if (days.isEmpty()) {
             throw new BusinessException("INVALID_DATES", "give at least one day");

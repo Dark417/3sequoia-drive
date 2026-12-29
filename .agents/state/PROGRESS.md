@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-30 00:05 · P9-F2-T1: blockDates at most 366 days a call (card P9-D1 = A); ticks P9-F1-T1/T2, P9-F2-T1/T2, P9-F4-T3/T4 · Claude Code cloud session (scheduled continue, manual fire, Linux container)
+- Goal: P9 host listings: the six tasks the cards blocked
+- Status: done. `DAYS_AHEAD` is gone on both stacks: a day from today on is fine, more than 366 distinct days in one call is INVALID_DATES (`DAYS_PER_CALL`, schema.py / HostFetchers.java). Parity step "block 367 days in one call" added ("block 400 days ahead" now succeeds). The six blocked tasks pass with the planner commit 2880ce6 and are ticked (task board 134/147)
+- Branch: claude/p9-f1-listings · PR: #15 (draft, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: this commit · `verify.py logic` → green · `verify.py phase P9` (python) → green · STACK=java: `./gradlew test` green, e2e and acceptance P0 to P2, P5 to P7, P9 (api + browser) green; P3 left out (the burst test, cloud CPU); parity not run yet
+- Review: n.a. (PR #14 below is needs-review)
+- Next: P9-F7-T1: parity.py, the accept-against-decline probe (card P9-D2), `verify.py phase P9` on java at the PC, docs
+- Blocked: nothing
+- Watch out: card PR14-R2-2 (inbox) is open; it does not block P9
+- For the user: card PR14-R2-2 in `.agents/state/INBOX.md`
+
 ## 2026-12-29 23:45 · in progress P9 calendar rule (P9-D1 = A), merge of claude/p7-f1-pricing · Claude Code cloud session (scheduled continue, manual fire, Linux container)
 - Goal: P9 host listings: finish the six tasks the cards blocked (P9-F1-T1/T2, P9-F2-T1/T2, P9-F4-T3/T4), then P9-F7-T1
 - Status: in progress. Merged origin/claude/p7-f1-pricing (Fix #14 round 2 finding 1, e9d440e). Steps: [ ] DAYS_AHEAD -> at most 366 days in one call, both stacks [ ] parity step [ ] verify.py phase P9 python [ ] java [ ] tick six tasks [ ] P9-F7-T1 (race probe accept vs decline)

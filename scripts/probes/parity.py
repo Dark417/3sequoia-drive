@@ -392,7 +392,7 @@ def payment_steps() -> list[tuple[str, dict]]:
     return steps
 
 
-# P9: the host steps book near today, because blockDates refuses days more than 366 days ahead. Fixed once per run, so the two
+# P9: the host steps book and block near today (blockDates refuses days before today, and more than 366 days in one call). Fixed once per run, so the two
 # stacks get the same days (a run that crosses 00:00 UTC between the stacks can differ).
 NOW = datetime.now(timezone.utc).replace(second=0, microsecond=0)
 TODAY = NOW.replace(hour=0, minute=0)
@@ -460,6 +460,7 @@ def host_steps() -> list[tuple[str, dict]]:
         ("block days", gql(block, {"v": "27", "d": [day(31), day(30), day(31)]}, "a")),
         ("block not a day", gql(block, {"v": "27", "d": ["2041-13-01"]}, "a")), ("block no day", gql(block, {"v": "27", "d": []}, "a")),
         ("block yesterday", gql(block, {"v": "27", "d": [day(-1)]}, "a")), ("block 400 days ahead", gql(block, {"v": "27", "d": [day(400)]}, "a")),
+        ("block 367 days in one call", gql(block, {"v": "27", "d": [day(100 + d) for d in range(367)]}, "a")),
         ("block not mine", gql(block, {"v": "27", "d": [day(32)]}, "b")), ("block nobody", gql(block, {"v": "27", "d": [day(32)]})),
         ("book a blocked day", gql(book, {"v": "27", **days(29, 31)}, "b")),
         ("unblock", gql(unblock, {"v": "27", "d": [day(31), day(35)]}, "a")),

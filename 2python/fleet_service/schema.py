@@ -1,6 +1,6 @@
 import enum
 import re
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import date, datetime, time, timezone
 from typing import Self
 
 import strawberry
@@ -490,11 +490,12 @@ class HostMutation(Mutation):
 
 
 _DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
-DAYS_AHEAD = 366  # contract: a day more than this many days after today (UTC) is INVALID_DATES (card P9-D1 may change it)
+DAYS_PER_CALL = 366  # contract (card P9-D1 = A): more distinct days in one call is INVALID_DATES; how far ahead a day lies does not matter
 
 
 def _days(dates: list[str], now: datetime) -> list[datetime]:
-    """P9: the distinct days at 00:00Z, ascending; INVALID_DATES for no day, a day that is not YYYY-MM-DD, before today or too far ahead."""
+    """P9: the distinct days at 00:00Z, ascending; INVALID_DATES for no day, a day that is not YYYY-MM-DD, one before today, or
+    more than DAYS_PER_CALL days."""
     today = now.astimezone(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
     days = set()
     for text in dates:
@@ -504,9 +505,11 @@ def _days(dates: list[str], now: datetime) -> list[datetime]:
             day = datetime.combine(date.fromisoformat(text), time(), timezone.utc)
         except ValueError:
             raise business_error("INVALID_DATES", f"'{text}' is not a day YYYY-MM-DD") from None
-        if not today <= day <= today + timedelta(days=DAYS_AHEAD):
-            raise business_error("INVALID_DATES", f"{text} is before today or more than {DAYS_AHEAD} days ahead (UTC)")
+        if day < today:
+            raise business_error("INVALID_DATES", f"{text} is before today (UTC)")
         days.add(day)
+    if len(days) > DAYS_PER_CALL:
+        raise business_error("INVALID_DATES", f"more than {DAYS_PER_CALL} days in one call")
     if not days:
         raise business_error("INVALID_DATES", "give at least one day")
     return sorted(days)
