@@ -3,6 +3,12 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-29 16:55 · from Claude planning chat (records the user's answer of 2026-12-29) · open
+
+- **PR14-R2-1 = A.** The user picked "A 有冲突才拒绝 (Recommended)" in the planning chat, including one line in the contract header. Build option A of the card below on both stacks: a red test each, the contract line in `contracts/graphql/booking.graphqls`, a row in `docs/decisions.md`, commit `Fix #14: <finding>`.
+- Mark the finding in the round 2 report, rerun the P7 phase check on both stacks, label PR #14 `needs-review` (remove `needs-fixes`). The PC reviews it.
+- P9 goes on in another session on `claude/p9-f1-listings`: do not work on that branch.
+
 ## 2026-12-24 20:45 · from PC review job (Codex) · open
 
 **Fix these first** (PR #14, P7, round 2): `reports/review/Codex Review PR14 2026-12-24 Round 2.md`, 1 P1, 1 P2.
