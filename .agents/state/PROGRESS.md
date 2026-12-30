@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-30 10:15 · in progress P10-F3-T1 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): P10-F3-T1 2python guest rating for the host who got the request
+- Status: in progress P10-F3-T1. Steps: [ ] `reviews` SQL rule generalised to both sides [ ] `Reservation.customerRating` (host of this reservation only; one GROUP BY per request through a loader) [ ] unit test [ ] F3 acceptance test
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: 6895a8c · `python scripts/verify.py logic` → green · `verify.py phase P9 --api-only` → green
+- Review: n.a. (P10 lane); PR #14 review-pending; PR #15 needs-fixes
+- Next: P10-F3-T1 as above; then P10-F4-T1 (host earnings, tier hard)
+- Blocked: P10-F1-T1 (cards P10-L1, P10-L2); P10-F2-T1 (card P10-L1); Fix #15 round 5 (card PR15-R5-1); tag p7-done (cloud cannot push tags)
+- Watch out: cold container: `scripts/gen_proto.py` before `pip install -e 2python`, and `cd ui-web && npm install`
+- For the user: cards P10-L1, P10-L2, PR15-R5-1, PR14-R2-2 (all recommended A) in INBOX; tag `p7-done` at 83a3cc1
+
 ## 2026-12-30 10:10 · WIP P10-F2-T1: 2python ratings on Vehicle written; one F2 test waits on card P10-L1 · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): P10-F2-T1 2python ratings on Vehicle
 - Status: blocked P10-F2-T1. Steps: [x] `reviews.ratings()` one GROUP BY over public customer reviews [x] per-request DataLoader for `Vehicle.rating` / `reviewCount` [x] `Vehicle.reviews(first, after)` keyset pages [x] unit test counts 1 SELECT for 20 vehicles, pages on rows [ ] F2 acceptance: 3 of 4 pass; `test_reviews_come_newest_first_in_pages` needs three trips on one vehicle = card P10-L1
