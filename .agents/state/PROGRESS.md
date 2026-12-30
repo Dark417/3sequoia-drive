@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-30 10:30 · in progress P10-F4-T1 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): P10-F4-T1 2python host earnings in the ledger
+- Status: in progress P10-F4-T1. Steps: [ ] payment-service: `host_id` column, Capture writes `:host` and `:fee` in its transaction (PLATFORM_FEE_PERCENT, default 20), replay and key-clash rules, ListHostEarnings [ ] booking: Capture sends host_id and share base (subtotal + late fee), `hostEarnings`, payments hide the two rows [ ] unit tests [ ] F4 acceptance tests
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: b09046c · `python scripts/verify.py logic` → green · `verify.py --api-only` → green
+- Review: n.a. (P10 lane); PR #14 review-pending; PR #15 needs-fixes
+- Next: P10-F4-T1 as above; then P10-F1-T2 / F2-T2 / F3-T2 / F4-T2 (1java)
+- Blocked: P10-F1-T1 (cards P10-L1, P10-L2); P10-F2-T1, P10-F3-T1 (card P10-L1); Fix #15 round 5 (card PR15-R5-1); tag p7-done (cloud cannot push tags)
+- Watch out: cold container: `scripts/gen_proto.py` before `pip install -e 2python`, and `cd ui-web && npm install`
+- For the user: card P10-L1 holds back F1, F2 and F3 (recommended A); cards P10-L2, PR15-R5-1, PR14-R2-2 (all recommended A) in INBOX; tag `p7-done` at 83a3cc1
+
 ## 2026-12-30 10:25 · WIP P10-F3-T1: 2python guest rating written; its test waits on card P10-L1 at the last step · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): P10-F3-T1 2python guest rating for the host who got the request
 - Status: blocked P10-F3-T1. Steps: [x] SQL public rule takes the side (`reviews._public_review`) [x] `Reservation.customerRating` for the host of this reservation only, one GROUP BY per request [x] unit test (6 host rows, 1 query) [ ] F3 acceptance test: green up to its last step, which books the just-returned vehicle again = card P10-L1
