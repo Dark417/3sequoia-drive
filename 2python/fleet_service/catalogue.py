@@ -56,7 +56,7 @@ async def _vehicle(session: AsyncSession, vehicle_id: str) -> Vehicle:
 
 async def _known_location(session: AsyncSession, location_id: str) -> Location:
     location = await _location(session, location_id)
-    if location is None:
+    if location is None or location.code.startswith(HOST_CODE):  # P9: a host's place is no branch (PR #15 round 2)
         raise business_error("INVALID_VEHICLE", f"location '{location_id}' does not exist")
     return location
 
@@ -74,6 +74,8 @@ async def update_vehicle(session_factory, vehicle_id: str, columns: dict, vehicl
                          now: datetime) -> int:
     async with _writing(session_factory) as session:
         row = await _vehicle(session, vehicle_id)
+        if row.owner_id:  # P9: a host vehicle is the host's to change (PR #15 round 2)
+            raise business_error("VEHICLE_NOT_FOUND", f"vehicle '{vehicle_id}' does not exist")
         location = await _known_location(session, location_id)
         if (row.vehicle_class, row.location_id) != (vehicle_class, location.id) and await session.scalar(select(exists().where(
                 VehicleHold.vehicle_id == row.id, VehicleHold.kind == "RESERVATION", ends_after(now)))):

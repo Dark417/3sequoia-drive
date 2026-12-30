@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-30 02:25 · Fix #15: round 2 findings 1 and 2 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9, PR #15 round 2 (1 P1, 1 P2): a host's private pick-up point as a company drop-off; Admin `updateVehicle` on a host vehicle
+- Status: done. Finding 1: fleet `GetLocation` and the one-way check refuse `H-` locations (LOCATION_NOT_FOUND), booking asks fleet only for a real drop-off. Finding 2: `updateVehicle` of a host vehicle is VEHICLE_NOT_FOUND, `addVehicle` / `updateVehicle` to an `H-` location INVALID_VEHICLE. Both stacks, no contract change. Merged origin/claude/p7-f1-pricing (Fix #14 round 4). Report marked, inbox done, decisions rows
+- Branch: claude/p9-f1-listings · PR: #15 (needs-review, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: this commit · red before the fix: `test_one_way.py::test_a_private_pick_up_point_is_no_drop_off`, `test_fleet_admin.py::test_the_company_fleet_operations_leave_host_vehicles_and_their_places_alone`, `FleetAdminTest` (same two) · `UI_PORT=5174 python scripts/verify.py phase P9` → green · `STACK=java UI_PORT=5174 python scripts/verify.py phase P9` → green (api + browser, burst test included) · `python scripts/probes/parity.py` → 378 steps PARITY OK
+- Review: needs-review (PR #15 round 2 fix); PR #14 needs-review (round 4 fix)
+- Next: PC reviews PR #14 and PR #15 (or merge on green after 60 minutes without a review, AGENTS.md 8). After PR #14 merges: merge origin/main into this lane, change PR #15 base to main. P10 after that (phase gate)
+- Blocked: P10 (phase gate) until PR #14 merges
+- Watch out: Maven Central 429 in a cold container: loop `./gradlew --max-workers=1 -q testClasses bootJar` with 90 s pauses (40 minutes this run); regenerate protos (`scripts/gen_proto.py`) after switching between the P7 and P9 lanes
+- For the user: card PR14-R2-2 (`.agents/state/INBOX.md`, recommended A)
+
 ## 2026-12-30 02:00 · Fix #15: round 2 findings 1 and 2 · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P9, PR #15 round 2 (1 P1, 1 P2): private pick-up points (`H-`) as a company drop-off; Admin `updateVehicle` on a host vehicle
 - Status: in progress Fix #15 round 2. Merged origin/claude/p7-f1-pricing (Fix #14 round 4, e10a6a8). Steps: [x] finding 1: red tests both stacks (`test_one_way.py::test_a_private_pick_up_point_is_no_drop_off`, `FleetAdminTest.aPrivatePickUpPointIsNoDropOff`), fix (fleet `GetLocation` and the one-way check refuse `H-` locations; booking asks fleet only for a real one-way drop-off); unit tests both stacks green [ ] finding 2: red tests, fix (company-fleet mutations refuse host vehicles) [ ] verify.py phase P9 both stacks [ ] mark report, inbox, decisions, label needs-review

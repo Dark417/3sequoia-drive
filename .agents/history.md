@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-30 · Claude Code cloud session (Linux container, scheduled continue, 00:55) · claude/p9-f1-listings
+- Done: merged Fix #14 round 4 into this lane; Fix #15 round 2 findings 1 (P1, private pick-up point as a company drop-off) and 2 (P2, Admin updateVehicle on a host vehicle), both stacks, red tests first; phase P9 green on both stacks, parity.py OK
+- Decisions: see docs/decisions.md (2026-12-30, host pick-up points; company fleet vs host vehicles)
+- Next: PC review of PR #14 and PR #15; card PR14-R2-2 for the user; P10 after PR #14 merges
+
 ## 2026-12-30 · Claude Code cloud session (Linux container, scheduled continue, 23:50) · claude/p9-f1-listings
 - Done: Fix #15 finding 1 (P1): a host booking reads the offer again after the hold, both stacks, red tests each; merged the P7 lane (Fix #14 round 3) in; phase P9 green on both stacks (java without the P3 burst test); PR #15 labelled needs-review.
 - Decisions: the hold is the booking's moment; re-read instead of an offer version in the proto (docs/decisions.md).

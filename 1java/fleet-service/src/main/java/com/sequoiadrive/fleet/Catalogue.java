@@ -79,7 +79,7 @@ public class Catalogue {
 
     private Location knownLocation(String id) {
         Location location = location(id);
-        if (location == null) {
+        if (!FleetData.isBranch(location)) { // P9: a host's place is no branch (PR #15 round 2)
             throw new BusinessException("INVALID_VEHICLE", "location '" + id + "' does not exist");
         }
         return location;
@@ -112,6 +112,9 @@ public class Catalogue {
     @Transactional
     public void updateVehicle(String id, VehicleValues values, Instant now) {
         Vehicle row = vehicle(id);
+        if (row.getOwnerId() != null) { // P9: a host vehicle is the host's to change (PR #15 round 2)
+            throw new BusinessException("VEHICLE_NOT_FOUND", "vehicle '" + id + "' does not exist");
+        }
         Location location = knownLocation(values.locationId());
         boolean moves = !row.getVehicleClass().equals(values.vehicleClass()) || !row.getLocation().getId().equals(location.getId());
         if (moves && !em.createQuery("select h.id from VehicleHold h where h.vehicleId = :v and h.kind = 'RESERVATION' and " + Holds.ENDS_AFTER + ":now)", Long.class)

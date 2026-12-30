@@ -292,6 +292,21 @@ class FleetAdminTest {
         assertThrows(Holds.HoldOverlapException.class, () -> oneWay(5, 6, "r3", null), "the hold itself is still there");
     }
 
+    /**
+     * PR #15 round 2 finding 2: an Admin cannot move a host vehicle to a branch, nor a company vehicle to a host's place. Retiring a
+     * host vehicle stays an Admin's right (fleet.graphqls).
+     */
+    @Test
+    void theCompanyFleetOperationsLeaveHostVehiclesAndTheirPlacesAlone() {
+        String host = catalogue.listHostVehicle("7", camry("vehicleClass", "COMPACT"), new Catalogue.HostPlace("Plano", "TX", "1200 Main St"), true);
+        String place = String.valueOf(data.vehicle(host).getLocation().getId());
+        assertEquals("VEHICLE_NOT_FOUND", codeOf(() -> catalogue.updateVehicle(host, camry("locationId", "1"), NOW)));
+        assertEquals("INVALID_VEHICLE", codeOf(() -> catalogue.updateVehicle("2", camry("locationId", place), NOW)));
+        assertEquals("INVALID_VEHICLE", codeOf(() -> catalogue.addVehicle(camry("locationId", place))));
+        assertEquals(List.of(Long.valueOf(place), 1L), List.of(data.vehicle(host).getLocation().getId(), data.vehicle("2").getLocation().getId()));
+        catalogue.setRetired(host, NOW);
+    }
+
     /** PR #15 round 2 finding 1: a host's pick-up point (code "H-<id>") is not a branch, so no one-way rental ends there. */
     @Test
     void aPrivatePickUpPointIsNoDropOff() {
