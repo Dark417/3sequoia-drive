@@ -124,7 +124,7 @@ class FleetServicer(fleet_pb2_grpc.FleetServiceServicer):
         except ValueError as e:
             await context.abort(grpc.StatusCode.INVALID_ARGUMENT, str(e))
         async with self._sf() as session:
-            if await session.get(Location, location_id) is None:
+            if not holds.is_branch(await session.get(Location, location_id)):  # P9: a host's pick-up point is no drop-off
                 await context.abort(grpc.StatusCode.NOT_FOUND, f"location {location_id} not found")
         return fleet_pb2.GetLocationResponse(location_id=str(location_id))
 

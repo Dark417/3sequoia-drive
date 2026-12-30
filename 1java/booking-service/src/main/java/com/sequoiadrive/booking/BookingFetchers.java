@@ -207,8 +207,9 @@ public class BookingFetchers {
         }
     }
 
-    private void checkDropoff(Wanted wanted, Deadline deadline) {
-        if (wanted.dropoffLocationId() == null) {
+    /** Only a one-way drop-off is asked of fleet: the pick-up location itself may be a host's place, which GetLocation hides. */
+    private void checkDropoff(Wanted wanted, String pickupLocationId, Deadline deadline) {
+        if (wanted.dropoffLocationId() == null || wanted.dropoffLocationId().equals(pickupLocationId)) {
             return;
         }
         try {
@@ -225,7 +226,7 @@ public class BookingFetchers {
         FleetClient.Offer offer = vehicleOffer(vehicleId, after(FleetClient.TIMEOUT));
         checkHostRules(offer, wanted, customer(dfe), false);
         try {
-            checkDropoff(wanted, after(FleetClient.TIMEOUT));
+            checkDropoff(wanted, offer.locationId(), after(FleetClient.TIMEOUT));
         } catch (FleetClient.FleetException e) {
             throw fleetDown(e);
         }
@@ -359,7 +360,7 @@ public class BookingFetchers {
         return book(customerId, wanted, null, paymentMethod, expectedTotalCents, (reservationId, confirmationCode, deadline) -> {
             FleetClient.Offer offer = vehicleOffer(vehicleId, deadline); // steps 2 and 3
             checkHostRules(offer, wanted, customerId, true);
-            checkDropoff(wanted, deadline);
+            checkDropoff(wanted, offer.locationId(), deadline);
             try {
                 fleet.createHold(vehicleId, wanted.pickupAt(), wanted.returnAt(), reservationId, confirmationCode, "", offer.locationId(),
                         wanted.oneWayTo(offer.locationId()), deadline); // step 5
@@ -414,7 +415,7 @@ public class BookingFetchers {
             @InputArgument("dropoffLocationId") String dropoffLocationId, DgsDataFetchingEnvironment dfe) {
         Wanted wanted = wanted(pickupAt, returnAt, dropoffLocationId, dfe);
         try {
-            checkDropoff(wanted, after(FleetClient.TIMEOUT));
+            checkDropoff(wanted, locationId, after(FleetClient.TIMEOUT));
             return wanted.quote(fleet.getClassOffer(locationId, vehicleClass, wanted.pickupAt(), wanted.returnAt(), wanted.oneWayTo(locationId)));
         } catch (FleetClient.ClassUnavailableException e) {
             throw classUnavailable(vehicleClass);
@@ -431,7 +432,7 @@ public class BookingFetchers {
         String customerId = signedIn(dfe);
         Wanted wanted = wanted(pickupAt, returnAt, dropoffLocationId, dfe);
         return book(customerId, wanted, vehicleClass, paymentMethod, expectedTotalCents, (reservationId, confirmationCode, deadline) -> {
-            checkDropoff(wanted, deadline);
+            checkDropoff(wanted, locationId, deadline);
             try {
                 return fleet.createClassHold(locationId, vehicleClass, wanted.pickupAt(), wanted.returnAt(), reservationId, confirmationCode,
                         wanted.oneWayTo(locationId), deadline);

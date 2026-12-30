@@ -150,12 +150,17 @@ public class FleetData {
         return new Offer(vehicleId, rate == null ? 0 : rate, location == null ? 0 : location.getAirportFeeCents());
     }
 
+    /** A company location; a host's pick-up point (P9, code "H-<id>") is none: no one-way rental ends there (PR #15 round 2). */
+    static boolean isBranch(Location location) {
+        return location != null && !location.getCode().startsWith(Catalogue.HOST_CODE);
+    }
+
     /** P7: where a one-way rental from `locationId` ends; null when it is none. UnknownDropoffException: there is no such location. */
     Long oneWayTo(long locationId, Long dropoffLocationId) {
         if (dropoffLocationId == null || dropoffLocationId == locationId) {
             return null;
         }
-        if (em.find(Location.class, dropoffLocationId) == null) {
+        if (!isBranch(em.find(Location.class, dropoffLocationId))) {
             throw new Holds.UnknownDropoffException(dropoffLocationId);
         }
         return dropoffLocationId;

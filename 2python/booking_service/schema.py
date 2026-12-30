@@ -394,8 +394,9 @@ class Wanted:
         """The drop-off location of a one-way rental from there, else ""."""
         return "" if self.dropoff_location_id in (None, pickup_location_id) else self.dropoff_location_id
 
-    async def check_dropoff(self, info: Info, timeout: float = TIMEOUT_SECONDS) -> None:
-        if self.dropoff_location_id is None:
+    async def check_dropoff(self, info: Info, pickup_location_id: str, timeout: float = TIMEOUT_SECONDS) -> None:
+        """Only a one-way drop-off is asked of fleet: the pick-up location itself may be a host's place, which GetLocation hides."""
+        if self.dropoff_location_id in (None, pickup_location_id):
             return
         try:
             await info.context["fleet"].check_location(self.dropoff_location_id, timeout)
@@ -521,7 +522,7 @@ class Query:
         offer = await _vehicle_offer(info, vehicle_id)
         _check_host_rules(info, offer, wanted, info.context.get("customer_id"), booking=False)
         try:
-            await wanted.check_dropoff(info)
+            await wanted.check_dropoff(info, offer.location_id)
         except FleetError as e:
             raise _fleet_down(e) from e
         return wanted.quote(offer)
@@ -534,7 +535,7 @@ class Query:
                           options: list[OptionInput] | None = None, dropoff_location_id: strawberry.ID | None = None) -> Quote:
         wanted = Wanted.checked(info, pickup_at, return_at, options, dropoff_location_id)
         try:
-            await wanted.check_dropoff(info)
+            await wanted.check_dropoff(info, location_id)
             return wanted.quote(await info.context["fleet"].get_class_offer(
                 location_id, vehicle_class.value, wanted.pickup_at, wanted.return_at, dropoff_location_id=wanted.one_way_to(location_id)))
         except ClassUnavailableError:
@@ -596,7 +597,7 @@ class Mutation:
         async def take_hold(wanted: Wanted, reservation_id: str, confirmation_code: str, stop_at: float) -> Offer:
             offer = await _vehicle_offer(info, vehicle_id, stop_at - time.monotonic())  # steps 2 and 3
             _check_host_rules(info, offer, wanted, customer_id, booking=True)
-            await wanted.check_dropoff(info, stop_at - time.monotonic())
+            await wanted.check_dropoff(info, offer.location_id, stop_at - time.monotonic())
             try:
                 await info.context["fleet"].create_hold(
                     vehicle_id, wanted.pickup_at, wanted.return_at, reservation_id, stop_at - time.monotonic(),  # step 5
@@ -631,7 +632,7 @@ class Mutation:
                                        payment_method: PaymentMethod | None = None, expected_total_cents: int | None = None) -> Reservation:
 
         async def take_hold(wanted: Wanted, reservation_id: str, confirmation_code: str, stop_at: float) -> Offer:
-            await wanted.check_dropoff(info, stop_at - time.monotonic())
+            await wanted.check_dropoff(info, location_id, stop_at - time.monotonic())
             try:
                 return await info.context["fleet"].create_class_hold(
                     location_id, vehicle_class.value, wanted.pickup_at, wanted.return_at, reservation_id, stop_at - time.monotonic(),

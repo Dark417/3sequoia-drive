@@ -51,11 +51,16 @@ def overlaps(start_at: datetime, end_at: datetime | None):
     return ends_after(start_at) if end_at is None else (VehicleHold.start_at < end_at) & ends_after(start_at)
 
 
+def is_branch(location: Location | None) -> bool:
+    """A company location; a host's pick-up point (P9, code "H-<id>") is none: no one-way rental ends there (PR #15 round 2)."""
+    return location is not None and not location.code.startswith("H-")
+
+
 async def _one_way_to(session: AsyncSession, location_id: int, dropoff_location_id: int | None) -> int | None:
     """Where a one-way rental from `location_id` ends; None when it is none."""
     if dropoff_location_id in (None, location_id):
         return None
-    if await session.get(Location, dropoff_location_id) is None:
+    if not is_branch(await session.get(Location, dropoff_location_id)):
         raise UnknownDropoffError(f"location {dropoff_location_id} does not exist")
     return dropoff_location_id
 

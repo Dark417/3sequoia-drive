@@ -207,7 +207,7 @@ class FleetGrpcService extends FleetServiceGrpc.FleetServiceImplBase {
             response.onError(Status.INVALID_ARGUMENT.withDescription(e.getMessage()).asRuntimeException());
             return;
         }
-        if (data.location(request.getLocationId()) == null) {
+        if (!FleetData.isBranch(data.location(request.getLocationId()))) { // P9: a host's pick-up point is no drop-off
             response.onError(Status.NOT_FOUND.withDescription("location " + request.getLocationId() + " not found").asRuntimeException());
             return;
         }
