@@ -2112,8 +2112,8 @@
       "spec": "docs/Tasks.md#p10-f1-t2",
       "check": "同 F1-T1，STACK=java",
       "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges. 2026-12-30 (cloud, with P10-F5-T2): 1java answers Vehicle entities (record Vehicle, rating/reviewCount/reviews null, which the contract allows when booking cannot answer) and Reservation.reviews = [] so the P10 pages work on the java stack; this task fills them."
+      "status": "blocked",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges. 2026-12-30 (cloud, with P10-F5-T2): 1java answers Vehicle entities (record Vehicle, rating/reviewCount/reviews null, which the contract allows when booking cannot answer) and Reservation.reviews = [] so the P10 pages work on the java stack; this task fills them. 2026-12-30 12:45 (cloud): code written (ReviewRow, Reviews.java, table reviews in schema.sql, submitReview, hideReview, Reservation.myReview / reviews in BookingFetchers; ReviewsTest with 2python's vectors). P10 API tests with STACK=java: the same F1 tests pass as on 2python (somebody else, 5 of 6 broken rules, once per side); red like 2python on cards P10-L1 (completed only, code points, average, pages, guest rating) and P10-L2 (lone surrogate); the public, 14 days, New, company and hide tests also need Vehicle rating / reviewCount / reviews (P10-F2-T2)."
     },
     {
       "id": "P10-F2-T1",
