@@ -695,6 +695,16 @@ public class BookingFetchers {
         return role == null ? null : reviewsOf(r).stream().filter(x -> x.authorRole().equals(role)).findFirst().orElse(null);
     }
 
+    /** P10-F3: the customer's average stars from hosts' public reviews; for the host of this reservation only, else null. */
+    @DgsData(parentType = "Reservation", field = "customerRating")
+    public java.util.concurrent.CompletableFuture<Double> reservationCustomerRating(DgsDataFetchingEnvironment env) {
+        Reservation r = env.getSource();
+        if (r.getHostId() == null || !r.getHostId().equals(customer(env))) {
+            return java.util.concurrent.CompletableFuture.completedFuture(null);
+        }
+        return env.<String, Reviews.Rating>getDataLoader(RatingsLoader.Customers.NAME).load(r.getCustomerId()).thenApply(Reviews.Rating::rating);
+    }
+
     /** P10: the public reviews of this reservation (both sides), oldest first. */
     @DgsData(parentType = "Reservation", field = "reviews")
     public List<Review> reservationReviews(DgsDataFetchingEnvironment env) {

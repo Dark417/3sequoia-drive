@@ -77,14 +77,17 @@ public class Reviews {
     }
 
     /**
-     * {@link #isPublic} as a WHERE clause, for a customer review {@code r} joined with its reservation {@code res} (card D6: computed when
-     * read). Change both together.
+     * {@link #isPublic} as a WHERE clause, for a `role` side's review {@code r} joined with its reservation {@code res} (card D6: computed
+     * when read). Change both together. `role` is CUSTOMER or HOST, never user input.
      */
-    private static final String PUBLIC_CUSTOMER_REVIEW = "r.authorRole = 'CUSTOMER' and r.hidden = false and (res.hostId is null"
-            + " or res.returnedAt is null or res.returnedAt <= :cutoff"
-            + " or exists (select 1 from ReviewRow h where h.reservationId = r.reservationId and h.authorRole = 'HOST'))";
+    private static String publicReview(String role) {
+        return "r.authorRole = '" + role + "' and r.hidden = false and (res.hostId is null"
+                + " or res.returnedAt is null or res.returnedAt <= :cutoff"
+                + " or exists (select 1 from ReviewRow o where o.reservationId = r.reservationId and o.authorRole <> '" + role + "'))";
+    }
+
     private static final String PUBLIC_OF_VEHICLES = "from ReviewRow r, Reservation res where res.id = r.reservationId and "
-            + PUBLIC_CUSTOMER_REVIEW;
+            + publicReview("CUSTOMER");
 
     /** GraphQL Vehicle's rating (null: no public review, the UI shows New) and reviewCount. */
     public record Rating(Double rating, int count) {}
@@ -94,18 +97,27 @@ public class Reviews {
         return count == 0 ? null : BigDecimal.valueOf(total).divide(BigDecimal.valueOf(count), 1, RoundingMode.HALF_UP).doubleValue();
     }
 
-    /** The ratings of many vehicles in one GROUP BY (card D6); a vehicle without public reviews gets (null, 0). */
+    /** The ratings of many vehicles from their customers' public reviews, in one GROUP BY (card D6); none: (null, 0). */
     public Map<String, Rating> ratings(Set<String> vehicleIds, Instant now) {
+        return ratingsBy("res.vehicleId", "CUSTOMER", vehicleIds, now);
+    }
+
+    /** P10-F3: the ratings of many customers from hosts' public reviews of their trips, in one GROUP BY. */
+    public Map<String, Rating> customerRatings(Set<String> customerIds, Instant now) {
+        return ratingsBy("res.customerId", "HOST", customerIds, now);
+    }
+
+    private Map<String, Rating> ratingsBy(String key, String role, Set<String> keys, Instant now) {
         Map<String, Rating> found = new HashMap<>();
-        for (Object[] row : em.createQuery("select res.vehicleId, sum(r.stars), count(r.id) " + PUBLIC_OF_VEHICLES
-                        + " and res.vehicleId in :ids group by res.vehicleId", Object[].class)
-                .setParameter("cutoff", now.minus(WINDOW)).setParameter("ids", vehicleIds).getResultList()) {
+        for (Object[] row : em.createQuery("select " + key + ", sum(r.stars), count(r.id) from ReviewRow r, Reservation res"
+                        + " where res.id = r.reservationId and " + publicReview(role) + " and " + key + " in :keys group by " + key, Object[].class)
+                .setParameter("cutoff", now.minus(WINDOW)).setParameter("keys", keys).getResultList()) {
             long total = ((Number) row[1]).longValue();
             long count = ((Number) row[2]).longValue();
             found.put((String) row[0], new Rating(average(total, count), (int) count));
         }
-        for (String id : vehicleIds) {
-            found.putIfAbsent(id, new Rating(null, 0));
+        for (String k : keys) {
+            found.putIfAbsent(k, new Rating(null, 0));
         }
         return found;
     }

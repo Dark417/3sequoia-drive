@@ -2172,8 +2172,8 @@
       "spec": "docs/Tasks.md#p10-f3-t2",
       "check": "同 F3-T1，STACK=java",
       "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges."
+      "status": "blocked",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges. 2026-12-30 13:20 (cloud): code written: Reviews.customerRatings (the GROUP BY of ratings with the role as a parameter, as 2python's _ratings_by), RatingsLoader.Customers, Reservation.customerRating for the host of the reservation only. Unit: BookingFetchersTest theGuestRatingIsTheHostsOnlyAndOneQuery. P10 API tests STACK=java: 16 of 22, the same 16 as 2python; the guest rating test now stops where 2python's does (card P10-L1, the second booking)."
     },
     {
       "id": "P10-F4-T1",

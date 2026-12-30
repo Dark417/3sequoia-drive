@@ -930,10 +930,14 @@ class BookingFetchersTest {
 
     /** A COMPLETED reservation of `vehicleId`, returned at RETURNED, and its reviews: role, stars pairs; `hidden` hides the customer's. */
     private void trip(String vehicleId, String hostId, boolean hidden, Object... rolesAndStars) {
+        tripOf("1", vehicleId, hostId, hidden, rolesAndStars);
+    }
+
+    private void tripOf(String customer, String vehicleId, String hostId, boolean hidden, Object... rolesAndStars) {
         String id = "trip-" + (++trips);
         jdbc.update("insert into reservations (id, confirmation_code, vehicle_id, customer_id, pickup_at, return_at, status, days,"
                 + " daily_rate_cents, subtotal_cents, tax_cents, total_cents, created_at, returned_at, host_id)"
-                + " values (?, ?, ?, '1', ?, ?, 'COMPLETED', 1, 1, 1, 0, 1, ?, ?, ?)", id, id, vehicleId, RETURNED, RETURNED, RETURNED, RETURNED, hostId);
+                + " values (?, ?, ?, ?, ?, ?, 'COMPLETED', 1, 1, 1, 0, 1, ?, ?, ?)", id, id, vehicleId, customer, RETURNED, RETURNED, RETURNED, RETURNED, hostId);
         for (int k = 0; k < rolesAndStars.length; k += 2) {
             String role = (String) rolesAndStars[k];
             jdbc.update("insert into reviews (reservation_id, author_role, author_id, stars, created_at, hidden) values (?, ?, '1', ?, ?, ?)",
@@ -1012,5 +1016,29 @@ class BookingFetchersTest {
         assertEquals(List.of(), page(null, "x"));
         assertEquals("BAD_USER_INPUT", page(0, null));
         assertEquals("BAD_USER_INPUT", page(51, null));
+    }
+
+    /** P10-F3-T2: hosts' public reviews of a customer, seen by the host of the reservation only; 6 rows, one GROUP BY. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void theGuestRatingIsTheHostsOnlyAndOneQuery() {
+        tripOf("21", "1", "7", false, "CUSTOMER", 5, "HOST", 3);
+        tripOf("21", "2", "8", false, "CUSTOMER", 5, "HOST", 4); // another host's review counts too: 3.5
+        tripOf("21", "3", "8", false, "HOST", 1); // the customer has not written: not public yet
+        tripOf("21", "4", "7", false, "CUSTOMER", 2); // the customer's own stars never count here
+        for (int n = 0; n < 4; n++) {
+            tripOf(String.valueOf(30 + n), String.valueOf(10 + n), "7", false); // new customers: null
+        }
+        clock.now = RETURNED_AT.plusSeconds(3600);
+        ExecutionResult result = executeAs("7", "{ hostReservations { customer { id } customerRating } }", Map.of());
+        assertTrue(result.getErrors().isEmpty(), result.getErrors().toString());
+        List<String> got = ((List<Map<String, Object>>) ((Map<String, Object>) result.getData()).get("hostReservations")).stream()
+                .map(r -> ((Map<String, Object>) r.get("customer")).get("id") + "=" + r.get("customerRating")).sorted().toList();
+        assertEquals(List.of("21=3.5", "21=3.5", "30=null", "31=null", "32=null", "33=null"), got);
+        verify(reviews, times(1)).customerRatings(anySet(), any());
+        result = executeAs("21", "{ reservations { customerRating } }", Map.of());
+        assertTrue(result.getErrors().isEmpty(), result.getErrors().toString());
+        assertTrue(((List<Map<String, Object>>) ((Map<String, Object>) result.getData()).get("reservations")).stream()
+                .allMatch(r -> r.get("customerRating") == null), "not for the customer");
     }
 }
