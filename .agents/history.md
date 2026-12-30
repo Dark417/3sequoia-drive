@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-30 · cloud session (scheduled continue, 06:55) · claude/p10-f1-reviews
+- Done: PR #14 (P7) merged on green after 60 min without a review (review-pending); P9 lane on main, PR #15 reopened and based on main; new lane claude/p10-f1-reviews (PR #16, stacked on P9): P10-F0-T1 contracts, 2python stubs, locked tests/acceptance/P10, testids, verify.py browser filter. Python phase P9 green; java phase P9 stopped at the known P3 burst flake.
+- Decisions: see docs/decisions.md (P10 contract details, share base, ledger rows, verify.py filter).
+- Next: java phase P9 rerun, then P10-F0-T1 passes; user answers PR15-R5-1, PR14-R2-2 and checks the P10 contract.
+
 ## 2026-12-30 · cloud session (scheduled continue, 06:55) · claude/p9-f1-listings
 - Done: merged claude/p7-f1-pricing (Fix #14 round 7) into the P9 lane, phase P9 green on both stacks; PR #15 round 5 P1 confirmed in the code, card PR15-R5-1 written in INBOX, report marked "needs the user".
 - Decisions: none (the round 5 fix is the user's call).

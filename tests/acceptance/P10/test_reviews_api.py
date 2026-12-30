@@ -7,7 +7,6 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
 import pytest
-
 from conftest import new_customer, set_time
 
 HOUR, DAY = timedelta(hours=1), timedelta(days=1)

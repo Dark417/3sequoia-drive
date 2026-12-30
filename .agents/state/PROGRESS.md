@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-30 08:44 · WIP P10-F0-T1: UI spec, testids, verify.py filter (handoff, 2-hour limit) · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): planner task P10-F0-T1
+- Status: in progress P10-F0-T1, all written, check not complete. Steps: [x] contracts booking.graphqls + payment.proto; supergraph composes [x] 2python stubs; served schema = contract [x] locked `tests/acceptance/P10/test_reviews_api.py` (22 tests) and `reviews.acceptance.spec.ts` (1 test), red by design; `set_time` may move `returned_at` [x] testids `docs/Tasks.md` 12.1; decisions rows [x] `scripts/verify.py`: the browser step gets `tests/acceptance/P<k>/` (with `P1` Playwright also ran P10) [ ] `STACK=java` phase P9 green (two runs red only on the known cloud flake `P3/test_edge_api.py::test_a_burst_over_the_limit...`, so P5 to P9 were not reached on java)
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: this commit · `UI_PORT=5174 python scripts/verify.py phase P9` → green (python) · `STACK=java UI_PORT=5174 python scripts/verify.py phase P9` → red at P3 burst test (CPU-bound in the cloud, memory.md), not run past it · `verify.py logic` green on both stacks (at the contract commit)
+- Review: n.a. (P10 lane); PR #14 review-pending; PR #15 needs-fixes
+- Next: rerun `STACK=java UI_PORT=5174 python scripts/verify.py phase P9` (on the PC if the burst test stays red here); if green: P10-F0-T1 `passes: true`, task board, commit `P10-F0-T1: contracts, locked tests/acceptance/P10, testids`; then P10-F1-T1 (2python submitReview)
+- Blocked: Fix #15 round 5 (card PR15-R5-1); tag p7-done (cloud cannot push tags)
+- Watch out: java: booking's Vehicle is now a resolvable key with no entity fetcher yet (P10-F2-T2 adds it); a contract change needs 2python stubs (P1 schema test); Tasks.md 12 still says "start P10 after P9 merges": superseded by the user's stacking rule (INBOX 2026-12-15 19:50); cold container: gen_proto before pip install, Maven 429 loops
+- For the user: cards PR15-R5-1 (recommended A) and PR14-R2-2 (recommended A) in `.agents/state/INBOX.md`; tag `p7-done` at 83a3cc1; please check the P10 contract (decisions rows of 2026-12-30, PR #16) before P10-F1 builds on it
+
 ## 2026-12-30 08:07 · WIP P10-F0-T1: 2python stubs, locked API tests · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P10, lane claude/p10-f1-reviews stacked on claude/p9-f1-listings: planner task P10-F0-T1
 - Status: in progress P10-F0-T1. Steps: [x] contracts booking.graphqls + payment.proto; supergraph composes [x] 2python stubs (Review, ReviewRole, HostEarning, Vehicle with a resolvable key and null ratings, Reservation.myReview / reviews / customerRating, hostEarnings, submitReview / hideReview answering CANNOT_REVIEW / REVIEW_NOT_FOUND); served schema = contract (checked offline); 1java DGS loads the contract file itself [x] locked `tests/acceptance/P10/test_reviews_api.py` (22 tests, red by design), `set_time` may move `returned_at`; decisions rows [ ] Playwright spec `tests/acceptance/P10/reviews.acceptance.spec.ts` + testids in `docs/Tasks.md` [ ] phase P9 still green on both stacks (running)
