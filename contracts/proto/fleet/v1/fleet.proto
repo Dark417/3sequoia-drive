@@ -3,12 +3,13 @@
 //
 // Times are RFC 3339 UTC strings (YYYY-MM-DDTHH:MM:SSZ), the same text the GraphQL DateTime scalar emits.
 // Errors use gRPC status codes:
-//   NOT_FOUND            the vehicle does not exist (GetVehicle, CreateHold); no vehicle of the class at the location is
+//   NOT_FOUND            the vehicle does not exist (GetVehicle, CreateHold); the location does not exist (GetLocation, P7); no vehicle of the class at the location is
 //                        free for the whole window (GetClassOffer, CreateClassHold, P6)
 //   ALREADY_EXISTS       CreateHold: another hold overlaps [start_at, end_at) for this vehicle;
 //                        CreateHold, CreateClassHold: reservation_id already holds something else
 //   FAILED_PRECONDITION  CreateHold (P6): the vehicle is retired; or `replaces` names no hold; or `replaces` is the hold of
-//                        another vehicle and this one does not have the same class and location
+//                        another vehicle and this one does not have the same class and location; or (P7) the vehicle is not at
+//                        location_id, or dropoff_location_id names no location (also CreateClassHold)
 //   INVALID_ARGUMENT     malformed id, time, class or page token, or end_at <= start_at
 // CreateHold checks in this order: INVALID_ARGUMENT, the same reservation_id again, NOT_FOUND, FAILED_PRECONDITION, overlap.
 //
@@ -16,6 +17,7 @@
 // it has "<reservation id>#<random>", a new one for every attempt, so that one reservation can have two holds for a moment and
 // two attempts at the same time never share one. To change dates or swap the vehicle: CreateHold(replaces = old key), then the
 // reservation row, then ReleaseHold(old key), or ReleaseHold(new key) when the row did not change.
+// One-way holds (P7): a hold with a drop-off location counts as if it had no end_at, in every check for an overlap, until MoveVehicle.
 // Maintenance is a hold too (kind MAINTENANCE); ReleaseHold and ListReservationHolds never touch it.
 syntax = "proto3";
 
@@ -48,6 +50,14 @@ service FleetService {
   // P6, for the hourly clean-up: the reservation holds created before created_before (and those of unknown age, from before
   // P6), in the order they were created, at most 500 per page.
   rpc ListReservationHolds(ListReservationHoldsRequest) returns (ListReservationHoldsResponse);
+
+  // P7: does this location exist?
+  rpc GetLocation(GetLocationRequest) returns (GetLocationResponse);
+
+  // P7, at the return of a one-way rental, in one write transaction: the vehicle belongs to the drop-off location of this hold, and
+  // the hold ends at its end_at like any other. Idempotent: OK, and nothing changes, when there is no such hold, when it is
+  // not one-way, or when this was done before.
+  rpc MoveVehicle(MoveVehicleRequest) returns (MoveVehicleResponse);
 }
 
 message GetVehicleRequest {
@@ -57,6 +67,9 @@ message GetVehicleRequest {
 message GetVehicleResponse {
   string vehicle_id = 1;
   int32 daily_rate_cents = 2;
+  // P7: where the vehicle is now, and the airport fee there.
+  string location_id = 3;
+  int32 airport_fee_cents = 4;
 }
 
 message CreateHoldRequest {
@@ -69,6 +82,10 @@ message CreateHoldRequest {
   string replaces = 5;
   // P6: shown to an Admin whose maintenance is refused. Empty: the key is shown instead (holds from before P6).
   string confirmation_code = 6;
+  // P7: the location the caller has priced; the vehicle may have moved since. Empty: not checked.
+  string location_id = 7;
+  // P7: a one-way rental to this location. Empty, or the vehicle's own location: not one-way.
+  string dropoff_location_id = 8;
 }
 
 message CreateHoldResponse {}
@@ -85,11 +102,15 @@ message GetClassOfferRequest {
   string vehicle_class = 2;
   string start_at = 3;
   string end_at = 4;
+  // P7: as in CreateHoldRequest.
+  string dropoff_location_id = 5;
 }
 
 message GetClassOfferResponse {
   string vehicle_id = 1;
   int32 daily_rate_cents = 2;
+  // P7: of location_id.
+  int32 airport_fee_cents = 3;
 }
 
 message CreateClassHoldRequest {
@@ -99,12 +120,16 @@ message CreateClassHoldRequest {
   string end_at = 4;
   string reservation_id = 5;
   string confirmation_code = 6;
+  // P7: as in CreateHoldRequest.
+  string dropoff_location_id = 7;
 }
 
 message CreateClassHoldResponse {
   string vehicle_id = 1;
   // Read in the same transaction as the hold.
   int32 daily_rate_cents = 2;
+  // P7: of location_id, in the same transaction.
+  int32 airport_fee_cents = 3;
 }
 
 message ListReservationHoldsRequest {
@@ -119,3 +144,18 @@ message ListReservationHoldsResponse {
   // Empty on the last page.
   string next_page_token = 2;
 }
+
+message GetLocationRequest {
+  string location_id = 1;
+}
+
+message GetLocationResponse {
+  string location_id = 1;
+}
+
+message MoveVehicleRequest {
+  // The key of the hold.
+  string reservation_id = 1;
+}
+
+message MoveVehicleResponse {}

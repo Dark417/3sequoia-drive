@@ -1,5 +1,6 @@
 -- A new column goes here and in BookingStartup.ADDED_COLUMNS (older databases).
 -- Same table, columns, constraints and index as 2python/booking_service (compared with sqlite_master in ReservationsTest).
+-- The indexes on columns that P7 added are in BookingStartup: here an older database does not have the columns yet.
 CREATE TABLE IF NOT EXISTS reservations (
 	id VARCHAR NOT NULL, 
 	confirmation_code VARCHAR NOT NULL, 
@@ -24,8 +25,25 @@ CREATE TABLE IF NOT EXISTS reservations (
 	final_total_cents INTEGER, 
 	hold_key VARCHAR, 
 	booked_class VARCHAR, 
+	pickup_location_id VARCHAR, 
+	dropoff_location_id VARCHAR, 
+	move_pending BOOLEAN DEFAULT 0 NOT NULL, 
+	payment_method VARCHAR, 
+	authorization_key VARCHAR, 
+	payment_pending BOOLEAN DEFAULT 0 NOT NULL, 
 	PRIMARY KEY (id), 
 	UNIQUE (confirmation_code)
+);
+
+CREATE TABLE IF NOT EXISTS reservation_line_items (
+	reservation_id VARCHAR NOT NULL, 
+	position INTEGER NOT NULL, 
+	kind VARCHAR NOT NULL, 
+	option_code VARCHAR, 
+	quantity INTEGER NOT NULL, 
+	amount_cents INTEGER NOT NULL, 
+	PRIMARY KEY (reservation_id, position), 
+	FOREIGN KEY(reservation_id) REFERENCES reservations (id)
 );
 
 CREATE INDEX IF NOT EXISTS ix_reservations_customer_id ON reservations (customer_id);

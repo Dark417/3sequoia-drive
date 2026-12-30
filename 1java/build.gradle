@@ -3,7 +3,7 @@ plugins {
     alias(libs.plugins.spring.boot) apply false
 }
 
-def services = ['fleet-service', 'booking-service', 'user-service', 'local-cache', 'api-gateway']
+def services = ['fleet-service', 'booking-service', 'user-service', 'local-cache', 'api-gateway', 'payment-service']
 
 subprojects {
     apply plugin: 'java-library'

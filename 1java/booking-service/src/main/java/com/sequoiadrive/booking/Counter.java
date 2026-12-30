@@ -42,34 +42,58 @@ public class Counter {
 
     /**
      * @param vehicleId P6: hand over this vehicle; null, or the assigned one, is no swap. A swap also passes on the exceptions of
-     *     {@link FleetClient#createHold}.
+     *     {@link FleetClient#createHold}. P7, card PR14-R2-1: an early pick-up of a one-way rental throws
+     *     {@link FleetClient.VehicleUnavailableException} while another CONFIRMED reservation of the vehicle starts before it and ends after now.
      */
     public Reservation pickUp(String code, int odometer, int fuel, Instant now, String vehicleId) {
         checkReadings(odometer, fuel);
-        if (vehicleId != null) {
-            Deadline commitBy = Deadline.after(SWAP.toMillis(), TimeUnit.MILLISECONDS); // before the first read: it may wait for a connection, too
-            Deadline holdBy = Deadline.after(SWAP_HOLD.toMillis(), TimeUnit.MILLISECONDS);
-            Reservation row = read(code, ReservationStatus.CONFIRMED);
-            if (!vehicleId.equals(row.getVehicleId())) {
-                return swap(row, vehicleId, holdBy, commitBy, Map.of("status", ReservationStatus.ACTIVE, "pickedUpAt", now, "odometerOut", odometer, "fuelOut", fuel));
-            }
+        Deadline commitBy = Deadline.after(SWAP.toMillis(), TimeUnit.MILLISECONDS); // before the first read: it may wait for a connection, too
+        Deadline holdBy = Deadline.after(SWAP_HOLD.toMillis(), TimeUnit.MILLISECONDS);
+        Reservation row = read(code, ReservationStatus.CONFIRMED);
+        // Card PR14-R2-1: a one-way vehicle picked up early leaves now, so no booking before this one may still need it here.
+        boolean inTime = !row.oneWayTo().isEmpty() && now.isBefore(row.getPickupAt());
+        if (vehicleId != null && !vehicleId.equals(row.getVehicleId())) {
+            return swap(row, vehicleId, inTime, now, holdBy, commitBy,
+                    Map.of("status", ReservationStatus.ACTIVE, "pickedUpAt", now, "odometerOut", odometer, "fuelOut", fuel));
         }
-        return change(code, ReservationStatus.CONFIRMED, () -> em.createQuery("update Reservation r set r.status = :to, r.pickedUpAt = :now,"
-                        + " r.odometerOut = :odometer, r.fuelOut = :fuel where r.confirmationCode = :c and r.status = :from"
-                        + " and not exists (select 1 from Reservation o where o.vehicleId = r.vehicleId and o.status = :to)") // VEHICLE_NOT_RETURNED
-                .setParameter("to", ReservationStatus.ACTIVE), odometer, fuel, now);
+        try {
+            return change(code, ReservationStatus.CONFIRMED, () -> em.createQuery("update Reservation r set r.status = :to, r.pickedUpAt = :now,"
+                            + " r.odometerOut = :odometer, r.fuelOut = :fuel where r.confirmationCode = :c and r.status = :from"
+                            + " and not exists (select 1 from Reservation o where o.vehicleId = r.vehicleId and o.status = :to)" // VEHICLE_NOT_RETURNED
+                            + (inTime ? NO_BOOKING_BEFORE.formatted("r.vehicleId", ":from", ":now") : ""))
+                    .setParameter("to", ReservationStatus.ACTIVE), odometer, fuel, now);
+        } catch (BusinessException e) {
+            if (inTime && "VEHICLE_NOT_RETURNED".equals(e.getExtensions().get("code")) && bookedBefore(row, row.getVehicleId(), now)) {
+                throw new FleetClient.VehicleUnavailableException(row.getVehicleId()); // VEHICLE_UNAVAILABLE comes first (the contract's order)
+            }
+            throw e;
+        }
     }
 
-    private Reservation swap(Reservation row, String vehicleId, Deadline holdBy, Deadline commitBy, Map<String, Object> values) {
+    /** P7, card PR14-R2-1: no other CONFIRMED reservation of the vehicle starts before r and ends after now; as 2python's no_booking_before. */
+    static final String NO_BOOKING_BEFORE = " and not exists (select 1 from Reservation b where b.vehicleId = %s and b.status = %s and b.id <> r.id"
+            + " and b.pickupAt < r.pickupAt and b.returnAt > %s)";
+
+    private boolean bookedBefore(Reservation row, String vehicleId, Instant now) {
+        return em.createQuery("select count(b) from Reservation b where b.vehicleId = :v and b.status = :confirmed and b.id <> :id"
+                        + " and b.pickupAt < :pickup and b.returnAt > :now", Long.class)
+                .setParameter("v", vehicleId).setParameter("confirmed", ReservationStatus.CONFIRMED).setParameter("id", row.getId())
+                .setParameter("pickup", row.getPickupAt()).setParameter("now", now).getSingleResult() > 0;
+    }
+
+    private Reservation swap(Reservation row, String vehicleId, boolean inTime, Instant now, Deadline holdBy, Deadline commitBy,
+            Map<String, Object> values) {
         if (row.getBookedClass() == null) {
             throw invalidSwap();
         }
         try {
             return changes.replaceHold(row, vehicleId, row.getPickupAt(), row.getReturnAt(),
                             holdBy, commitBy, values,
-                            " and not exists (select 1 from Reservation o where o.vehicleId = :vehicle and o.status = :status)", () -> true)
-                    // not back; or cancelled, handed over or given other dates at the same moment
-                    .orElseThrow(() -> isOut(vehicleId) ? notReturned() : invalidTransition());
+                            " and not exists (select 1 from Reservation o where o.vehicleId = :vehicle and o.status = :status)"
+                                    + (inTime ? NO_BOOKING_BEFORE.formatted(":vehicle", ":confirmed", ":pickedUpAt") : ""), () -> true, null)
+                    // booked before; not back; or cancelled, handed over or given other dates at the same moment
+                    .orElseThrow(() -> inTime && bookedBefore(row, vehicleId, now) ? new FleetClient.VehicleUnavailableException(vehicleId)
+                            : isOut(vehicleId) ? notReturned() : invalidTransition());
         } catch (FleetClient.HoldNotAllowedException | FleetClient.VehicleNotFoundException e) {
             throw invalidSwap();
         }
@@ -97,9 +121,11 @@ public class Counter {
         }
         long lateFee = LateFee.cents(row.getReturnAt(), now, row.getDailyRateCents());
         return change(code, ReservationStatus.ACTIVE, () -> em.createQuery("update Reservation r set r.status = :to, r.returnedAt = :now,"
-                        + " r.odometerIn = :odometer, r.fuelIn = :fuel, r.lateFeeCents = :late, r.finalTotalCents = :total"
+                        + " r.odometerIn = :odometer, r.fuelIn = :fuel, r.lateFeeCents = :late, r.finalTotalCents = :total,"
+                        + " r.movePending = :moves, r.paymentPending = true"
                         + " where r.confirmationCode = :c and r.status = :from")
                 .setParameter("to", ReservationStatus.COMPLETED)
+                .setParameter("moves", !row.oneWayTo().isEmpty()) // one-way: fleet has to hear it too
                 .setParameter("late", lateFee).setParameter("total", row.getTotalCents() + lateFee), odometer, fuel, now);
     }
 

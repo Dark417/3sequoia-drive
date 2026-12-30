@@ -17,6 +17,8 @@
 # Nothing is saved when an operation fails. Order when several apply: UNAUTHENTICATED, FORBIDDEN, the rules about the values
 # alone (INVALID_*), the *_NOT_FOUND of the operation's own id, INVALID_VEHICLE for an unknown location, the others.
 # Admin operations (P6) are marked "Admin only" below.
+# One-way rentals (P7, see booking.graphqls): until the return, the hold of one has no end for every rule here: the vehicle is not free at
+# any later time, and maintenance after its start is a conflict with it.
 
 extend schema @link(url: "https://specs.apollo.dev/federation/v2.3", import: ["@key"])
 
@@ -72,7 +74,7 @@ type Mutation {
   "Admin only (P6)."
   addLocation(input: LocationInput!): Location!
 
-  "Admin only (P6): replaces every field; openingHours left out or null is cleared."
+  "Admin only (P6): replaces every field; openingHours left out or null is cleared, airportFeeCents (P7) is 0 then."
   updateLocation(id: ID!, input: LocationInput!): Location!
 
   "Admin only (P6): sets or replaces the daily rate of a class at a location. Reservations keep their price."
@@ -109,6 +111,8 @@ type Location @key(fields: "id") {
   state: String!
   "P6: shown to customers, not enforced. Null when it is not known."
   openingHours: String
+  "P7: added once to every rental that is picked up here. 0: none."
+  airportFeeCents: Int!
 }
 
 type Vehicle @key(fields: "id") {
@@ -189,6 +193,8 @@ input LocationInput {
   state: String!
   "1 to 200 characters when given, e.g. Mon-Fri 08:00-18:00."
   openingHours: String
+  "P7: 0 to 100000. Left out or null: 0. Reservations keep their price."
+  airportFeeCents: Int
 }
 
 "P6"

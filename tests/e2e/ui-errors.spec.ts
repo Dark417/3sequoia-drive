@@ -50,3 +50,23 @@ test('N3: Reserve after pickup passed shows the fixed pickup text, not "try agai
   await page.getByTestId('reserve-button').click();
   await expect(page.getByTestId('reserve-error')).toHaveText('Pickup must be in the future.');
 });
+
+test('PR #14 round 2, finding 2: after a failed re-quote Reserve waits for a price of the current choices', async ({ page }) => {
+  await signedIn(page);
+  let failing = false;
+  await page.route('**/graphql', async (route) => {
+    const q: string = route.request().postDataJSON().query;
+    if (failing && /\bquote\(/.test(q)) {
+      await route.fulfill({ json: { data: null, errors: [{ message: 'x', extensions: { code: 'INTERNAL' } }] } });
+    } else await route.continue();
+  });
+  await page.goto(`/#/vehicles/1?pickupAt=${P}&returnAt=${R}`);
+  await expect(page.getByTestId('reserve-button')).toBeEnabled();
+  failing = true;
+  await page.getByTestId('option-INSURANCE').selectOption('1');
+  await expect(page.getByTestId('reserve-error')).toBeVisible();
+  await expect(page.getByTestId('reserve-button')).toBeDisabled();
+  failing = false;
+  await page.getByTestId('option-INSURANCE').selectOption('0');
+  await expect(page.getByTestId('reserve-button')).toBeEnabled();
+});

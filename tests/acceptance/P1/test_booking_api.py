@@ -130,7 +130,7 @@ def test_one_query_spans_both_subgraphs(gw, vehicles):
 
 # --- F2.1: quote (invariant I4, N3) --------------------------------------------------------
 
-@pytest.mark.parametrize("length", [HOUR, DAY, DAY + timedelta(seconds=1), 49 * HOUR, 3 * DAY, 30 * DAY])
+@pytest.mark.parametrize("length", [HOUR, DAY, DAY + timedelta(seconds=1), 49 * HOUR, 3 * DAY, 6 * DAY])
 def test_quote_follows_the_formula(gw, vehicles, length):
     v = vehicles[1]
     start, _ = window()

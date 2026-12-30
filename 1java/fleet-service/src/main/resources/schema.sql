@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS locations (
 	city VARCHAR NOT NULL, 
 	state VARCHAR NOT NULL, 
 	opening_hours VARCHAR, 
+	airport_fee_cents INTEGER DEFAULT 0 NOT NULL, 
 	PRIMARY KEY (id), 
 	UNIQUE (code)
 );
@@ -43,9 +44,13 @@ CREATE TABLE IF NOT EXISTS vehicle_holds (
 	kind VARCHAR DEFAULT 'RESERVATION' NOT NULL, 
 	created_at DATETIME, 
 	confirmation_code VARCHAR, 
+	dropoff_location_id INTEGER, 
+	daily_rate_cents INTEGER, 
+	airport_fee_cents INTEGER, 
 	PRIMARY KEY (id), 
 	FOREIGN KEY(vehicle_id) REFERENCES vehicles (id), 
-	UNIQUE (reservation_id)
+	UNIQUE (reservation_id), 
+	FOREIGN KEY(dropoff_location_id) REFERENCES locations (id)
 );
 
 CREATE INDEX IF NOT EXISTS ix_vehicle_holds_vehicle_id ON vehicle_holds (vehicle_id);

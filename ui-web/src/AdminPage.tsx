@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { CLASSES, adminErrorText, dollarsToCents, formatClass, formatLocation, formatRange, formatRate, formatTransmission, localToUtcIso } from './format';
+import { CLASSES, adminErrorText, dollarsToCents, formatClass, formatLocation, formatMoney, formatRange, formatRate, formatTransmission, localToUtcIso } from './format';
 import { ApiError, failureText, gql } from './graphql';
 
 interface Location {
@@ -9,6 +9,7 @@ interface Location {
   city: string;
   state: string;
   openingHours: string | null;
+  airportFeeCents: number;
 }
 interface Vehicle {
   id: string;
@@ -30,7 +31,7 @@ interface Data {
 }
 
 const LOAD = `query Admin {
-  locations { id code name city state openingHours }
+  locations { id code name city state openingHours airportFeeCents }
   adminVehicles { id make model year vehicleClass seats transmission ownDailyRateCents retiredAt location { id code name } }
   classRates { location { id code name } vehicleClass dailyRateCents }
   maintenance { id startAt endAt vehicle { id make model year location { code } } }
@@ -47,7 +48,7 @@ const ADD_MAINTENANCE = `mutation AddMaintenance($v: ID!, $p: DateTime!, $r: Dat
 const END_MAINTENANCE = `mutation EndMaintenance($id: ID!) { endMaintenance(id: $id) }`;
 
 const NEW_VEHICLE = { make: '', model: '', year: '', vehicleClass: 'ECONOMY', seats: '5', transmission: 'AUTOMATIC', rate: '', locationId: '' };
-const NEW_LOCATION = { code: '', name: '', city: '', state: '', openingHours: '' };
+const NEW_LOCATION = { code: '', name: '', city: '', state: '', openingHours: '', fee: '' };
 const vehicleName = (v: { year: number; make: string; model: string }) => `${v.year} ${v.make} ${v.model}`;
 
 /** A whole number from a text field; NaN for anything else, so that the caller can refuse it before the server is asked. */
@@ -112,7 +113,13 @@ export default function AdminPage() {
 
   function saveLocation(e: FormEvent) {
     e.preventDefault();
-    const input = { ...location, openingHours: location.openingHours || null }; // empty: not known
+    const { fee, ...rest } = location;
+    const airportFeeCents = dollarsToCents(fee.trim() || '0'); // empty: none
+    if (airportFeeCents === null) {
+      setError(adminErrorText('INVALID_LOCATION'));
+      return;
+    }
+    const input = { ...rest, openingHours: location.openingHours || null, airportFeeCents }; // empty hours: not known
     void change(locationId ? UPDATE_LOCATION : ADD_LOCATION, { id: locationId ?? undefined, i: input }, () => {
       setLocation(NEW_LOCATION);
       setLocationId(null);
@@ -171,15 +178,16 @@ export default function AdminPage() {
         {text('City', 'admin-location-city', location.city, (city) => setLocation({ ...location, city }))}
         {text('State', 'admin-location-state', location.state, (state) => setLocation({ ...location, state: state.toUpperCase() }))}
         {text('Opening hours (optional)', 'admin-location-hours', location.openingHours, (openingHours) => setLocation({ ...location, openingHours }))}
+        {text('Airport fee in dollars (optional)', 'admin-location-fee', location.fee, (fee) => setLocation({ ...location, fee }))}
         <button type="submit" className="primary" data-testid="admin-location-save" disabled={busy}>{locationId ? 'Save location' : 'Add location'}</button>
         {locationId && <button type="button" className="secondary" onClick={() => { setLocationId(null); setLocation(NEW_LOCATION); }}>Cancel</button>}
       </form>
       <ul className="rows">
         {data.locations.map((l) => (
           <li key={l.id} data-testid="admin-location-row">
-            <span><strong>{formatLocation(l)}</strong> {`${l.city}, ${l.state}`}{l.openingHours && ` · ${l.openingHours}`}</span>
+            <span><strong>{formatLocation(l)}</strong> {`${l.city}, ${l.state}`}{l.openingHours && ` · ${l.openingHours}`}{l.airportFeeCents > 0 && ` · Airport fee ${formatMoney(l.airportFeeCents)}`}</span>
             <button type="button" className="secondary" data-testid="admin-location-edit" disabled={busy}
-              onClick={() => { setLocationId(l.id); setLocation({ code: l.code, name: l.name, city: l.city, state: l.state, openingHours: l.openingHours ?? '' }); }}>
+              onClick={() => { setLocationId(l.id); setLocation({ code: l.code, name: l.name, city: l.city, state: l.state, openingHours: l.openingHours ?? '', fee: (l.airportFeeCents / 100).toFixed(2) }); }}>
               Edit
             </button>
           </li>

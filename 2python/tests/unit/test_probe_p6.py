@@ -37,3 +37,13 @@ def test_change_vs_cancel():
     for reservation, holds in ((live, []), (live, [("a", "c")]), (live, [("a", "b"), ("a", "b")]), (gone, [("a", "b")])):
         assert "the holds are" in problem(reservation, holds, set())
     assert "unexpected" in problem(gone, [], {None})
+
+
+def test_change_vs_cancel_without_a_cancel():
+    """Review PR #13 round 2, finding 6: a round with three changes passed when all of them were refused."""
+    problem = load("change_vs_cancel").problem
+    old, new = {"status": "CONFIRMED", "pickupAt": "a", "returnAt": "b"}, {"status": "CONFIRMED", "pickupAt": "c", "returnAt": "d"}
+    assert problem(new, [("c", "d")], {"CANNOT_CHANGE"}, must_be=("c", "d"), changed=1) is None
+    assert "no change succeeded" in problem(old, [("a", "b")], {"CANNOT_CHANGE"}, must_be=("c", "d"), changed=0)
+    assert "instead of" in problem(old, [("a", "b")], set(), must_be=("c", "d"), changed=3)
+    assert "instead of" in problem({**new, "status": "CANCELLED"}, [], set(), must_be=("c", "d"), changed=1)

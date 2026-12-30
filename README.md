@@ -53,7 +53,7 @@ Both siblings expose identical GraphQL types, fields, arguments, and gRPC contra
 | Framework & DI | Spring Boot 3 (`@Configuration`) | FastAPI (`Depends` + lifespan) |
 | GraphQL Subgraphs | Netflix DGS (Federation v2) | Strawberry GraphQL (Federation v2) |
 | ORM (`SQLite` / `Aurora`) | Spring Data JPA / Hibernate | SQLAlchemy 2.0 async |
-| East-West RPC | `grpc-java` (`:50052-50054`) | `grpcio.aio` (`:50062-50064`) |
+| East-West RPC | `grpc-java` (`:50052-50055`) | `grpcio.aio` (`:50062-50065`) |
 | Switchable Edge GW | `api-gateway` (`:8080`) | `api-gateway` (`:9080`) |
 
 Pick: Run `2python` for rapid iteration on systems algorithms, or `1java` to compare enterprise JVM annotations and thread/reactive models side by side.

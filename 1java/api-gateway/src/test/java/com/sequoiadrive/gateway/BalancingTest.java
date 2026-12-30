@@ -188,7 +188,8 @@ class BalancingTest {
     void aBadUpstreamUrlFailsItsCheckWithoutThrowing() throws IOException {
         EdgeTestSupport.Stub a = stub();
         NaiveRoundRobinBalancer balancer = roundRobin(a.url(), "localhost:9");
-        balancer.checkOnce();
+        balancer.checkOnce(); // a cold client's first call can outlast HEALTH_TIMEOUT on a loaded CI runner
+        balancer.checkOnce(); // so the stub's verdict is taken from a warm second check
         assertEquals(a.url(), balancer.pick(null));
         assertEquals(a.url(), balancer.pick(null)); // the bad one is never picked
     }

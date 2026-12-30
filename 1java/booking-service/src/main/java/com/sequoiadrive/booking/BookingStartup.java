@@ -6,9 +6,10 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import javax.sql.DataSource;
 import org.springframework.boot.sql.init.dependency.DependsOnDatabaseInitialization;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
-/** Runs once after schema.sql and before the first request: the columns P5 and P6 added, for an older database. */
+/** Runs once after schema.sql and before the first request: the columns P5 to P7 added, for an older database, and their indexes. */
 @Component
 @DependsOnDatabaseInitialization
 class BookingStartup {
@@ -22,6 +23,11 @@ class BookingStartup {
         }
         ADDED_COLUMNS.put("hold_key", "VARCHAR"); // P6
         ADDED_COLUMNS.put("booked_class", "VARCHAR");
+        for (String text : new String[] {"pickup_location_id", "dropoff_location_id", "payment_method", "authorization_key"}) { // P7
+            ADDED_COLUMNS.put(text, "VARCHAR");
+        }
+        ADDED_COLUMNS.put("move_pending", "BOOLEAN DEFAULT 0 NOT NULL");
+        ADDED_COLUMNS.put("payment_pending", "BOOLEAN DEFAULT 0 NOT NULL");
     }
 
     private final DataSource dataSource;
@@ -33,5 +39,8 @@ class BookingStartup {
     @PostConstruct
     void run() {
         SqliteColumns.addMissing(dataSource, "reservations", ADDED_COLUMNS);
+        JdbcTemplate jdbc = new JdbcTemplate(dataSource); // the queries of Pending
+        jdbc.execute("CREATE INDEX IF NOT EXISTS ix_reservations_move_pending ON reservations (move_pending)");
+        jdbc.execute("CREATE INDEX IF NOT EXISTS ix_reservations_payment_pending ON reservations (payment_pending)");
     }
 }

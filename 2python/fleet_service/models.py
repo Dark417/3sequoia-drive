@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import ForeignKey, String
+from sqlalchemy import ForeignKey, String, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 from sequoia_common.db_types import UtcDateTime
@@ -19,6 +19,7 @@ class Location(Base):
     city: Mapped[str]
     state: Mapped[str]
     opening_hours: Mapped[str | None]  # P6; null: not known
+    airport_fee_cents: Mapped[int] = mapped_column(server_default=text("0"), default=0)  # P7, card D2: once per rental picked up here
 
 
 class Vehicle(Base):
@@ -62,3 +63,8 @@ class VehicleHold(Base):
     kind: Mapped[str] = mapped_column(String, server_default="RESERVATION")  # or MAINTENANCE
     created_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
     confirmation_code: Mapped[str | None]
+    # P7: a one-way rental to this location; until move_vehicle the hold counts as if it had no end. Null: back where it was, or moved.
+    dropoff_location_id: Mapped[int | None] = mapped_column(ForeignKey("locations.id"))
+    # PR13-4 (card = A): a class hold's answer, so that a retry gives the same one. Null: not by class, or from before.
+    daily_rate_cents: Mapped[int | None]
+    airport_fee_cents: Mapped[int | None]

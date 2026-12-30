@@ -12,13 +12,14 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import joinedload
 
 from fleet_service.db import IMMEDIATE
+from fleet_service.holds import ends_after
 from fleet_service.models import ClassRate, Location, Vehicle, VehicleHold
 from sequoia_common.gql import business_error
 from sequoia_common.ids import parse_id
 from sequoia_common.text import clean_text
 
 _CODE, _STATE = re.compile("[A-Z0-9]{2,8}"), re.compile("[A-Z]{2}")
-YEARS, SEATS, RATES = range(1990, 2101), range(1, 16), range(100, 1_000_001)
+YEARS, SEATS, RATES, AIRPORT_FEES = range(1990, 2101), range(1, 16), range(100, 1_000_001), range(100_001)
 
 
 @asynccontextmanager
@@ -75,7 +76,7 @@ async def update_vehicle(session_factory, vehicle_id: str, columns: dict, vehicl
         row = await _vehicle(session, vehicle_id)
         location = await _known_location(session, location_id)
         if (row.vehicle_class, row.location_id) != (vehicle_class, location.id) and await session.scalar(select(exists().where(
-                VehicleHold.vehicle_id == row.id, VehicleHold.kind == "RESERVATION", VehicleHold.end_at > now))):
+                VehicleHold.vehicle_id == row.id, VehicleHold.kind == "RESERVATION", ends_after(now)))):
             raise business_error("VEHICLE_HAS_BOOKINGS", "the class and the location are fixed while a reservation holds the vehicle")
         for name, value in columns.items():
             setattr(row, name, value)
@@ -92,12 +93,15 @@ async def set_retired(session_factory, vehicle_id: str, retired_at: datetime | N
         return row.id
 
 
-def location_columns(code: str, name: str, city: str, state: str, opening_hours: str | None) -> dict:
+def location_columns(code: str, name: str, city: str, state: str, opening_hours: str | None, airport_fee_cents: int | None) -> dict:
     if not _CODE.fullmatch(code) or not _STATE.fullmatch(state):
         raise business_error("INVALID_LOCATION", "the code is 2 to 8 of A-Z and 0-9, the state is two letters A-Z")
+    if airport_fee_cents is not None and airport_fee_cents not in AIRPORT_FEES:
+        raise business_error("INVALID_LOCATION", "the airport fee is out of range")
     try:
         return {"code": code, "name": clean_text(name, 100), "city": clean_text(city, 100), "state": state,
-                "opening_hours": None if opening_hours is None else clean_text(opening_hours, 200)}
+                "opening_hours": None if opening_hours is None else clean_text(opening_hours, 200),
+                "airport_fee_cents": airport_fee_cents or 0}
     except ValueError:
         raise business_error("INVALID_LOCATION", "name and city are 1 to 100 characters, opening hours 1 to 200") from None
 

@@ -131,6 +131,7 @@ Both backend directories implement the exact same GraphQL schema (`contracts/gra
 | `user-service` | `8082` / gRPC `50052` | `9082` / gRPC `50062` | Subgraph HTTP + gRPC |
 | `fleet-service` | `8083` / gRPC `50053` | `9083` / gRPC `50063` | Subgraph HTTP + gRPC |
 | `booking-service` | `8084` / gRPC `50054` | `9084` / gRPC `50064` | Subgraph HTTP + gRPC |
+| `payment-service` (P7) | `8086` / gRPC `50055` | `9086` / gRPC `50065` | gRPC; HTTP only `/healthz` |
 | `local-cache` | `8089` | `9089` | Local counter/cache TCP/HTTP |
 
 Pick: Point `ui-web` (`localhost:5173`) to `http://localhost:8080/graphql` for Java or `http://localhost:9080/graphql` for Python.

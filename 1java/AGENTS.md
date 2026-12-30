@@ -5,7 +5,7 @@
 ## Stack & Conventions
 
 - **Runtime**: Java 21, Spring Boot 3, Netflix DGS (Federation v2), Spring Data JPA, `grpc-java`.
-- **Contract parity**: Must implement `../contracts/graphql/` and `../contracts/proto/` identically to `../2python/` (same GraphQL types, fields, arguments, and error semantics; HTTP ports `8080-8089`, gRPC ports `50052-50054`).
+- **Contract parity**: Must implement `../contracts/graphql/` and `../contracts/proto/` identically to `../2python/` (same GraphQL types, fields, arguments, and error semantics; HTTP ports `8080-8089`, gRPC ports `50052-50055`).
 - **Switch markers**: Mark framework-specific lines with `// Java/Spring-specific:` and gateway strategy switches with `// [SWITCH: <NAME>]`.
 - **Environment switch**: `APP_ENV=local` binds SQLite + `LocalCacheCounterStore`; `APP_ENV=dev` binds Aurora PostgreSQL + `RedisCounterStore`.
 

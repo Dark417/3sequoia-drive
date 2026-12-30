@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import BookingBox, { type Quote, type Reservation } from './BookingBox';
+import BookingBox, { QUOTE_FIELDS, type Booking, type Extras, type Quote, type Reservation } from './BookingBox';
 import { formatAddress, dateErrorText, formatClass, formatLocation, formatRate, formatSpecs, isInstant } from './format';
 import { ApiError, failureText, gql } from './graphql';
 
@@ -18,10 +18,13 @@ const VEHICLE = `id make model year vehicleClass seats transmission dailyRateCen
 const DETAIL_QUERY = `query Detail($id: ID!) { vehicle(id: $id) { ${VEHICLE} } }`;
 const DETAIL_QUOTE_QUERY = `query DetailQuote($id: ID!, $p: DateTime!, $r: DateTime!) {
   vehicle(id: $id) { ${VEHICLE} }
-  quote(vehicleId: $id, pickupAt: $p, returnAt: $r) { days subtotalCents taxCents totalCents }
+  quote(vehicleId: $id, pickupAt: $p, returnAt: $r) { ${QUOTE_FIELDS} }
 }`;
-const RESERVE = `mutation Reserve($id: ID!, $p: DateTime!, $r: DateTime!) {
-  createReservation(vehicleId: $id, pickupAt: $p, returnAt: $r) { confirmationCode status totalCents }
+const ARGS = '$id: ID!, $p: DateTime!, $r: DateTime!, $o: [OptionInput!], $d: ID';
+const PASS = 'vehicleId: $id, pickupAt: $p, returnAt: $r, options: $o, dropoffLocationId: $d';
+const PRICE = `query Price(${ARGS}) { quote(${PASS}) { ${QUOTE_FIELDS} } }`;
+const RESERVE = `mutation Reserve(${ARGS}, $m: PaymentMethod, $t: Int) {
+  createReservation(${PASS}, paymentMethod: $m, expectedTotalCents: $t) { confirmationCode status totalCents }
 }`;
 
 const CODE_TEXT: Record<string, string> = {
@@ -33,6 +36,7 @@ export default function DetailPage({ id, pickupAt, returnAt }: { id: string; pic
   const badDates = (!!pickupAt || !!returnAt) && !(isInstant(pickupAt) && isInstant(returnAt));
   const [vehicle, setVehicle] = useState<Vehicle | null | undefined>(undefined); // undefined = loading
   const [quote, setQuote] = useState<Quote | null>(null);
+  const [loads, setLoads] = useState(0); // other dates or another vehicle: the booking starts again
   const [problem, setProblem] = useState<string | null>(null);
 
   useEffect(() => {
@@ -46,6 +50,7 @@ export default function DetailPage({ id, pickupAt, returnAt }: { id: string; pic
         if (!current) return;
         setVehicle(d.vehicle);
         setQuote(d.quote ?? null);
+        setLoads((n) => n + 1);
       })
       .catch((e: ApiError) => {
         if (!current) return;
@@ -94,11 +99,14 @@ export default function DetailPage({ id, pickupAt, returnAt }: { id: string; pic
           <p className="notice" data-testid="quote-hint">Choose pickup and return times to see the price.</p>
         ) : quote ? (
           <BookingBox
+            key={loads}
             pickupAt={pickupAt!}
             returnAt={returnAt!}
             quote={quote}
             taken={{ VEHICLE_UNAVAILABLE: 'This vehicle was just booked for these dates.' }}
-            reserve={async () => (await gql<{ createReservation: Reservation }>(RESERVE, { id, p: pickupAt, r: returnAt })).createReservation}
+            oneWayTaken="This vehicle cannot be returned to another location: it is booked or needed here later. Choose another drop-off location."
+            price={async (extras: Extras) => (await gql<{ quote: Quote }>(PRICE, { id, p: pickupAt, r: returnAt, ...extras })).quote}
+            reserve={async (booking: Booking) => (await gql<{ createReservation: Reservation }>(RESERVE, { id, p: pickupAt, r: returnAt, ...booking })).createReservation}
           />
         ) : null}
       </section>

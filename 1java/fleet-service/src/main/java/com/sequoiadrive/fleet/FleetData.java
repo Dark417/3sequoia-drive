@@ -64,7 +64,7 @@ public class FleetData {
         if (pickupAt != null) {
             // half-open windows: back to back is not an overlap
             conditions.add("not exists (select 1 from VehicleHold h where h.vehicleId = v.id"
-                    + " and h.startAt < :returnAt and h.endAt > :pickupAt)");
+                    + " and h.startAt < :returnAt and " + Holds.ENDS_AFTER + ":pickupAt))");
             values.put("pickupAt", pickupAt);
             values.put("returnAt", returnAt);
         }
@@ -99,20 +99,41 @@ public class FleetData {
                 }).toList();
     }
 
-    /** A vehicle of a class, and the rate of the class (not of that vehicle). */
-    record Offer(long vehicleId, int dailyRateCents) {}
+    /** A vehicle of a class, the rate of the class (not of that vehicle), and the airport fee of the location (P7). */
+    record Offer(long vehicleId, int dailyRateCents, int airportFeeCents) {}
 
     /**
      * P6: the vehicle in use with the lowest id that is free for the whole window; empty when there is none. Counting free
      * vehicles per day is not enough (docs/proposals/P6 Plan.md 2.2). Called by {@link Holds#createClass} inside its transaction.
+     *
+     * @param oneWayTo P7: not null for a one-way rental, which needs a vehicle that is free without an end ({@link #oneWayTo})
      */
-    public Optional<Offer> classOffer(long locationId, String vehicleClass, Instant startAt, Instant endAt) {
-        Long vehicleId = em.createQuery("select min(v.id) from Vehicle v where v.location.id = :location and v.vehicleClass = :vehicleClass"
+    public Optional<Offer> classOffer(long locationId, String vehicleClass, Instant startAt, Instant endAt, Long oneWayTo) {
+        TypedQuery<Long> query = em.createQuery("select min(v.id) from Vehicle v where v.location.id = :location and v.vehicleClass = :vehicleClass"
                         + " and v.retiredAt is null and not exists (select 1 from VehicleHold h where h.vehicleId = v.id"
-                        + " and h.startAt < :endAt and h.endAt > :startAt)", Long.class)
-                .setParameter("location", locationId).setParameter("vehicleClass", vehicleClass)
-                .setParameter("startAt", startAt).setParameter("endAt", endAt).getSingleResult();
-        return vehicleId == null ? Optional.empty() : Optional.of(new Offer(vehicleId, classDailyRate(locationId, vehicleClass)));
+                        + (oneWayTo == null ? " and h.startAt < :endAt" : "") + " and " + Holds.ENDS_AFTER + ":startAt))", Long.class)
+                .setParameter("location", locationId).setParameter("vehicleClass", vehicleClass).setParameter("startAt", startAt);
+        if (oneWayTo == null) {
+            query.setParameter("endAt", endAt);
+        }
+        return Optional.ofNullable(query.getSingleResult()).map(vehicleId -> offer(vehicleId, locationId, vehicleClass));
+    }
+
+    Offer offer(long vehicleId, long locationId, String vehicleClass) {
+        Integer rate = classDailyRate(locationId, vehicleClass);
+        Location location = em.find(Location.class, locationId);
+        return new Offer(vehicleId, rate == null ? 0 : rate, location == null ? 0 : location.getAirportFeeCents());
+    }
+
+    /** P7: where a one-way rental from `locationId` ends; null when it is none. UnknownDropoffException: there is no such location. */
+    Long oneWayTo(long locationId, Long dropoffLocationId) {
+        if (dropoffLocationId == null || dropoffLocationId == locationId) {
+            return null;
+        }
+        if (em.find(Location.class, dropoffLocationId) == null) {
+            throw new Holds.UnknownDropoffException(dropoffLocationId);
+        }
+        return dropoffLocationId;
     }
 
     /**
@@ -132,7 +153,7 @@ public class FleetData {
     public List<ClassOffer> classOffers(long locationId, Instant pickupAt, Instant returnAt) {
         List<ClassOffer> offers = new ArrayList<>();
         for (String vehicleClass : CLASSES) {
-            classOffer(locationId, vehicleClass, pickupAt, returnAt).ifPresent(offer -> {
+            classOffer(locationId, vehicleClass, pickupAt, returnAt, null).ifPresent(offer -> {
                 Vehicle example = em.find(Vehicle.class, offer.vehicleId());
                 offers.add(new ClassOffer(vehicleClass, example.getLocation(), offer.dailyRateCents(), example));
             });

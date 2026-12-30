@@ -9,10 +9,14 @@ import com.sequoiadrive.fleet.v1.CreateHoldResponse;
 import com.sequoiadrive.fleet.v1.FleetServiceGrpc;
 import com.sequoiadrive.fleet.v1.GetClassOfferRequest;
 import com.sequoiadrive.fleet.v1.GetClassOfferResponse;
+import com.sequoiadrive.fleet.v1.GetLocationRequest;
+import com.sequoiadrive.fleet.v1.GetLocationResponse;
 import com.sequoiadrive.fleet.v1.GetVehicleRequest;
 import com.sequoiadrive.fleet.v1.GetVehicleResponse;
 import com.sequoiadrive.fleet.v1.ListReservationHoldsRequest;
 import com.sequoiadrive.fleet.v1.ListReservationHoldsResponse;
+import com.sequoiadrive.fleet.v1.MoveVehicleRequest;
+import com.sequoiadrive.fleet.v1.MoveVehicleResponse;
 import com.sequoiadrive.fleet.v1.ReleaseHoldRequest;
 import com.sequoiadrive.fleet.v1.ReleaseHoldResponse;
 import io.grpc.Server;
@@ -44,6 +48,8 @@ final class FakeFleet extends FleetServiceGrpc.FleetServiceImplBase {
     final List<String> listedBefore = new ArrayList<>(); // created_before of every ListReservationHolds
     final List<String> codes = new ArrayList<>(); // CreateHold, in order: "<reservation id> <confirmation code>"
     final List<String> released = new ArrayList<>();
+    final List<String> oneWayTo = new ArrayList<>(); // dropoff_location_id of every CreateHold that has one (P7)
+    final List<String> moved = new ArrayList<>(); // MoveVehicle
     final Map<String, Status> fail = new HashMap<>();
     final Map<String, Status> loseAnswer = new HashMap<>(); // the method does its work, then answers with this
     volatile long delayMillis;
@@ -71,6 +77,8 @@ final class FakeFleet extends FleetServiceGrpc.FleetServiceImplBase {
         listedBefore.clear();
         codes.clear();
         released.clear();
+        oneWayTo.clear();
+        moved.clear();
         fail.clear();
         loseAnswer.clear();
         delayMillis = 0;
@@ -127,7 +135,7 @@ final class FakeFleet extends FleetServiceGrpc.FleetServiceImplBase {
             response.onError(Status.NOT_FOUND.asRuntimeException());
             return;
         }
-        response.onNext(GetVehicleResponse.newBuilder().setVehicleId(id).setDailyRateCents(rate).build());
+        response.onNext(GetVehicleResponse.newBuilder().setVehicleId(id).setDailyRateCents(rate).setLocationId("1").build());
         response.onCompleted();
     }
 
@@ -146,6 +154,9 @@ final class FakeFleet extends FleetServiceGrpc.FleetServiceImplBase {
         Hold wanted = new Hold(request.getVehicleId(), start, end, request.getReservationId());
         synchronized (this) {
             codes.add(request.getReservationId() + " " + request.getConfirmationCode());
+            if (!request.getDropoffLocationId().isEmpty()) {
+                oneWayTo.add(request.getDropoffLocationId());
+            }
             boolean repeat = holds.contains(wanted);
             boolean overlap = holds.stream().anyMatch(h -> h.vehicleId().equals(wanted.vehicleId())
                     && !h.reservationId().equals(request.getReplaces())
@@ -241,6 +252,32 @@ final class FakeFleet extends FleetServiceGrpc.FleetServiceImplBase {
             }
         }
         response.onNext(page.build());
+        response.onCompleted();
+    }
+
+    /** P7: the locations are 1 and 2. */
+    @Override
+    public void getLocation(GetLocationRequest request, StreamObserver<GetLocationResponse> response) {
+        if (failed("GetLocation", response)) {
+            return;
+        }
+        if (!request.getLocationId().equals("1") && !request.getLocationId().equals("2")) {
+            response.onError((Ids.parse(request.getLocationId()).isEmpty() ? Status.INVALID_ARGUMENT : Status.NOT_FOUND).asRuntimeException());
+            return;
+        }
+        response.onNext(GetLocationResponse.newBuilder().setLocationId(request.getLocationId()).build());
+        response.onCompleted();
+    }
+
+    @Override
+    public void moveVehicle(MoveVehicleRequest request, StreamObserver<MoveVehicleResponse> response) {
+        if (failed("MoveVehicle", response)) {
+            return;
+        }
+        synchronized (this) {
+            moved.add(request.getReservationId());
+        }
+        response.onNext(MoveVehicleResponse.getDefaultInstance());
         response.onCompleted();
     }
 

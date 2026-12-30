@@ -5,6 +5,7 @@ import io.grpc.Deadline;
 import jakarta.persistence.EntityManager;
 import java.security.SecureRandom;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -108,12 +109,41 @@ public class Reservations {
                 .setParameter("u", customerId).getResultList();
     }
 
-    /** P6: the holds that those of these reservations (by id) rely on which are live: CONFIRMED or ACTIVE. */
+    /**
+     * P6: the holds that those of these reservations (by id) rely on which are live: CONFIRMED or ACTIVE. P7: and, until fleet knows,
+     * of a one-way rental that is back: its hold says where the vehicle belongs.
+     */
     public Set<String> liveHolds(Set<String> ids) {
         // getResultList, not getResultStream: outside a transaction the EntityManager is closed before a stream is read, and it is empty.
-        return em.createQuery("select r from Reservation r where r.id in :ids and r.status in :live", Reservation.class)
+        return em.createQuery("select r from Reservation r where r.id in :ids and (r.status in :live or r.movePending)", Reservation.class)
                 .setParameter("ids", ids).setParameter("live", List.of(ReservationStatus.CONFIRMED, ReservationStatus.ACTIVE))
                 .getResultList().stream().map(Reservation::getHold).collect(Collectors.toSet());
+    }
+
+    /** P7: the authorizations that those of these reservations (by id) rely on which are live, or still have to be captured or given back. */
+    public Set<String> reliedOnAuthorizations(Set<String> ids) {
+        return em.createQuery("select r from Reservation r where r.id in :ids and (r.status in :live or r.paymentPending)", Reservation.class)
+                .setParameter("ids", ids).setParameter("live", List.of(ReservationStatus.CONFIRMED, ReservationStatus.ACTIVE))
+                .getResultList().stream().map(Reservation::getAuthorizationKey).collect(Collectors.toSet());
+    }
+
+    static final int PENDING_AT_ONCE = 1000;
+
+    /** P7: the reservations that fleet or payment still has to hear about ({@link Pending}). */
+    public List<Reservation> pending() {
+        return pending("");
+    }
+
+    /** The same, beginning after `after` and going round to the lowest ids (PR #14 finding 1; 2python: pending.settle_all with a Place). */
+    public List<Reservation> pending(String after) {
+        List<Reservation> rows = new ArrayList<>(em.createQuery(
+                "select r from Reservation r where (r.movePending or r.paymentPending) and r.id > :after order by r.id", Reservation.class)
+                .setParameter("after", after).setMaxResults(PENDING_AT_ONCE).getResultList());
+        if (!after.isEmpty() && rows.size() < PENDING_AT_ONCE) {
+            rows.addAll(em.createQuery("select r from Reservation r where (r.movePending or r.paymentPending) and r.id <= :after order by r.id",
+                    Reservation.class).setParameter("after", after).setMaxResults(PENDING_AT_ONCE - rows.size()).getResultList());
+        }
+        return rows;
     }
 
     /**
@@ -127,7 +157,8 @@ public class Reservations {
             throw cannotCancel();
         }
         return tx.execute(status -> {
-            int updated = em.createQuery("update Reservation r set r.status = :to"
+            int updated = em.createQuery("update Reservation r set r.status = :to,"
+                            + " r.paymentPending = case when r.authorizationKey is null then false else true end"
                             + " where r.id = :id and r.customerId = :u and r.status = :from")
                     .setParameter("to", ReservationStatus.CANCELLED).setParameter("from", ReservationStatus.CONFIRMED)
                     .setParameter("id", row.getId()).setParameter("u", customerId).executeUpdate();

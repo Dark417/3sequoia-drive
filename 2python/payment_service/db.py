@@ -1,0 +1,31 @@
+import os
+import pathlib
+
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
+
+from payment_service.models import Base
+from sequoia_common.sqlite_commit import drop_connection_on_failed_commit
+from sequoia_common.sqlite_tx import emit_own_begin
+
+DATA_DIR = pathlib.Path(__file__).resolve().parents[1] / ".data"
+
+
+def make_engine(url: str | None = None) -> AsyncEngine:
+    url = url or os.environ.get("PAYMENT_DB_URL")
+    if not url:
+        DATA_DIR.mkdir(exist_ok=True)
+        url = f"sqlite+aiosqlite:///{(DATA_DIR / 'payment.db').as_posix()}"
+    engine = create_async_engine(url)
+    if engine.dialect.name == "sqlite":
+        emit_own_begin(engine)
+        drop_connection_on_failed_commit(engine)
+    return engine
+
+
+def make_session_factory(engine: AsyncEngine) -> async_sessionmaker[AsyncSession]:
+    return async_sessionmaker(engine, expire_on_commit=False)
+
+
+async def init_db(engine: AsyncEngine) -> None:
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)

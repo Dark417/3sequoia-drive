@@ -9,11 +9,87 @@
 > - Next: <next task>
 
 
+## 2026-12-30 · cloud session (scheduled continue, 06:52) · claude/p7-f1-pricing + claude/p9-f1-listings
+- Done: Fix #14 round 7 finding 1 (the hourly authorization clean-up keeps its page across rounds), both stacks, red tests first, phase P7 green on both.
+- Decisions: see docs/decisions.md (PR #14 round 7); PR #15 round 5 P1 confirmed in the code and carded (PR15-R5-1), not fixed: a product choice.
+- Next: PC review of PR #14; user answers PR15-R5-1 and PR14-R2-2.
+
+## 2026-12-30 05:20 · cloud session (scheduled continue) · claude/p7-f1-pricing
+- Done: Fix #14 round 6 finding 1 (a derived ledger key is never one a caller used), both stacks, phase P7 green on both.
+- Decisions: `_used` / `used` also guards the `:void` twin of the reported `:charge` case (`docs/decisions.md`).
+- Next: merge this lane into claude/p9-f1-listings; PC review of PR #14 and #15.
+
+## 2026-12-30 · Claude Code cloud session (Linux container, scheduled continue, 02:55) · claude/p7-f1-pricing + claude/p9-f1-listings
+- Done: Fix #14 round 5 finding 1 (P2: a Capture without an authorization reused a key an early Void closed), both stacks, red tests first, phase P7 green on both stacks (7947ec1); PR #14 labelled needs-review. Fix #15 round 3 findings 1 and 2 (P2, Trips page: a cancelled host trip kept the private address; no Cancel for PENDING), red e2e tests first, phase P9 green (python) (15f982c, 900969e); PR #15 labelled needs-review. Then another session took the P9 lane (Fix #15 round 4, in progress): its merge of this lane made mine redundant, so mine was dropped unpushed
+- Decisions: see docs/decisions.md (2026-12-30, PR #14 round 5 and PR #15 round 3)
+- Next: PC review of PR #14; card PR14-R2-2 for the user; P10 after PR #14 merges
+
+## 2026-12-30 · Claude Code cloud session (Linux container, scheduled continue, 00:55) · claude/p7-f1-pricing
+- Done: Fix #14 round 4 findings 1 and 2 (P2, derived ledger keys `<key>:void` / `<key>:charge` could be taken by a caller key), both stacks, red tests first; P7 phase check green on both stacks. parity.py not run (Maven 429 kept Java from building for the first 40 minutes)
+- Decisions: see docs/decisions.md (2026-12-30, payment ledger, derived keys)
+- Next: PC review of PR #14; card PR14-R2-2 for the user; P10 after PR #14 merges
+
+## 2026-12-30 · Claude Code cloud session (Linux container, scheduled continue, 23:50) · claude/p7-f1-pricing
+- Done: Fix #14 round 3 finding 1 (P2): a charge-only Capture now claims its key; Authorize and Void with it are ALREADY_EXISTS, both stacks, red test each; phase P7 API green on both stacks (java without the known P3 burst test); PR #14 labelled needs-review. P9 lane left alone (another session, in progress).
+- Decisions: claim the key through the existing `<key>:charge` row, no new row (docs/decisions.md).
+- Next: PC review of PR #14; card PR14-R2-2.
+
+## 2026-12-29 · Claude Code cloud session (Linux container, scheduled continue, 22:42) · claude/p7-f1-pricing
+- Done: Fix #14 round 2 finding 1 after PR14-R2-1 = A: an early one-way pick-up waits for every CONFIRMED booking of the vehicle before it, on both stacks, with a red test each; contract header line; report marked; PR #14 labelled needs-review. P9 lane left alone (another session).
+- Decisions: the check is in booking (the hand-over UPDATE), not in fleet: fleet keeps the holds of returned reservations, and a hold from now refused a locked P7 test. Maintenance is unchecked: card PR14-R2-2.
+- Next: PC review of PR #14; card PR14-R2-2.
+
+## 2026-12-24 · Claude Code cloud session (Linux container, scheduled continue, 20:55) · claude/p7-f1-pricing
+- Done: Codex PR #14 round 2: finding 1 (P1, an early one-way pick-up strands another booking) confirmed on both stacks and turned into card PR14-R2-1. Finding 2 fixed here too, with a red e2e test and verify.py plus phase P7 green, but a parallel session pushed the same fix first (5cf46cd); this copy was dropped.
+- Decisions: finding 1 changes the contract (pickUp gets a refusal it does not have): card PR14-R2-1 for the user.
+- Next: PR14-R2-1 once answered; P9-F0-T1 on claude/p9-f1-listings.
+
+## 2026-12-24 · Claude Code cloud session (Linux container, scheduled continue, evening) · claude/p7-f1-pricing
+- Done: Codex PR #14 finding 1 (P1) confirmed with red tests on both stacks and fixed (Fix #14: finding 1): the pending job's rounds rotate their start, so reservations behind calls that keep timing out are settled too. verify.py green on both stacks; PR #14 needs-review again.
+- Decisions: settle job order, in docs/decisions.md.
+- Next: merge PR #14 (reviewed, or 60 minutes without a review), then P9-F0-T1 on claude/p9-f1-listings.
+
+## 2026-12-24 · Claude Code cloud session (Linux container, scheduled continue) · claude/p7-f1-pricing
+- Done: card PR13-4 = A on both stacks (Fix #13: finding 4, dbc9302: a retried CreateClassHold answers its first rate and fee, two new nullable columns); P7-F2-T1, P7-F2-T2 and P7-F7-T1 ticked after verify.py phase P7 on both stacks, parity.py and the crash probe on both stacks. P7 is complete; PR #14 labelled needs-review.
+- Decisions: PR13-4 = A (user), in docs/decisions.md.
+- Next: merge PR #14 (reviewed, or 60 minutes without a review), then P9-F0-T1.
+
+## 2026-12-16 · Claude Code cloud session (Linux container, scheduled continue, run 12) · claude/p7-f1-pricing
+- Done: the Codex findings on the merged PR #13 (round 2): 1, 2, 3 confirmed as fixed by P7; 5 (class offers follow the filters) and 6 (the change probe can fail) fixed with red tests first; 4 reproduced. Phase P7 on both stacks green but for the known 30-day case.
+- Decisions: with a seats or transmission filter no class is offered (docs/decisions.md). Finding 4 needs a new column: card PR13-4, open.
+- Blocked: P7-F2-T1, P7-F2-T2, P7-F7-T1, so P9 and P10: the number in the locked P1 test; not edited, because auto mode had refused it.
+- Next: that number, phase P7 on both stacks, tick the three tasks, label PR #14 `needs-review`, then P9.
+
+## 2026-12-16 · Claude Code cloud session (Linux container, scheduled continue, run 11) · claude/p7-f1-pricing
+- Done: self-check finding 3: booking-service (2python) could hang when it stops; cause found, reproduced and fixed with tests that were red before. No finding of the self-check is open now.
+- Decisions: a stop cancels no job (docs/decisions.md).
+- Blocked: P7-F2-T1, P7-F2-T2, P7-F7-T1, so P9 and P10: the number in the locked P1 test; not edited, because auto mode had refused it.
+- Next: that number, phase P7 on both stacks, tick the three tasks, label PR #14 `needs-review`, then P9.
+
+## 2026-12-16 · Claude Code cloud session (Linux container, scheduled continue, run 10) · claude/p7-f1-pricing
+- Done: the weekly and monthly discount on both stacks with shared vectors (P7-F2 code), the vector generator repaired, a float comparison in a unit test fixed; unit, e2e and acceptance P0 to P7 on both stacks, parity. A rare hang when a no-show round is cancelled: finding 3 of the self-check, open.
+- Decisions: write the discount before the locked P1 test is changed: that one test is red meanwhile, and one number turns everything green.
+- Blocked: P7-F2-T1, P7-F2-T2, P7-F7-T1, so P9 and P10: the number in the locked P1 test; not edited, because auto mode had refused it.
+- Next: that number, phase P7 on both stacks, tick the three tasks, label PR #14 `needs-review`, then P9.
+
+## 2026-12-16 · Claude Code cloud session (Linux container, scheduled continue, run 9) · claude/p7-f1-pricing
+- Done: self-check of the finished P7 code on both stacks and in ui-web, 2 P3 found and fixed with a red test first (cef2950, 21e896e); full checks on both stacks; measured why the P3 burst test is red in the cloud (about 60 requests/s, the limit is 100).
+- Decisions: none.
+- Blocked: P7-F2 (and with it P7-F7, P9, P10): the one number in the locked P1 test (card P7-C1) is not changed yet; this session did not try the edit again, because auto mode had refused it.
+- Next: that number, P7-F2-T1, P7-F2-T2, phase P7 on both stacks, P7-F7-T1, label PR #14 `needs-review`.
+
+## 2026-12-15 · Claude Code cloud session (Linux container, scheduled continue, run 8) · claude/p7-f1-pricing
+- Done: merged PR #13 by the user's rule (label 87 minutes old, no review, CI green), label `review-pending`. P7 on both stacks and in ui-web except the discount: line items, airport fee, options, one-way rentals, payments along the reservation, the two jobs, `PRICE_CHANGED`, the pages; parity steps and a crash probe. Found and fixed: under load sqlite-jdbc broke pooled connections of every Java service (`common/SqliteDriver`).
+- Decisions: see docs/decisions.md (SQLite transactions, time limits, pending work, no card on old reservations).
+- Blocked: P7-F2 (and with it P7-F7, P9, P10): the session was refused the edit of the locked P1 test that card P7-C1 = A needs.
+- Next: that one number, P7-F2-T1, P7-F2-T2, phase P7 on both stacks, P7-F7-T1, label PR #14 `needs-review`.
+
 ## 2026-12-15 · Claude Code cloud session (Linux container, scheduled continue, run 7) · claude/p6-f1-fleet
 - Done: the PC reviews of PR #13 and of PR #12 (round 5). Fixed, each with a test: an old maintenance id never ends a new maintenance; deadlines of a date change start at the request and the pick-up time is checked again under the write lock; a time the customer did not edit stays the same instant; the COMMIT is inside the booking deadline; a refused COMMIT is rolled back (its pooled connection kept the transaction, the next user wrote it); Java fleet writes no hold for a caller that gave up; the parity probe needs a real no-show.
 - Decisions: agent: see docs/decisions.md (SQLite commit, maintenance id). For the user: cards P6-C1 and P7-C1 in docs/Tasks.md 8.4.
 - Not by the rules: while waiting for the review this session drafted P7 code in a scratch clone, although docs/Tasks.md 10 says no P7 code before the P6 merge. Nothing of it is on GitHub; it went to the user as a git bundle and needs its own review before use.
-- Next: PC review and merge of PR #13, tag p6-done, then P7-F0-T1 on `claude/p7-f1-pricing` from main.
+- Later in the run (inbox 19:50): cards P6-C1 and P7-C1 = A; the user allows stacking, so lane `claude/p7-f1-pricing` starts on top of P6 with the parts of the draft that stand alone (contracts, P7 tests, payment-service skeleton and ledger), as WIP.
+- Next: PC review and merge of PR #13, tag p6-done; finish P7-F0-T1 on `claude/p7-f1-pricing`.
 
 ## 2026-12-15 · Claude Code cloud session (Linux container, scheduled continue, run 6) · claude/p6-f1-fleet
 - Done: merged PR #12 by the user's rule (label 65 minutes old, no review, CI green), label `review-pending`. All of P6 on both stacks: contracts and locked tests, Admin vehicles, locations, class rates, maintenance, search sort and filters, date changes, booking by class with a swap at pick-up, the hourly clean-up of orphan holds, `#/admin` and the customer pages, parity steps, two probes. From the inbox of 17:15: `VEHICLE_NOT_RETURNED`, the locked tests no longer collide on random dates, and the tasks of P7, P9 and P10. Self-check by a separate agent: no S1, its two confirmed findings fixed.

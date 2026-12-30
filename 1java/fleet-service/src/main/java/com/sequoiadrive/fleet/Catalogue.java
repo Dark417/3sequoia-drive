@@ -47,7 +47,7 @@ public class Catalogue {
     }
 
     /** A LocationInput whose values keep their rules. */
-    record LocationValues(String code, String name, String city, String state, String openingHours) {
+    record LocationValues(String code, String name, String city, String state, String openingHours, int airportFeeCents) {
         static LocationValues of(Map<String, Object> input) {
             String code = (String) input.get("code");
             String state = (String) input.get("state");
@@ -55,9 +55,13 @@ public class Catalogue {
             if (!code.matches("[A-Z0-9]{2,8}") || !state.matches("[A-Z]{2}")) {
                 throw new BusinessException("INVALID_LOCATION", "the code is 2 to 8 of A-Z and 0-9, the state is two letters A-Z");
             }
+            Integer fee = (Integer) input.get("airportFeeCents");
+            if (fee != null && (fee < 0 || fee > 100_000)) {
+                throw new BusinessException("INVALID_LOCATION", "the airport fee is out of range");
+            }
             try {
                 return new LocationValues(code, Texts.clean((String) input.get("name"), 100), Texts.clean((String) input.get("city"), 100), state,
-                        hours == null ? null : Texts.clean(hours, 200));
+                        hours == null ? null : Texts.clean(hours, 200), fee == null ? 0 : fee);
             } catch (IllegalArgumentException e) {
                 throw new BusinessException("INVALID_LOCATION", "name and city are 1 to 100 characters, opening hours 1 to 200");
             }
@@ -110,7 +114,7 @@ public class Catalogue {
         Vehicle row = vehicle(id);
         Location location = knownLocation(values.locationId());
         boolean moves = !row.getVehicleClass().equals(values.vehicleClass()) || !row.getLocation().getId().equals(location.getId());
-        if (moves && !em.createQuery("select h.id from VehicleHold h where h.vehicleId = :v and h.kind = 'RESERVATION' and h.endAt > :now", Long.class)
+        if (moves && !em.createQuery("select h.id from VehicleHold h where h.vehicleId = :v and h.kind = 'RESERVATION' and " + Holds.ENDS_AFTER + ":now)", Long.class)
                 .setParameter("v", row.getId()).setParameter("now", now).setMaxResults(1).getResultList().isEmpty()) {
             throw new BusinessException("VEHICLE_HAS_BOOKINGS", "the class and the location are fixed while a reservation holds the vehicle");
         }

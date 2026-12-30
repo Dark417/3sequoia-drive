@@ -1,10 +1,12 @@
+import asyncio
 import contextlib
 import enum
 import logging
 import secrets
 import time
 import uuid
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterable
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Self
 
@@ -17,12 +19,13 @@ from strawberry.federation.schema_directives import Key
 from strawberry.schema.config import StrawberryConfig
 from strawberry.types import Info
 
-from booking_service import changes, counter, models, no_show, pricing
+from booking_service import changes, counter, models, no_show, pending, pricing
 from booking_service.db import commit_by
-from booking_service.fleet_client import (TIMEOUT_SECONDS, ClassUnavailableError, FleetError, FleetUnreachableError, VehicleNotFoundError,
-                                          VehicleUnavailableError)
+from booking_service.fleet_client import (TIMEOUT_SECONDS, ClassUnavailableError, FleetError, FleetUnreachableError, LocationNotFoundError, Offer,
+                                          VehicleNotFoundError, VehicleUnavailableError)
+from booking_service.payment_client import DeclinedError, PaymentError, PaymentUnreachableError
 from booking_service.user_client import UserServiceError, UserServiceUnreachableError
-from sequoia_common.gql import Schema
+from sequoia_common.gql import Schema, business_error
 from sequoia_common.scalars import SCALAR_MAP, DateTime
 
 log = logging.getLogger(__name__)
@@ -33,10 +36,6 @@ CREATE_CALLS_SECONDS = 4  # all gRPC calls of one createReservation; with SQLite
 CREATE_SECONDS = 9  # after this no reservation is committed: the gateway has answered 504, or is about to
 CHANGE_SECONDS = 8  # the same for changeReservationDates, which then still waits up to 1 s for the release of the old hold
 UNDO_SECONDS = 1  # ReleaseHold after a CreateHold without an answer, and CreateHold again with another confirmation code
-
-
-def business_error(code: str, message: str) -> GraphQLError:
-    return GraphQLError(message, extensions={"code": code})
 
 
 def signed_in(info: Info) -> str:
@@ -84,6 +83,86 @@ class Vehicle:
     id: strawberry.ID
 
 
+@strawberry.federation.type(keys=[Key(fields="id", resolvable=False)], description="P7. Owned by the fleet subgraph; booking only references it by id.")
+class Location:
+    id: strawberry.ID
+
+
+def _location(location_id: str | None) -> Location | None:
+    return None if location_id is None else Location(id=strawberry.ID(location_id))
+
+
+@strawberry.enum(description="P7")
+class LineItemKind(enum.Enum):
+    RENTAL = "RENTAL"
+    WEEKLY_DISCOUNT = "WEEKLY_DISCOUNT"
+    MONTHLY_DISCOUNT = "MONTHLY_DISCOUNT"
+    OPTION = "OPTION"
+    ONE_WAY_FEE = "ONE_WAY_FEE"
+    AIRPORT_FEE = "AIRPORT_FEE"
+    TAX = "TAX"
+
+
+@strawberry.type(description=(
+    "P7: one line of the price, always in this order: RENTAL, WEEKLY_DISCOUNT or MONTHLY_DISCOUNT, OPTION (in the order of rentalOptions),\n"
+    "ONE_WAY_FEE, AIRPORT_FEE, TAX. RENTAL and TAX are always there, the others only when they are not 0. amountCents:\n"
+    "RENTAL = subtotalCents.\n"
+    "WEEKLY_DISCOUNT = -(RENTAL * 10%) from 7 days on, MONTHLY_DISCOUNT = -(RENTAL * 20%) from 28 days on; the percentage is rounded\n"
+    "half up to a whole cent, then made negative. Never both.\n"
+    "OPTION = days * dailyPriceCents * quantity.\n"
+    "ONE_WAY_FEE = 7500, once. AIRPORT_FEE = the pick-up location's airportFeeCents, once.\n"
+    "TAX = taxCents."
+))
+class LineItem:
+    kind: LineItemKind
+    option_code: str | None = strawberry.field(description="The code of the RentalOption; null when kind is not OPTION.")
+    quantity: int = strawberry.field(description="1 when kind is not OPTION.")
+    amount_cents: int = strawberry.field(description="Negative for a discount.")
+
+    @classmethod
+    def list_of(cls, items: Iterable[pricing.Item]) -> list[Self]:
+        return [cls(kind=LineItemKind(i.kind), option_code=i.option_code, quantity=i.quantity, amount_cents=i.amount_cents) for i in items]
+
+
+@strawberry.type(description="P7")
+class RentalOption:
+    code: str = strawberry.field(description="INSURANCE, CHILD_SEAT or EXTRA_DRIVER.")
+    name: str
+    daily_price_cents: int = strawberry.field(description="For one, per rental day.")
+    max_quantity: int
+
+
+@strawberry.input(description="P7")
+class OptionInput:
+    code: str
+    quantity: int
+
+
+@strawberry.enum(description="P7: simulated cards. There is no card number anywhere.")
+class PaymentMethod(enum.Enum):
+    TEST_APPROVED = "TEST_APPROVED"
+    TEST_DECLINED = strawberry.enum_value("TEST_DECLINED", description="Always declined: PAYMENT_DECLINED.")
+    TEST_TIMEOUT = strawberry.enum_value("TEST_TIMEOUT", description="The bank never answers in time: PAYMENT_TIMEOUT.")
+
+
+@strawberry.enum(description="P7")
+class PaymentKind(enum.Enum):
+    AUTHORIZED = strawberry.enum_value("AUTHORIZED", description="The amount is reserved on the card.")
+    CAPTURED = strawberry.enum_value("CAPTURED", description="The authorized amount is taken (at the return).")
+    CHARGED = strawberry.enum_value("CHARGED", description="Taken on top of the authorized amount: the late fee.")
+    VOIDED = strawberry.enum_value("VOIDED", description="The authorization is given back.")
+
+
+PAYMENT_KINDS = {"AUTHORIZE": PaymentKind.AUTHORIZED, "CAPTURE": PaymentKind.CAPTURED, "CHARGE": PaymentKind.CHARGED, "VOID": PaymentKind.VOIDED}
+
+
+@strawberry.type(description="P7: one row of the ledger.")
+class Payment:
+    kind: PaymentKind
+    amount_cents: int
+    at: DateTime
+
+
 @strawberry.federation.type(keys=[Key(fields="id", resolvable=False)], description="Owned by the user subgraph; booking only references it by id.")
 class User:
     id: strawberry.ID
@@ -92,8 +171,9 @@ class User:
 @strawberry.type(description=(
     "days = ceil((returnAt - pickupAt) / 24h), at least 1.\n"
     "subtotalCents = days * dailyRateCents.\n"
-    "taxCents = subtotalCents * 8.25%, rounded half up to a whole cent.\n"
-    "totalCents = subtotalCents + taxCents."
+    "taxCents = (subtotalCents + every other line item) * 8.25%, rounded half up to a whole cent.\n"
+    "totalCents = the sum of lineItems.\n"
+    "Without a discount, options, a one-way fee and an airport fee (all P7) that is subtotalCents + taxCents, as before P7."
 ))
 class Quote:
     vehicle: Vehicle
@@ -104,6 +184,9 @@ class Quote:
     subtotal_cents: int
     tax_cents: int
     total_cents: int
+    line_items: list[LineItem] = strawberry.field(description="P7")
+    pickup_location: Location = strawberry.field(description="P7: where the vehicle is now.")
+    dropoff_location: Location = strawberry.field(description="P7: the pick-up location unless it is a one-way rental.")
 
 
 @strawberry.federation.type(keys=["id"])
@@ -138,6 +221,27 @@ class Reservation:
         "not the vehicle: Staff may still swap it."
     ))
 
+    line_items: list[LineItem] = strawberry.field(default_factory=list, description=(
+        "P7: the price as it was booked; the sum is totalCents. The late fee is not in it. Reservations from before P7: RENTAL and TAX."))
+    pickup_location: Location | None = strawberry.field(default=None, description=(
+        "P7: the vehicle's location when it was booked. Null for reservations from before P7."))
+    dropoff_location: Location | None = strawberry.field(default=None, description=(
+        "P7: the pick-up location unless it is a one-way rental. Null for reservations from before P7."))
+
+    payment_pending: bool = strawberry.field(default=False, description=(
+        "P7: the return, cancel or no-show still has to reach payment-service; booking-service tries again every minute."))
+
+    @strawberry.field(description=(
+        "P7: every step so far, oldest first; empty for a reservation from before P7 that is not returned. Null when payment-service\n"
+        "does not answer."
+    ))
+    async def payments(self, info: Info) -> list[Payment] | None:
+        try:
+            return [Payment(kind=PAYMENT_KINDS[e.kind], amount_cents=e.amount_cents, at=e.at) for e in await info.context["payments"].entries(self.id)]
+        except PaymentError:
+            log.warning("ListEntries failed for reservation %s", self.id, exc_info=True)
+            return None
+
     @classmethod
     def from_model(cls, m: models.Reservation) -> Self:
         return cls(
@@ -149,6 +253,7 @@ class Reservation:
             returned_at=m.returned_at, odometer_in=m.odometer_in, fuel_in=m.fuel_in,
             late_fee_cents=m.late_fee_cents, final_total_cents=m.final_total_cents,
             booked_class=VehicleClass(m.booked_class) if m.booked_class else None,
+            payment_pending=m.payment_pending, line_items=LineItem.list_of(m.items), pickup_location=_location(m.pickup_location_id), dropoff_location=_location(m.dropoff_location_id),
         )
 
     @classmethod
@@ -177,6 +282,14 @@ def _users_down(e: UserServiceError) -> GraphQLError:
     return GraphQLError(f"user-service gave an unexpected answer: {e}")
 
 
+def _not_paid(e: DeclinedError | PaymentError) -> GraphQLError:
+    if isinstance(e, DeclinedError):
+        return business_error("PAYMENT_DECLINED", "the card was declined")
+    if isinstance(e, PaymentUnreachableError):  # down, or too slow: booking cannot tell, and does the same
+        return business_error("PAYMENT_TIMEOUT", "the bank did not answer in time; nothing was charged")
+    return GraphQLError(f"payment-service gave an unexpected answer: {e}")
+
+
 def _check_times(info: Info, pickup_at: datetime, return_at: datetime) -> None:
     code = pricing.validate_times(pickup_at, return_at, info.context["clock"]())
     if code:
@@ -195,16 +308,55 @@ async def _check_licence(info: Info, customer_id: str, pickup_at: datetime, time
         raise business_error("LICENSE_EXPIRED", "the driving licence on file expires before the pick-up date")
 
 
-async def _price(info: Info, vehicle_id: str, pickup_at: datetime, return_at: datetime,
-                 timeout: float = TIMEOUT_SECONDS) -> pricing.Price:
-    """Steps 2 and 3 of Design Doc 4.2, shared by quote and createReservation; the times are already checked."""
+async def _vehicle_offer(info: Info, vehicle_id: str, timeout: float = TIMEOUT_SECONDS) -> Offer:
+    """Step 2 of Design Doc 4.2, shared by quote and createReservation."""
     try:
-        rate = await info.context["fleet"].get_daily_rate(vehicle_id, timeout)
+        return await info.context["fleet"].get_vehicle(vehicle_id, timeout)
     except VehicleNotFoundError:
         raise business_error("VEHICLE_NOT_FOUND", f"vehicle '{vehicle_id}' does not exist") from None
     except FleetError as e:
         raise _fleet_down(e) from e
-    return pricing.quote(rate, pickup_at, return_at)
+
+
+@dataclass(frozen=True)
+class Wanted:
+    """What the customer asks for; the same for a quote and a booking, for one vehicle and for a class. The times are checked."""
+
+    pickup_at: datetime
+    return_at: datetime
+    options: dict[str, int]
+    dropoff_location_id: str | None  # as given: None is the pick-up location, and so is its id
+
+    @classmethod
+    def checked(cls, info: Info, pickup_at: datetime, return_at: datetime, options: list[OptionInput] | None,
+                dropoff_location_id: str | None) -> Self:
+        """The rules that need no other service, in the contract's order."""
+        pickup_at, return_at = _whole_seconds(pickup_at), _whole_seconds(return_at)
+        _check_times(info, pickup_at, return_at)
+        try:
+            chosen = pricing.chosen_options((o.code, o.quantity) for o in options or [])
+        except ValueError:
+            raise business_error("INVALID_OPTION", "an option is unknown, given twice or over its limit") from None
+        return cls(pickup_at, return_at, chosen, dropoff_location_id)
+
+    def one_way_to(self, pickup_location_id: str) -> str:
+        """The drop-off location of a one-way rental from there, else ""."""
+        return "" if self.dropoff_location_id in (None, pickup_location_id) else self.dropoff_location_id
+
+    async def check_dropoff(self, info: Info, timeout: float = TIMEOUT_SECONDS) -> None:
+        if self.dropoff_location_id is None:
+            return
+        try:
+            await info.context["fleet"].check_location(self.dropoff_location_id, timeout)
+        except LocationNotFoundError:
+            raise business_error("LOCATION_NOT_FOUND", f"location '{self.dropoff_location_id}' does not exist") from None
+
+    def price(self, offer: Offer) -> pricing.Price:
+        return pricing.quote(offer.daily_rate_cents, self.pickup_at, self.return_at, options=self.options, airport_fee_cents=offer.airport_fee_cents,
+                             one_way_fee_cents=pricing.ONE_WAY_FEE if self.one_way_to(offer.location_id) else 0)
+
+    def quote(self, offer: Offer) -> Quote:
+        return _quote(offer.vehicle_id, self.pickup_at, self.return_at, self.price(offer), offer.location_id, self.one_way_to(offer.location_id) or offer.location_id)
 
 
 def _whole_seconds(t: datetime) -> datetime:
@@ -252,16 +404,18 @@ async def _cancel_confirmed(session_factory, reservation_id: str, customer_id: s
             update(models.Reservation)
             .where(models.Reservation.id == reservation_id, models.Reservation.customer_id == customer_id,
                    models.Reservation.status == ReservationStatus.CONFIRMED.value)
-            .values(status=ReservationStatus.CANCELLED.value).returning(models.Reservation)
+            .values(status=ReservationStatus.CANCELLED.value, payment_pending=models.Reservation.authorization_key.is_not(None)).returning(models.Reservation)
         )
         await session.commit()
     return row
 
 
-def _quote(vehicle_id: str, pickup_at: datetime, return_at: datetime, p: pricing.Price) -> Quote:
+def _quote(vehicle_id: str, pickup_at: datetime, return_at: datetime, p: pricing.Price,
+           pickup_location_id: str, dropoff_location_id: str) -> Quote:
     return Quote(
         vehicle=Vehicle(id=strawberry.ID(vehicle_id)), pickup_at=pickup_at, return_at=return_at, days=p.days,
         daily_rate_cents=p.daily_rate_cents, subtotal_cents=p.subtotal_cents, tax_cents=p.tax_cents, total_cents=p.total_cents,
+        line_items=LineItem.list_of(p.items), pickup_location=_location(pickup_location_id), dropoff_location=_location(dropoff_location_id),
     )
 
 
@@ -286,37 +440,65 @@ async def _changeable(info: Info, confirmation_code: str, pickup_at: datetime, r
     return row, pickup_at, return_at
 
 
+def _new_price(row: models.Reservation, pickup_at: datetime, return_at: datetime) -> pricing.Price:
+    """The price for other dates: the daily rate (card D2 of P6), the options and the fees as they were booked."""
+    options = {i.option_code: i.quantity for i in row.items if i.kind == "OPTION"}
+    fees = {i.kind: i.amount_cents for i in row.items}
+    return pricing.quote(row.daily_rate_cents, pickup_at, return_at, options=options, airport_fee_cents=fees.get("AIRPORT_FEE", 0),
+                         one_way_fee_cents=fees.get("ONE_WAY_FEE", 0))
+
+
+def _check_expected(expected_total_cents: int | None, price: pricing.Price) -> None:
+    """Card P6-C1: the customer has seen another total."""
+    if expected_total_cents not in (None, price.total_cents):
+        raise business_error("PRICE_CHANGED", "the price has changed", totalCents=price.total_cents)
+
+
 @strawberry.type
 class Query:
-    @strawberry.field(description="Price for renting one vehicle for a time range. Reads only; holds nothing.")
-    async def quote(self, info: Info, vehicle_id: strawberry.ID, pickup_at: DateTime, return_at: DateTime) -> Quote:
-        pickup_at, return_at = _whole_seconds(pickup_at), _whole_seconds(return_at)
-        _check_times(info, pickup_at, return_at)
-        return _quote(vehicle_id, pickup_at, return_at, await _price(info, vehicle_id, pickup_at, return_at))
+    @strawberry.field(description=(
+        "Price for renting one vehicle for a time range. Reads only; holds nothing.\n"
+        "P7: dropoffLocationId left out, null or the vehicle's own location is no one-way rental."
+    ))
+    async def quote(self, info: Info, vehicle_id: strawberry.ID, pickup_at: DateTime, return_at: DateTime,
+                    options: list[OptionInput] | None = None, dropoff_location_id: strawberry.ID | None = None) -> Quote:
+        wanted = Wanted.checked(info, pickup_at, return_at, options, dropoff_location_id)
+        offer = await _vehicle_offer(info, vehicle_id)
+        try:
+            await wanted.check_dropoff(info)
+        except FleetError as e:
+            raise _fleet_down(e) from e
+        return wanted.quote(offer)
 
     @strawberry.field(description=(
         "P6: price for renting any vehicle of a class at a location (fleet's ClassOffer.dailyRateCents). Reads only; holds nothing.\n"
-        "vehicle is the example of the offer, not a promise."
+        "vehicle is the example of the offer, not a promise. P7: for a one-way rental, the example can be rented one way then."
     ))
-    async def quote_class(self, info: Info, location_id: strawberry.ID, vehicle_class: VehicleClass, pickup_at: DateTime,
-                          return_at: DateTime) -> Quote:
-        pickup_at, return_at = _whole_seconds(pickup_at), _whole_seconds(return_at)
-        _check_times(info, pickup_at, return_at)
+    async def quote_class(self, info: Info, location_id: strawberry.ID, vehicle_class: VehicleClass, pickup_at: DateTime, return_at: DateTime,
+                          options: list[OptionInput] | None = None, dropoff_location_id: strawberry.ID | None = None) -> Quote:
+        wanted = Wanted.checked(info, pickup_at, return_at, options, dropoff_location_id)
         try:
-            vehicle_id, rate = await info.context["fleet"].get_class_offer(location_id, vehicle_class.value, pickup_at, return_at)
+            await wanted.check_dropoff(info)
+            return wanted.quote(await info.context["fleet"].get_class_offer(
+                location_id, vehicle_class.value, wanted.pickup_at, wanted.return_at, dropoff_location_id=wanted.one_way_to(location_id)))
         except ClassUnavailableError:
             raise _no_vehicle_of_class(vehicle_class) from None
         except FleetError as e:
             raise _fleet_down(e) from e
-        return _quote(vehicle_id, pickup_at, return_at, pricing.quote(rate, pickup_at, return_at))
 
     @strawberry.field(description=(
         "P6: what one of the signed-in customer's reservations would cost with other dates: its own dailyRateCents for the new days.\n"
+        "P7: the discount and the options follow the new days too; the one-way fee and the airport fee stay as they were booked.\n"
         "Reads only; it does not say whether the vehicle is free."
     ))
     async def quote_change(self, info: Info, confirmation_code: str, pickup_at: DateTime, return_at: DateTime) -> Quote:
         row, pickup_at, return_at = await _changeable(info, confirmation_code, pickup_at, return_at)
-        return _quote(row.vehicle_id, pickup_at, return_at, pricing.quote(row.daily_rate_cents, pickup_at, return_at))
+        pickup = row.pickup_location_id or (await _vehicle_offer(info, row.vehicle_id)).location_id  # from before P7: not known
+        return _quote(row.vehicle_id, pickup_at, return_at, _new_price(row, pickup_at, return_at), pickup, row.dropoff_location_id or pickup)
+
+    @strawberry.field(description="P7: what can be added to a rental, in a fixed order.")
+    async def rental_options(self) -> list[RentalOption]:
+        return [RentalOption(code=o.code, name=o.name, daily_price_cents=o.daily_price_cents, max_quantity=o.max_quantity) for o in pricing.OPTIONS]
 
     @strawberry.field(description="The signed-in customer's reservations, newest first (by createdAt, then id).")
     async def reservations(self, info: Info) -> list[Reservation]:
@@ -346,57 +528,72 @@ class Query:
 
 @strawberry.type
 class Mutation:
-    @strawberry.mutation(description="Books the vehicle for [pickupAt, returnAt) for the signed-in customer. The price is the quote for the same arguments.")
-    async def create_reservation(self, info: Info, vehicle_id: strawberry.ID, pickup_at: DateTime, return_at: DateTime) -> Reservation:
-        async def take_hold(reservation_id: str, confirmation_code: str, stop_at: float) -> tuple[str, pricing.Price]:
-            price = await _price(info, vehicle_id, pickup_at, return_at, stop_at - time.monotonic())  # steps 2 and 3
+    @strawberry.mutation(description=(
+        "Books the vehicle for [pickupAt, returnAt) for the signed-in customer. The price is the quote for the same arguments.\n"
+        "P7: totalCents is authorized on paymentMethod, TEST_APPROVED when it is left out or null.\n"
+        "expectedTotalCents is the total the customer saw: another price is PRICE_CHANGED. Left out or null: not checked."
+    ))
+    async def create_reservation(self, info: Info, vehicle_id: strawberry.ID, pickup_at: DateTime, return_at: DateTime,
+                                 options: list[OptionInput] | None = None, dropoff_location_id: strawberry.ID | None = None,
+                                 payment_method: PaymentMethod | None = None, expected_total_cents: int | None = None) -> Reservation:
+
+        async def take_hold(wanted: Wanted, reservation_id: str, confirmation_code: str, stop_at: float) -> Offer:
+            offer = await _vehicle_offer(info, vehicle_id, stop_at - time.monotonic())  # steps 2 and 3
+            await wanted.check_dropoff(info, stop_at - time.monotonic())
             try:
-                await info.context["fleet"].create_hold(vehicle_id, pickup_at, return_at, reservation_id, stop_at - time.monotonic(),  # step 5
-                                                        confirmation_code=confirmation_code)
+                await info.context["fleet"].create_hold(
+                    vehicle_id, wanted.pickup_at, wanted.return_at, reservation_id, stop_at - time.monotonic(),  # step 5
+                    confirmation_code=confirmation_code, location_id=offer.location_id, dropoff_location_id=wanted.one_way_to(offer.location_id))
             except VehicleUnavailableError:
                 raise business_error("VEHICLE_UNAVAILABLE", "the vehicle is not free for that time") from None
             except VehicleNotFoundError:
                 raise business_error("VEHICLE_NOT_FOUND", f"vehicle '{vehicle_id}' does not exist") from None
-            return vehicle_id, price
+            return offer
 
         customer_id = signed_in(info)  # before any input check or call to fleet
-        pickup_at, return_at = _whole_seconds(pickup_at), _whole_seconds(return_at)
-        return await _book(info, customer_id, pickup_at, return_at, take_hold)
+        return await _book(info, customer_id, Wanted.checked(info, pickup_at, return_at, options, dropoff_location_id), take_hold, expected_total_cents, payment_method)
 
     @strawberry.mutation(description=(
         "P6: books \"this class at this location\" for the signed-in customer. A free vehicle is assigned and held at once (the one\n"
-        "with the lowest id); Staff may swap it at pick-up. The price is the quoteClass for the same arguments."
+        "with the lowest id); Staff may swap it at pick-up. The price is the quoteClass for the same arguments.\n"
+        "P7: paymentMethod and expectedTotalCents as in createReservation."
     ))
     async def create_class_reservation(self, info: Info, location_id: strawberry.ID, vehicle_class: VehicleClass, pickup_at: DateTime,
-                                       return_at: DateTime) -> Reservation:
-        async def take_hold(reservation_id: str, confirmation_code: str, stop_at: float) -> tuple[str, pricing.Price]:
+                                       return_at: DateTime, options: list[OptionInput] | None = None,
+                                       dropoff_location_id: strawberry.ID | None = None,
+                                       payment_method: PaymentMethod | None = None, expected_total_cents: int | None = None) -> Reservation:
+
+        async def take_hold(wanted: Wanted, reservation_id: str, confirmation_code: str, stop_at: float) -> Offer:
+            await wanted.check_dropoff(info, stop_at - time.monotonic())
             try:
-                vehicle_id, rate = await info.context["fleet"].create_class_hold(
-                    location_id, vehicle_class.value, pickup_at, return_at, reservation_id, stop_at - time.monotonic(), confirmation_code=confirmation_code)
+                return await info.context["fleet"].create_class_hold(
+                    location_id, vehicle_class.value, wanted.pickup_at, wanted.return_at, reservation_id, stop_at - time.monotonic(),
+                    confirmation_code=confirmation_code, dropoff_location_id=wanted.one_way_to(location_id))
             except ClassUnavailableError:
                 raise _no_vehicle_of_class(vehicle_class) from None
-            return vehicle_id, pricing.quote(rate, pickup_at, return_at)
 
         customer_id = signed_in(info)
-        pickup_at, return_at = _whole_seconds(pickup_at), _whole_seconds(return_at)
-        return await _book(info, customer_id, pickup_at, return_at, take_hold, vehicle_class.value)
+        return await _book(info, customer_id, Wanted.checked(info, pickup_at, return_at, options, dropoff_location_id), take_hold, expected_total_cents, payment_method,
+                           vehicle_class.value)
 
     @strawberry.mutation(description=(
         "P6: moves a CONFIRMED reservation of the signed-in customer to other dates, on the same vehicle. The confirmation code and\n"
         "dailyRateCents stay; days, subtotalCents, taxCents and totalCents follow the new dates. The old dates are free again.\n"
-        "The new dates may overlap the old ones."
+        "The new dates may overlap the old ones. P7: lineItems as in quoteChange; the new total is authorized on the same card;\n"
+        "expectedTotalCents as in createReservation."
     ))
-    async def change_reservation_dates(self, info: Info, confirmation_code: str, pickup_at: DateTime, return_at: DateTime) -> Reservation:
+    async def change_reservation_dates(self, info: Info, confirmation_code: str, pickup_at: DateTime, return_at: DateTime,
+                                       expected_total_cents: int | None = None) -> Reservation:
         began = time.monotonic()  # before the first read: it may wait for a connection, too
         row, pickup_at, return_at = await _changeable(info, confirmation_code, pickup_at, return_at)
         stop_at = began + CREATE_CALLS_SECONDS
         await _check_licence(info, row.customer_id, pickup_at, stop_at - time.monotonic())
-        p = pricing.quote(row.daily_rate_cents, pickup_at, return_at)  # card D2: the rate of the reservation
+        p = _new_price(row, pickup_at, return_at)
+        _check_expected(expected_total_cents, p)
         try:
             changed = await changes.replace_hold(
                 info.context["session_factory"], info.context["fleet"], row, row.vehicle_id, pickup_at, return_at, stop_at, began + CHANGE_SECONDS,
-                pickup_at=pickup_at, return_at=return_at, days=p.days, subtotal_cents=p.subtotal_cents, tax_cents=p.tax_cents,
-                total_cents=p.total_cents, still_allowed=lambda: info.context["clock"]() < row.pickup_at)
+                pickup_at=pickup_at, return_at=return_at, **models.price_columns(p), line_items=models.line_items(p), payments=info.context["payments"], still_allowed=lambda: info.context["clock"]() < row.pickup_at)
         except (VehicleUnavailableError, VehicleNotFoundError):
             now = await _find(info, confirmation_code, row.customer_id)
             if now is None or now.status != ReservationStatus.CONFIRMED.value:  # cancelled or handed over meanwhile: its old hold is gone
@@ -404,6 +601,8 @@ class Mutation:
             raise business_error("VEHICLE_UNAVAILABLE", "the vehicle is not free for the new time") from None
         except FleetError as e:
             raise _fleet_down(e) from e
+        except (DeclinedError, PaymentError) as e:
+            raise _not_paid(e) from e
         if changed is None:  # cancelled, handed over or changed at the same moment
             raise _cannot_change()
         return Reservation.from_model(changed)
@@ -420,17 +619,16 @@ class Mutation:
         row = await _cancel_confirmed(info.context["session_factory"], row.id, customer_id)
         if row is None:  # a concurrent cancel won
             raise business_error("CANNOT_CANCEL", "only a confirmed reservation before pickup can be cancelled")
-        try:
-            await info.context["fleet"].release_hold(row.hold)  # the hold as it is now: the dates may have changed meanwhile (P6)
-        except FleetError:
-            # The cancel is committed and cannot be repeated; the hold stays as an orphan (known issue, Design Doc 4.4).
-            log.warning("ReleaseHold failed for cancelled reservation %s", row.id, exc_info=True)
+        fleet = info.context["fleet"]
+        # The hold and the authorization as they are now: the dates may have changed meanwhile (P6). The cancel is committed and cannot be
+        # repeated: a hold that stays is an orphan for the hourly clean-up, the authorization is given back within a minute (pending.py).
+        _, row = await asyncio.gather(changes.release(fleet, row.hold), pending.settle(info.context["session_factory"], fleet, info.context["payments"], row))
         return Reservation.from_model(row)
 
     @strawberry.mutation(description=(
         "Staff only (P5): CONFIRMED -> ACTIVE. Fuel is in eighths of a tank, 0 to 8. The pick-up time is not checked.\n"
         "P6: vehicleId hands over another vehicle instead. Only for a reservation booked by class; the vehicle must have the same\n"
-        "class and location and be free for the whole [pickupAt, returnAt). The assigned vehicle's own id, or null, is no swap.\n"
+        "class and location and be free for the whole [pickupAt, returnAt) (P7, one-way: without an end). The assigned vehicle's own id, or null, is no swap.\n"
         "The price does not change."
     ))
     async def pick_up(self, info: Info, confirmation_code: str, odometer: int, fuel: int, vehicle_id: strawberry.ID | None = None) -> Reservation:
@@ -439,12 +637,19 @@ class Mutation:
         return await _at_the_counter(
             confirmation_code, counter.pick_up(info.context["session_factory"], confirmation_code, odometer, fuel, now, info.context["fleet"], vehicle_id))
 
-    @strawberry.mutation(description="Staff only (P5): ACTIVE -> COMPLETED; fixes the late fee and the final total.")
+    @strawberry.mutation(description=(
+        "Staff only (P5): ACTIVE -> COMPLETED; fixes the late fee and the final total.\n"
+        "P7: captures the final total, and a one-way rental's vehicle belongs to the drop-off location now."
+    ))
     async def return_vehicle(self, info: Info, confirmation_code: str, odometer: int, fuel: int) -> Reservation:
         staff_only(info)
         now = _whole_seconds(info.context["clock"]())
-        return await _at_the_counter(
-            confirmation_code, counter.return_vehicle(info.context["session_factory"], confirmation_code, odometer, fuel, now))
+        sessions, fleet = info.context["session_factory"], info.context["fleet"]
+
+        async def back() -> models.Reservation:
+            return await pending.settle(sessions, fleet, info.context["payments"], await counter.return_vehicle(sessions, confirmation_code, odometer, fuel, now))
+
+        return await _at_the_counter(confirmation_code, back())
 
     @strawberry.mutation(description=(
         "Staff only (P5): every CONFIRMED reservation whose pickupAt is more than NO_SHOW_GRACE_HOURS (default 24) ago becomes\n"
@@ -453,37 +658,46 @@ class Mutation:
     async def mark_no_shows(self, info: Info) -> int:
         staff_only(info)
         ctx = info.context
-        return await no_show.mark_no_shows(ctx["session_factory"], ctx["fleet"], ctx["clock"](), ctx["no_show_grace"])
+        return await no_show.mark_no_shows(ctx["session_factory"], ctx["fleet"], ctx["payments"], ctx["clock"](), ctx["no_show_grace"])
 
 
-async def _book(info: Info, customer_id: str, pickup_at: datetime, return_at: datetime,
-                take_hold: Callable[[str, str, float], Awaitable[tuple[str, pricing.Price]]], booked_class: str | None = None) -> Reservation:
+async def _book(info: Info, customer_id: str, wanted: Wanted, take_hold: Callable[[Wanted, str, str, float], Awaitable[Offer]],
+                expected_total_cents: int | None, payment_method: PaymentMethod | None, booked_class: str | None = None) -> Reservation:
     """Design Doc 4.2 and 4.4: hold first, then the row; a hold may outlive a reservation, never the reverse. `take_hold` gets the
-    reservation's id, its confirmation code and the time.monotonic() to be done by; it answers the vehicle and the price."""
-    _check_times(info, pickup_at, return_at)  # step 1
+    reservation's id, its confirmation code and the time.monotonic() to be done by; it answers what it has held.
+    P7: the authorization comes between the two, by the same rule."""
     began = time.monotonic()
     stop_at = began + CREATE_CALLS_SECONDS  # shared: a slow call leaves less for the next, never for the commit
-    await _check_licence(info, customer_id, pickup_at, stop_at - time.monotonic())
+    await _check_licence(info, customer_id, wanted.pickup_at, stop_at - time.monotonic())
     reservation_id = str(uuid.uuid4())  # step 4: the id exists before the hold, so the hold can be retried
     confirmation_code = new_confirmation_code()
     fleet = info.context["fleet"]
     try:
-        vehicle_id, price = await take_hold(reservation_id, confirmation_code, stop_at)
+        offer = await take_hold(wanted, reservation_id, confirmation_code, stop_at)
     except FleetError as e:
         if isinstance(e, FleetUnreachableError):  # no answer: fleet may have written the hold all the same
             with contextlib.suppress(FleetError):
                 await fleet.release_hold(reservation_id, UNDO_SECONDS)
         raise _fleet_down(e) from e
+    payments, card, authorization, authorized = info.context["payments"], (payment_method or PaymentMethod.TEST_APPROVED).value, f"{reservation_id}:auth:1", False
     try:
+        price = wanted.price(offer)
+        _check_expected(expected_total_cents, price)
+        try:
+            await changes.authorize(payments, authorization, reservation_id, price.total_cents, card, changes.AUTHORIZE_SECONDS)
+        except (DeclinedError, PaymentError) as e:
+            raise _not_paid(e) from e
+        authorized = True
         row = await _insert(info, models.Reservation(  # step 6
-            id=reservation_id, confirmation_code=confirmation_code, vehicle_id=vehicle_id, customer_id=customer_id,
-            pickup_at=pickup_at, return_at=return_at, status=ReservationStatus.CONFIRMED.value, days=price.days,
-            daily_rate_cents=price.daily_rate_cents, subtotal_cents=price.subtotal_cents, tax_cents=price.tax_cents,
-            total_cents=price.total_cents, created_at=info.context["clock"](), booked_class=booked_class,
+            id=reservation_id, confirmation_code=confirmation_code, vehicle_id=offer.vehicle_id, customer_id=customer_id,
+            pickup_at=wanted.pickup_at, return_at=wanted.return_at, status=ReservationStatus.CONFIRMED.value, **models.price_columns(price),
+            created_at=info.context["clock"](), booked_class=booked_class, line_items=models.line_items(price),
+            pickup_location_id=offer.location_id, dropoff_location_id=wanted.one_way_to(offer.location_id) or offer.location_id,
+            payment_method=card, authorization_key=authorization,
         ), began + CREATE_SECONDS)
     except Exception:
-        with contextlib.suppress(FleetError):  # then the hold is an orphan (known issue), not a double booking
-            await fleet.release_hold(reservation_id)
+        # What cannot be undone now is an orphan for the clean-up, never a double booking.
+        await asyncio.gather(changes.release(fleet, reservation_id), *([changes.void(payments, authorization, reservation_id)] if authorized else []))
         raise
     return Reservation.from_model(row)
 
@@ -501,11 +715,12 @@ async def _insert(info: Info, row: models.Reservation, stop_at: float) -> models
             except IntegrityError:
                 if attempt == CODE_ATTEMPTS:
                     raise
-        make_transient(row)  # the next session inserts it again
+        for part in (row, *row.line_items):
+            make_transient(part)  # the next session inserts it again
         row.confirmation_code = new_confirmation_code()
         try:
             await info.context["fleet"].create_hold(row.vehicle_id, row.pickup_at, row.return_at, row.id, UNDO_SECONDS,
-                                                    confirmation_code=row.confirmation_code)
+                                                    confirmation_code=row.confirmation_code, dropoff_location_id=row.one_way_to)
         except FleetError as e:
             raise _fleet_down(e) from e
     raise AssertionError("unreachable")

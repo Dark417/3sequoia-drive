@@ -127,9 +127,9 @@ async def test_a_second_change_from_an_old_read_loses(sessions, fleet, booked):
     assert not await fleet.is_free(T0 + 3 * DAY, T0 + 4 * DAY) and await fleet.is_free(T0 + 6 * DAY, T0 + 7 * DAY)
 
 
-async def test_a_no_show_releases_the_hold_of_the_new_dates(sessions, fleet, booked):
+async def test_a_no_show_releases_the_hold_of_the_new_dates(sessions, fleet, booked, payments):
     changed = await move(sessions, fleet, booked, 3, 5)
-    assert await mark_no_shows(sessions, fleet, T0 + 5 * DAY, DAY) == 1
+    assert await mark_no_shows(sessions, fleet, payments, T0 + 5 * DAY, DAY) == 1
     assert fleet.released == ["r1", changed.hold]
     assert await fleet.is_free(T0, T0 + 9 * DAY)
 

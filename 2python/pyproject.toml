@@ -27,7 +27,7 @@ dev = [
 ]
 
 [tool.setuptools.packages.find]
-include = ["api_gateway*", "booking_service*", "user_service*", "fleet_service*", "local_cache*", "sequoia_common*", "sequoia_proto*"]
+include = ["api_gateway*", "booking_service*", "user_service*", "fleet_service*", "payment_service*", "local_cache*", "sequoia_common*", "sequoia_proto*"]
 
 [tool.setuptools.package-data]
 sequoia_common = ["policies.json"]

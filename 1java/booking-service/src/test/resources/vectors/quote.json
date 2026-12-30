@@ -8,7 +8,11 @@
   "days": 1,
   "subtotalCents": 0,
   "taxCents": 0,
-  "totalCents": 0
+  "totalCents": 0,
+  "items": {
+   "RENTAL": 0,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 1,
@@ -19,7 +23,11 @@
   "days": 1,
   "subtotalCents": 1,
   "taxCents": 0,
-  "totalCents": 1
+  "totalCents": 1,
+  "items": {
+   "RENTAL": 1,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 2,
@@ -30,7 +38,11 @@
   "days": 1,
   "subtotalCents": 2,
   "taxCents": 0,
-  "totalCents": 2
+  "totalCents": 2,
+  "items": {
+   "RENTAL": 2,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 3,
@@ -41,7 +53,11 @@
   "days": 1,
   "subtotalCents": 3,
   "taxCents": 0,
-  "totalCents": 3
+  "totalCents": 3,
+  "items": {
+   "RENTAL": 3,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 4,
@@ -52,7 +68,11 @@
   "days": 1,
   "subtotalCents": 4,
   "taxCents": 0,
-  "totalCents": 4
+  "totalCents": 4,
+  "items": {
+   "RENTAL": 4,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 5,
@@ -63,7 +83,11 @@
   "days": 1,
   "subtotalCents": 5,
   "taxCents": 0,
-  "totalCents": 5
+  "totalCents": 5,
+  "items": {
+   "RENTAL": 5,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 6,
@@ -74,7 +98,11 @@
   "days": 1,
   "subtotalCents": 6,
   "taxCents": 0,
-  "totalCents": 6
+  "totalCents": 6,
+  "items": {
+   "RENTAL": 6,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 7,
@@ -85,7 +113,11 @@
   "days": 1,
   "subtotalCents": 7,
   "taxCents": 1,
-  "totalCents": 8
+  "totalCents": 8,
+  "items": {
+   "RENTAL": 7,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 11,
@@ -96,7 +128,11 @@
   "days": 1,
   "subtotalCents": 11,
   "taxCents": 1,
-  "totalCents": 12
+  "totalCents": 12,
+  "items": {
+   "RENTAL": 11,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 12,
@@ -107,7 +143,11 @@
   "days": 1,
   "subtotalCents": 12,
   "taxCents": 1,
-  "totalCents": 13
+  "totalCents": 13,
+  "items": {
+   "RENTAL": 12,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 13,
@@ -118,7 +158,11 @@
   "days": 1,
   "subtotalCents": 13,
   "taxCents": 1,
-  "totalCents": 14
+  "totalCents": 14,
+  "items": {
+   "RENTAL": 13,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 19,
@@ -129,7 +173,11 @@
   "days": 1,
   "subtotalCents": 19,
   "taxCents": 2,
-  "totalCents": 21
+  "totalCents": 21,
+  "items": {
+   "RENTAL": 19,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 20,
@@ -140,7 +188,11 @@
   "days": 1,
   "subtotalCents": 20,
   "taxCents": 2,
-  "totalCents": 22
+  "totalCents": 22,
+  "items": {
+   "RENTAL": 20,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 39,
@@ -151,7 +203,11 @@
   "days": 1,
   "subtotalCents": 39,
   "taxCents": 3,
-  "totalCents": 42
+  "totalCents": 42,
+  "items": {
+   "RENTAL": 39,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 40,
@@ -162,7 +218,11 @@
   "days": 1,
   "subtotalCents": 40,
   "taxCents": 3,
-  "totalCents": 43
+  "totalCents": 43,
+  "items": {
+   "RENTAL": 40,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 41,
@@ -173,7 +233,11 @@
   "days": 1,
   "subtotalCents": 41,
   "taxCents": 3,
-  "totalCents": 44
+  "totalCents": 44,
+  "items": {
+   "RENTAL": 41,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 3999,
@@ -184,7 +248,11 @@
   "days": 1,
   "subtotalCents": 3999,
   "taxCents": 330,
-  "totalCents": 4329
+  "totalCents": 4329,
+  "items": {
+   "RENTAL": 3999,
+   "TAX": 330
+  }
  },
  {
   "dailyRateCents": 4999,
@@ -195,7 +263,11 @@
   "days": 1,
   "subtotalCents": 4999,
   "taxCents": 412,
-  "totalCents": 5411
+  "totalCents": 5411,
+  "items": {
+   "RENTAL": 4999,
+   "TAX": 412
+  }
  },
  {
   "dailyRateCents": 5000,
@@ -206,7 +278,11 @@
   "days": 1,
   "subtotalCents": 5000,
   "taxCents": 413,
-  "totalCents": 5413
+  "totalCents": 5413,
+  "items": {
+   "RENTAL": 5000,
+   "TAX": 413
+  }
  },
  {
   "dailyRateCents": 5001,
@@ -217,7 +293,11 @@
   "days": 1,
   "subtotalCents": 5001,
   "taxCents": 413,
-  "totalCents": 5414
+  "totalCents": 5414,
+  "items": {
+   "RENTAL": 5001,
+   "TAX": 413
+  }
  },
  {
   "dailyRateCents": 12345,
@@ -228,7 +308,11 @@
   "days": 1,
   "subtotalCents": 12345,
   "taxCents": 1018,
-  "totalCents": 13363
+  "totalCents": 13363,
+  "items": {
+   "RENTAL": 12345,
+   "TAX": 1018
+  }
  },
  {
   "dailyRateCents": 2147483647,
@@ -239,7 +323,11 @@
   "days": 1,
   "subtotalCents": 2147483647,
   "taxCents": 177167401,
-  "totalCents": 2324651048
+  "totalCents": 2324651048,
+  "items": {
+   "RENTAL": 2147483647,
+   "TAX": 177167401
+  }
  },
  {
   "dailyRateCents": 0,
@@ -250,7 +338,11 @@
   "days": 1,
   "subtotalCents": 0,
   "taxCents": 0,
-  "totalCents": 0
+  "totalCents": 0,
+  "items": {
+   "RENTAL": 0,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 1,
@@ -261,7 +353,11 @@
   "days": 1,
   "subtotalCents": 1,
   "taxCents": 0,
-  "totalCents": 1
+  "totalCents": 1,
+  "items": {
+   "RENTAL": 1,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 2,
@@ -272,7 +368,11 @@
   "days": 1,
   "subtotalCents": 2,
   "taxCents": 0,
-  "totalCents": 2
+  "totalCents": 2,
+  "items": {
+   "RENTAL": 2,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 3,
@@ -283,7 +383,11 @@
   "days": 1,
   "subtotalCents": 3,
   "taxCents": 0,
-  "totalCents": 3
+  "totalCents": 3,
+  "items": {
+   "RENTAL": 3,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 4,
@@ -294,7 +398,11 @@
   "days": 1,
   "subtotalCents": 4,
   "taxCents": 0,
-  "totalCents": 4
+  "totalCents": 4,
+  "items": {
+   "RENTAL": 4,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 5,
@@ -305,7 +413,11 @@
   "days": 1,
   "subtotalCents": 5,
   "taxCents": 0,
-  "totalCents": 5
+  "totalCents": 5,
+  "items": {
+   "RENTAL": 5,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 6,
@@ -316,7 +428,11 @@
   "days": 1,
   "subtotalCents": 6,
   "taxCents": 0,
-  "totalCents": 6
+  "totalCents": 6,
+  "items": {
+   "RENTAL": 6,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 7,
@@ -327,7 +443,11 @@
   "days": 1,
   "subtotalCents": 7,
   "taxCents": 1,
-  "totalCents": 8
+  "totalCents": 8,
+  "items": {
+   "RENTAL": 7,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 11,
@@ -338,7 +458,11 @@
   "days": 1,
   "subtotalCents": 11,
   "taxCents": 1,
-  "totalCents": 12
+  "totalCents": 12,
+  "items": {
+   "RENTAL": 11,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 12,
@@ -349,7 +473,11 @@
   "days": 1,
   "subtotalCents": 12,
   "taxCents": 1,
-  "totalCents": 13
+  "totalCents": 13,
+  "items": {
+   "RENTAL": 12,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 13,
@@ -360,7 +488,11 @@
   "days": 1,
   "subtotalCents": 13,
   "taxCents": 1,
-  "totalCents": 14
+  "totalCents": 14,
+  "items": {
+   "RENTAL": 13,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 19,
@@ -371,7 +503,11 @@
   "days": 1,
   "subtotalCents": 19,
   "taxCents": 2,
-  "totalCents": 21
+  "totalCents": 21,
+  "items": {
+   "RENTAL": 19,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 20,
@@ -382,7 +518,11 @@
   "days": 1,
   "subtotalCents": 20,
   "taxCents": 2,
-  "totalCents": 22
+  "totalCents": 22,
+  "items": {
+   "RENTAL": 20,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 39,
@@ -393,7 +533,11 @@
   "days": 1,
   "subtotalCents": 39,
   "taxCents": 3,
-  "totalCents": 42
+  "totalCents": 42,
+  "items": {
+   "RENTAL": 39,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 40,
@@ -404,7 +548,11 @@
   "days": 1,
   "subtotalCents": 40,
   "taxCents": 3,
-  "totalCents": 43
+  "totalCents": 43,
+  "items": {
+   "RENTAL": 40,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 41,
@@ -415,7 +563,11 @@
   "days": 1,
   "subtotalCents": 41,
   "taxCents": 3,
-  "totalCents": 44
+  "totalCents": 44,
+  "items": {
+   "RENTAL": 41,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 3999,
@@ -426,7 +578,11 @@
   "days": 1,
   "subtotalCents": 3999,
   "taxCents": 330,
-  "totalCents": 4329
+  "totalCents": 4329,
+  "items": {
+   "RENTAL": 3999,
+   "TAX": 330
+  }
  },
  {
   "dailyRateCents": 4999,
@@ -437,7 +593,11 @@
   "days": 1,
   "subtotalCents": 4999,
   "taxCents": 412,
-  "totalCents": 5411
+  "totalCents": 5411,
+  "items": {
+   "RENTAL": 4999,
+   "TAX": 412
+  }
  },
  {
   "dailyRateCents": 5000,
@@ -448,7 +608,11 @@
   "days": 1,
   "subtotalCents": 5000,
   "taxCents": 413,
-  "totalCents": 5413
+  "totalCents": 5413,
+  "items": {
+   "RENTAL": 5000,
+   "TAX": 413
+  }
  },
  {
   "dailyRateCents": 5001,
@@ -459,7 +623,11 @@
   "days": 1,
   "subtotalCents": 5001,
   "taxCents": 413,
-  "totalCents": 5414
+  "totalCents": 5414,
+  "items": {
+   "RENTAL": 5001,
+   "TAX": 413
+  }
  },
  {
   "dailyRateCents": 12345,
@@ -470,7 +638,11 @@
   "days": 1,
   "subtotalCents": 12345,
   "taxCents": 1018,
-  "totalCents": 13363
+  "totalCents": 13363,
+  "items": {
+   "RENTAL": 12345,
+   "TAX": 1018
+  }
  },
  {
   "dailyRateCents": 2147483647,
@@ -481,7 +653,11 @@
   "days": 1,
   "subtotalCents": 2147483647,
   "taxCents": 177167401,
-  "totalCents": 2324651048
+  "totalCents": 2324651048,
+  "items": {
+   "RENTAL": 2147483647,
+   "TAX": 177167401
+  }
  },
  {
   "dailyRateCents": 0,
@@ -492,7 +668,11 @@
   "days": 1,
   "subtotalCents": 0,
   "taxCents": 0,
-  "totalCents": 0
+  "totalCents": 0,
+  "items": {
+   "RENTAL": 0,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 1,
@@ -503,7 +683,11 @@
   "days": 1,
   "subtotalCents": 1,
   "taxCents": 0,
-  "totalCents": 1
+  "totalCents": 1,
+  "items": {
+   "RENTAL": 1,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 2,
@@ -514,7 +698,11 @@
   "days": 1,
   "subtotalCents": 2,
   "taxCents": 0,
-  "totalCents": 2
+  "totalCents": 2,
+  "items": {
+   "RENTAL": 2,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 3,
@@ -525,7 +713,11 @@
   "days": 1,
   "subtotalCents": 3,
   "taxCents": 0,
-  "totalCents": 3
+  "totalCents": 3,
+  "items": {
+   "RENTAL": 3,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 4,
@@ -536,7 +728,11 @@
   "days": 1,
   "subtotalCents": 4,
   "taxCents": 0,
-  "totalCents": 4
+  "totalCents": 4,
+  "items": {
+   "RENTAL": 4,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 5,
@@ -547,7 +743,11 @@
   "days": 1,
   "subtotalCents": 5,
   "taxCents": 0,
-  "totalCents": 5
+  "totalCents": 5,
+  "items": {
+   "RENTAL": 5,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 6,
@@ -558,7 +758,11 @@
   "days": 1,
   "subtotalCents": 6,
   "taxCents": 0,
-  "totalCents": 6
+  "totalCents": 6,
+  "items": {
+   "RENTAL": 6,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 7,
@@ -569,7 +773,11 @@
   "days": 1,
   "subtotalCents": 7,
   "taxCents": 1,
-  "totalCents": 8
+  "totalCents": 8,
+  "items": {
+   "RENTAL": 7,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 11,
@@ -580,7 +788,11 @@
   "days": 1,
   "subtotalCents": 11,
   "taxCents": 1,
-  "totalCents": 12
+  "totalCents": 12,
+  "items": {
+   "RENTAL": 11,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 12,
@@ -591,7 +803,11 @@
   "days": 1,
   "subtotalCents": 12,
   "taxCents": 1,
-  "totalCents": 13
+  "totalCents": 13,
+  "items": {
+   "RENTAL": 12,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 13,
@@ -602,7 +818,11 @@
   "days": 1,
   "subtotalCents": 13,
   "taxCents": 1,
-  "totalCents": 14
+  "totalCents": 14,
+  "items": {
+   "RENTAL": 13,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 19,
@@ -613,7 +833,11 @@
   "days": 1,
   "subtotalCents": 19,
   "taxCents": 2,
-  "totalCents": 21
+  "totalCents": 21,
+  "items": {
+   "RENTAL": 19,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 20,
@@ -624,7 +848,11 @@
   "days": 1,
   "subtotalCents": 20,
   "taxCents": 2,
-  "totalCents": 22
+  "totalCents": 22,
+  "items": {
+   "RENTAL": 20,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 39,
@@ -635,7 +863,11 @@
   "days": 1,
   "subtotalCents": 39,
   "taxCents": 3,
-  "totalCents": 42
+  "totalCents": 42,
+  "items": {
+   "RENTAL": 39,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 40,
@@ -646,7 +878,11 @@
   "days": 1,
   "subtotalCents": 40,
   "taxCents": 3,
-  "totalCents": 43
+  "totalCents": 43,
+  "items": {
+   "RENTAL": 40,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 41,
@@ -657,7 +893,11 @@
   "days": 1,
   "subtotalCents": 41,
   "taxCents": 3,
-  "totalCents": 44
+  "totalCents": 44,
+  "items": {
+   "RENTAL": 41,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 3999,
@@ -668,7 +908,11 @@
   "days": 1,
   "subtotalCents": 3999,
   "taxCents": 330,
-  "totalCents": 4329
+  "totalCents": 4329,
+  "items": {
+   "RENTAL": 3999,
+   "TAX": 330
+  }
  },
  {
   "dailyRateCents": 4999,
@@ -679,7 +923,11 @@
   "days": 1,
   "subtotalCents": 4999,
   "taxCents": 412,
-  "totalCents": 5411
+  "totalCents": 5411,
+  "items": {
+   "RENTAL": 4999,
+   "TAX": 412
+  }
  },
  {
   "dailyRateCents": 5000,
@@ -690,7 +938,11 @@
   "days": 1,
   "subtotalCents": 5000,
   "taxCents": 413,
-  "totalCents": 5413
+  "totalCents": 5413,
+  "items": {
+   "RENTAL": 5000,
+   "TAX": 413
+  }
  },
  {
   "dailyRateCents": 5001,
@@ -701,7 +953,11 @@
   "days": 1,
   "subtotalCents": 5001,
   "taxCents": 413,
-  "totalCents": 5414
+  "totalCents": 5414,
+  "items": {
+   "RENTAL": 5001,
+   "TAX": 413
+  }
  },
  {
   "dailyRateCents": 12345,
@@ -712,7 +968,11 @@
   "days": 1,
   "subtotalCents": 12345,
   "taxCents": 1018,
-  "totalCents": 13363
+  "totalCents": 13363,
+  "items": {
+   "RENTAL": 12345,
+   "TAX": 1018
+  }
  },
  {
   "dailyRateCents": 2147483647,
@@ -723,7 +983,11 @@
   "days": 1,
   "subtotalCents": 2147483647,
   "taxCents": 177167401,
-  "totalCents": 2324651048
+  "totalCents": 2324651048,
+  "items": {
+   "RENTAL": 2147483647,
+   "TAX": 177167401
+  }
  },
  {
   "dailyRateCents": 0,
@@ -734,7 +998,11 @@
   "days": 1,
   "subtotalCents": 0,
   "taxCents": 0,
-  "totalCents": 0
+  "totalCents": 0,
+  "items": {
+   "RENTAL": 0,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 1,
@@ -745,7 +1013,11 @@
   "days": 1,
   "subtotalCents": 1,
   "taxCents": 0,
-  "totalCents": 1
+  "totalCents": 1,
+  "items": {
+   "RENTAL": 1,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 2,
@@ -756,7 +1028,11 @@
   "days": 1,
   "subtotalCents": 2,
   "taxCents": 0,
-  "totalCents": 2
+  "totalCents": 2,
+  "items": {
+   "RENTAL": 2,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 3,
@@ -767,7 +1043,11 @@
   "days": 1,
   "subtotalCents": 3,
   "taxCents": 0,
-  "totalCents": 3
+  "totalCents": 3,
+  "items": {
+   "RENTAL": 3,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 4,
@@ -778,7 +1058,11 @@
   "days": 1,
   "subtotalCents": 4,
   "taxCents": 0,
-  "totalCents": 4
+  "totalCents": 4,
+  "items": {
+   "RENTAL": 4,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 5,
@@ -789,7 +1073,11 @@
   "days": 1,
   "subtotalCents": 5,
   "taxCents": 0,
-  "totalCents": 5
+  "totalCents": 5,
+  "items": {
+   "RENTAL": 5,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 6,
@@ -800,7 +1088,11 @@
   "days": 1,
   "subtotalCents": 6,
   "taxCents": 0,
-  "totalCents": 6
+  "totalCents": 6,
+  "items": {
+   "RENTAL": 6,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 7,
@@ -811,7 +1103,11 @@
   "days": 1,
   "subtotalCents": 7,
   "taxCents": 1,
-  "totalCents": 8
+  "totalCents": 8,
+  "items": {
+   "RENTAL": 7,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 11,
@@ -822,7 +1118,11 @@
   "days": 1,
   "subtotalCents": 11,
   "taxCents": 1,
-  "totalCents": 12
+  "totalCents": 12,
+  "items": {
+   "RENTAL": 11,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 12,
@@ -833,7 +1133,11 @@
   "days": 1,
   "subtotalCents": 12,
   "taxCents": 1,
-  "totalCents": 13
+  "totalCents": 13,
+  "items": {
+   "RENTAL": 12,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 13,
@@ -844,7 +1148,11 @@
   "days": 1,
   "subtotalCents": 13,
   "taxCents": 1,
-  "totalCents": 14
+  "totalCents": 14,
+  "items": {
+   "RENTAL": 13,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 19,
@@ -855,7 +1163,11 @@
   "days": 1,
   "subtotalCents": 19,
   "taxCents": 2,
-  "totalCents": 21
+  "totalCents": 21,
+  "items": {
+   "RENTAL": 19,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 20,
@@ -866,7 +1178,11 @@
   "days": 1,
   "subtotalCents": 20,
   "taxCents": 2,
-  "totalCents": 22
+  "totalCents": 22,
+  "items": {
+   "RENTAL": 20,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 39,
@@ -877,7 +1193,11 @@
   "days": 1,
   "subtotalCents": 39,
   "taxCents": 3,
-  "totalCents": 42
+  "totalCents": 42,
+  "items": {
+   "RENTAL": 39,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 40,
@@ -888,7 +1208,11 @@
   "days": 1,
   "subtotalCents": 40,
   "taxCents": 3,
-  "totalCents": 43
+  "totalCents": 43,
+  "items": {
+   "RENTAL": 40,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 41,
@@ -899,7 +1223,11 @@
   "days": 1,
   "subtotalCents": 41,
   "taxCents": 3,
-  "totalCents": 44
+  "totalCents": 44,
+  "items": {
+   "RENTAL": 41,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 3999,
@@ -910,7 +1238,11 @@
   "days": 1,
   "subtotalCents": 3999,
   "taxCents": 330,
-  "totalCents": 4329
+  "totalCents": 4329,
+  "items": {
+   "RENTAL": 3999,
+   "TAX": 330
+  }
  },
  {
   "dailyRateCents": 4999,
@@ -921,7 +1253,11 @@
   "days": 1,
   "subtotalCents": 4999,
   "taxCents": 412,
-  "totalCents": 5411
+  "totalCents": 5411,
+  "items": {
+   "RENTAL": 4999,
+   "TAX": 412
+  }
  },
  {
   "dailyRateCents": 5000,
@@ -932,7 +1268,11 @@
   "days": 1,
   "subtotalCents": 5000,
   "taxCents": 413,
-  "totalCents": 5413
+  "totalCents": 5413,
+  "items": {
+   "RENTAL": 5000,
+   "TAX": 413
+  }
  },
  {
   "dailyRateCents": 5001,
@@ -943,7 +1283,11 @@
   "days": 1,
   "subtotalCents": 5001,
   "taxCents": 413,
-  "totalCents": 5414
+  "totalCents": 5414,
+  "items": {
+   "RENTAL": 5001,
+   "TAX": 413
+  }
  },
  {
   "dailyRateCents": 12345,
@@ -954,7 +1298,11 @@
   "days": 1,
   "subtotalCents": 12345,
   "taxCents": 1018,
-  "totalCents": 13363
+  "totalCents": 13363,
+  "items": {
+   "RENTAL": 12345,
+   "TAX": 1018
+  }
  },
  {
   "dailyRateCents": 2147483647,
@@ -965,7 +1313,11 @@
   "days": 1,
   "subtotalCents": 2147483647,
   "taxCents": 177167401,
-  "totalCents": 2324651048
+  "totalCents": 2324651048,
+  "items": {
+   "RENTAL": 2147483647,
+   "TAX": 177167401
+  }
  },
  {
   "dailyRateCents": 0,
@@ -976,7 +1328,11 @@
   "days": 2,
   "subtotalCents": 0,
   "taxCents": 0,
-  "totalCents": 0
+  "totalCents": 0,
+  "items": {
+   "RENTAL": 0,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 1,
@@ -987,7 +1343,11 @@
   "days": 2,
   "subtotalCents": 2,
   "taxCents": 0,
-  "totalCents": 2
+  "totalCents": 2,
+  "items": {
+   "RENTAL": 2,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 2,
@@ -998,7 +1358,11 @@
   "days": 2,
   "subtotalCents": 4,
   "taxCents": 0,
-  "totalCents": 4
+  "totalCents": 4,
+  "items": {
+   "RENTAL": 4,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 3,
@@ -1009,7 +1373,11 @@
   "days": 2,
   "subtotalCents": 6,
   "taxCents": 0,
-  "totalCents": 6
+  "totalCents": 6,
+  "items": {
+   "RENTAL": 6,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 4,
@@ -1020,7 +1388,11 @@
   "days": 2,
   "subtotalCents": 8,
   "taxCents": 1,
-  "totalCents": 9
+  "totalCents": 9,
+  "items": {
+   "RENTAL": 8,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 5,
@@ -1031,7 +1403,11 @@
   "days": 2,
   "subtotalCents": 10,
   "taxCents": 1,
-  "totalCents": 11
+  "totalCents": 11,
+  "items": {
+   "RENTAL": 10,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 6,
@@ -1042,7 +1418,11 @@
   "days": 2,
   "subtotalCents": 12,
   "taxCents": 1,
-  "totalCents": 13
+  "totalCents": 13,
+  "items": {
+   "RENTAL": 12,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 7,
@@ -1053,7 +1433,11 @@
   "days": 2,
   "subtotalCents": 14,
   "taxCents": 1,
-  "totalCents": 15
+  "totalCents": 15,
+  "items": {
+   "RENTAL": 14,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 11,
@@ -1064,7 +1448,11 @@
   "days": 2,
   "subtotalCents": 22,
   "taxCents": 2,
-  "totalCents": 24
+  "totalCents": 24,
+  "items": {
+   "RENTAL": 22,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 12,
@@ -1075,7 +1463,11 @@
   "days": 2,
   "subtotalCents": 24,
   "taxCents": 2,
-  "totalCents": 26
+  "totalCents": 26,
+  "items": {
+   "RENTAL": 24,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 13,
@@ -1086,7 +1478,11 @@
   "days": 2,
   "subtotalCents": 26,
   "taxCents": 2,
-  "totalCents": 28
+  "totalCents": 28,
+  "items": {
+   "RENTAL": 26,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 19,
@@ -1097,7 +1493,11 @@
   "days": 2,
   "subtotalCents": 38,
   "taxCents": 3,
-  "totalCents": 41
+  "totalCents": 41,
+  "items": {
+   "RENTAL": 38,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 20,
@@ -1108,7 +1508,11 @@
   "days": 2,
   "subtotalCents": 40,
   "taxCents": 3,
-  "totalCents": 43
+  "totalCents": 43,
+  "items": {
+   "RENTAL": 40,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 39,
@@ -1119,7 +1523,11 @@
   "days": 2,
   "subtotalCents": 78,
   "taxCents": 6,
-  "totalCents": 84
+  "totalCents": 84,
+  "items": {
+   "RENTAL": 78,
+   "TAX": 6
+  }
  },
  {
   "dailyRateCents": 40,
@@ -1130,7 +1538,11 @@
   "days": 2,
   "subtotalCents": 80,
   "taxCents": 7,
-  "totalCents": 87
+  "totalCents": 87,
+  "items": {
+   "RENTAL": 80,
+   "TAX": 7
+  }
  },
  {
   "dailyRateCents": 41,
@@ -1141,7 +1553,11 @@
   "days": 2,
   "subtotalCents": 82,
   "taxCents": 7,
-  "totalCents": 89
+  "totalCents": 89,
+  "items": {
+   "RENTAL": 82,
+   "TAX": 7
+  }
  },
  {
   "dailyRateCents": 3999,
@@ -1152,7 +1568,11 @@
   "days": 2,
   "subtotalCents": 7998,
   "taxCents": 660,
-  "totalCents": 8658
+  "totalCents": 8658,
+  "items": {
+   "RENTAL": 7998,
+   "TAX": 660
+  }
  },
  {
   "dailyRateCents": 4999,
@@ -1163,7 +1583,11 @@
   "days": 2,
   "subtotalCents": 9998,
   "taxCents": 825,
-  "totalCents": 10823
+  "totalCents": 10823,
+  "items": {
+   "RENTAL": 9998,
+   "TAX": 825
+  }
  },
  {
   "dailyRateCents": 5000,
@@ -1174,7 +1598,11 @@
   "days": 2,
   "subtotalCents": 10000,
   "taxCents": 825,
-  "totalCents": 10825
+  "totalCents": 10825,
+  "items": {
+   "RENTAL": 10000,
+   "TAX": 825
+  }
  },
  {
   "dailyRateCents": 5001,
@@ -1185,7 +1613,11 @@
   "days": 2,
   "subtotalCents": 10002,
   "taxCents": 825,
-  "totalCents": 10827
+  "totalCents": 10827,
+  "items": {
+   "RENTAL": 10002,
+   "TAX": 825
+  }
  },
  {
   "dailyRateCents": 12345,
@@ -1196,7 +1628,11 @@
   "days": 2,
   "subtotalCents": 24690,
   "taxCents": 2037,
-  "totalCents": 26727
+  "totalCents": 26727,
+  "items": {
+   "RENTAL": 24690,
+   "TAX": 2037
+  }
  },
  {
   "dailyRateCents": 2147483647,
@@ -1207,7 +1643,11 @@
   "days": 2,
   "subtotalCents": 4294967294,
   "taxCents": 354334802,
-  "totalCents": 4649302096
+  "totalCents": 4649302096,
+  "items": {
+   "RENTAL": 4294967294,
+   "TAX": 354334802
+  }
  },
  {
   "dailyRateCents": 0,
@@ -1218,7 +1658,11 @@
   "days": 2,
   "subtotalCents": 0,
   "taxCents": 0,
-  "totalCents": 0
+  "totalCents": 0,
+  "items": {
+   "RENTAL": 0,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 1,
@@ -1229,7 +1673,11 @@
   "days": 2,
   "subtotalCents": 2,
   "taxCents": 0,
-  "totalCents": 2
+  "totalCents": 2,
+  "items": {
+   "RENTAL": 2,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 2,
@@ -1240,7 +1688,11 @@
   "days": 2,
   "subtotalCents": 4,
   "taxCents": 0,
-  "totalCents": 4
+  "totalCents": 4,
+  "items": {
+   "RENTAL": 4,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 3,
@@ -1251,7 +1703,11 @@
   "days": 2,
   "subtotalCents": 6,
   "taxCents": 0,
-  "totalCents": 6
+  "totalCents": 6,
+  "items": {
+   "RENTAL": 6,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 4,
@@ -1262,7 +1718,11 @@
   "days": 2,
   "subtotalCents": 8,
   "taxCents": 1,
-  "totalCents": 9
+  "totalCents": 9,
+  "items": {
+   "RENTAL": 8,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 5,
@@ -1273,7 +1733,11 @@
   "days": 2,
   "subtotalCents": 10,
   "taxCents": 1,
-  "totalCents": 11
+  "totalCents": 11,
+  "items": {
+   "RENTAL": 10,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 6,
@@ -1284,7 +1748,11 @@
   "days": 2,
   "subtotalCents": 12,
   "taxCents": 1,
-  "totalCents": 13
+  "totalCents": 13,
+  "items": {
+   "RENTAL": 12,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 7,
@@ -1295,7 +1763,11 @@
   "days": 2,
   "subtotalCents": 14,
   "taxCents": 1,
-  "totalCents": 15
+  "totalCents": 15,
+  "items": {
+   "RENTAL": 14,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 11,
@@ -1306,7 +1778,11 @@
   "days": 2,
   "subtotalCents": 22,
   "taxCents": 2,
-  "totalCents": 24
+  "totalCents": 24,
+  "items": {
+   "RENTAL": 22,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 12,
@@ -1317,7 +1793,11 @@
   "days": 2,
   "subtotalCents": 24,
   "taxCents": 2,
-  "totalCents": 26
+  "totalCents": 26,
+  "items": {
+   "RENTAL": 24,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 13,
@@ -1328,7 +1808,11 @@
   "days": 2,
   "subtotalCents": 26,
   "taxCents": 2,
-  "totalCents": 28
+  "totalCents": 28,
+  "items": {
+   "RENTAL": 26,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 19,
@@ -1339,7 +1823,11 @@
   "days": 2,
   "subtotalCents": 38,
   "taxCents": 3,
-  "totalCents": 41
+  "totalCents": 41,
+  "items": {
+   "RENTAL": 38,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 20,
@@ -1350,7 +1838,11 @@
   "days": 2,
   "subtotalCents": 40,
   "taxCents": 3,
-  "totalCents": 43
+  "totalCents": 43,
+  "items": {
+   "RENTAL": 40,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 39,
@@ -1361,7 +1853,11 @@
   "days": 2,
   "subtotalCents": 78,
   "taxCents": 6,
-  "totalCents": 84
+  "totalCents": 84,
+  "items": {
+   "RENTAL": 78,
+   "TAX": 6
+  }
  },
  {
   "dailyRateCents": 40,
@@ -1372,7 +1868,11 @@
   "days": 2,
   "subtotalCents": 80,
   "taxCents": 7,
-  "totalCents": 87
+  "totalCents": 87,
+  "items": {
+   "RENTAL": 80,
+   "TAX": 7
+  }
  },
  {
   "dailyRateCents": 41,
@@ -1383,7 +1883,11 @@
   "days": 2,
   "subtotalCents": 82,
   "taxCents": 7,
-  "totalCents": 89
+  "totalCents": 89,
+  "items": {
+   "RENTAL": 82,
+   "TAX": 7
+  }
  },
  {
   "dailyRateCents": 3999,
@@ -1394,7 +1898,11 @@
   "days": 2,
   "subtotalCents": 7998,
   "taxCents": 660,
-  "totalCents": 8658
+  "totalCents": 8658,
+  "items": {
+   "RENTAL": 7998,
+   "TAX": 660
+  }
  },
  {
   "dailyRateCents": 4999,
@@ -1405,7 +1913,11 @@
   "days": 2,
   "subtotalCents": 9998,
   "taxCents": 825,
-  "totalCents": 10823
+  "totalCents": 10823,
+  "items": {
+   "RENTAL": 9998,
+   "TAX": 825
+  }
  },
  {
   "dailyRateCents": 5000,
@@ -1416,7 +1928,11 @@
   "days": 2,
   "subtotalCents": 10000,
   "taxCents": 825,
-  "totalCents": 10825
+  "totalCents": 10825,
+  "items": {
+   "RENTAL": 10000,
+   "TAX": 825
+  }
  },
  {
   "dailyRateCents": 5001,
@@ -1427,7 +1943,11 @@
   "days": 2,
   "subtotalCents": 10002,
   "taxCents": 825,
-  "totalCents": 10827
+  "totalCents": 10827,
+  "items": {
+   "RENTAL": 10002,
+   "TAX": 825
+  }
  },
  {
   "dailyRateCents": 12345,
@@ -1438,7 +1958,11 @@
   "days": 2,
   "subtotalCents": 24690,
   "taxCents": 2037,
-  "totalCents": 26727
+  "totalCents": 26727,
+  "items": {
+   "RENTAL": 24690,
+   "TAX": 2037
+  }
  },
  {
   "dailyRateCents": 2147483647,
@@ -1449,7 +1973,11 @@
   "days": 2,
   "subtotalCents": 4294967294,
   "taxCents": 354334802,
-  "totalCents": 4649302096
+  "totalCents": 4649302096,
+  "items": {
+   "RENTAL": 4294967294,
+   "TAX": 354334802
+  }
  },
  {
   "dailyRateCents": 0,
@@ -1460,7 +1988,11 @@
   "days": 4,
   "subtotalCents": 0,
   "taxCents": 0,
-  "totalCents": 0
+  "totalCents": 0,
+  "items": {
+   "RENTAL": 0,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 1,
@@ -1471,7 +2003,11 @@
   "days": 4,
   "subtotalCents": 4,
   "taxCents": 0,
-  "totalCents": 4
+  "totalCents": 4,
+  "items": {
+   "RENTAL": 4,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 2,
@@ -1482,7 +2018,11 @@
   "days": 4,
   "subtotalCents": 8,
   "taxCents": 1,
-  "totalCents": 9
+  "totalCents": 9,
+  "items": {
+   "RENTAL": 8,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 3,
@@ -1493,7 +2033,11 @@
   "days": 4,
   "subtotalCents": 12,
   "taxCents": 1,
-  "totalCents": 13
+  "totalCents": 13,
+  "items": {
+   "RENTAL": 12,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 4,
@@ -1504,7 +2048,11 @@
   "days": 4,
   "subtotalCents": 16,
   "taxCents": 1,
-  "totalCents": 17
+  "totalCents": 17,
+  "items": {
+   "RENTAL": 16,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 5,
@@ -1515,7 +2063,11 @@
   "days": 4,
   "subtotalCents": 20,
   "taxCents": 2,
-  "totalCents": 22
+  "totalCents": 22,
+  "items": {
+   "RENTAL": 20,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 6,
@@ -1526,7 +2078,11 @@
   "days": 4,
   "subtotalCents": 24,
   "taxCents": 2,
-  "totalCents": 26
+  "totalCents": 26,
+  "items": {
+   "RENTAL": 24,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 7,
@@ -1537,7 +2093,11 @@
   "days": 4,
   "subtotalCents": 28,
   "taxCents": 2,
-  "totalCents": 30
+  "totalCents": 30,
+  "items": {
+   "RENTAL": 28,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 11,
@@ -1548,7 +2108,11 @@
   "days": 4,
   "subtotalCents": 44,
   "taxCents": 4,
-  "totalCents": 48
+  "totalCents": 48,
+  "items": {
+   "RENTAL": 44,
+   "TAX": 4
+  }
  },
  {
   "dailyRateCents": 12,
@@ -1559,7 +2123,11 @@
   "days": 4,
   "subtotalCents": 48,
   "taxCents": 4,
-  "totalCents": 52
+  "totalCents": 52,
+  "items": {
+   "RENTAL": 48,
+   "TAX": 4
+  }
  },
  {
   "dailyRateCents": 13,
@@ -1570,7 +2138,11 @@
   "days": 4,
   "subtotalCents": 52,
   "taxCents": 4,
-  "totalCents": 56
+  "totalCents": 56,
+  "items": {
+   "RENTAL": 52,
+   "TAX": 4
+  }
  },
  {
   "dailyRateCents": 19,
@@ -1581,7 +2153,11 @@
   "days": 4,
   "subtotalCents": 76,
   "taxCents": 6,
-  "totalCents": 82
+  "totalCents": 82,
+  "items": {
+   "RENTAL": 76,
+   "TAX": 6
+  }
  },
  {
   "dailyRateCents": 20,
@@ -1592,7 +2168,11 @@
   "days": 4,
   "subtotalCents": 80,
   "taxCents": 7,
-  "totalCents": 87
+  "totalCents": 87,
+  "items": {
+   "RENTAL": 80,
+   "TAX": 7
+  }
  },
  {
   "dailyRateCents": 39,
@@ -1603,7 +2183,11 @@
   "days": 4,
   "subtotalCents": 156,
   "taxCents": 13,
-  "totalCents": 169
+  "totalCents": 169,
+  "items": {
+   "RENTAL": 156,
+   "TAX": 13
+  }
  },
  {
   "dailyRateCents": 40,
@@ -1614,7 +2198,11 @@
   "days": 4,
   "subtotalCents": 160,
   "taxCents": 13,
-  "totalCents": 173
+  "totalCents": 173,
+  "items": {
+   "RENTAL": 160,
+   "TAX": 13
+  }
  },
  {
   "dailyRateCents": 41,
@@ -1625,7 +2213,11 @@
   "days": 4,
   "subtotalCents": 164,
   "taxCents": 14,
-  "totalCents": 178
+  "totalCents": 178,
+  "items": {
+   "RENTAL": 164,
+   "TAX": 14
+  }
  },
  {
   "dailyRateCents": 3999,
@@ -1636,7 +2228,11 @@
   "days": 4,
   "subtotalCents": 15996,
   "taxCents": 1320,
-  "totalCents": 17316
+  "totalCents": 17316,
+  "items": {
+   "RENTAL": 15996,
+   "TAX": 1320
+  }
  },
  {
   "dailyRateCents": 4999,
@@ -1647,7 +2243,11 @@
   "days": 4,
   "subtotalCents": 19996,
   "taxCents": 1650,
-  "totalCents": 21646
+  "totalCents": 21646,
+  "items": {
+   "RENTAL": 19996,
+   "TAX": 1650
+  }
  },
  {
   "dailyRateCents": 5000,
@@ -1658,7 +2258,11 @@
   "days": 4,
   "subtotalCents": 20000,
   "taxCents": 1650,
-  "totalCents": 21650
+  "totalCents": 21650,
+  "items": {
+   "RENTAL": 20000,
+   "TAX": 1650
+  }
  },
  {
   "dailyRateCents": 5001,
@@ -1669,7 +2273,11 @@
   "days": 4,
   "subtotalCents": 20004,
   "taxCents": 1650,
-  "totalCents": 21654
+  "totalCents": 21654,
+  "items": {
+   "RENTAL": 20004,
+   "TAX": 1650
+  }
  },
  {
   "dailyRateCents": 12345,
@@ -1680,7 +2288,11 @@
   "days": 4,
   "subtotalCents": 49380,
   "taxCents": 4074,
-  "totalCents": 53454
+  "totalCents": 53454,
+  "items": {
+   "RENTAL": 49380,
+   "TAX": 4074
+  }
  },
  {
   "dailyRateCents": 2147483647,
@@ -1691,7 +2303,11 @@
   "days": 4,
   "subtotalCents": 8589934588,
   "taxCents": 708669604,
-  "totalCents": 9298604192
+  "totalCents": 9298604192,
+  "items": {
+   "RENTAL": 8589934588,
+   "TAX": 708669604
+  }
  },
  {
   "dailyRateCents": 0,
@@ -1702,7 +2318,11 @@
   "days": 3,
   "subtotalCents": 0,
   "taxCents": 0,
-  "totalCents": 0
+  "totalCents": 0,
+  "items": {
+   "RENTAL": 0,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 1,
@@ -1713,7 +2333,11 @@
   "days": 3,
   "subtotalCents": 3,
   "taxCents": 0,
-  "totalCents": 3
+  "totalCents": 3,
+  "items": {
+   "RENTAL": 3,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 2,
@@ -1724,7 +2348,11 @@
   "days": 3,
   "subtotalCents": 6,
   "taxCents": 0,
-  "totalCents": 6
+  "totalCents": 6,
+  "items": {
+   "RENTAL": 6,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 3,
@@ -1735,7 +2363,11 @@
   "days": 3,
   "subtotalCents": 9,
   "taxCents": 1,
-  "totalCents": 10
+  "totalCents": 10,
+  "items": {
+   "RENTAL": 9,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 4,
@@ -1746,7 +2378,11 @@
   "days": 3,
   "subtotalCents": 12,
   "taxCents": 1,
-  "totalCents": 13
+  "totalCents": 13,
+  "items": {
+   "RENTAL": 12,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 5,
@@ -1757,7 +2393,11 @@
   "days": 3,
   "subtotalCents": 15,
   "taxCents": 1,
-  "totalCents": 16
+  "totalCents": 16,
+  "items": {
+   "RENTAL": 15,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 6,
@@ -1768,7 +2408,11 @@
   "days": 3,
   "subtotalCents": 18,
   "taxCents": 1,
-  "totalCents": 19
+  "totalCents": 19,
+  "items": {
+   "RENTAL": 18,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 7,
@@ -1779,7 +2423,11 @@
   "days": 3,
   "subtotalCents": 21,
   "taxCents": 2,
-  "totalCents": 23
+  "totalCents": 23,
+  "items": {
+   "RENTAL": 21,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 11,
@@ -1790,7 +2438,11 @@
   "days": 3,
   "subtotalCents": 33,
   "taxCents": 3,
-  "totalCents": 36
+  "totalCents": 36,
+  "items": {
+   "RENTAL": 33,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 12,
@@ -1801,7 +2453,11 @@
   "days": 3,
   "subtotalCents": 36,
   "taxCents": 3,
-  "totalCents": 39
+  "totalCents": 39,
+  "items": {
+   "RENTAL": 36,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 13,
@@ -1812,7 +2468,11 @@
   "days": 3,
   "subtotalCents": 39,
   "taxCents": 3,
-  "totalCents": 42
+  "totalCents": 42,
+  "items": {
+   "RENTAL": 39,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 19,
@@ -1823,7 +2483,11 @@
   "days": 3,
   "subtotalCents": 57,
   "taxCents": 5,
-  "totalCents": 62
+  "totalCents": 62,
+  "items": {
+   "RENTAL": 57,
+   "TAX": 5
+  }
  },
  {
   "dailyRateCents": 20,
@@ -1834,7 +2498,11 @@
   "days": 3,
   "subtotalCents": 60,
   "taxCents": 5,
-  "totalCents": 65
+  "totalCents": 65,
+  "items": {
+   "RENTAL": 60,
+   "TAX": 5
+  }
  },
  {
   "dailyRateCents": 39,
@@ -1845,7 +2513,11 @@
   "days": 3,
   "subtotalCents": 117,
   "taxCents": 10,
-  "totalCents": 127
+  "totalCents": 127,
+  "items": {
+   "RENTAL": 117,
+   "TAX": 10
+  }
  },
  {
   "dailyRateCents": 40,
@@ -1856,7 +2528,11 @@
   "days": 3,
   "subtotalCents": 120,
   "taxCents": 10,
-  "totalCents": 130
+  "totalCents": 130,
+  "items": {
+   "RENTAL": 120,
+   "TAX": 10
+  }
  },
  {
   "dailyRateCents": 41,
@@ -1867,7 +2543,11 @@
   "days": 3,
   "subtotalCents": 123,
   "taxCents": 10,
-  "totalCents": 133
+  "totalCents": 133,
+  "items": {
+   "RENTAL": 123,
+   "TAX": 10
+  }
  },
  {
   "dailyRateCents": 3999,
@@ -1878,7 +2558,11 @@
   "days": 3,
   "subtotalCents": 11997,
   "taxCents": 990,
-  "totalCents": 12987
+  "totalCents": 12987,
+  "items": {
+   "RENTAL": 11997,
+   "TAX": 990
+  }
  },
  {
   "dailyRateCents": 4999,
@@ -1889,7 +2573,11 @@
   "days": 3,
   "subtotalCents": 14997,
   "taxCents": 1237,
-  "totalCents": 16234
+  "totalCents": 16234,
+  "items": {
+   "RENTAL": 14997,
+   "TAX": 1237
+  }
  },
  {
   "dailyRateCents": 5000,
@@ -1900,7 +2588,11 @@
   "days": 3,
   "subtotalCents": 15000,
   "taxCents": 1238,
-  "totalCents": 16238
+  "totalCents": 16238,
+  "items": {
+   "RENTAL": 15000,
+   "TAX": 1238
+  }
  },
  {
   "dailyRateCents": 5001,
@@ -1911,7 +2603,11 @@
   "days": 3,
   "subtotalCents": 15003,
   "taxCents": 1238,
-  "totalCents": 16241
+  "totalCents": 16241,
+  "items": {
+   "RENTAL": 15003,
+   "TAX": 1238
+  }
  },
  {
   "dailyRateCents": 12345,
@@ -1922,7 +2618,11 @@
   "days": 3,
   "subtotalCents": 37035,
   "taxCents": 3055,
-  "totalCents": 40090
+  "totalCents": 40090,
+  "items": {
+   "RENTAL": 37035,
+   "TAX": 3055
+  }
  },
  {
   "dailyRateCents": 2147483647,
@@ -1933,7 +2633,11 @@
   "days": 3,
   "subtotalCents": 6442450941,
   "taxCents": 531502203,
-  "totalCents": 6973953144
+  "totalCents": 6973953144,
+  "items": {
+   "RENTAL": 6442450941,
+   "TAX": 531502203
+  }
  },
  {
   "dailyRateCents": 0,
@@ -1944,7 +2648,11 @@
   "days": 29,
   "subtotalCents": 0,
   "taxCents": 0,
-  "totalCents": 0
+  "totalCents": 0,
+  "items": {
+   "RENTAL": 0,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 1,
@@ -1955,7 +2663,12 @@
   "days": 29,
   "subtotalCents": 29,
   "taxCents": 2,
-  "totalCents": 31
+  "totalCents": 25,
+  "items": {
+   "RENTAL": 29,
+   "MONTHLY_DISCOUNT": -6,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 2,
@@ -1965,8 +2678,13 @@
   "error": null,
   "days": 29,
   "subtotalCents": 58,
-  "taxCents": 5,
-  "totalCents": 63
+  "taxCents": 4,
+  "totalCents": 50,
+  "items": {
+   "RENTAL": 58,
+   "MONTHLY_DISCOUNT": -12,
+   "TAX": 4
+  }
  },
  {
   "dailyRateCents": 3,
@@ -1976,8 +2694,13 @@
   "error": null,
   "days": 29,
   "subtotalCents": 87,
-  "taxCents": 7,
-  "totalCents": 94
+  "taxCents": 6,
+  "totalCents": 76,
+  "items": {
+   "RENTAL": 87,
+   "MONTHLY_DISCOUNT": -17,
+   "TAX": 6
+  }
  },
  {
   "dailyRateCents": 4,
@@ -1987,8 +2710,13 @@
   "error": null,
   "days": 29,
   "subtotalCents": 116,
-  "taxCents": 10,
-  "totalCents": 126
+  "taxCents": 8,
+  "totalCents": 101,
+  "items": {
+   "RENTAL": 116,
+   "MONTHLY_DISCOUNT": -23,
+   "TAX": 8
+  }
  },
  {
   "dailyRateCents": 5,
@@ -1998,8 +2726,13 @@
   "error": null,
   "days": 29,
   "subtotalCents": 145,
-  "taxCents": 12,
-  "totalCents": 157
+  "taxCents": 10,
+  "totalCents": 126,
+  "items": {
+   "RENTAL": 145,
+   "MONTHLY_DISCOUNT": -29,
+   "TAX": 10
+  }
  },
  {
   "dailyRateCents": 6,
@@ -2009,8 +2742,13 @@
   "error": null,
   "days": 29,
   "subtotalCents": 174,
-  "taxCents": 14,
-  "totalCents": 188
+  "taxCents": 11,
+  "totalCents": 150,
+  "items": {
+   "RENTAL": 174,
+   "MONTHLY_DISCOUNT": -35,
+   "TAX": 11
+  }
  },
  {
   "dailyRateCents": 7,
@@ -2020,8 +2758,13 @@
   "error": null,
   "days": 29,
   "subtotalCents": 203,
-  "taxCents": 17,
-  "totalCents": 220
+  "taxCents": 13,
+  "totalCents": 175,
+  "items": {
+   "RENTAL": 203,
+   "MONTHLY_DISCOUNT": -41,
+   "TAX": 13
+  }
  },
  {
   "dailyRateCents": 11,
@@ -2031,8 +2774,13 @@
   "error": null,
   "days": 29,
   "subtotalCents": 319,
-  "taxCents": 26,
-  "totalCents": 345
+  "taxCents": 21,
+  "totalCents": 276,
+  "items": {
+   "RENTAL": 319,
+   "MONTHLY_DISCOUNT": -64,
+   "TAX": 21
+  }
  },
  {
   "dailyRateCents": 12,
@@ -2042,8 +2790,13 @@
   "error": null,
   "days": 29,
   "subtotalCents": 348,
-  "taxCents": 29,
-  "totalCents": 377
+  "taxCents": 23,
+  "totalCents": 301,
+  "items": {
+   "RENTAL": 348,
+   "MONTHLY_DISCOUNT": -70,
+   "TAX": 23
+  }
  },
  {
   "dailyRateCents": 13,
@@ -2053,8 +2806,13 @@
   "error": null,
   "days": 29,
   "subtotalCents": 377,
-  "taxCents": 31,
-  "totalCents": 408
+  "taxCents": 25,
+  "totalCents": 327,
+  "items": {
+   "RENTAL": 377,
+   "MONTHLY_DISCOUNT": -75,
+   "TAX": 25
+  }
  },
  {
   "dailyRateCents": 19,
@@ -2064,8 +2822,13 @@
   "error": null,
   "days": 29,
   "subtotalCents": 551,
-  "taxCents": 45,
-  "totalCents": 596
+  "taxCents": 36,
+  "totalCents": 477,
+  "items": {
+   "RENTAL": 551,
+   "MONTHLY_DISCOUNT": -110,
+   "TAX": 36
+  }
  },
  {
   "dailyRateCents": 20,
@@ -2075,8 +2838,13 @@
   "error": null,
   "days": 29,
   "subtotalCents": 580,
-  "taxCents": 48,
-  "totalCents": 628
+  "taxCents": 38,
+  "totalCents": 502,
+  "items": {
+   "RENTAL": 580,
+   "MONTHLY_DISCOUNT": -116,
+   "TAX": 38
+  }
  },
  {
   "dailyRateCents": 39,
@@ -2086,8 +2854,13 @@
   "error": null,
   "days": 29,
   "subtotalCents": 1131,
-  "taxCents": 93,
-  "totalCents": 1224
+  "taxCents": 75,
+  "totalCents": 980,
+  "items": {
+   "RENTAL": 1131,
+   "MONTHLY_DISCOUNT": -226,
+   "TAX": 75
+  }
  },
  {
   "dailyRateCents": 40,
@@ -2097,8 +2870,13 @@
   "error": null,
   "days": 29,
   "subtotalCents": 1160,
-  "taxCents": 96,
-  "totalCents": 1256
+  "taxCents": 77,
+  "totalCents": 1005,
+  "items": {
+   "RENTAL": 1160,
+   "MONTHLY_DISCOUNT": -232,
+   "TAX": 77
+  }
  },
  {
   "dailyRateCents": 41,
@@ -2108,8 +2886,13 @@
   "error": null,
   "days": 29,
   "subtotalCents": 1189,
-  "taxCents": 98,
-  "totalCents": 1287
+  "taxCents": 78,
+  "totalCents": 1029,
+  "items": {
+   "RENTAL": 1189,
+   "MONTHLY_DISCOUNT": -238,
+   "TAX": 78
+  }
  },
  {
   "dailyRateCents": 3999,
@@ -2119,8 +2902,13 @@
   "error": null,
   "days": 29,
   "subtotalCents": 115971,
-  "taxCents": 9568,
-  "totalCents": 125539
+  "taxCents": 7654,
+  "totalCents": 100431,
+  "items": {
+   "RENTAL": 115971,
+   "MONTHLY_DISCOUNT": -23194,
+   "TAX": 7654
+  }
  },
  {
   "dailyRateCents": 4999,
@@ -2130,8 +2918,13 @@
   "error": null,
   "days": 29,
   "subtotalCents": 144971,
-  "taxCents": 11960,
-  "totalCents": 156931
+  "taxCents": 9568,
+  "totalCents": 125545,
+  "items": {
+   "RENTAL": 144971,
+   "MONTHLY_DISCOUNT": -28994,
+   "TAX": 9568
+  }
  },
  {
   "dailyRateCents": 5000,
@@ -2141,8 +2934,13 @@
   "error": null,
   "days": 29,
   "subtotalCents": 145000,
-  "taxCents": 11963,
-  "totalCents": 156963
+  "taxCents": 9570,
+  "totalCents": 125570,
+  "items": {
+   "RENTAL": 145000,
+   "MONTHLY_DISCOUNT": -29000,
+   "TAX": 9570
+  }
  },
  {
   "dailyRateCents": 5001,
@@ -2152,8 +2950,13 @@
   "error": null,
   "days": 29,
   "subtotalCents": 145029,
-  "taxCents": 11965,
-  "totalCents": 156994
+  "taxCents": 9572,
+  "totalCents": 125595,
+  "items": {
+   "RENTAL": 145029,
+   "MONTHLY_DISCOUNT": -29006,
+   "TAX": 9572
+  }
  },
  {
   "dailyRateCents": 12345,
@@ -2163,8 +2966,13 @@
   "error": null,
   "days": 29,
   "subtotalCents": 358005,
-  "taxCents": 29535,
-  "totalCents": 387540
+  "taxCents": 23628,
+  "totalCents": 310032,
+  "items": {
+   "RENTAL": 358005,
+   "MONTHLY_DISCOUNT": -71601,
+   "TAX": 23628
+  }
  },
  {
   "dailyRateCents": 2147483647,
@@ -2174,8 +2982,13 @@
   "error": null,
   "days": 29,
   "subtotalCents": 62277025763,
-  "taxCents": 5137854625,
-  "totalCents": 67414880388
+  "taxCents": 4110283700,
+  "totalCents": 53931904310,
+  "items": {
+   "RENTAL": 62277025763,
+   "MONTHLY_DISCOUNT": -12455405153,
+   "TAX": 4110283700
+  }
  },
  {
   "dailyRateCents": 0,
@@ -2186,7 +2999,11 @@
   "days": 30,
   "subtotalCents": 0,
   "taxCents": 0,
-  "totalCents": 0
+  "totalCents": 0,
+  "items": {
+   "RENTAL": 0,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 1,
@@ -2197,7 +3014,12 @@
   "days": 30,
   "subtotalCents": 30,
   "taxCents": 2,
-  "totalCents": 32
+  "totalCents": 26,
+  "items": {
+   "RENTAL": 30,
+   "MONTHLY_DISCOUNT": -6,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 2,
@@ -2207,8 +3029,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 60,
-  "taxCents": 5,
-  "totalCents": 65
+  "taxCents": 4,
+  "totalCents": 52,
+  "items": {
+   "RENTAL": 60,
+   "MONTHLY_DISCOUNT": -12,
+   "TAX": 4
+  }
  },
  {
   "dailyRateCents": 3,
@@ -2218,8 +3045,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 90,
-  "taxCents": 7,
-  "totalCents": 97
+  "taxCents": 6,
+  "totalCents": 78,
+  "items": {
+   "RENTAL": 90,
+   "MONTHLY_DISCOUNT": -18,
+   "TAX": 6
+  }
  },
  {
   "dailyRateCents": 4,
@@ -2229,8 +3061,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 120,
-  "taxCents": 10,
-  "totalCents": 130
+  "taxCents": 8,
+  "totalCents": 104,
+  "items": {
+   "RENTAL": 120,
+   "MONTHLY_DISCOUNT": -24,
+   "TAX": 8
+  }
  },
  {
   "dailyRateCents": 5,
@@ -2240,8 +3077,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 150,
-  "taxCents": 12,
-  "totalCents": 162
+  "taxCents": 10,
+  "totalCents": 130,
+  "items": {
+   "RENTAL": 150,
+   "MONTHLY_DISCOUNT": -30,
+   "TAX": 10
+  }
  },
  {
   "dailyRateCents": 6,
@@ -2251,8 +3093,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 180,
-  "taxCents": 15,
-  "totalCents": 195
+  "taxCents": 12,
+  "totalCents": 156,
+  "items": {
+   "RENTAL": 180,
+   "MONTHLY_DISCOUNT": -36,
+   "TAX": 12
+  }
  },
  {
   "dailyRateCents": 7,
@@ -2262,8 +3109,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 210,
-  "taxCents": 17,
-  "totalCents": 227
+  "taxCents": 14,
+  "totalCents": 182,
+  "items": {
+   "RENTAL": 210,
+   "MONTHLY_DISCOUNT": -42,
+   "TAX": 14
+  }
  },
  {
   "dailyRateCents": 11,
@@ -2273,8 +3125,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 330,
-  "taxCents": 27,
-  "totalCents": 357
+  "taxCents": 22,
+  "totalCents": 286,
+  "items": {
+   "RENTAL": 330,
+   "MONTHLY_DISCOUNT": -66,
+   "TAX": 22
+  }
  },
  {
   "dailyRateCents": 12,
@@ -2284,8 +3141,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 360,
-  "taxCents": 30,
-  "totalCents": 390
+  "taxCents": 24,
+  "totalCents": 312,
+  "items": {
+   "RENTAL": 360,
+   "MONTHLY_DISCOUNT": -72,
+   "TAX": 24
+  }
  },
  {
   "dailyRateCents": 13,
@@ -2295,8 +3157,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 390,
-  "taxCents": 32,
-  "totalCents": 422
+  "taxCents": 26,
+  "totalCents": 338,
+  "items": {
+   "RENTAL": 390,
+   "MONTHLY_DISCOUNT": -78,
+   "TAX": 26
+  }
  },
  {
   "dailyRateCents": 19,
@@ -2306,8 +3173,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 570,
-  "taxCents": 47,
-  "totalCents": 617
+  "taxCents": 38,
+  "totalCents": 494,
+  "items": {
+   "RENTAL": 570,
+   "MONTHLY_DISCOUNT": -114,
+   "TAX": 38
+  }
  },
  {
   "dailyRateCents": 20,
@@ -2317,8 +3189,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 600,
-  "taxCents": 50,
-  "totalCents": 650
+  "taxCents": 40,
+  "totalCents": 520,
+  "items": {
+   "RENTAL": 600,
+   "MONTHLY_DISCOUNT": -120,
+   "TAX": 40
+  }
  },
  {
   "dailyRateCents": 39,
@@ -2328,8 +3205,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 1170,
-  "taxCents": 97,
-  "totalCents": 1267
+  "taxCents": 77,
+  "totalCents": 1013,
+  "items": {
+   "RENTAL": 1170,
+   "MONTHLY_DISCOUNT": -234,
+   "TAX": 77
+  }
  },
  {
   "dailyRateCents": 40,
@@ -2339,8 +3221,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 1200,
-  "taxCents": 99,
-  "totalCents": 1299
+  "taxCents": 79,
+  "totalCents": 1039,
+  "items": {
+   "RENTAL": 1200,
+   "MONTHLY_DISCOUNT": -240,
+   "TAX": 79
+  }
  },
  {
   "dailyRateCents": 41,
@@ -2350,8 +3237,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 1230,
-  "taxCents": 101,
-  "totalCents": 1331
+  "taxCents": 81,
+  "totalCents": 1065,
+  "items": {
+   "RENTAL": 1230,
+   "MONTHLY_DISCOUNT": -246,
+   "TAX": 81
+  }
  },
  {
   "dailyRateCents": 3999,
@@ -2361,8 +3253,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 119970,
-  "taxCents": 9898,
-  "totalCents": 129868
+  "taxCents": 7918,
+  "totalCents": 103894,
+  "items": {
+   "RENTAL": 119970,
+   "MONTHLY_DISCOUNT": -23994,
+   "TAX": 7918
+  }
  },
  {
   "dailyRateCents": 4999,
@@ -2372,8 +3269,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 149970,
-  "taxCents": 12373,
-  "totalCents": 162343
+  "taxCents": 9898,
+  "totalCents": 129874,
+  "items": {
+   "RENTAL": 149970,
+   "MONTHLY_DISCOUNT": -29994,
+   "TAX": 9898
+  }
  },
  {
   "dailyRateCents": 5000,
@@ -2383,8 +3285,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 150000,
-  "taxCents": 12375,
-  "totalCents": 162375
+  "taxCents": 9900,
+  "totalCents": 129900,
+  "items": {
+   "RENTAL": 150000,
+   "MONTHLY_DISCOUNT": -30000,
+   "TAX": 9900
+  }
  },
  {
   "dailyRateCents": 5001,
@@ -2394,8 +3301,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 150030,
-  "taxCents": 12377,
-  "totalCents": 162407
+  "taxCents": 9902,
+  "totalCents": 129926,
+  "items": {
+   "RENTAL": 150030,
+   "MONTHLY_DISCOUNT": -30006,
+   "TAX": 9902
+  }
  },
  {
   "dailyRateCents": 12345,
@@ -2405,8 +3317,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 370350,
-  "taxCents": 30554,
-  "totalCents": 400904
+  "taxCents": 24443,
+  "totalCents": 320723,
+  "items": {
+   "RENTAL": 370350,
+   "MONTHLY_DISCOUNT": -74070,
+   "TAX": 24443
+  }
  },
  {
   "dailyRateCents": 2147483647,
@@ -2416,8 +3333,2098 @@
   "error": null,
   "days": 30,
   "subtotalCents": 64424509410,
-  "taxCents": 5315022026,
-  "totalCents": 69739531436
+  "taxCents": 4252017621,
+  "totalCents": 55791625149,
+  "items": {
+   "RENTAL": 64424509410,
+   "MONTHLY_DISCOUNT": -12884901882,
+   "TAX": 4252017621
+  }
+ },
+ {
+  "dailyRateCents": 0,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 6,
+  "subtotalCents": 0,
+  "taxCents": 0,
+  "totalCents": 0,
+  "items": {
+   "RENTAL": 0,
+   "TAX": 0
+  }
+ },
+ {
+  "dailyRateCents": 1,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 6,
+  "subtotalCents": 6,
+  "taxCents": 0,
+  "totalCents": 6,
+  "items": {
+   "RENTAL": 6,
+   "TAX": 0
+  }
+ },
+ {
+  "dailyRateCents": 2,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 6,
+  "subtotalCents": 12,
+  "taxCents": 1,
+  "totalCents": 13,
+  "items": {
+   "RENTAL": 12,
+   "TAX": 1
+  }
+ },
+ {
+  "dailyRateCents": 3,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 6,
+  "subtotalCents": 18,
+  "taxCents": 1,
+  "totalCents": 19,
+  "items": {
+   "RENTAL": 18,
+   "TAX": 1
+  }
+ },
+ {
+  "dailyRateCents": 4,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 6,
+  "subtotalCents": 24,
+  "taxCents": 2,
+  "totalCents": 26,
+  "items": {
+   "RENTAL": 24,
+   "TAX": 2
+  }
+ },
+ {
+  "dailyRateCents": 5,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 6,
+  "subtotalCents": 30,
+  "taxCents": 2,
+  "totalCents": 32,
+  "items": {
+   "RENTAL": 30,
+   "TAX": 2
+  }
+ },
+ {
+  "dailyRateCents": 6,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 6,
+  "subtotalCents": 36,
+  "taxCents": 3,
+  "totalCents": 39,
+  "items": {
+   "RENTAL": 36,
+   "TAX": 3
+  }
+ },
+ {
+  "dailyRateCents": 7,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 6,
+  "subtotalCents": 42,
+  "taxCents": 3,
+  "totalCents": 45,
+  "items": {
+   "RENTAL": 42,
+   "TAX": 3
+  }
+ },
+ {
+  "dailyRateCents": 11,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 6,
+  "subtotalCents": 66,
+  "taxCents": 5,
+  "totalCents": 71,
+  "items": {
+   "RENTAL": 66,
+   "TAX": 5
+  }
+ },
+ {
+  "dailyRateCents": 12,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 6,
+  "subtotalCents": 72,
+  "taxCents": 6,
+  "totalCents": 78,
+  "items": {
+   "RENTAL": 72,
+   "TAX": 6
+  }
+ },
+ {
+  "dailyRateCents": 13,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 6,
+  "subtotalCents": 78,
+  "taxCents": 6,
+  "totalCents": 84,
+  "items": {
+   "RENTAL": 78,
+   "TAX": 6
+  }
+ },
+ {
+  "dailyRateCents": 19,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 6,
+  "subtotalCents": 114,
+  "taxCents": 9,
+  "totalCents": 123,
+  "items": {
+   "RENTAL": 114,
+   "TAX": 9
+  }
+ },
+ {
+  "dailyRateCents": 20,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 6,
+  "subtotalCents": 120,
+  "taxCents": 10,
+  "totalCents": 130,
+  "items": {
+   "RENTAL": 120,
+   "TAX": 10
+  }
+ },
+ {
+  "dailyRateCents": 39,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 6,
+  "subtotalCents": 234,
+  "taxCents": 19,
+  "totalCents": 253,
+  "items": {
+   "RENTAL": 234,
+   "TAX": 19
+  }
+ },
+ {
+  "dailyRateCents": 40,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 6,
+  "subtotalCents": 240,
+  "taxCents": 20,
+  "totalCents": 260,
+  "items": {
+   "RENTAL": 240,
+   "TAX": 20
+  }
+ },
+ {
+  "dailyRateCents": 41,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 6,
+  "subtotalCents": 246,
+  "taxCents": 20,
+  "totalCents": 266,
+  "items": {
+   "RENTAL": 246,
+   "TAX": 20
+  }
+ },
+ {
+  "dailyRateCents": 3999,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 6,
+  "subtotalCents": 23994,
+  "taxCents": 1980,
+  "totalCents": 25974,
+  "items": {
+   "RENTAL": 23994,
+   "TAX": 1980
+  }
+ },
+ {
+  "dailyRateCents": 4999,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 6,
+  "subtotalCents": 29994,
+  "taxCents": 2475,
+  "totalCents": 32469,
+  "items": {
+   "RENTAL": 29994,
+   "TAX": 2475
+  }
+ },
+ {
+  "dailyRateCents": 5000,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 6,
+  "subtotalCents": 30000,
+  "taxCents": 2475,
+  "totalCents": 32475,
+  "items": {
+   "RENTAL": 30000,
+   "TAX": 2475
+  }
+ },
+ {
+  "dailyRateCents": 5001,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 6,
+  "subtotalCents": 30006,
+  "taxCents": 2475,
+  "totalCents": 32481,
+  "items": {
+   "RENTAL": 30006,
+   "TAX": 2475
+  }
+ },
+ {
+  "dailyRateCents": 12345,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 6,
+  "subtotalCents": 74070,
+  "taxCents": 6111,
+  "totalCents": 80181,
+  "items": {
+   "RENTAL": 74070,
+   "TAX": 6111
+  }
+ },
+ {
+  "dailyRateCents": 2147483647,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 6,
+  "subtotalCents": 12884901882,
+  "taxCents": 1063004405,
+  "totalCents": 13947906287,
+  "items": {
+   "RENTAL": 12884901882,
+   "TAX": 1063004405
+  }
+ },
+ {
+  "dailyRateCents": 0,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 0,
+  "taxCents": 0,
+  "totalCents": 0,
+  "items": {
+   "RENTAL": 0,
+   "TAX": 0
+  }
+ },
+ {
+  "dailyRateCents": 1,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 7,
+  "taxCents": 0,
+  "totalCents": 6,
+  "items": {
+   "RENTAL": 7,
+   "WEEKLY_DISCOUNT": -1,
+   "TAX": 0
+  }
+ },
+ {
+  "dailyRateCents": 2,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 14,
+  "taxCents": 1,
+  "totalCents": 14,
+  "items": {
+   "RENTAL": 14,
+   "WEEKLY_DISCOUNT": -1,
+   "TAX": 1
+  }
+ },
+ {
+  "dailyRateCents": 3,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 21,
+  "taxCents": 2,
+  "totalCents": 21,
+  "items": {
+   "RENTAL": 21,
+   "WEEKLY_DISCOUNT": -2,
+   "TAX": 2
+  }
+ },
+ {
+  "dailyRateCents": 4,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 28,
+  "taxCents": 2,
+  "totalCents": 27,
+  "items": {
+   "RENTAL": 28,
+   "WEEKLY_DISCOUNT": -3,
+   "TAX": 2
+  }
+ },
+ {
+  "dailyRateCents": 5,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 35,
+  "taxCents": 3,
+  "totalCents": 34,
+  "items": {
+   "RENTAL": 35,
+   "WEEKLY_DISCOUNT": -4,
+   "TAX": 3
+  }
+ },
+ {
+  "dailyRateCents": 6,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 42,
+  "taxCents": 3,
+  "totalCents": 41,
+  "items": {
+   "RENTAL": 42,
+   "WEEKLY_DISCOUNT": -4,
+   "TAX": 3
+  }
+ },
+ {
+  "dailyRateCents": 7,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 49,
+  "taxCents": 4,
+  "totalCents": 48,
+  "items": {
+   "RENTAL": 49,
+   "WEEKLY_DISCOUNT": -5,
+   "TAX": 4
+  }
+ },
+ {
+  "dailyRateCents": 11,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 77,
+  "taxCents": 6,
+  "totalCents": 75,
+  "items": {
+   "RENTAL": 77,
+   "WEEKLY_DISCOUNT": -8,
+   "TAX": 6
+  }
+ },
+ {
+  "dailyRateCents": 12,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 84,
+  "taxCents": 6,
+  "totalCents": 82,
+  "items": {
+   "RENTAL": 84,
+   "WEEKLY_DISCOUNT": -8,
+   "TAX": 6
+  }
+ },
+ {
+  "dailyRateCents": 13,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 91,
+  "taxCents": 7,
+  "totalCents": 89,
+  "items": {
+   "RENTAL": 91,
+   "WEEKLY_DISCOUNT": -9,
+   "TAX": 7
+  }
+ },
+ {
+  "dailyRateCents": 19,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 133,
+  "taxCents": 10,
+  "totalCents": 130,
+  "items": {
+   "RENTAL": 133,
+   "WEEKLY_DISCOUNT": -13,
+   "TAX": 10
+  }
+ },
+ {
+  "dailyRateCents": 20,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 140,
+  "taxCents": 10,
+  "totalCents": 136,
+  "items": {
+   "RENTAL": 140,
+   "WEEKLY_DISCOUNT": -14,
+   "TAX": 10
+  }
+ },
+ {
+  "dailyRateCents": 39,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 273,
+  "taxCents": 20,
+  "totalCents": 266,
+  "items": {
+   "RENTAL": 273,
+   "WEEKLY_DISCOUNT": -27,
+   "TAX": 20
+  }
+ },
+ {
+  "dailyRateCents": 40,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 280,
+  "taxCents": 21,
+  "totalCents": 273,
+  "items": {
+   "RENTAL": 280,
+   "WEEKLY_DISCOUNT": -28,
+   "TAX": 21
+  }
+ },
+ {
+  "dailyRateCents": 41,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 287,
+  "taxCents": 21,
+  "totalCents": 279,
+  "items": {
+   "RENTAL": 287,
+   "WEEKLY_DISCOUNT": -29,
+   "TAX": 21
+  }
+ },
+ {
+  "dailyRateCents": 3999,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 27993,
+  "taxCents": 2079,
+  "totalCents": 27273,
+  "items": {
+   "RENTAL": 27993,
+   "WEEKLY_DISCOUNT": -2799,
+   "TAX": 2079
+  }
+ },
+ {
+  "dailyRateCents": 4999,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 34993,
+  "taxCents": 2598,
+  "totalCents": 34092,
+  "items": {
+   "RENTAL": 34993,
+   "WEEKLY_DISCOUNT": -3499,
+   "TAX": 2598
+  }
+ },
+ {
+  "dailyRateCents": 5000,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 35000,
+  "taxCents": 2599,
+  "totalCents": 34099,
+  "items": {
+   "RENTAL": 35000,
+   "WEEKLY_DISCOUNT": -3500,
+   "TAX": 2599
+  }
+ },
+ {
+  "dailyRateCents": 5001,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 35007,
+  "taxCents": 2599,
+  "totalCents": 34105,
+  "items": {
+   "RENTAL": 35007,
+   "WEEKLY_DISCOUNT": -3501,
+   "TAX": 2599
+  }
+ },
+ {
+  "dailyRateCents": 12345,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 86415,
+  "taxCents": 6416,
+  "totalCents": 84189,
+  "items": {
+   "RENTAL": 86415,
+   "WEEKLY_DISCOUNT": -8642,
+   "TAX": 6416
+  }
+ },
+ {
+  "dailyRateCents": 2147483647,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-07T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 15032385529,
+  "taxCents": 1116154626,
+  "totalCents": 14645301602,
+  "items": {
+   "RENTAL": 15032385529,
+   "WEEKLY_DISCOUNT": -1503238553,
+   "TAX": 1116154626
+  }
+ },
+ {
+  "dailyRateCents": 0,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-08T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 0,
+  "taxCents": 0,
+  "totalCents": 0,
+  "items": {
+   "RENTAL": 0,
+   "TAX": 0
+  }
+ },
+ {
+  "dailyRateCents": 1,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-08T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 7,
+  "taxCents": 0,
+  "totalCents": 6,
+  "items": {
+   "RENTAL": 7,
+   "WEEKLY_DISCOUNT": -1,
+   "TAX": 0
+  }
+ },
+ {
+  "dailyRateCents": 2,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-08T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 14,
+  "taxCents": 1,
+  "totalCents": 14,
+  "items": {
+   "RENTAL": 14,
+   "WEEKLY_DISCOUNT": -1,
+   "TAX": 1
+  }
+ },
+ {
+  "dailyRateCents": 3,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-08T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 21,
+  "taxCents": 2,
+  "totalCents": 21,
+  "items": {
+   "RENTAL": 21,
+   "WEEKLY_DISCOUNT": -2,
+   "TAX": 2
+  }
+ },
+ {
+  "dailyRateCents": 4,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-08T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 28,
+  "taxCents": 2,
+  "totalCents": 27,
+  "items": {
+   "RENTAL": 28,
+   "WEEKLY_DISCOUNT": -3,
+   "TAX": 2
+  }
+ },
+ {
+  "dailyRateCents": 5,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-08T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 35,
+  "taxCents": 3,
+  "totalCents": 34,
+  "items": {
+   "RENTAL": 35,
+   "WEEKLY_DISCOUNT": -4,
+   "TAX": 3
+  }
+ },
+ {
+  "dailyRateCents": 6,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-08T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 42,
+  "taxCents": 3,
+  "totalCents": 41,
+  "items": {
+   "RENTAL": 42,
+   "WEEKLY_DISCOUNT": -4,
+   "TAX": 3
+  }
+ },
+ {
+  "dailyRateCents": 7,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-08T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 49,
+  "taxCents": 4,
+  "totalCents": 48,
+  "items": {
+   "RENTAL": 49,
+   "WEEKLY_DISCOUNT": -5,
+   "TAX": 4
+  }
+ },
+ {
+  "dailyRateCents": 11,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-08T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 77,
+  "taxCents": 6,
+  "totalCents": 75,
+  "items": {
+   "RENTAL": 77,
+   "WEEKLY_DISCOUNT": -8,
+   "TAX": 6
+  }
+ },
+ {
+  "dailyRateCents": 12,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-08T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 84,
+  "taxCents": 6,
+  "totalCents": 82,
+  "items": {
+   "RENTAL": 84,
+   "WEEKLY_DISCOUNT": -8,
+   "TAX": 6
+  }
+ },
+ {
+  "dailyRateCents": 13,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-08T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 91,
+  "taxCents": 7,
+  "totalCents": 89,
+  "items": {
+   "RENTAL": 91,
+   "WEEKLY_DISCOUNT": -9,
+   "TAX": 7
+  }
+ },
+ {
+  "dailyRateCents": 19,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-08T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 133,
+  "taxCents": 10,
+  "totalCents": 130,
+  "items": {
+   "RENTAL": 133,
+   "WEEKLY_DISCOUNT": -13,
+   "TAX": 10
+  }
+ },
+ {
+  "dailyRateCents": 20,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-08T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 140,
+  "taxCents": 10,
+  "totalCents": 136,
+  "items": {
+   "RENTAL": 140,
+   "WEEKLY_DISCOUNT": -14,
+   "TAX": 10
+  }
+ },
+ {
+  "dailyRateCents": 39,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-08T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 273,
+  "taxCents": 20,
+  "totalCents": 266,
+  "items": {
+   "RENTAL": 273,
+   "WEEKLY_DISCOUNT": -27,
+   "TAX": 20
+  }
+ },
+ {
+  "dailyRateCents": 40,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-08T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 280,
+  "taxCents": 21,
+  "totalCents": 273,
+  "items": {
+   "RENTAL": 280,
+   "WEEKLY_DISCOUNT": -28,
+   "TAX": 21
+  }
+ },
+ {
+  "dailyRateCents": 41,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-08T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 287,
+  "taxCents": 21,
+  "totalCents": 279,
+  "items": {
+   "RENTAL": 287,
+   "WEEKLY_DISCOUNT": -29,
+   "TAX": 21
+  }
+ },
+ {
+  "dailyRateCents": 3999,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-08T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 27993,
+  "taxCents": 2079,
+  "totalCents": 27273,
+  "items": {
+   "RENTAL": 27993,
+   "WEEKLY_DISCOUNT": -2799,
+   "TAX": 2079
+  }
+ },
+ {
+  "dailyRateCents": 4999,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-08T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 34993,
+  "taxCents": 2598,
+  "totalCents": 34092,
+  "items": {
+   "RENTAL": 34993,
+   "WEEKLY_DISCOUNT": -3499,
+   "TAX": 2598
+  }
+ },
+ {
+  "dailyRateCents": 5000,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-08T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 35000,
+  "taxCents": 2599,
+  "totalCents": 34099,
+  "items": {
+   "RENTAL": 35000,
+   "WEEKLY_DISCOUNT": -3500,
+   "TAX": 2599
+  }
+ },
+ {
+  "dailyRateCents": 5001,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-08T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 35007,
+  "taxCents": 2599,
+  "totalCents": 34105,
+  "items": {
+   "RENTAL": 35007,
+   "WEEKLY_DISCOUNT": -3501,
+   "TAX": 2599
+  }
+ },
+ {
+  "dailyRateCents": 12345,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-08T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 86415,
+  "taxCents": 6416,
+  "totalCents": 84189,
+  "items": {
+   "RENTAL": 86415,
+   "WEEKLY_DISCOUNT": -8642,
+   "TAX": 6416
+  }
+ },
+ {
+  "dailyRateCents": 2147483647,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-08T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 7,
+  "subtotalCents": 15032385529,
+  "taxCents": 1116154626,
+  "totalCents": 14645301602,
+  "items": {
+   "RENTAL": 15032385529,
+   "WEEKLY_DISCOUNT": -1503238553,
+   "TAX": 1116154626
+  }
+ },
+ {
+  "dailyRateCents": 0,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 27,
+  "subtotalCents": 0,
+  "taxCents": 0,
+  "totalCents": 0,
+  "items": {
+   "RENTAL": 0,
+   "TAX": 0
+  }
+ },
+ {
+  "dailyRateCents": 1,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 27,
+  "subtotalCents": 27,
+  "taxCents": 2,
+  "totalCents": 26,
+  "items": {
+   "RENTAL": 27,
+   "WEEKLY_DISCOUNT": -3,
+   "TAX": 2
+  }
+ },
+ {
+  "dailyRateCents": 2,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 27,
+  "subtotalCents": 54,
+  "taxCents": 4,
+  "totalCents": 53,
+  "items": {
+   "RENTAL": 54,
+   "WEEKLY_DISCOUNT": -5,
+   "TAX": 4
+  }
+ },
+ {
+  "dailyRateCents": 3,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 27,
+  "subtotalCents": 81,
+  "taxCents": 6,
+  "totalCents": 79,
+  "items": {
+   "RENTAL": 81,
+   "WEEKLY_DISCOUNT": -8,
+   "TAX": 6
+  }
+ },
+ {
+  "dailyRateCents": 4,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 27,
+  "subtotalCents": 108,
+  "taxCents": 8,
+  "totalCents": 105,
+  "items": {
+   "RENTAL": 108,
+   "WEEKLY_DISCOUNT": -11,
+   "TAX": 8
+  }
+ },
+ {
+  "dailyRateCents": 5,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 27,
+  "subtotalCents": 135,
+  "taxCents": 10,
+  "totalCents": 131,
+  "items": {
+   "RENTAL": 135,
+   "WEEKLY_DISCOUNT": -14,
+   "TAX": 10
+  }
+ },
+ {
+  "dailyRateCents": 6,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 27,
+  "subtotalCents": 162,
+  "taxCents": 12,
+  "totalCents": 158,
+  "items": {
+   "RENTAL": 162,
+   "WEEKLY_DISCOUNT": -16,
+   "TAX": 12
+  }
+ },
+ {
+  "dailyRateCents": 7,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 27,
+  "subtotalCents": 189,
+  "taxCents": 14,
+  "totalCents": 184,
+  "items": {
+   "RENTAL": 189,
+   "WEEKLY_DISCOUNT": -19,
+   "TAX": 14
+  }
+ },
+ {
+  "dailyRateCents": 11,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 27,
+  "subtotalCents": 297,
+  "taxCents": 22,
+  "totalCents": 289,
+  "items": {
+   "RENTAL": 297,
+   "WEEKLY_DISCOUNT": -30,
+   "TAX": 22
+  }
+ },
+ {
+  "dailyRateCents": 12,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 27,
+  "subtotalCents": 324,
+  "taxCents": 24,
+  "totalCents": 316,
+  "items": {
+   "RENTAL": 324,
+   "WEEKLY_DISCOUNT": -32,
+   "TAX": 24
+  }
+ },
+ {
+  "dailyRateCents": 13,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 27,
+  "subtotalCents": 351,
+  "taxCents": 26,
+  "totalCents": 342,
+  "items": {
+   "RENTAL": 351,
+   "WEEKLY_DISCOUNT": -35,
+   "TAX": 26
+  }
+ },
+ {
+  "dailyRateCents": 19,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 27,
+  "subtotalCents": 513,
+  "taxCents": 38,
+  "totalCents": 500,
+  "items": {
+   "RENTAL": 513,
+   "WEEKLY_DISCOUNT": -51,
+   "TAX": 38
+  }
+ },
+ {
+  "dailyRateCents": 20,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 27,
+  "subtotalCents": 540,
+  "taxCents": 40,
+  "totalCents": 526,
+  "items": {
+   "RENTAL": 540,
+   "WEEKLY_DISCOUNT": -54,
+   "TAX": 40
+  }
+ },
+ {
+  "dailyRateCents": 39,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 27,
+  "subtotalCents": 1053,
+  "taxCents": 78,
+  "totalCents": 1026,
+  "items": {
+   "RENTAL": 1053,
+   "WEEKLY_DISCOUNT": -105,
+   "TAX": 78
+  }
+ },
+ {
+  "dailyRateCents": 40,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 27,
+  "subtotalCents": 1080,
+  "taxCents": 80,
+  "totalCents": 1052,
+  "items": {
+   "RENTAL": 1080,
+   "WEEKLY_DISCOUNT": -108,
+   "TAX": 80
+  }
+ },
+ {
+  "dailyRateCents": 41,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 27,
+  "subtotalCents": 1107,
+  "taxCents": 82,
+  "totalCents": 1078,
+  "items": {
+   "RENTAL": 1107,
+   "WEEKLY_DISCOUNT": -111,
+   "TAX": 82
+  }
+ },
+ {
+  "dailyRateCents": 3999,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 27,
+  "subtotalCents": 107973,
+  "taxCents": 8017,
+  "totalCents": 105193,
+  "items": {
+   "RENTAL": 107973,
+   "WEEKLY_DISCOUNT": -10797,
+   "TAX": 8017
+  }
+ },
+ {
+  "dailyRateCents": 4999,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 27,
+  "subtotalCents": 134973,
+  "taxCents": 10022,
+  "totalCents": 131498,
+  "items": {
+   "RENTAL": 134973,
+   "WEEKLY_DISCOUNT": -13497,
+   "TAX": 10022
+  }
+ },
+ {
+  "dailyRateCents": 5000,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 27,
+  "subtotalCents": 135000,
+  "taxCents": 10024,
+  "totalCents": 131524,
+  "items": {
+   "RENTAL": 135000,
+   "WEEKLY_DISCOUNT": -13500,
+   "TAX": 10024
+  }
+ },
+ {
+  "dailyRateCents": 5001,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 27,
+  "subtotalCents": 135027,
+  "taxCents": 10026,
+  "totalCents": 131550,
+  "items": {
+   "RENTAL": 135027,
+   "WEEKLY_DISCOUNT": -13503,
+   "TAX": 10026
+  }
+ },
+ {
+  "dailyRateCents": 12345,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 27,
+  "subtotalCents": 333315,
+  "taxCents": 24749,
+  "totalCents": 324732,
+  "items": {
+   "RENTAL": 333315,
+   "WEEKLY_DISCOUNT": -33332,
+   "TAX": 24749
+  }
+ },
+ {
+  "dailyRateCents": 2147483647,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 27,
+  "subtotalCents": 57982058469,
+  "taxCents": 4305167841,
+  "totalCents": 56489020463,
+  "items": {
+   "RENTAL": 57982058469,
+   "WEEKLY_DISCOUNT": -5798205847,
+   "TAX": 4305167841
+  }
+ },
+ {
+  "dailyRateCents": 0,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 0,
+  "taxCents": 0,
+  "totalCents": 0,
+  "items": {
+   "RENTAL": 0,
+   "TAX": 0
+  }
+ },
+ {
+  "dailyRateCents": 1,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 28,
+  "taxCents": 2,
+  "totalCents": 24,
+  "items": {
+   "RENTAL": 28,
+   "MONTHLY_DISCOUNT": -6,
+   "TAX": 2
+  }
+ },
+ {
+  "dailyRateCents": 2,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 56,
+  "taxCents": 4,
+  "totalCents": 49,
+  "items": {
+   "RENTAL": 56,
+   "MONTHLY_DISCOUNT": -11,
+   "TAX": 4
+  }
+ },
+ {
+  "dailyRateCents": 3,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 84,
+  "taxCents": 6,
+  "totalCents": 73,
+  "items": {
+   "RENTAL": 84,
+   "MONTHLY_DISCOUNT": -17,
+   "TAX": 6
+  }
+ },
+ {
+  "dailyRateCents": 4,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 112,
+  "taxCents": 7,
+  "totalCents": 97,
+  "items": {
+   "RENTAL": 112,
+   "MONTHLY_DISCOUNT": -22,
+   "TAX": 7
+  }
+ },
+ {
+  "dailyRateCents": 5,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 140,
+  "taxCents": 9,
+  "totalCents": 121,
+  "items": {
+   "RENTAL": 140,
+   "MONTHLY_DISCOUNT": -28,
+   "TAX": 9
+  }
+ },
+ {
+  "dailyRateCents": 6,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 168,
+  "taxCents": 11,
+  "totalCents": 145,
+  "items": {
+   "RENTAL": 168,
+   "MONTHLY_DISCOUNT": -34,
+   "TAX": 11
+  }
+ },
+ {
+  "dailyRateCents": 7,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 196,
+  "taxCents": 13,
+  "totalCents": 170,
+  "items": {
+   "RENTAL": 196,
+   "MONTHLY_DISCOUNT": -39,
+   "TAX": 13
+  }
+ },
+ {
+  "dailyRateCents": 11,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 308,
+  "taxCents": 20,
+  "totalCents": 266,
+  "items": {
+   "RENTAL": 308,
+   "MONTHLY_DISCOUNT": -62,
+   "TAX": 20
+  }
+ },
+ {
+  "dailyRateCents": 12,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 336,
+  "taxCents": 22,
+  "totalCents": 291,
+  "items": {
+   "RENTAL": 336,
+   "MONTHLY_DISCOUNT": -67,
+   "TAX": 22
+  }
+ },
+ {
+  "dailyRateCents": 13,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 364,
+  "taxCents": 24,
+  "totalCents": 315,
+  "items": {
+   "RENTAL": 364,
+   "MONTHLY_DISCOUNT": -73,
+   "TAX": 24
+  }
+ },
+ {
+  "dailyRateCents": 19,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 532,
+  "taxCents": 35,
+  "totalCents": 461,
+  "items": {
+   "RENTAL": 532,
+   "MONTHLY_DISCOUNT": -106,
+   "TAX": 35
+  }
+ },
+ {
+  "dailyRateCents": 20,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 560,
+  "taxCents": 37,
+  "totalCents": 485,
+  "items": {
+   "RENTAL": 560,
+   "MONTHLY_DISCOUNT": -112,
+   "TAX": 37
+  }
+ },
+ {
+  "dailyRateCents": 39,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 1092,
+  "taxCents": 72,
+  "totalCents": 946,
+  "items": {
+   "RENTAL": 1092,
+   "MONTHLY_DISCOUNT": -218,
+   "TAX": 72
+  }
+ },
+ {
+  "dailyRateCents": 40,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 1120,
+  "taxCents": 74,
+  "totalCents": 970,
+  "items": {
+   "RENTAL": 1120,
+   "MONTHLY_DISCOUNT": -224,
+   "TAX": 74
+  }
+ },
+ {
+  "dailyRateCents": 41,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 1148,
+  "taxCents": 76,
+  "totalCents": 994,
+  "items": {
+   "RENTAL": 1148,
+   "MONTHLY_DISCOUNT": -230,
+   "TAX": 76
+  }
+ },
+ {
+  "dailyRateCents": 3999,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 111972,
+  "taxCents": 7390,
+  "totalCents": 96968,
+  "items": {
+   "RENTAL": 111972,
+   "MONTHLY_DISCOUNT": -22394,
+   "TAX": 7390
+  }
+ },
+ {
+  "dailyRateCents": 4999,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 139972,
+  "taxCents": 9238,
+  "totalCents": 121216,
+  "items": {
+   "RENTAL": 139972,
+   "MONTHLY_DISCOUNT": -27994,
+   "TAX": 9238
+  }
+ },
+ {
+  "dailyRateCents": 5000,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 140000,
+  "taxCents": 9240,
+  "totalCents": 121240,
+  "items": {
+   "RENTAL": 140000,
+   "MONTHLY_DISCOUNT": -28000,
+   "TAX": 9240
+  }
+ },
+ {
+  "dailyRateCents": 5001,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 140028,
+  "taxCents": 9242,
+  "totalCents": 121264,
+  "items": {
+   "RENTAL": 140028,
+   "MONTHLY_DISCOUNT": -28006,
+   "TAX": 9242
+  }
+ },
+ {
+  "dailyRateCents": 12345,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 345660,
+  "taxCents": 22814,
+  "totalCents": 299342,
+  "items": {
+   "RENTAL": 345660,
+   "MONTHLY_DISCOUNT": -69132,
+   "TAX": 22814
+  }
+ },
+ {
+  "dailyRateCents": 2147483647,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-28T10:00:01Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 60129542116,
+  "taxCents": 3968549780,
+  "totalCents": 52072183473,
+  "items": {
+   "RENTAL": 60129542116,
+   "MONTHLY_DISCOUNT": -12025908423,
+   "TAX": 3968549780
+  }
+ },
+ {
+  "dailyRateCents": 0,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-29T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 0,
+  "taxCents": 0,
+  "totalCents": 0,
+  "items": {
+   "RENTAL": 0,
+   "TAX": 0
+  }
+ },
+ {
+  "dailyRateCents": 1,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-29T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 28,
+  "taxCents": 2,
+  "totalCents": 24,
+  "items": {
+   "RENTAL": 28,
+   "MONTHLY_DISCOUNT": -6,
+   "TAX": 2
+  }
+ },
+ {
+  "dailyRateCents": 2,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-29T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 56,
+  "taxCents": 4,
+  "totalCents": 49,
+  "items": {
+   "RENTAL": 56,
+   "MONTHLY_DISCOUNT": -11,
+   "TAX": 4
+  }
+ },
+ {
+  "dailyRateCents": 3,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-29T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 84,
+  "taxCents": 6,
+  "totalCents": 73,
+  "items": {
+   "RENTAL": 84,
+   "MONTHLY_DISCOUNT": -17,
+   "TAX": 6
+  }
+ },
+ {
+  "dailyRateCents": 4,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-29T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 112,
+  "taxCents": 7,
+  "totalCents": 97,
+  "items": {
+   "RENTAL": 112,
+   "MONTHLY_DISCOUNT": -22,
+   "TAX": 7
+  }
+ },
+ {
+  "dailyRateCents": 5,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-29T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 140,
+  "taxCents": 9,
+  "totalCents": 121,
+  "items": {
+   "RENTAL": 140,
+   "MONTHLY_DISCOUNT": -28,
+   "TAX": 9
+  }
+ },
+ {
+  "dailyRateCents": 6,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-29T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 168,
+  "taxCents": 11,
+  "totalCents": 145,
+  "items": {
+   "RENTAL": 168,
+   "MONTHLY_DISCOUNT": -34,
+   "TAX": 11
+  }
+ },
+ {
+  "dailyRateCents": 7,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-29T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 196,
+  "taxCents": 13,
+  "totalCents": 170,
+  "items": {
+   "RENTAL": 196,
+   "MONTHLY_DISCOUNT": -39,
+   "TAX": 13
+  }
+ },
+ {
+  "dailyRateCents": 11,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-29T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 308,
+  "taxCents": 20,
+  "totalCents": 266,
+  "items": {
+   "RENTAL": 308,
+   "MONTHLY_DISCOUNT": -62,
+   "TAX": 20
+  }
+ },
+ {
+  "dailyRateCents": 12,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-29T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 336,
+  "taxCents": 22,
+  "totalCents": 291,
+  "items": {
+   "RENTAL": 336,
+   "MONTHLY_DISCOUNT": -67,
+   "TAX": 22
+  }
+ },
+ {
+  "dailyRateCents": 13,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-29T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 364,
+  "taxCents": 24,
+  "totalCents": 315,
+  "items": {
+   "RENTAL": 364,
+   "MONTHLY_DISCOUNT": -73,
+   "TAX": 24
+  }
+ },
+ {
+  "dailyRateCents": 19,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-29T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 532,
+  "taxCents": 35,
+  "totalCents": 461,
+  "items": {
+   "RENTAL": 532,
+   "MONTHLY_DISCOUNT": -106,
+   "TAX": 35
+  }
+ },
+ {
+  "dailyRateCents": 20,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-29T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 560,
+  "taxCents": 37,
+  "totalCents": 485,
+  "items": {
+   "RENTAL": 560,
+   "MONTHLY_DISCOUNT": -112,
+   "TAX": 37
+  }
+ },
+ {
+  "dailyRateCents": 39,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-29T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 1092,
+  "taxCents": 72,
+  "totalCents": 946,
+  "items": {
+   "RENTAL": 1092,
+   "MONTHLY_DISCOUNT": -218,
+   "TAX": 72
+  }
+ },
+ {
+  "dailyRateCents": 40,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-29T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 1120,
+  "taxCents": 74,
+  "totalCents": 970,
+  "items": {
+   "RENTAL": 1120,
+   "MONTHLY_DISCOUNT": -224,
+   "TAX": 74
+  }
+ },
+ {
+  "dailyRateCents": 41,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-29T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 1148,
+  "taxCents": 76,
+  "totalCents": 994,
+  "items": {
+   "RENTAL": 1148,
+   "MONTHLY_DISCOUNT": -230,
+   "TAX": 76
+  }
+ },
+ {
+  "dailyRateCents": 3999,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-29T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 111972,
+  "taxCents": 7390,
+  "totalCents": 96968,
+  "items": {
+   "RENTAL": 111972,
+   "MONTHLY_DISCOUNT": -22394,
+   "TAX": 7390
+  }
+ },
+ {
+  "dailyRateCents": 4999,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-29T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 139972,
+  "taxCents": 9238,
+  "totalCents": 121216,
+  "items": {
+   "RENTAL": 139972,
+   "MONTHLY_DISCOUNT": -27994,
+   "TAX": 9238
+  }
+ },
+ {
+  "dailyRateCents": 5000,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-29T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 140000,
+  "taxCents": 9240,
+  "totalCents": 121240,
+  "items": {
+   "RENTAL": 140000,
+   "MONTHLY_DISCOUNT": -28000,
+   "TAX": 9240
+  }
+ },
+ {
+  "dailyRateCents": 5001,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-29T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 140028,
+  "taxCents": 9242,
+  "totalCents": 121264,
+  "items": {
+   "RENTAL": 140028,
+   "MONTHLY_DISCOUNT": -28006,
+   "TAX": 9242
+  }
+ },
+ {
+  "dailyRateCents": 12345,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-29T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 345660,
+  "taxCents": 22814,
+  "totalCents": 299342,
+  "items": {
+   "RENTAL": 345660,
+   "MONTHLY_DISCOUNT": -69132,
+   "TAX": 22814
+  }
+ },
+ {
+  "dailyRateCents": 2147483647,
+  "pickupAt": "2030-06-01T10:00:00Z",
+  "returnAt": "2030-06-29T10:00:00Z",
+  "now": "2030-01-01T00:00:00Z",
+  "error": null,
+  "days": 28,
+  "subtotalCents": 60129542116,
+  "taxCents": 3968549780,
+  "totalCents": 52072183473,
+  "items": {
+   "RENTAL": 60129542116,
+   "MONTHLY_DISCOUNT": -12025908423,
+   "TAX": 3968549780
+  }
  },
  {
   "dailyRateCents": 0,
@@ -2428,7 +5435,11 @@
   "days": 30,
   "subtotalCents": 0,
   "taxCents": 0,
-  "totalCents": 0
+  "totalCents": 0,
+  "items": {
+   "RENTAL": 0,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 1,
@@ -2439,7 +5450,12 @@
   "days": 30,
   "subtotalCents": 30,
   "taxCents": 2,
-  "totalCents": 32
+  "totalCents": 26,
+  "items": {
+   "RENTAL": 30,
+   "MONTHLY_DISCOUNT": -6,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 2,
@@ -2449,8 +5465,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 60,
-  "taxCents": 5,
-  "totalCents": 65
+  "taxCents": 4,
+  "totalCents": 52,
+  "items": {
+   "RENTAL": 60,
+   "MONTHLY_DISCOUNT": -12,
+   "TAX": 4
+  }
  },
  {
   "dailyRateCents": 3,
@@ -2460,8 +5481,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 90,
-  "taxCents": 7,
-  "totalCents": 97
+  "taxCents": 6,
+  "totalCents": 78,
+  "items": {
+   "RENTAL": 90,
+   "MONTHLY_DISCOUNT": -18,
+   "TAX": 6
+  }
  },
  {
   "dailyRateCents": 4,
@@ -2471,8 +5497,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 120,
-  "taxCents": 10,
-  "totalCents": 130
+  "taxCents": 8,
+  "totalCents": 104,
+  "items": {
+   "RENTAL": 120,
+   "MONTHLY_DISCOUNT": -24,
+   "TAX": 8
+  }
  },
  {
   "dailyRateCents": 5,
@@ -2482,8 +5513,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 150,
-  "taxCents": 12,
-  "totalCents": 162
+  "taxCents": 10,
+  "totalCents": 130,
+  "items": {
+   "RENTAL": 150,
+   "MONTHLY_DISCOUNT": -30,
+   "TAX": 10
+  }
  },
  {
   "dailyRateCents": 6,
@@ -2493,8 +5529,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 180,
-  "taxCents": 15,
-  "totalCents": 195
+  "taxCents": 12,
+  "totalCents": 156,
+  "items": {
+   "RENTAL": 180,
+   "MONTHLY_DISCOUNT": -36,
+   "TAX": 12
+  }
  },
  {
   "dailyRateCents": 7,
@@ -2504,8 +5545,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 210,
-  "taxCents": 17,
-  "totalCents": 227
+  "taxCents": 14,
+  "totalCents": 182,
+  "items": {
+   "RENTAL": 210,
+   "MONTHLY_DISCOUNT": -42,
+   "TAX": 14
+  }
  },
  {
   "dailyRateCents": 11,
@@ -2515,8 +5561,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 330,
-  "taxCents": 27,
-  "totalCents": 357
+  "taxCents": 22,
+  "totalCents": 286,
+  "items": {
+   "RENTAL": 330,
+   "MONTHLY_DISCOUNT": -66,
+   "TAX": 22
+  }
  },
  {
   "dailyRateCents": 12,
@@ -2526,8 +5577,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 360,
-  "taxCents": 30,
-  "totalCents": 390
+  "taxCents": 24,
+  "totalCents": 312,
+  "items": {
+   "RENTAL": 360,
+   "MONTHLY_DISCOUNT": -72,
+   "TAX": 24
+  }
  },
  {
   "dailyRateCents": 13,
@@ -2537,8 +5593,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 390,
-  "taxCents": 32,
-  "totalCents": 422
+  "taxCents": 26,
+  "totalCents": 338,
+  "items": {
+   "RENTAL": 390,
+   "MONTHLY_DISCOUNT": -78,
+   "TAX": 26
+  }
  },
  {
   "dailyRateCents": 19,
@@ -2548,8 +5609,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 570,
-  "taxCents": 47,
-  "totalCents": 617
+  "taxCents": 38,
+  "totalCents": 494,
+  "items": {
+   "RENTAL": 570,
+   "MONTHLY_DISCOUNT": -114,
+   "TAX": 38
+  }
  },
  {
   "dailyRateCents": 20,
@@ -2559,8 +5625,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 600,
-  "taxCents": 50,
-  "totalCents": 650
+  "taxCents": 40,
+  "totalCents": 520,
+  "items": {
+   "RENTAL": 600,
+   "MONTHLY_DISCOUNT": -120,
+   "TAX": 40
+  }
  },
  {
   "dailyRateCents": 39,
@@ -2570,8 +5641,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 1170,
-  "taxCents": 97,
-  "totalCents": 1267
+  "taxCents": 77,
+  "totalCents": 1013,
+  "items": {
+   "RENTAL": 1170,
+   "MONTHLY_DISCOUNT": -234,
+   "TAX": 77
+  }
  },
  {
   "dailyRateCents": 40,
@@ -2581,8 +5657,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 1200,
-  "taxCents": 99,
-  "totalCents": 1299
+  "taxCents": 79,
+  "totalCents": 1039,
+  "items": {
+   "RENTAL": 1200,
+   "MONTHLY_DISCOUNT": -240,
+   "TAX": 79
+  }
  },
  {
   "dailyRateCents": 41,
@@ -2592,8 +5673,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 1230,
-  "taxCents": 101,
-  "totalCents": 1331
+  "taxCents": 81,
+  "totalCents": 1065,
+  "items": {
+   "RENTAL": 1230,
+   "MONTHLY_DISCOUNT": -246,
+   "TAX": 81
+  }
  },
  {
   "dailyRateCents": 3999,
@@ -2603,8 +5689,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 119970,
-  "taxCents": 9898,
-  "totalCents": 129868
+  "taxCents": 7918,
+  "totalCents": 103894,
+  "items": {
+   "RENTAL": 119970,
+   "MONTHLY_DISCOUNT": -23994,
+   "TAX": 7918
+  }
  },
  {
   "dailyRateCents": 4999,
@@ -2614,8 +5705,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 149970,
-  "taxCents": 12373,
-  "totalCents": 162343
+  "taxCents": 9898,
+  "totalCents": 129874,
+  "items": {
+   "RENTAL": 149970,
+   "MONTHLY_DISCOUNT": -29994,
+   "TAX": 9898
+  }
  },
  {
   "dailyRateCents": 5000,
@@ -2625,8 +5721,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 150000,
-  "taxCents": 12375,
-  "totalCents": 162375
+  "taxCents": 9900,
+  "totalCents": 129900,
+  "items": {
+   "RENTAL": 150000,
+   "MONTHLY_DISCOUNT": -30000,
+   "TAX": 9900
+  }
  },
  {
   "dailyRateCents": 5001,
@@ -2636,8 +5737,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 150030,
-  "taxCents": 12377,
-  "totalCents": 162407
+  "taxCents": 9902,
+  "totalCents": 129926,
+  "items": {
+   "RENTAL": 150030,
+   "MONTHLY_DISCOUNT": -30006,
+   "TAX": 9902
+  }
  },
  {
   "dailyRateCents": 12345,
@@ -2647,8 +5753,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 370350,
-  "taxCents": 30554,
-  "totalCents": 400904
+  "taxCents": 24443,
+  "totalCents": 320723,
+  "items": {
+   "RENTAL": 370350,
+   "MONTHLY_DISCOUNT": -74070,
+   "TAX": 24443
+  }
  },
  {
   "dailyRateCents": 2147483647,
@@ -2658,8 +5769,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 64424509410,
-  "taxCents": 5315022026,
-  "totalCents": 69739531436
+  "taxCents": 4252017621,
+  "totalCents": 55791625149,
+  "items": {
+   "RENTAL": 64424509410,
+   "MONTHLY_DISCOUNT": -12884901882,
+   "TAX": 4252017621
+  }
  },
  {
   "dailyRateCents": 0,
@@ -2691,7 +5807,11 @@
   "days": 1,
   "subtotalCents": 0,
   "taxCents": 0,
-  "totalCents": 0
+  "totalCents": 0,
+  "items": {
+   "RENTAL": 0,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 1,
@@ -2702,7 +5822,11 @@
   "days": 1,
   "subtotalCents": 1,
   "taxCents": 0,
-  "totalCents": 1
+  "totalCents": 1,
+  "items": {
+   "RENTAL": 1,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 2,
@@ -2713,7 +5837,11 @@
   "days": 1,
   "subtotalCents": 2,
   "taxCents": 0,
-  "totalCents": 2
+  "totalCents": 2,
+  "items": {
+   "RENTAL": 2,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 3,
@@ -2724,7 +5852,11 @@
   "days": 1,
   "subtotalCents": 3,
   "taxCents": 0,
-  "totalCents": 3
+  "totalCents": 3,
+  "items": {
+   "RENTAL": 3,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 4,
@@ -2735,7 +5867,11 @@
   "days": 1,
   "subtotalCents": 4,
   "taxCents": 0,
-  "totalCents": 4
+  "totalCents": 4,
+  "items": {
+   "RENTAL": 4,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 5,
@@ -2746,7 +5882,11 @@
   "days": 1,
   "subtotalCents": 5,
   "taxCents": 0,
-  "totalCents": 5
+  "totalCents": 5,
+  "items": {
+   "RENTAL": 5,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 6,
@@ -2757,7 +5897,11 @@
   "days": 1,
   "subtotalCents": 6,
   "taxCents": 0,
-  "totalCents": 6
+  "totalCents": 6,
+  "items": {
+   "RENTAL": 6,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 7,
@@ -2768,7 +5912,11 @@
   "days": 1,
   "subtotalCents": 7,
   "taxCents": 1,
-  "totalCents": 8
+  "totalCents": 8,
+  "items": {
+   "RENTAL": 7,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 11,
@@ -2779,7 +5927,11 @@
   "days": 1,
   "subtotalCents": 11,
   "taxCents": 1,
-  "totalCents": 12
+  "totalCents": 12,
+  "items": {
+   "RENTAL": 11,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 12,
@@ -2790,7 +5942,11 @@
   "days": 1,
   "subtotalCents": 12,
   "taxCents": 1,
-  "totalCents": 13
+  "totalCents": 13,
+  "items": {
+   "RENTAL": 12,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 13,
@@ -2801,7 +5957,11 @@
   "days": 1,
   "subtotalCents": 13,
   "taxCents": 1,
-  "totalCents": 14
+  "totalCents": 14,
+  "items": {
+   "RENTAL": 13,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 19,
@@ -2812,7 +5972,11 @@
   "days": 1,
   "subtotalCents": 19,
   "taxCents": 2,
-  "totalCents": 21
+  "totalCents": 21,
+  "items": {
+   "RENTAL": 19,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 20,
@@ -2823,7 +5987,11 @@
   "days": 1,
   "subtotalCents": 20,
   "taxCents": 2,
-  "totalCents": 22
+  "totalCents": 22,
+  "items": {
+   "RENTAL": 20,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 39,
@@ -2834,7 +6002,11 @@
   "days": 1,
   "subtotalCents": 39,
   "taxCents": 3,
-  "totalCents": 42
+  "totalCents": 42,
+  "items": {
+   "RENTAL": 39,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 40,
@@ -2845,7 +6017,11 @@
   "days": 1,
   "subtotalCents": 40,
   "taxCents": 3,
-  "totalCents": 43
+  "totalCents": 43,
+  "items": {
+   "RENTAL": 40,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 41,
@@ -2856,7 +6032,11 @@
   "days": 1,
   "subtotalCents": 41,
   "taxCents": 3,
-  "totalCents": 44
+  "totalCents": 44,
+  "items": {
+   "RENTAL": 41,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 3999,
@@ -2867,7 +6047,11 @@
   "days": 1,
   "subtotalCents": 3999,
   "taxCents": 330,
-  "totalCents": 4329
+  "totalCents": 4329,
+  "items": {
+   "RENTAL": 3999,
+   "TAX": 330
+  }
  },
  {
   "dailyRateCents": 4999,
@@ -2878,7 +6062,11 @@
   "days": 1,
   "subtotalCents": 4999,
   "taxCents": 412,
-  "totalCents": 5411
+  "totalCents": 5411,
+  "items": {
+   "RENTAL": 4999,
+   "TAX": 412
+  }
  },
  {
   "dailyRateCents": 5000,
@@ -2889,7 +6077,11 @@
   "days": 1,
   "subtotalCents": 5000,
   "taxCents": 413,
-  "totalCents": 5413
+  "totalCents": 5413,
+  "items": {
+   "RENTAL": 5000,
+   "TAX": 413
+  }
  },
  {
   "dailyRateCents": 5001,
@@ -2900,7 +6092,11 @@
   "days": 1,
   "subtotalCents": 5001,
   "taxCents": 413,
-  "totalCents": 5414
+  "totalCents": 5414,
+  "items": {
+   "RENTAL": 5001,
+   "TAX": 413
+  }
  },
  {
   "dailyRateCents": 12345,
@@ -2911,7 +6107,11 @@
   "days": 1,
   "subtotalCents": 12345,
   "taxCents": 1018,
-  "totalCents": 13363
+  "totalCents": 13363,
+  "items": {
+   "RENTAL": 12345,
+   "TAX": 1018
+  }
  },
  {
   "dailyRateCents": 2147483647,
@@ -2922,7 +6122,11 @@
   "days": 1,
   "subtotalCents": 2147483647,
   "taxCents": 177167401,
-  "totalCents": 2324651048
+  "totalCents": 2324651048,
+  "items": {
+   "RENTAL": 2147483647,
+   "TAX": 177167401
+  }
  },
  {
   "dailyRateCents": 0,
@@ -2933,7 +6137,11 @@
   "days": 1,
   "subtotalCents": 0,
   "taxCents": 0,
-  "totalCents": 0
+  "totalCents": 0,
+  "items": {
+   "RENTAL": 0,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 1,
@@ -2944,7 +6152,11 @@
   "days": 1,
   "subtotalCents": 1,
   "taxCents": 0,
-  "totalCents": 1
+  "totalCents": 1,
+  "items": {
+   "RENTAL": 1,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 2,
@@ -2955,7 +6167,11 @@
   "days": 1,
   "subtotalCents": 2,
   "taxCents": 0,
-  "totalCents": 2
+  "totalCents": 2,
+  "items": {
+   "RENTAL": 2,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 3,
@@ -2966,7 +6182,11 @@
   "days": 1,
   "subtotalCents": 3,
   "taxCents": 0,
-  "totalCents": 3
+  "totalCents": 3,
+  "items": {
+   "RENTAL": 3,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 4,
@@ -2977,7 +6197,11 @@
   "days": 1,
   "subtotalCents": 4,
   "taxCents": 0,
-  "totalCents": 4
+  "totalCents": 4,
+  "items": {
+   "RENTAL": 4,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 5,
@@ -2988,7 +6212,11 @@
   "days": 1,
   "subtotalCents": 5,
   "taxCents": 0,
-  "totalCents": 5
+  "totalCents": 5,
+  "items": {
+   "RENTAL": 5,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 6,
@@ -2999,7 +6227,11 @@
   "days": 1,
   "subtotalCents": 6,
   "taxCents": 0,
-  "totalCents": 6
+  "totalCents": 6,
+  "items": {
+   "RENTAL": 6,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 7,
@@ -3010,7 +6242,11 @@
   "days": 1,
   "subtotalCents": 7,
   "taxCents": 1,
-  "totalCents": 8
+  "totalCents": 8,
+  "items": {
+   "RENTAL": 7,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 11,
@@ -3021,7 +6257,11 @@
   "days": 1,
   "subtotalCents": 11,
   "taxCents": 1,
-  "totalCents": 12
+  "totalCents": 12,
+  "items": {
+   "RENTAL": 11,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 12,
@@ -3032,7 +6272,11 @@
   "days": 1,
   "subtotalCents": 12,
   "taxCents": 1,
-  "totalCents": 13
+  "totalCents": 13,
+  "items": {
+   "RENTAL": 12,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 13,
@@ -3043,7 +6287,11 @@
   "days": 1,
   "subtotalCents": 13,
   "taxCents": 1,
-  "totalCents": 14
+  "totalCents": 14,
+  "items": {
+   "RENTAL": 13,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 19,
@@ -3054,7 +6302,11 @@
   "days": 1,
   "subtotalCents": 19,
   "taxCents": 2,
-  "totalCents": 21
+  "totalCents": 21,
+  "items": {
+   "RENTAL": 19,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 20,
@@ -3065,7 +6317,11 @@
   "days": 1,
   "subtotalCents": 20,
   "taxCents": 2,
-  "totalCents": 22
+  "totalCents": 22,
+  "items": {
+   "RENTAL": 20,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 39,
@@ -3076,7 +6332,11 @@
   "days": 1,
   "subtotalCents": 39,
   "taxCents": 3,
-  "totalCents": 42
+  "totalCents": 42,
+  "items": {
+   "RENTAL": 39,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 40,
@@ -3087,7 +6347,11 @@
   "days": 1,
   "subtotalCents": 40,
   "taxCents": 3,
-  "totalCents": 43
+  "totalCents": 43,
+  "items": {
+   "RENTAL": 40,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 41,
@@ -3098,7 +6362,11 @@
   "days": 1,
   "subtotalCents": 41,
   "taxCents": 3,
-  "totalCents": 44
+  "totalCents": 44,
+  "items": {
+   "RENTAL": 41,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 3999,
@@ -3109,7 +6377,11 @@
   "days": 1,
   "subtotalCents": 3999,
   "taxCents": 330,
-  "totalCents": 4329
+  "totalCents": 4329,
+  "items": {
+   "RENTAL": 3999,
+   "TAX": 330
+  }
  },
  {
   "dailyRateCents": 4999,
@@ -3120,7 +6392,11 @@
   "days": 1,
   "subtotalCents": 4999,
   "taxCents": 412,
-  "totalCents": 5411
+  "totalCents": 5411,
+  "items": {
+   "RENTAL": 4999,
+   "TAX": 412
+  }
  },
  {
   "dailyRateCents": 5000,
@@ -3131,7 +6407,11 @@
   "days": 1,
   "subtotalCents": 5000,
   "taxCents": 413,
-  "totalCents": 5413
+  "totalCents": 5413,
+  "items": {
+   "RENTAL": 5000,
+   "TAX": 413
+  }
  },
  {
   "dailyRateCents": 5001,
@@ -3142,7 +6422,11 @@
   "days": 1,
   "subtotalCents": 5001,
   "taxCents": 413,
-  "totalCents": 5414
+  "totalCents": 5414,
+  "items": {
+   "RENTAL": 5001,
+   "TAX": 413
+  }
  },
  {
   "dailyRateCents": 12345,
@@ -3153,7 +6437,11 @@
   "days": 1,
   "subtotalCents": 12345,
   "taxCents": 1018,
-  "totalCents": 13363
+  "totalCents": 13363,
+  "items": {
+   "RENTAL": 12345,
+   "TAX": 1018
+  }
  },
  {
   "dailyRateCents": 2147483647,
@@ -3164,7 +6452,11 @@
   "days": 1,
   "subtotalCents": 2147483647,
   "taxCents": 177167401,
-  "totalCents": 2324651048
+  "totalCents": 2324651048,
+  "items": {
+   "RENTAL": 2147483647,
+   "TAX": 177167401
+  }
  },
  {
   "dailyRateCents": 0,
@@ -3175,7 +6467,11 @@
   "days": 1,
   "subtotalCents": 0,
   "taxCents": 0,
-  "totalCents": 0
+  "totalCents": 0,
+  "items": {
+   "RENTAL": 0,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 1,
@@ -3186,7 +6482,11 @@
   "days": 1,
   "subtotalCents": 1,
   "taxCents": 0,
-  "totalCents": 1
+  "totalCents": 1,
+  "items": {
+   "RENTAL": 1,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 2,
@@ -3197,7 +6497,11 @@
   "days": 1,
   "subtotalCents": 2,
   "taxCents": 0,
-  "totalCents": 2
+  "totalCents": 2,
+  "items": {
+   "RENTAL": 2,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 3,
@@ -3208,7 +6512,11 @@
   "days": 1,
   "subtotalCents": 3,
   "taxCents": 0,
-  "totalCents": 3
+  "totalCents": 3,
+  "items": {
+   "RENTAL": 3,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 4,
@@ -3219,7 +6527,11 @@
   "days": 1,
   "subtotalCents": 4,
   "taxCents": 0,
-  "totalCents": 4
+  "totalCents": 4,
+  "items": {
+   "RENTAL": 4,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 5,
@@ -3230,7 +6542,11 @@
   "days": 1,
   "subtotalCents": 5,
   "taxCents": 0,
-  "totalCents": 5
+  "totalCents": 5,
+  "items": {
+   "RENTAL": 5,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 6,
@@ -3241,7 +6557,11 @@
   "days": 1,
   "subtotalCents": 6,
   "taxCents": 0,
-  "totalCents": 6
+  "totalCents": 6,
+  "items": {
+   "RENTAL": 6,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 7,
@@ -3252,7 +6572,11 @@
   "days": 1,
   "subtotalCents": 7,
   "taxCents": 1,
-  "totalCents": 8
+  "totalCents": 8,
+  "items": {
+   "RENTAL": 7,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 11,
@@ -3263,7 +6587,11 @@
   "days": 1,
   "subtotalCents": 11,
   "taxCents": 1,
-  "totalCents": 12
+  "totalCents": 12,
+  "items": {
+   "RENTAL": 11,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 12,
@@ -3274,7 +6602,11 @@
   "days": 1,
   "subtotalCents": 12,
   "taxCents": 1,
-  "totalCents": 13
+  "totalCents": 13,
+  "items": {
+   "RENTAL": 12,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 13,
@@ -3285,7 +6617,11 @@
   "days": 1,
   "subtotalCents": 13,
   "taxCents": 1,
-  "totalCents": 14
+  "totalCents": 14,
+  "items": {
+   "RENTAL": 13,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 19,
@@ -3296,7 +6632,11 @@
   "days": 1,
   "subtotalCents": 19,
   "taxCents": 2,
-  "totalCents": 21
+  "totalCents": 21,
+  "items": {
+   "RENTAL": 19,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 20,
@@ -3307,7 +6647,11 @@
   "days": 1,
   "subtotalCents": 20,
   "taxCents": 2,
-  "totalCents": 22
+  "totalCents": 22,
+  "items": {
+   "RENTAL": 20,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 39,
@@ -3318,7 +6662,11 @@
   "days": 1,
   "subtotalCents": 39,
   "taxCents": 3,
-  "totalCents": 42
+  "totalCents": 42,
+  "items": {
+   "RENTAL": 39,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 40,
@@ -3329,7 +6677,11 @@
   "days": 1,
   "subtotalCents": 40,
   "taxCents": 3,
-  "totalCents": 43
+  "totalCents": 43,
+  "items": {
+   "RENTAL": 40,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 41,
@@ -3340,7 +6692,11 @@
   "days": 1,
   "subtotalCents": 41,
   "taxCents": 3,
-  "totalCents": 44
+  "totalCents": 44,
+  "items": {
+   "RENTAL": 41,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 3999,
@@ -3351,7 +6707,11 @@
   "days": 1,
   "subtotalCents": 3999,
   "taxCents": 330,
-  "totalCents": 4329
+  "totalCents": 4329,
+  "items": {
+   "RENTAL": 3999,
+   "TAX": 330
+  }
  },
  {
   "dailyRateCents": 4999,
@@ -3362,7 +6722,11 @@
   "days": 1,
   "subtotalCents": 4999,
   "taxCents": 412,
-  "totalCents": 5411
+  "totalCents": 5411,
+  "items": {
+   "RENTAL": 4999,
+   "TAX": 412
+  }
  },
  {
   "dailyRateCents": 5000,
@@ -3373,7 +6737,11 @@
   "days": 1,
   "subtotalCents": 5000,
   "taxCents": 413,
-  "totalCents": 5413
+  "totalCents": 5413,
+  "items": {
+   "RENTAL": 5000,
+   "TAX": 413
+  }
  },
  {
   "dailyRateCents": 5001,
@@ -3384,7 +6752,11 @@
   "days": 1,
   "subtotalCents": 5001,
   "taxCents": 413,
-  "totalCents": 5414
+  "totalCents": 5414,
+  "items": {
+   "RENTAL": 5001,
+   "TAX": 413
+  }
  },
  {
   "dailyRateCents": 12345,
@@ -3395,7 +6767,11 @@
   "days": 1,
   "subtotalCents": 12345,
   "taxCents": 1018,
-  "totalCents": 13363
+  "totalCents": 13363,
+  "items": {
+   "RENTAL": 12345,
+   "TAX": 1018
+  }
  },
  {
   "dailyRateCents": 2147483647,
@@ -3406,7 +6782,11 @@
   "days": 1,
   "subtotalCents": 2147483647,
   "taxCents": 177167401,
-  "totalCents": 2324651048
+  "totalCents": 2324651048,
+  "items": {
+   "RENTAL": 2147483647,
+   "TAX": 177167401
+  }
  },
  {
   "dailyRateCents": 0,
@@ -3417,7 +6797,11 @@
   "days": 2,
   "subtotalCents": 0,
   "taxCents": 0,
-  "totalCents": 0
+  "totalCents": 0,
+  "items": {
+   "RENTAL": 0,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 1,
@@ -3428,7 +6812,11 @@
   "days": 2,
   "subtotalCents": 2,
   "taxCents": 0,
-  "totalCents": 2
+  "totalCents": 2,
+  "items": {
+   "RENTAL": 2,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 2,
@@ -3439,7 +6827,11 @@
   "days": 2,
   "subtotalCents": 4,
   "taxCents": 0,
-  "totalCents": 4
+  "totalCents": 4,
+  "items": {
+   "RENTAL": 4,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 3,
@@ -3450,7 +6842,11 @@
   "days": 2,
   "subtotalCents": 6,
   "taxCents": 0,
-  "totalCents": 6
+  "totalCents": 6,
+  "items": {
+   "RENTAL": 6,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 4,
@@ -3461,7 +6857,11 @@
   "days": 2,
   "subtotalCents": 8,
   "taxCents": 1,
-  "totalCents": 9
+  "totalCents": 9,
+  "items": {
+   "RENTAL": 8,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 5,
@@ -3472,7 +6872,11 @@
   "days": 2,
   "subtotalCents": 10,
   "taxCents": 1,
-  "totalCents": 11
+  "totalCents": 11,
+  "items": {
+   "RENTAL": 10,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 6,
@@ -3483,7 +6887,11 @@
   "days": 2,
   "subtotalCents": 12,
   "taxCents": 1,
-  "totalCents": 13
+  "totalCents": 13,
+  "items": {
+   "RENTAL": 12,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 7,
@@ -3494,7 +6902,11 @@
   "days": 2,
   "subtotalCents": 14,
   "taxCents": 1,
-  "totalCents": 15
+  "totalCents": 15,
+  "items": {
+   "RENTAL": 14,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 11,
@@ -3505,7 +6917,11 @@
   "days": 2,
   "subtotalCents": 22,
   "taxCents": 2,
-  "totalCents": 24
+  "totalCents": 24,
+  "items": {
+   "RENTAL": 22,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 12,
@@ -3516,7 +6932,11 @@
   "days": 2,
   "subtotalCents": 24,
   "taxCents": 2,
-  "totalCents": 26
+  "totalCents": 26,
+  "items": {
+   "RENTAL": 24,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 13,
@@ -3527,7 +6947,11 @@
   "days": 2,
   "subtotalCents": 26,
   "taxCents": 2,
-  "totalCents": 28
+  "totalCents": 28,
+  "items": {
+   "RENTAL": 26,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 19,
@@ -3538,7 +6962,11 @@
   "days": 2,
   "subtotalCents": 38,
   "taxCents": 3,
-  "totalCents": 41
+  "totalCents": 41,
+  "items": {
+   "RENTAL": 38,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 20,
@@ -3549,7 +6977,11 @@
   "days": 2,
   "subtotalCents": 40,
   "taxCents": 3,
-  "totalCents": 43
+  "totalCents": 43,
+  "items": {
+   "RENTAL": 40,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 39,
@@ -3560,7 +6992,11 @@
   "days": 2,
   "subtotalCents": 78,
   "taxCents": 6,
-  "totalCents": 84
+  "totalCents": 84,
+  "items": {
+   "RENTAL": 78,
+   "TAX": 6
+  }
  },
  {
   "dailyRateCents": 40,
@@ -3571,7 +7007,11 @@
   "days": 2,
   "subtotalCents": 80,
   "taxCents": 7,
-  "totalCents": 87
+  "totalCents": 87,
+  "items": {
+   "RENTAL": 80,
+   "TAX": 7
+  }
  },
  {
   "dailyRateCents": 41,
@@ -3582,7 +7022,11 @@
   "days": 2,
   "subtotalCents": 82,
   "taxCents": 7,
-  "totalCents": 89
+  "totalCents": 89,
+  "items": {
+   "RENTAL": 82,
+   "TAX": 7
+  }
  },
  {
   "dailyRateCents": 3999,
@@ -3593,7 +7037,11 @@
   "days": 2,
   "subtotalCents": 7998,
   "taxCents": 660,
-  "totalCents": 8658
+  "totalCents": 8658,
+  "items": {
+   "RENTAL": 7998,
+   "TAX": 660
+  }
  },
  {
   "dailyRateCents": 4999,
@@ -3604,7 +7052,11 @@
   "days": 2,
   "subtotalCents": 9998,
   "taxCents": 825,
-  "totalCents": 10823
+  "totalCents": 10823,
+  "items": {
+   "RENTAL": 9998,
+   "TAX": 825
+  }
  },
  {
   "dailyRateCents": 5000,
@@ -3615,7 +7067,11 @@
   "days": 2,
   "subtotalCents": 10000,
   "taxCents": 825,
-  "totalCents": 10825
+  "totalCents": 10825,
+  "items": {
+   "RENTAL": 10000,
+   "TAX": 825
+  }
  },
  {
   "dailyRateCents": 5001,
@@ -3626,7 +7082,11 @@
   "days": 2,
   "subtotalCents": 10002,
   "taxCents": 825,
-  "totalCents": 10827
+  "totalCents": 10827,
+  "items": {
+   "RENTAL": 10002,
+   "TAX": 825
+  }
  },
  {
   "dailyRateCents": 12345,
@@ -3637,7 +7097,11 @@
   "days": 2,
   "subtotalCents": 24690,
   "taxCents": 2037,
-  "totalCents": 26727
+  "totalCents": 26727,
+  "items": {
+   "RENTAL": 24690,
+   "TAX": 2037
+  }
  },
  {
   "dailyRateCents": 2147483647,
@@ -3648,7 +7112,11 @@
   "days": 2,
   "subtotalCents": 4294967294,
   "taxCents": 354334802,
-  "totalCents": 4649302096
+  "totalCents": 4649302096,
+  "items": {
+   "RENTAL": 4294967294,
+   "TAX": 354334802
+  }
  },
  {
   "dailyRateCents": 0,
@@ -3659,7 +7127,11 @@
   "days": 2,
   "subtotalCents": 0,
   "taxCents": 0,
-  "totalCents": 0
+  "totalCents": 0,
+  "items": {
+   "RENTAL": 0,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 1,
@@ -3670,7 +7142,11 @@
   "days": 2,
   "subtotalCents": 2,
   "taxCents": 0,
-  "totalCents": 2
+  "totalCents": 2,
+  "items": {
+   "RENTAL": 2,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 2,
@@ -3681,7 +7157,11 @@
   "days": 2,
   "subtotalCents": 4,
   "taxCents": 0,
-  "totalCents": 4
+  "totalCents": 4,
+  "items": {
+   "RENTAL": 4,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 3,
@@ -3692,7 +7172,11 @@
   "days": 2,
   "subtotalCents": 6,
   "taxCents": 0,
-  "totalCents": 6
+  "totalCents": 6,
+  "items": {
+   "RENTAL": 6,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 4,
@@ -3703,7 +7187,11 @@
   "days": 2,
   "subtotalCents": 8,
   "taxCents": 1,
-  "totalCents": 9
+  "totalCents": 9,
+  "items": {
+   "RENTAL": 8,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 5,
@@ -3714,7 +7202,11 @@
   "days": 2,
   "subtotalCents": 10,
   "taxCents": 1,
-  "totalCents": 11
+  "totalCents": 11,
+  "items": {
+   "RENTAL": 10,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 6,
@@ -3725,7 +7217,11 @@
   "days": 2,
   "subtotalCents": 12,
   "taxCents": 1,
-  "totalCents": 13
+  "totalCents": 13,
+  "items": {
+   "RENTAL": 12,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 7,
@@ -3736,7 +7232,11 @@
   "days": 2,
   "subtotalCents": 14,
   "taxCents": 1,
-  "totalCents": 15
+  "totalCents": 15,
+  "items": {
+   "RENTAL": 14,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 11,
@@ -3747,7 +7247,11 @@
   "days": 2,
   "subtotalCents": 22,
   "taxCents": 2,
-  "totalCents": 24
+  "totalCents": 24,
+  "items": {
+   "RENTAL": 22,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 12,
@@ -3758,7 +7262,11 @@
   "days": 2,
   "subtotalCents": 24,
   "taxCents": 2,
-  "totalCents": 26
+  "totalCents": 26,
+  "items": {
+   "RENTAL": 24,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 13,
@@ -3769,7 +7277,11 @@
   "days": 2,
   "subtotalCents": 26,
   "taxCents": 2,
-  "totalCents": 28
+  "totalCents": 28,
+  "items": {
+   "RENTAL": 26,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 19,
@@ -3780,7 +7292,11 @@
   "days": 2,
   "subtotalCents": 38,
   "taxCents": 3,
-  "totalCents": 41
+  "totalCents": 41,
+  "items": {
+   "RENTAL": 38,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 20,
@@ -3791,7 +7307,11 @@
   "days": 2,
   "subtotalCents": 40,
   "taxCents": 3,
-  "totalCents": 43
+  "totalCents": 43,
+  "items": {
+   "RENTAL": 40,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 39,
@@ -3802,7 +7322,11 @@
   "days": 2,
   "subtotalCents": 78,
   "taxCents": 6,
-  "totalCents": 84
+  "totalCents": 84,
+  "items": {
+   "RENTAL": 78,
+   "TAX": 6
+  }
  },
  {
   "dailyRateCents": 40,
@@ -3813,7 +7337,11 @@
   "days": 2,
   "subtotalCents": 80,
   "taxCents": 7,
-  "totalCents": 87
+  "totalCents": 87,
+  "items": {
+   "RENTAL": 80,
+   "TAX": 7
+  }
  },
  {
   "dailyRateCents": 41,
@@ -3824,7 +7352,11 @@
   "days": 2,
   "subtotalCents": 82,
   "taxCents": 7,
-  "totalCents": 89
+  "totalCents": 89,
+  "items": {
+   "RENTAL": 82,
+   "TAX": 7
+  }
  },
  {
   "dailyRateCents": 3999,
@@ -3835,7 +7367,11 @@
   "days": 2,
   "subtotalCents": 7998,
   "taxCents": 660,
-  "totalCents": 8658
+  "totalCents": 8658,
+  "items": {
+   "RENTAL": 7998,
+   "TAX": 660
+  }
  },
  {
   "dailyRateCents": 4999,
@@ -3846,7 +7382,11 @@
   "days": 2,
   "subtotalCents": 9998,
   "taxCents": 825,
-  "totalCents": 10823
+  "totalCents": 10823,
+  "items": {
+   "RENTAL": 9998,
+   "TAX": 825
+  }
  },
  {
   "dailyRateCents": 5000,
@@ -3857,7 +7397,11 @@
   "days": 2,
   "subtotalCents": 10000,
   "taxCents": 825,
-  "totalCents": 10825
+  "totalCents": 10825,
+  "items": {
+   "RENTAL": 10000,
+   "TAX": 825
+  }
  },
  {
   "dailyRateCents": 5001,
@@ -3868,7 +7412,11 @@
   "days": 2,
   "subtotalCents": 10002,
   "taxCents": 825,
-  "totalCents": 10827
+  "totalCents": 10827,
+  "items": {
+   "RENTAL": 10002,
+   "TAX": 825
+  }
  },
  {
   "dailyRateCents": 12345,
@@ -3879,7 +7427,11 @@
   "days": 2,
   "subtotalCents": 24690,
   "taxCents": 2037,
-  "totalCents": 26727
+  "totalCents": 26727,
+  "items": {
+   "RENTAL": 24690,
+   "TAX": 2037
+  }
  },
  {
   "dailyRateCents": 2147483647,
@@ -3890,7 +7442,11 @@
   "days": 2,
   "subtotalCents": 4294967294,
   "taxCents": 354334802,
-  "totalCents": 4649302096
+  "totalCents": 4649302096,
+  "items": {
+   "RENTAL": 4294967294,
+   "TAX": 354334802
+  }
  },
  {
   "dailyRateCents": 0,
@@ -3901,7 +7457,11 @@
   "days": 2,
   "subtotalCents": 0,
   "taxCents": 0,
-  "totalCents": 0
+  "totalCents": 0,
+  "items": {
+   "RENTAL": 0,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 1,
@@ -3912,7 +7472,11 @@
   "days": 2,
   "subtotalCents": 2,
   "taxCents": 0,
-  "totalCents": 2
+  "totalCents": 2,
+  "items": {
+   "RENTAL": 2,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 2,
@@ -3923,7 +7487,11 @@
   "days": 2,
   "subtotalCents": 4,
   "taxCents": 0,
-  "totalCents": 4
+  "totalCents": 4,
+  "items": {
+   "RENTAL": 4,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 3,
@@ -3934,7 +7502,11 @@
   "days": 2,
   "subtotalCents": 6,
   "taxCents": 0,
-  "totalCents": 6
+  "totalCents": 6,
+  "items": {
+   "RENTAL": 6,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 4,
@@ -3945,7 +7517,11 @@
   "days": 2,
   "subtotalCents": 8,
   "taxCents": 1,
-  "totalCents": 9
+  "totalCents": 9,
+  "items": {
+   "RENTAL": 8,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 5,
@@ -3956,7 +7532,11 @@
   "days": 2,
   "subtotalCents": 10,
   "taxCents": 1,
-  "totalCents": 11
+  "totalCents": 11,
+  "items": {
+   "RENTAL": 10,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 6,
@@ -3967,7 +7547,11 @@
   "days": 2,
   "subtotalCents": 12,
   "taxCents": 1,
-  "totalCents": 13
+  "totalCents": 13,
+  "items": {
+   "RENTAL": 12,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 7,
@@ -3978,7 +7562,11 @@
   "days": 2,
   "subtotalCents": 14,
   "taxCents": 1,
-  "totalCents": 15
+  "totalCents": 15,
+  "items": {
+   "RENTAL": 14,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 11,
@@ -3989,7 +7577,11 @@
   "days": 2,
   "subtotalCents": 22,
   "taxCents": 2,
-  "totalCents": 24
+  "totalCents": 24,
+  "items": {
+   "RENTAL": 22,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 12,
@@ -4000,7 +7592,11 @@
   "days": 2,
   "subtotalCents": 24,
   "taxCents": 2,
-  "totalCents": 26
+  "totalCents": 26,
+  "items": {
+   "RENTAL": 24,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 13,
@@ -4011,7 +7607,11 @@
   "days": 2,
   "subtotalCents": 26,
   "taxCents": 2,
-  "totalCents": 28
+  "totalCents": 28,
+  "items": {
+   "RENTAL": 26,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 19,
@@ -4022,7 +7622,11 @@
   "days": 2,
   "subtotalCents": 38,
   "taxCents": 3,
-  "totalCents": 41
+  "totalCents": 41,
+  "items": {
+   "RENTAL": 38,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 20,
@@ -4033,7 +7637,11 @@
   "days": 2,
   "subtotalCents": 40,
   "taxCents": 3,
-  "totalCents": 43
+  "totalCents": 43,
+  "items": {
+   "RENTAL": 40,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 39,
@@ -4044,7 +7652,11 @@
   "days": 2,
   "subtotalCents": 78,
   "taxCents": 6,
-  "totalCents": 84
+  "totalCents": 84,
+  "items": {
+   "RENTAL": 78,
+   "TAX": 6
+  }
  },
  {
   "dailyRateCents": 40,
@@ -4055,7 +7667,11 @@
   "days": 2,
   "subtotalCents": 80,
   "taxCents": 7,
-  "totalCents": 87
+  "totalCents": 87,
+  "items": {
+   "RENTAL": 80,
+   "TAX": 7
+  }
  },
  {
   "dailyRateCents": 41,
@@ -4066,7 +7682,11 @@
   "days": 2,
   "subtotalCents": 82,
   "taxCents": 7,
-  "totalCents": 89
+  "totalCents": 89,
+  "items": {
+   "RENTAL": 82,
+   "TAX": 7
+  }
  },
  {
   "dailyRateCents": 3999,
@@ -4077,7 +7697,11 @@
   "days": 2,
   "subtotalCents": 7998,
   "taxCents": 660,
-  "totalCents": 8658
+  "totalCents": 8658,
+  "items": {
+   "RENTAL": 7998,
+   "TAX": 660
+  }
  },
  {
   "dailyRateCents": 4999,
@@ -4088,7 +7712,11 @@
   "days": 2,
   "subtotalCents": 9998,
   "taxCents": 825,
-  "totalCents": 10823
+  "totalCents": 10823,
+  "items": {
+   "RENTAL": 9998,
+   "TAX": 825
+  }
  },
  {
   "dailyRateCents": 5000,
@@ -4099,7 +7727,11 @@
   "days": 2,
   "subtotalCents": 10000,
   "taxCents": 825,
-  "totalCents": 10825
+  "totalCents": 10825,
+  "items": {
+   "RENTAL": 10000,
+   "TAX": 825
+  }
  },
  {
   "dailyRateCents": 5001,
@@ -4110,7 +7742,11 @@
   "days": 2,
   "subtotalCents": 10002,
   "taxCents": 825,
-  "totalCents": 10827
+  "totalCents": 10827,
+  "items": {
+   "RENTAL": 10002,
+   "TAX": 825
+  }
  },
  {
   "dailyRateCents": 12345,
@@ -4121,7 +7757,11 @@
   "days": 2,
   "subtotalCents": 24690,
   "taxCents": 2037,
-  "totalCents": 26727
+  "totalCents": 26727,
+  "items": {
+   "RENTAL": 24690,
+   "TAX": 2037
+  }
  },
  {
   "dailyRateCents": 2147483647,
@@ -4132,7 +7772,11 @@
   "days": 2,
   "subtotalCents": 4294967294,
   "taxCents": 354334802,
-  "totalCents": 4649302096
+  "totalCents": 4649302096,
+  "items": {
+   "RENTAL": 4294967294,
+   "TAX": 354334802
+  }
  },
  {
   "dailyRateCents": 0,
@@ -4143,7 +7787,11 @@
   "days": 1,
   "subtotalCents": 0,
   "taxCents": 0,
-  "totalCents": 0
+  "totalCents": 0,
+  "items": {
+   "RENTAL": 0,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 1,
@@ -4154,7 +7802,11 @@
   "days": 1,
   "subtotalCents": 1,
   "taxCents": 0,
-  "totalCents": 1
+  "totalCents": 1,
+  "items": {
+   "RENTAL": 1,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 2,
@@ -4165,7 +7817,11 @@
   "days": 1,
   "subtotalCents": 2,
   "taxCents": 0,
-  "totalCents": 2
+  "totalCents": 2,
+  "items": {
+   "RENTAL": 2,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 3,
@@ -4176,7 +7832,11 @@
   "days": 1,
   "subtotalCents": 3,
   "taxCents": 0,
-  "totalCents": 3
+  "totalCents": 3,
+  "items": {
+   "RENTAL": 3,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 4,
@@ -4187,7 +7847,11 @@
   "days": 1,
   "subtotalCents": 4,
   "taxCents": 0,
-  "totalCents": 4
+  "totalCents": 4,
+  "items": {
+   "RENTAL": 4,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 5,
@@ -4198,7 +7862,11 @@
   "days": 1,
   "subtotalCents": 5,
   "taxCents": 0,
-  "totalCents": 5
+  "totalCents": 5,
+  "items": {
+   "RENTAL": 5,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 6,
@@ -4209,7 +7877,11 @@
   "days": 1,
   "subtotalCents": 6,
   "taxCents": 0,
-  "totalCents": 6
+  "totalCents": 6,
+  "items": {
+   "RENTAL": 6,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 7,
@@ -4220,7 +7892,11 @@
   "days": 1,
   "subtotalCents": 7,
   "taxCents": 1,
-  "totalCents": 8
+  "totalCents": 8,
+  "items": {
+   "RENTAL": 7,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 11,
@@ -4231,7 +7907,11 @@
   "days": 1,
   "subtotalCents": 11,
   "taxCents": 1,
-  "totalCents": 12
+  "totalCents": 12,
+  "items": {
+   "RENTAL": 11,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 12,
@@ -4242,7 +7922,11 @@
   "days": 1,
   "subtotalCents": 12,
   "taxCents": 1,
-  "totalCents": 13
+  "totalCents": 13,
+  "items": {
+   "RENTAL": 12,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 13,
@@ -4253,7 +7937,11 @@
   "days": 1,
   "subtotalCents": 13,
   "taxCents": 1,
-  "totalCents": 14
+  "totalCents": 14,
+  "items": {
+   "RENTAL": 13,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 19,
@@ -4264,7 +7952,11 @@
   "days": 1,
   "subtotalCents": 19,
   "taxCents": 2,
-  "totalCents": 21
+  "totalCents": 21,
+  "items": {
+   "RENTAL": 19,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 20,
@@ -4275,7 +7967,11 @@
   "days": 1,
   "subtotalCents": 20,
   "taxCents": 2,
-  "totalCents": 22
+  "totalCents": 22,
+  "items": {
+   "RENTAL": 20,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 39,
@@ -4286,7 +7982,11 @@
   "days": 1,
   "subtotalCents": 39,
   "taxCents": 3,
-  "totalCents": 42
+  "totalCents": 42,
+  "items": {
+   "RENTAL": 39,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 40,
@@ -4297,7 +7997,11 @@
   "days": 1,
   "subtotalCents": 40,
   "taxCents": 3,
-  "totalCents": 43
+  "totalCents": 43,
+  "items": {
+   "RENTAL": 40,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 41,
@@ -4308,7 +8012,11 @@
   "days": 1,
   "subtotalCents": 41,
   "taxCents": 3,
-  "totalCents": 44
+  "totalCents": 44,
+  "items": {
+   "RENTAL": 41,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 3999,
@@ -4319,7 +8027,11 @@
   "days": 1,
   "subtotalCents": 3999,
   "taxCents": 330,
-  "totalCents": 4329
+  "totalCents": 4329,
+  "items": {
+   "RENTAL": 3999,
+   "TAX": 330
+  }
  },
  {
   "dailyRateCents": 4999,
@@ -4330,7 +8042,11 @@
   "days": 1,
   "subtotalCents": 4999,
   "taxCents": 412,
-  "totalCents": 5411
+  "totalCents": 5411,
+  "items": {
+   "RENTAL": 4999,
+   "TAX": 412
+  }
  },
  {
   "dailyRateCents": 5000,
@@ -4341,7 +8057,11 @@
   "days": 1,
   "subtotalCents": 5000,
   "taxCents": 413,
-  "totalCents": 5413
+  "totalCents": 5413,
+  "items": {
+   "RENTAL": 5000,
+   "TAX": 413
+  }
  },
  {
   "dailyRateCents": 5001,
@@ -4352,7 +8072,11 @@
   "days": 1,
   "subtotalCents": 5001,
   "taxCents": 413,
-  "totalCents": 5414
+  "totalCents": 5414,
+  "items": {
+   "RENTAL": 5001,
+   "TAX": 413
+  }
  },
  {
   "dailyRateCents": 12345,
@@ -4363,7 +8087,11 @@
   "days": 1,
   "subtotalCents": 12345,
   "taxCents": 1018,
-  "totalCents": 13363
+  "totalCents": 13363,
+  "items": {
+   "RENTAL": 12345,
+   "TAX": 1018
+  }
  },
  {
   "dailyRateCents": 2147483647,
@@ -4374,7 +8102,11 @@
   "days": 1,
   "subtotalCents": 2147483647,
   "taxCents": 177167401,
-  "totalCents": 2324651048
+  "totalCents": 2324651048,
+  "items": {
+   "RENTAL": 2147483647,
+   "TAX": 177167401
+  }
  },
  {
   "dailyRateCents": 0,
@@ -4385,7 +8117,11 @@
   "days": 1,
   "subtotalCents": 0,
   "taxCents": 0,
-  "totalCents": 0
+  "totalCents": 0,
+  "items": {
+   "RENTAL": 0,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 1,
@@ -4396,7 +8132,11 @@
   "days": 1,
   "subtotalCents": 1,
   "taxCents": 0,
-  "totalCents": 1
+  "totalCents": 1,
+  "items": {
+   "RENTAL": 1,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 2,
@@ -4407,7 +8147,11 @@
   "days": 1,
   "subtotalCents": 2,
   "taxCents": 0,
-  "totalCents": 2
+  "totalCents": 2,
+  "items": {
+   "RENTAL": 2,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 3,
@@ -4418,7 +8162,11 @@
   "days": 1,
   "subtotalCents": 3,
   "taxCents": 0,
-  "totalCents": 3
+  "totalCents": 3,
+  "items": {
+   "RENTAL": 3,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 4,
@@ -4429,7 +8177,11 @@
   "days": 1,
   "subtotalCents": 4,
   "taxCents": 0,
-  "totalCents": 4
+  "totalCents": 4,
+  "items": {
+   "RENTAL": 4,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 5,
@@ -4440,7 +8192,11 @@
   "days": 1,
   "subtotalCents": 5,
   "taxCents": 0,
-  "totalCents": 5
+  "totalCents": 5,
+  "items": {
+   "RENTAL": 5,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 6,
@@ -4451,7 +8207,11 @@
   "days": 1,
   "subtotalCents": 6,
   "taxCents": 0,
-  "totalCents": 6
+  "totalCents": 6,
+  "items": {
+   "RENTAL": 6,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 7,
@@ -4462,7 +8222,11 @@
   "days": 1,
   "subtotalCents": 7,
   "taxCents": 1,
-  "totalCents": 8
+  "totalCents": 8,
+  "items": {
+   "RENTAL": 7,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 11,
@@ -4473,7 +8237,11 @@
   "days": 1,
   "subtotalCents": 11,
   "taxCents": 1,
-  "totalCents": 12
+  "totalCents": 12,
+  "items": {
+   "RENTAL": 11,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 12,
@@ -4484,7 +8252,11 @@
   "days": 1,
   "subtotalCents": 12,
   "taxCents": 1,
-  "totalCents": 13
+  "totalCents": 13,
+  "items": {
+   "RENTAL": 12,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 13,
@@ -4495,7 +8267,11 @@
   "days": 1,
   "subtotalCents": 13,
   "taxCents": 1,
-  "totalCents": 14
+  "totalCents": 14,
+  "items": {
+   "RENTAL": 13,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 19,
@@ -4506,7 +8282,11 @@
   "days": 1,
   "subtotalCents": 19,
   "taxCents": 2,
-  "totalCents": 21
+  "totalCents": 21,
+  "items": {
+   "RENTAL": 19,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 20,
@@ -4517,7 +8297,11 @@
   "days": 1,
   "subtotalCents": 20,
   "taxCents": 2,
-  "totalCents": 22
+  "totalCents": 22,
+  "items": {
+   "RENTAL": 20,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 39,
@@ -4528,7 +8312,11 @@
   "days": 1,
   "subtotalCents": 39,
   "taxCents": 3,
-  "totalCents": 42
+  "totalCents": 42,
+  "items": {
+   "RENTAL": 39,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 40,
@@ -4539,7 +8327,11 @@
   "days": 1,
   "subtotalCents": 40,
   "taxCents": 3,
-  "totalCents": 43
+  "totalCents": 43,
+  "items": {
+   "RENTAL": 40,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 41,
@@ -4550,7 +8342,11 @@
   "days": 1,
   "subtotalCents": 41,
   "taxCents": 3,
-  "totalCents": 44
+  "totalCents": 44,
+  "items": {
+   "RENTAL": 41,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 3999,
@@ -4561,7 +8357,11 @@
   "days": 1,
   "subtotalCents": 3999,
   "taxCents": 330,
-  "totalCents": 4329
+  "totalCents": 4329,
+  "items": {
+   "RENTAL": 3999,
+   "TAX": 330
+  }
  },
  {
   "dailyRateCents": 4999,
@@ -4572,7 +8372,11 @@
   "days": 1,
   "subtotalCents": 4999,
   "taxCents": 412,
-  "totalCents": 5411
+  "totalCents": 5411,
+  "items": {
+   "RENTAL": 4999,
+   "TAX": 412
+  }
  },
  {
   "dailyRateCents": 5000,
@@ -4583,7 +8387,11 @@
   "days": 1,
   "subtotalCents": 5000,
   "taxCents": 413,
-  "totalCents": 5413
+  "totalCents": 5413,
+  "items": {
+   "RENTAL": 5000,
+   "TAX": 413
+  }
  },
  {
   "dailyRateCents": 5001,
@@ -4594,7 +8402,11 @@
   "days": 1,
   "subtotalCents": 5001,
   "taxCents": 413,
-  "totalCents": 5414
+  "totalCents": 5414,
+  "items": {
+   "RENTAL": 5001,
+   "TAX": 413
+  }
  },
  {
   "dailyRateCents": 12345,
@@ -4605,7 +8417,11 @@
   "days": 1,
   "subtotalCents": 12345,
   "taxCents": 1018,
-  "totalCents": 13363
+  "totalCents": 13363,
+  "items": {
+   "RENTAL": 12345,
+   "TAX": 1018
+  }
  },
  {
   "dailyRateCents": 2147483647,
@@ -4616,7 +8432,11 @@
   "days": 1,
   "subtotalCents": 2147483647,
   "taxCents": 177167401,
-  "totalCents": 2324651048
+  "totalCents": 2324651048,
+  "items": {
+   "RENTAL": 2147483647,
+   "TAX": 177167401
+  }
  },
  {
   "dailyRateCents": 0,
@@ -4627,7 +8447,11 @@
   "days": 1,
   "subtotalCents": 0,
   "taxCents": 0,
-  "totalCents": 0
+  "totalCents": 0,
+  "items": {
+   "RENTAL": 0,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 1,
@@ -4638,7 +8462,11 @@
   "days": 1,
   "subtotalCents": 1,
   "taxCents": 0,
-  "totalCents": 1
+  "totalCents": 1,
+  "items": {
+   "RENTAL": 1,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 2,
@@ -4649,7 +8477,11 @@
   "days": 1,
   "subtotalCents": 2,
   "taxCents": 0,
-  "totalCents": 2
+  "totalCents": 2,
+  "items": {
+   "RENTAL": 2,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 3,
@@ -4660,7 +8492,11 @@
   "days": 1,
   "subtotalCents": 3,
   "taxCents": 0,
-  "totalCents": 3
+  "totalCents": 3,
+  "items": {
+   "RENTAL": 3,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 4,
@@ -4671,7 +8507,11 @@
   "days": 1,
   "subtotalCents": 4,
   "taxCents": 0,
-  "totalCents": 4
+  "totalCents": 4,
+  "items": {
+   "RENTAL": 4,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 5,
@@ -4682,7 +8522,11 @@
   "days": 1,
   "subtotalCents": 5,
   "taxCents": 0,
-  "totalCents": 5
+  "totalCents": 5,
+  "items": {
+   "RENTAL": 5,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 6,
@@ -4693,7 +8537,11 @@
   "days": 1,
   "subtotalCents": 6,
   "taxCents": 0,
-  "totalCents": 6
+  "totalCents": 6,
+  "items": {
+   "RENTAL": 6,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 7,
@@ -4704,7 +8552,11 @@
   "days": 1,
   "subtotalCents": 7,
   "taxCents": 1,
-  "totalCents": 8
+  "totalCents": 8,
+  "items": {
+   "RENTAL": 7,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 11,
@@ -4715,7 +8567,11 @@
   "days": 1,
   "subtotalCents": 11,
   "taxCents": 1,
-  "totalCents": 12
+  "totalCents": 12,
+  "items": {
+   "RENTAL": 11,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 12,
@@ -4726,7 +8582,11 @@
   "days": 1,
   "subtotalCents": 12,
   "taxCents": 1,
-  "totalCents": 13
+  "totalCents": 13,
+  "items": {
+   "RENTAL": 12,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 13,
@@ -4737,7 +8597,11 @@
   "days": 1,
   "subtotalCents": 13,
   "taxCents": 1,
-  "totalCents": 14
+  "totalCents": 14,
+  "items": {
+   "RENTAL": 13,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 19,
@@ -4748,7 +8612,11 @@
   "days": 1,
   "subtotalCents": 19,
   "taxCents": 2,
-  "totalCents": 21
+  "totalCents": 21,
+  "items": {
+   "RENTAL": 19,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 20,
@@ -4759,7 +8627,11 @@
   "days": 1,
   "subtotalCents": 20,
   "taxCents": 2,
-  "totalCents": 22
+  "totalCents": 22,
+  "items": {
+   "RENTAL": 20,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 39,
@@ -4770,7 +8642,11 @@
   "days": 1,
   "subtotalCents": 39,
   "taxCents": 3,
-  "totalCents": 42
+  "totalCents": 42,
+  "items": {
+   "RENTAL": 39,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 40,
@@ -4781,7 +8657,11 @@
   "days": 1,
   "subtotalCents": 40,
   "taxCents": 3,
-  "totalCents": 43
+  "totalCents": 43,
+  "items": {
+   "RENTAL": 40,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 41,
@@ -4792,7 +8672,11 @@
   "days": 1,
   "subtotalCents": 41,
   "taxCents": 3,
-  "totalCents": 44
+  "totalCents": 44,
+  "items": {
+   "RENTAL": 41,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 3999,
@@ -4803,7 +8687,11 @@
   "days": 1,
   "subtotalCents": 3999,
   "taxCents": 330,
-  "totalCents": 4329
+  "totalCents": 4329,
+  "items": {
+   "RENTAL": 3999,
+   "TAX": 330
+  }
  },
  {
   "dailyRateCents": 4999,
@@ -4814,7 +8702,11 @@
   "days": 1,
   "subtotalCents": 4999,
   "taxCents": 412,
-  "totalCents": 5411
+  "totalCents": 5411,
+  "items": {
+   "RENTAL": 4999,
+   "TAX": 412
+  }
  },
  {
   "dailyRateCents": 5000,
@@ -4825,7 +8717,11 @@
   "days": 1,
   "subtotalCents": 5000,
   "taxCents": 413,
-  "totalCents": 5413
+  "totalCents": 5413,
+  "items": {
+   "RENTAL": 5000,
+   "TAX": 413
+  }
  },
  {
   "dailyRateCents": 5001,
@@ -4836,7 +8732,11 @@
   "days": 1,
   "subtotalCents": 5001,
   "taxCents": 413,
-  "totalCents": 5414
+  "totalCents": 5414,
+  "items": {
+   "RENTAL": 5001,
+   "TAX": 413
+  }
  },
  {
   "dailyRateCents": 12345,
@@ -4847,7 +8747,11 @@
   "days": 1,
   "subtotalCents": 12345,
   "taxCents": 1018,
-  "totalCents": 13363
+  "totalCents": 13363,
+  "items": {
+   "RENTAL": 12345,
+   "TAX": 1018
+  }
  },
  {
   "dailyRateCents": 2147483647,
@@ -4858,7 +8762,11 @@
   "days": 1,
   "subtotalCents": 2147483647,
   "taxCents": 177167401,
-  "totalCents": 2324651048
+  "totalCents": 2324651048,
+  "items": {
+   "RENTAL": 2147483647,
+   "TAX": 177167401
+  }
  },
  {
   "dailyRateCents": 0,
@@ -4869,7 +8777,11 @@
   "days": 2,
   "subtotalCents": 0,
   "taxCents": 0,
-  "totalCents": 0
+  "totalCents": 0,
+  "items": {
+   "RENTAL": 0,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 1,
@@ -4880,7 +8792,11 @@
   "days": 2,
   "subtotalCents": 2,
   "taxCents": 0,
-  "totalCents": 2
+  "totalCents": 2,
+  "items": {
+   "RENTAL": 2,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 2,
@@ -4891,7 +8807,11 @@
   "days": 2,
   "subtotalCents": 4,
   "taxCents": 0,
-  "totalCents": 4
+  "totalCents": 4,
+  "items": {
+   "RENTAL": 4,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 3,
@@ -4902,7 +8822,11 @@
   "days": 2,
   "subtotalCents": 6,
   "taxCents": 0,
-  "totalCents": 6
+  "totalCents": 6,
+  "items": {
+   "RENTAL": 6,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 4,
@@ -4913,7 +8837,11 @@
   "days": 2,
   "subtotalCents": 8,
   "taxCents": 1,
-  "totalCents": 9
+  "totalCents": 9,
+  "items": {
+   "RENTAL": 8,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 5,
@@ -4924,7 +8852,11 @@
   "days": 2,
   "subtotalCents": 10,
   "taxCents": 1,
-  "totalCents": 11
+  "totalCents": 11,
+  "items": {
+   "RENTAL": 10,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 6,
@@ -4935,7 +8867,11 @@
   "days": 2,
   "subtotalCents": 12,
   "taxCents": 1,
-  "totalCents": 13
+  "totalCents": 13,
+  "items": {
+   "RENTAL": 12,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 7,
@@ -4946,7 +8882,11 @@
   "days": 2,
   "subtotalCents": 14,
   "taxCents": 1,
-  "totalCents": 15
+  "totalCents": 15,
+  "items": {
+   "RENTAL": 14,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 11,
@@ -4957,7 +8897,11 @@
   "days": 2,
   "subtotalCents": 22,
   "taxCents": 2,
-  "totalCents": 24
+  "totalCents": 24,
+  "items": {
+   "RENTAL": 22,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 12,
@@ -4968,7 +8912,11 @@
   "days": 2,
   "subtotalCents": 24,
   "taxCents": 2,
-  "totalCents": 26
+  "totalCents": 26,
+  "items": {
+   "RENTAL": 24,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 13,
@@ -4979,7 +8927,11 @@
   "days": 2,
   "subtotalCents": 26,
   "taxCents": 2,
-  "totalCents": 28
+  "totalCents": 28,
+  "items": {
+   "RENTAL": 26,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 19,
@@ -4990,7 +8942,11 @@
   "days": 2,
   "subtotalCents": 38,
   "taxCents": 3,
-  "totalCents": 41
+  "totalCents": 41,
+  "items": {
+   "RENTAL": 38,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 20,
@@ -5001,7 +8957,11 @@
   "days": 2,
   "subtotalCents": 40,
   "taxCents": 3,
-  "totalCents": 43
+  "totalCents": 43,
+  "items": {
+   "RENTAL": 40,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 39,
@@ -5012,7 +8972,11 @@
   "days": 2,
   "subtotalCents": 78,
   "taxCents": 6,
-  "totalCents": 84
+  "totalCents": 84,
+  "items": {
+   "RENTAL": 78,
+   "TAX": 6
+  }
  },
  {
   "dailyRateCents": 40,
@@ -5023,7 +8987,11 @@
   "days": 2,
   "subtotalCents": 80,
   "taxCents": 7,
-  "totalCents": 87
+  "totalCents": 87,
+  "items": {
+   "RENTAL": 80,
+   "TAX": 7
+  }
  },
  {
   "dailyRateCents": 41,
@@ -5034,7 +9002,11 @@
   "days": 2,
   "subtotalCents": 82,
   "taxCents": 7,
-  "totalCents": 89
+  "totalCents": 89,
+  "items": {
+   "RENTAL": 82,
+   "TAX": 7
+  }
  },
  {
   "dailyRateCents": 3999,
@@ -5045,7 +9017,11 @@
   "days": 2,
   "subtotalCents": 7998,
   "taxCents": 660,
-  "totalCents": 8658
+  "totalCents": 8658,
+  "items": {
+   "RENTAL": 7998,
+   "TAX": 660
+  }
  },
  {
   "dailyRateCents": 4999,
@@ -5056,7 +9032,11 @@
   "days": 2,
   "subtotalCents": 9998,
   "taxCents": 825,
-  "totalCents": 10823
+  "totalCents": 10823,
+  "items": {
+   "RENTAL": 9998,
+   "TAX": 825
+  }
  },
  {
   "dailyRateCents": 5000,
@@ -5067,7 +9047,11 @@
   "days": 2,
   "subtotalCents": 10000,
   "taxCents": 825,
-  "totalCents": 10825
+  "totalCents": 10825,
+  "items": {
+   "RENTAL": 10000,
+   "TAX": 825
+  }
  },
  {
   "dailyRateCents": 5001,
@@ -5078,7 +9062,11 @@
   "days": 2,
   "subtotalCents": 10002,
   "taxCents": 825,
-  "totalCents": 10827
+  "totalCents": 10827,
+  "items": {
+   "RENTAL": 10002,
+   "TAX": 825
+  }
  },
  {
   "dailyRateCents": 12345,
@@ -5089,7 +9077,11 @@
   "days": 2,
   "subtotalCents": 24690,
   "taxCents": 2037,
-  "totalCents": 26727
+  "totalCents": 26727,
+  "items": {
+   "RENTAL": 24690,
+   "TAX": 2037
+  }
  },
  {
   "dailyRateCents": 2147483647,
@@ -5100,7 +9092,11 @@
   "days": 2,
   "subtotalCents": 4294967294,
   "taxCents": 354334802,
-  "totalCents": 4649302096
+  "totalCents": 4649302096,
+  "items": {
+   "RENTAL": 4294967294,
+   "TAX": 354334802
+  }
  },
  {
   "dailyRateCents": 0,
@@ -5111,7 +9107,11 @@
   "days": 1,
   "subtotalCents": 0,
   "taxCents": 0,
-  "totalCents": 0
+  "totalCents": 0,
+  "items": {
+   "RENTAL": 0,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 1,
@@ -5122,7 +9122,11 @@
   "days": 1,
   "subtotalCents": 1,
   "taxCents": 0,
-  "totalCents": 1
+  "totalCents": 1,
+  "items": {
+   "RENTAL": 1,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 2,
@@ -5133,7 +9137,11 @@
   "days": 1,
   "subtotalCents": 2,
   "taxCents": 0,
-  "totalCents": 2
+  "totalCents": 2,
+  "items": {
+   "RENTAL": 2,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 3,
@@ -5144,7 +9152,11 @@
   "days": 1,
   "subtotalCents": 3,
   "taxCents": 0,
-  "totalCents": 3
+  "totalCents": 3,
+  "items": {
+   "RENTAL": 3,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 4,
@@ -5155,7 +9167,11 @@
   "days": 1,
   "subtotalCents": 4,
   "taxCents": 0,
-  "totalCents": 4
+  "totalCents": 4,
+  "items": {
+   "RENTAL": 4,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 5,
@@ -5166,7 +9182,11 @@
   "days": 1,
   "subtotalCents": 5,
   "taxCents": 0,
-  "totalCents": 5
+  "totalCents": 5,
+  "items": {
+   "RENTAL": 5,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 6,
@@ -5177,7 +9197,11 @@
   "days": 1,
   "subtotalCents": 6,
   "taxCents": 0,
-  "totalCents": 6
+  "totalCents": 6,
+  "items": {
+   "RENTAL": 6,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 7,
@@ -5188,7 +9212,11 @@
   "days": 1,
   "subtotalCents": 7,
   "taxCents": 1,
-  "totalCents": 8
+  "totalCents": 8,
+  "items": {
+   "RENTAL": 7,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 11,
@@ -5199,7 +9227,11 @@
   "days": 1,
   "subtotalCents": 11,
   "taxCents": 1,
-  "totalCents": 12
+  "totalCents": 12,
+  "items": {
+   "RENTAL": 11,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 12,
@@ -5210,7 +9242,11 @@
   "days": 1,
   "subtotalCents": 12,
   "taxCents": 1,
-  "totalCents": 13
+  "totalCents": 13,
+  "items": {
+   "RENTAL": 12,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 13,
@@ -5221,7 +9257,11 @@
   "days": 1,
   "subtotalCents": 13,
   "taxCents": 1,
-  "totalCents": 14
+  "totalCents": 14,
+  "items": {
+   "RENTAL": 13,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 19,
@@ -5232,7 +9272,11 @@
   "days": 1,
   "subtotalCents": 19,
   "taxCents": 2,
-  "totalCents": 21
+  "totalCents": 21,
+  "items": {
+   "RENTAL": 19,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 20,
@@ -5243,7 +9287,11 @@
   "days": 1,
   "subtotalCents": 20,
   "taxCents": 2,
-  "totalCents": 22
+  "totalCents": 22,
+  "items": {
+   "RENTAL": 20,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 39,
@@ -5254,7 +9302,11 @@
   "days": 1,
   "subtotalCents": 39,
   "taxCents": 3,
-  "totalCents": 42
+  "totalCents": 42,
+  "items": {
+   "RENTAL": 39,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 40,
@@ -5265,7 +9317,11 @@
   "days": 1,
   "subtotalCents": 40,
   "taxCents": 3,
-  "totalCents": 43
+  "totalCents": 43,
+  "items": {
+   "RENTAL": 40,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 41,
@@ -5276,7 +9332,11 @@
   "days": 1,
   "subtotalCents": 41,
   "taxCents": 3,
-  "totalCents": 44
+  "totalCents": 44,
+  "items": {
+   "RENTAL": 41,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 3999,
@@ -5287,7 +9347,11 @@
   "days": 1,
   "subtotalCents": 3999,
   "taxCents": 330,
-  "totalCents": 4329
+  "totalCents": 4329,
+  "items": {
+   "RENTAL": 3999,
+   "TAX": 330
+  }
  },
  {
   "dailyRateCents": 4999,
@@ -5298,7 +9362,11 @@
   "days": 1,
   "subtotalCents": 4999,
   "taxCents": 412,
-  "totalCents": 5411
+  "totalCents": 5411,
+  "items": {
+   "RENTAL": 4999,
+   "TAX": 412
+  }
  },
  {
   "dailyRateCents": 5000,
@@ -5309,7 +9377,11 @@
   "days": 1,
   "subtotalCents": 5000,
   "taxCents": 413,
-  "totalCents": 5413
+  "totalCents": 5413,
+  "items": {
+   "RENTAL": 5000,
+   "TAX": 413
+  }
  },
  {
   "dailyRateCents": 5001,
@@ -5320,7 +9392,11 @@
   "days": 1,
   "subtotalCents": 5001,
   "taxCents": 413,
-  "totalCents": 5414
+  "totalCents": 5414,
+  "items": {
+   "RENTAL": 5001,
+   "TAX": 413
+  }
  },
  {
   "dailyRateCents": 12345,
@@ -5331,7 +9407,11 @@
   "days": 1,
   "subtotalCents": 12345,
   "taxCents": 1018,
-  "totalCents": 13363
+  "totalCents": 13363,
+  "items": {
+   "RENTAL": 12345,
+   "TAX": 1018
+  }
  },
  {
   "dailyRateCents": 2147483647,
@@ -5342,7 +9422,11 @@
   "days": 1,
   "subtotalCents": 2147483647,
   "taxCents": 177167401,
-  "totalCents": 2324651048
+  "totalCents": 2324651048,
+  "items": {
+   "RENTAL": 2147483647,
+   "TAX": 177167401
+  }
  },
  {
   "dailyRateCents": 0,
@@ -5353,7 +9437,11 @@
   "days": 1,
   "subtotalCents": 0,
   "taxCents": 0,
-  "totalCents": 0
+  "totalCents": 0,
+  "items": {
+   "RENTAL": 0,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 1,
@@ -5364,7 +9452,11 @@
   "days": 1,
   "subtotalCents": 1,
   "taxCents": 0,
-  "totalCents": 1
+  "totalCents": 1,
+  "items": {
+   "RENTAL": 1,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 2,
@@ -5375,7 +9467,11 @@
   "days": 1,
   "subtotalCents": 2,
   "taxCents": 0,
-  "totalCents": 2
+  "totalCents": 2,
+  "items": {
+   "RENTAL": 2,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 3,
@@ -5386,7 +9482,11 @@
   "days": 1,
   "subtotalCents": 3,
   "taxCents": 0,
-  "totalCents": 3
+  "totalCents": 3,
+  "items": {
+   "RENTAL": 3,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 4,
@@ -5397,7 +9497,11 @@
   "days": 1,
   "subtotalCents": 4,
   "taxCents": 0,
-  "totalCents": 4
+  "totalCents": 4,
+  "items": {
+   "RENTAL": 4,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 5,
@@ -5408,7 +9512,11 @@
   "days": 1,
   "subtotalCents": 5,
   "taxCents": 0,
-  "totalCents": 5
+  "totalCents": 5,
+  "items": {
+   "RENTAL": 5,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 6,
@@ -5419,7 +9527,11 @@
   "days": 1,
   "subtotalCents": 6,
   "taxCents": 0,
-  "totalCents": 6
+  "totalCents": 6,
+  "items": {
+   "RENTAL": 6,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 7,
@@ -5430,7 +9542,11 @@
   "days": 1,
   "subtotalCents": 7,
   "taxCents": 1,
-  "totalCents": 8
+  "totalCents": 8,
+  "items": {
+   "RENTAL": 7,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 11,
@@ -5441,7 +9557,11 @@
   "days": 1,
   "subtotalCents": 11,
   "taxCents": 1,
-  "totalCents": 12
+  "totalCents": 12,
+  "items": {
+   "RENTAL": 11,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 12,
@@ -5452,7 +9572,11 @@
   "days": 1,
   "subtotalCents": 12,
   "taxCents": 1,
-  "totalCents": 13
+  "totalCents": 13,
+  "items": {
+   "RENTAL": 12,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 13,
@@ -5463,7 +9587,11 @@
   "days": 1,
   "subtotalCents": 13,
   "taxCents": 1,
-  "totalCents": 14
+  "totalCents": 14,
+  "items": {
+   "RENTAL": 13,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 19,
@@ -5474,7 +9602,11 @@
   "days": 1,
   "subtotalCents": 19,
   "taxCents": 2,
-  "totalCents": 21
+  "totalCents": 21,
+  "items": {
+   "RENTAL": 19,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 20,
@@ -5485,7 +9617,11 @@
   "days": 1,
   "subtotalCents": 20,
   "taxCents": 2,
-  "totalCents": 22
+  "totalCents": 22,
+  "items": {
+   "RENTAL": 20,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 39,
@@ -5496,7 +9632,11 @@
   "days": 1,
   "subtotalCents": 39,
   "taxCents": 3,
-  "totalCents": 42
+  "totalCents": 42,
+  "items": {
+   "RENTAL": 39,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 40,
@@ -5507,7 +9647,11 @@
   "days": 1,
   "subtotalCents": 40,
   "taxCents": 3,
-  "totalCents": 43
+  "totalCents": 43,
+  "items": {
+   "RENTAL": 40,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 41,
@@ -5518,7 +9662,11 @@
   "days": 1,
   "subtotalCents": 41,
   "taxCents": 3,
-  "totalCents": 44
+  "totalCents": 44,
+  "items": {
+   "RENTAL": 41,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 3999,
@@ -5529,7 +9677,11 @@
   "days": 1,
   "subtotalCents": 3999,
   "taxCents": 330,
-  "totalCents": 4329
+  "totalCents": 4329,
+  "items": {
+   "RENTAL": 3999,
+   "TAX": 330
+  }
  },
  {
   "dailyRateCents": 4999,
@@ -5540,7 +9692,11 @@
   "days": 1,
   "subtotalCents": 4999,
   "taxCents": 412,
-  "totalCents": 5411
+  "totalCents": 5411,
+  "items": {
+   "RENTAL": 4999,
+   "TAX": 412
+  }
  },
  {
   "dailyRateCents": 5000,
@@ -5551,7 +9707,11 @@
   "days": 1,
   "subtotalCents": 5000,
   "taxCents": 413,
-  "totalCents": 5413
+  "totalCents": 5413,
+  "items": {
+   "RENTAL": 5000,
+   "TAX": 413
+  }
  },
  {
   "dailyRateCents": 5001,
@@ -5562,7 +9722,11 @@
   "days": 1,
   "subtotalCents": 5001,
   "taxCents": 413,
-  "totalCents": 5414
+  "totalCents": 5414,
+  "items": {
+   "RENTAL": 5001,
+   "TAX": 413
+  }
  },
  {
   "dailyRateCents": 12345,
@@ -5573,7 +9737,11 @@
   "days": 1,
   "subtotalCents": 12345,
   "taxCents": 1018,
-  "totalCents": 13363
+  "totalCents": 13363,
+  "items": {
+   "RENTAL": 12345,
+   "TAX": 1018
+  }
  },
  {
   "dailyRateCents": 2147483647,
@@ -5584,7 +9752,11 @@
   "days": 1,
   "subtotalCents": 2147483647,
   "taxCents": 177167401,
-  "totalCents": 2324651048
+  "totalCents": 2324651048,
+  "items": {
+   "RENTAL": 2147483647,
+   "TAX": 177167401
+  }
  },
  {
   "dailyRateCents": 0,
@@ -5595,7 +9767,11 @@
   "days": 1,
   "subtotalCents": 0,
   "taxCents": 0,
-  "totalCents": 0
+  "totalCents": 0,
+  "items": {
+   "RENTAL": 0,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 1,
@@ -5606,7 +9782,11 @@
   "days": 1,
   "subtotalCents": 1,
   "taxCents": 0,
-  "totalCents": 1
+  "totalCents": 1,
+  "items": {
+   "RENTAL": 1,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 2,
@@ -5617,7 +9797,11 @@
   "days": 1,
   "subtotalCents": 2,
   "taxCents": 0,
-  "totalCents": 2
+  "totalCents": 2,
+  "items": {
+   "RENTAL": 2,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 3,
@@ -5628,7 +9812,11 @@
   "days": 1,
   "subtotalCents": 3,
   "taxCents": 0,
-  "totalCents": 3
+  "totalCents": 3,
+  "items": {
+   "RENTAL": 3,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 4,
@@ -5639,7 +9827,11 @@
   "days": 1,
   "subtotalCents": 4,
   "taxCents": 0,
-  "totalCents": 4
+  "totalCents": 4,
+  "items": {
+   "RENTAL": 4,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 5,
@@ -5650,7 +9842,11 @@
   "days": 1,
   "subtotalCents": 5,
   "taxCents": 0,
-  "totalCents": 5
+  "totalCents": 5,
+  "items": {
+   "RENTAL": 5,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 6,
@@ -5661,7 +9857,11 @@
   "days": 1,
   "subtotalCents": 6,
   "taxCents": 0,
-  "totalCents": 6
+  "totalCents": 6,
+  "items": {
+   "RENTAL": 6,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 7,
@@ -5672,7 +9872,11 @@
   "days": 1,
   "subtotalCents": 7,
   "taxCents": 1,
-  "totalCents": 8
+  "totalCents": 8,
+  "items": {
+   "RENTAL": 7,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 11,
@@ -5683,7 +9887,11 @@
   "days": 1,
   "subtotalCents": 11,
   "taxCents": 1,
-  "totalCents": 12
+  "totalCents": 12,
+  "items": {
+   "RENTAL": 11,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 12,
@@ -5694,7 +9902,11 @@
   "days": 1,
   "subtotalCents": 12,
   "taxCents": 1,
-  "totalCents": 13
+  "totalCents": 13,
+  "items": {
+   "RENTAL": 12,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 13,
@@ -5705,7 +9917,11 @@
   "days": 1,
   "subtotalCents": 13,
   "taxCents": 1,
-  "totalCents": 14
+  "totalCents": 14,
+  "items": {
+   "RENTAL": 13,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 19,
@@ -5716,7 +9932,11 @@
   "days": 1,
   "subtotalCents": 19,
   "taxCents": 2,
-  "totalCents": 21
+  "totalCents": 21,
+  "items": {
+   "RENTAL": 19,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 20,
@@ -5727,7 +9947,11 @@
   "days": 1,
   "subtotalCents": 20,
   "taxCents": 2,
-  "totalCents": 22
+  "totalCents": 22,
+  "items": {
+   "RENTAL": 20,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 39,
@@ -5738,7 +9962,11 @@
   "days": 1,
   "subtotalCents": 39,
   "taxCents": 3,
-  "totalCents": 42
+  "totalCents": 42,
+  "items": {
+   "RENTAL": 39,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 40,
@@ -5749,7 +9977,11 @@
   "days": 1,
   "subtotalCents": 40,
   "taxCents": 3,
-  "totalCents": 43
+  "totalCents": 43,
+  "items": {
+   "RENTAL": 40,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 41,
@@ -5760,7 +9992,11 @@
   "days": 1,
   "subtotalCents": 41,
   "taxCents": 3,
-  "totalCents": 44
+  "totalCents": 44,
+  "items": {
+   "RENTAL": 41,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 3999,
@@ -5771,7 +10007,11 @@
   "days": 1,
   "subtotalCents": 3999,
   "taxCents": 330,
-  "totalCents": 4329
+  "totalCents": 4329,
+  "items": {
+   "RENTAL": 3999,
+   "TAX": 330
+  }
  },
  {
   "dailyRateCents": 4999,
@@ -5782,7 +10022,11 @@
   "days": 1,
   "subtotalCents": 4999,
   "taxCents": 412,
-  "totalCents": 5411
+  "totalCents": 5411,
+  "items": {
+   "RENTAL": 4999,
+   "TAX": 412
+  }
  },
  {
   "dailyRateCents": 5000,
@@ -5793,7 +10037,11 @@
   "days": 1,
   "subtotalCents": 5000,
   "taxCents": 413,
-  "totalCents": 5413
+  "totalCents": 5413,
+  "items": {
+   "RENTAL": 5000,
+   "TAX": 413
+  }
  },
  {
   "dailyRateCents": 5001,
@@ -5804,7 +10052,11 @@
   "days": 1,
   "subtotalCents": 5001,
   "taxCents": 413,
-  "totalCents": 5414
+  "totalCents": 5414,
+  "items": {
+   "RENTAL": 5001,
+   "TAX": 413
+  }
  },
  {
   "dailyRateCents": 12345,
@@ -5815,7 +10067,11 @@
   "days": 1,
   "subtotalCents": 12345,
   "taxCents": 1018,
-  "totalCents": 13363
+  "totalCents": 13363,
+  "items": {
+   "RENTAL": 12345,
+   "TAX": 1018
+  }
  },
  {
   "dailyRateCents": 2147483647,
@@ -5826,7 +10082,11 @@
   "days": 1,
   "subtotalCents": 2147483647,
   "taxCents": 177167401,
-  "totalCents": 2324651048
+  "totalCents": 2324651048,
+  "items": {
+   "RENTAL": 2147483647,
+   "TAX": 177167401
+  }
  },
  {
   "dailyRateCents": 0,
@@ -5837,7 +10097,11 @@
   "days": 2,
   "subtotalCents": 0,
   "taxCents": 0,
-  "totalCents": 0
+  "totalCents": 0,
+  "items": {
+   "RENTAL": 0,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 1,
@@ -5848,7 +10112,11 @@
   "days": 2,
   "subtotalCents": 2,
   "taxCents": 0,
-  "totalCents": 2
+  "totalCents": 2,
+  "items": {
+   "RENTAL": 2,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 2,
@@ -5859,7 +10127,11 @@
   "days": 2,
   "subtotalCents": 4,
   "taxCents": 0,
-  "totalCents": 4
+  "totalCents": 4,
+  "items": {
+   "RENTAL": 4,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 3,
@@ -5870,7 +10142,11 @@
   "days": 2,
   "subtotalCents": 6,
   "taxCents": 0,
-  "totalCents": 6
+  "totalCents": 6,
+  "items": {
+   "RENTAL": 6,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 4,
@@ -5881,7 +10157,11 @@
   "days": 2,
   "subtotalCents": 8,
   "taxCents": 1,
-  "totalCents": 9
+  "totalCents": 9,
+  "items": {
+   "RENTAL": 8,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 5,
@@ -5892,7 +10172,11 @@
   "days": 2,
   "subtotalCents": 10,
   "taxCents": 1,
-  "totalCents": 11
+  "totalCents": 11,
+  "items": {
+   "RENTAL": 10,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 6,
@@ -5903,7 +10187,11 @@
   "days": 2,
   "subtotalCents": 12,
   "taxCents": 1,
-  "totalCents": 13
+  "totalCents": 13,
+  "items": {
+   "RENTAL": 12,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 7,
@@ -5914,7 +10202,11 @@
   "days": 2,
   "subtotalCents": 14,
   "taxCents": 1,
-  "totalCents": 15
+  "totalCents": 15,
+  "items": {
+   "RENTAL": 14,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 11,
@@ -5925,7 +10217,11 @@
   "days": 2,
   "subtotalCents": 22,
   "taxCents": 2,
-  "totalCents": 24
+  "totalCents": 24,
+  "items": {
+   "RENTAL": 22,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 12,
@@ -5936,7 +10232,11 @@
   "days": 2,
   "subtotalCents": 24,
   "taxCents": 2,
-  "totalCents": 26
+  "totalCents": 26,
+  "items": {
+   "RENTAL": 24,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 13,
@@ -5947,7 +10247,11 @@
   "days": 2,
   "subtotalCents": 26,
   "taxCents": 2,
-  "totalCents": 28
+  "totalCents": 28,
+  "items": {
+   "RENTAL": 26,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 19,
@@ -5958,7 +10262,11 @@
   "days": 2,
   "subtotalCents": 38,
   "taxCents": 3,
-  "totalCents": 41
+  "totalCents": 41,
+  "items": {
+   "RENTAL": 38,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 20,
@@ -5969,7 +10277,11 @@
   "days": 2,
   "subtotalCents": 40,
   "taxCents": 3,
-  "totalCents": 43
+  "totalCents": 43,
+  "items": {
+   "RENTAL": 40,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 39,
@@ -5980,7 +10292,11 @@
   "days": 2,
   "subtotalCents": 78,
   "taxCents": 6,
-  "totalCents": 84
+  "totalCents": 84,
+  "items": {
+   "RENTAL": 78,
+   "TAX": 6
+  }
  },
  {
   "dailyRateCents": 40,
@@ -5991,7 +10307,11 @@
   "days": 2,
   "subtotalCents": 80,
   "taxCents": 7,
-  "totalCents": 87
+  "totalCents": 87,
+  "items": {
+   "RENTAL": 80,
+   "TAX": 7
+  }
  },
  {
   "dailyRateCents": 41,
@@ -6002,7 +10322,11 @@
   "days": 2,
   "subtotalCents": 82,
   "taxCents": 7,
-  "totalCents": 89
+  "totalCents": 89,
+  "items": {
+   "RENTAL": 82,
+   "TAX": 7
+  }
  },
  {
   "dailyRateCents": 3999,
@@ -6013,7 +10337,11 @@
   "days": 2,
   "subtotalCents": 7998,
   "taxCents": 660,
-  "totalCents": 8658
+  "totalCents": 8658,
+  "items": {
+   "RENTAL": 7998,
+   "TAX": 660
+  }
  },
  {
   "dailyRateCents": 4999,
@@ -6024,7 +10352,11 @@
   "days": 2,
   "subtotalCents": 9998,
   "taxCents": 825,
-  "totalCents": 10823
+  "totalCents": 10823,
+  "items": {
+   "RENTAL": 9998,
+   "TAX": 825
+  }
  },
  {
   "dailyRateCents": 5000,
@@ -6035,7 +10367,11 @@
   "days": 2,
   "subtotalCents": 10000,
   "taxCents": 825,
-  "totalCents": 10825
+  "totalCents": 10825,
+  "items": {
+   "RENTAL": 10000,
+   "TAX": 825
+  }
  },
  {
   "dailyRateCents": 5001,
@@ -6046,7 +10382,11 @@
   "days": 2,
   "subtotalCents": 10002,
   "taxCents": 825,
-  "totalCents": 10827
+  "totalCents": 10827,
+  "items": {
+   "RENTAL": 10002,
+   "TAX": 825
+  }
  },
  {
   "dailyRateCents": 12345,
@@ -6057,7 +10397,11 @@
   "days": 2,
   "subtotalCents": 24690,
   "taxCents": 2037,
-  "totalCents": 26727
+  "totalCents": 26727,
+  "items": {
+   "RENTAL": 24690,
+   "TAX": 2037
+  }
  },
  {
   "dailyRateCents": 2147483647,
@@ -6068,7 +10412,11 @@
   "days": 2,
   "subtotalCents": 4294967294,
   "taxCents": 354334802,
-  "totalCents": 4649302096
+  "totalCents": 4649302096,
+  "items": {
+   "RENTAL": 4294967294,
+   "TAX": 354334802
+  }
  },
  {
   "dailyRateCents": 0,
@@ -6121,7 +10469,11 @@
   "days": 1,
   "subtotalCents": 0,
   "taxCents": 0,
-  "totalCents": 0
+  "totalCents": 0,
+  "items": {
+   "RENTAL": 0,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 1,
@@ -6132,7 +10484,11 @@
   "days": 1,
   "subtotalCents": 1,
   "taxCents": 0,
-  "totalCents": 1
+  "totalCents": 1,
+  "items": {
+   "RENTAL": 1,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 2,
@@ -6143,7 +10499,11 @@
   "days": 1,
   "subtotalCents": 2,
   "taxCents": 0,
-  "totalCents": 2
+  "totalCents": 2,
+  "items": {
+   "RENTAL": 2,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 3,
@@ -6154,7 +10514,11 @@
   "days": 1,
   "subtotalCents": 3,
   "taxCents": 0,
-  "totalCents": 3
+  "totalCents": 3,
+  "items": {
+   "RENTAL": 3,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 4,
@@ -6165,7 +10529,11 @@
   "days": 1,
   "subtotalCents": 4,
   "taxCents": 0,
-  "totalCents": 4
+  "totalCents": 4,
+  "items": {
+   "RENTAL": 4,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 5,
@@ -6176,7 +10544,11 @@
   "days": 1,
   "subtotalCents": 5,
   "taxCents": 0,
-  "totalCents": 5
+  "totalCents": 5,
+  "items": {
+   "RENTAL": 5,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 6,
@@ -6187,7 +10559,11 @@
   "days": 1,
   "subtotalCents": 6,
   "taxCents": 0,
-  "totalCents": 6
+  "totalCents": 6,
+  "items": {
+   "RENTAL": 6,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 7,
@@ -6198,7 +10574,11 @@
   "days": 1,
   "subtotalCents": 7,
   "taxCents": 1,
-  "totalCents": 8
+  "totalCents": 8,
+  "items": {
+   "RENTAL": 7,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 11,
@@ -6209,7 +10589,11 @@
   "days": 1,
   "subtotalCents": 11,
   "taxCents": 1,
-  "totalCents": 12
+  "totalCents": 12,
+  "items": {
+   "RENTAL": 11,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 12,
@@ -6220,7 +10604,11 @@
   "days": 1,
   "subtotalCents": 12,
   "taxCents": 1,
-  "totalCents": 13
+  "totalCents": 13,
+  "items": {
+   "RENTAL": 12,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 13,
@@ -6231,7 +10619,11 @@
   "days": 1,
   "subtotalCents": 13,
   "taxCents": 1,
-  "totalCents": 14
+  "totalCents": 14,
+  "items": {
+   "RENTAL": 13,
+   "TAX": 1
+  }
  },
  {
   "dailyRateCents": 19,
@@ -6242,7 +10634,11 @@
   "days": 1,
   "subtotalCents": 19,
   "taxCents": 2,
-  "totalCents": 21
+  "totalCents": 21,
+  "items": {
+   "RENTAL": 19,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 20,
@@ -6253,7 +10649,11 @@
   "days": 1,
   "subtotalCents": 20,
   "taxCents": 2,
-  "totalCents": 22
+  "totalCents": 22,
+  "items": {
+   "RENTAL": 20,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 39,
@@ -6264,7 +10664,11 @@
   "days": 1,
   "subtotalCents": 39,
   "taxCents": 3,
-  "totalCents": 42
+  "totalCents": 42,
+  "items": {
+   "RENTAL": 39,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 40,
@@ -6275,7 +10679,11 @@
   "days": 1,
   "subtotalCents": 40,
   "taxCents": 3,
-  "totalCents": 43
+  "totalCents": 43,
+  "items": {
+   "RENTAL": 40,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 41,
@@ -6286,7 +10694,11 @@
   "days": 1,
   "subtotalCents": 41,
   "taxCents": 3,
-  "totalCents": 44
+  "totalCents": 44,
+  "items": {
+   "RENTAL": 41,
+   "TAX": 3
+  }
  },
  {
   "dailyRateCents": 3999,
@@ -6297,7 +10709,11 @@
   "days": 1,
   "subtotalCents": 3999,
   "taxCents": 330,
-  "totalCents": 4329
+  "totalCents": 4329,
+  "items": {
+   "RENTAL": 3999,
+   "TAX": 330
+  }
  },
  {
   "dailyRateCents": 4999,
@@ -6308,7 +10724,11 @@
   "days": 1,
   "subtotalCents": 4999,
   "taxCents": 412,
-  "totalCents": 5411
+  "totalCents": 5411,
+  "items": {
+   "RENTAL": 4999,
+   "TAX": 412
+  }
  },
  {
   "dailyRateCents": 5000,
@@ -6319,7 +10739,11 @@
   "days": 1,
   "subtotalCents": 5000,
   "taxCents": 413,
-  "totalCents": 5413
+  "totalCents": 5413,
+  "items": {
+   "RENTAL": 5000,
+   "TAX": 413
+  }
  },
  {
   "dailyRateCents": 5001,
@@ -6330,7 +10754,11 @@
   "days": 1,
   "subtotalCents": 5001,
   "taxCents": 413,
-  "totalCents": 5414
+  "totalCents": 5414,
+  "items": {
+   "RENTAL": 5001,
+   "TAX": 413
+  }
  },
  {
   "dailyRateCents": 12345,
@@ -6341,7 +10769,11 @@
   "days": 1,
   "subtotalCents": 12345,
   "taxCents": 1018,
-  "totalCents": 13363
+  "totalCents": 13363,
+  "items": {
+   "RENTAL": 12345,
+   "TAX": 1018
+  }
  },
  {
   "dailyRateCents": 2147483647,
@@ -6352,7 +10784,11 @@
   "days": 1,
   "subtotalCents": 2147483647,
   "taxCents": 177167401,
-  "totalCents": 2324651048
+  "totalCents": 2324651048,
+  "items": {
+   "RENTAL": 2147483647,
+   "TAX": 177167401
+  }
  },
  {
   "dailyRateCents": 0,
@@ -6384,7 +10820,11 @@
   "days": 30,
   "subtotalCents": 0,
   "taxCents": 0,
-  "totalCents": 0
+  "totalCents": 0,
+  "items": {
+   "RENTAL": 0,
+   "TAX": 0
+  }
  },
  {
   "dailyRateCents": 1,
@@ -6395,7 +10835,12 @@
   "days": 30,
   "subtotalCents": 30,
   "taxCents": 2,
-  "totalCents": 32
+  "totalCents": 26,
+  "items": {
+   "RENTAL": 30,
+   "MONTHLY_DISCOUNT": -6,
+   "TAX": 2
+  }
  },
  {
   "dailyRateCents": 2,
@@ -6405,8 +10850,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 60,
-  "taxCents": 5,
-  "totalCents": 65
+  "taxCents": 4,
+  "totalCents": 52,
+  "items": {
+   "RENTAL": 60,
+   "MONTHLY_DISCOUNT": -12,
+   "TAX": 4
+  }
  },
  {
   "dailyRateCents": 3,
@@ -6416,8 +10866,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 90,
-  "taxCents": 7,
-  "totalCents": 97
+  "taxCents": 6,
+  "totalCents": 78,
+  "items": {
+   "RENTAL": 90,
+   "MONTHLY_DISCOUNT": -18,
+   "TAX": 6
+  }
  },
  {
   "dailyRateCents": 4,
@@ -6427,8 +10882,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 120,
-  "taxCents": 10,
-  "totalCents": 130
+  "taxCents": 8,
+  "totalCents": 104,
+  "items": {
+   "RENTAL": 120,
+   "MONTHLY_DISCOUNT": -24,
+   "TAX": 8
+  }
  },
  {
   "dailyRateCents": 5,
@@ -6438,8 +10898,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 150,
-  "taxCents": 12,
-  "totalCents": 162
+  "taxCents": 10,
+  "totalCents": 130,
+  "items": {
+   "RENTAL": 150,
+   "MONTHLY_DISCOUNT": -30,
+   "TAX": 10
+  }
  },
  {
   "dailyRateCents": 6,
@@ -6449,8 +10914,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 180,
-  "taxCents": 15,
-  "totalCents": 195
+  "taxCents": 12,
+  "totalCents": 156,
+  "items": {
+   "RENTAL": 180,
+   "MONTHLY_DISCOUNT": -36,
+   "TAX": 12
+  }
  },
  {
   "dailyRateCents": 7,
@@ -6460,8 +10930,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 210,
-  "taxCents": 17,
-  "totalCents": 227
+  "taxCents": 14,
+  "totalCents": 182,
+  "items": {
+   "RENTAL": 210,
+   "MONTHLY_DISCOUNT": -42,
+   "TAX": 14
+  }
  },
  {
   "dailyRateCents": 11,
@@ -6471,8 +10946,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 330,
-  "taxCents": 27,
-  "totalCents": 357
+  "taxCents": 22,
+  "totalCents": 286,
+  "items": {
+   "RENTAL": 330,
+   "MONTHLY_DISCOUNT": -66,
+   "TAX": 22
+  }
  },
  {
   "dailyRateCents": 12,
@@ -6482,8 +10962,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 360,
-  "taxCents": 30,
-  "totalCents": 390
+  "taxCents": 24,
+  "totalCents": 312,
+  "items": {
+   "RENTAL": 360,
+   "MONTHLY_DISCOUNT": -72,
+   "TAX": 24
+  }
  },
  {
   "dailyRateCents": 13,
@@ -6493,8 +10978,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 390,
-  "taxCents": 32,
-  "totalCents": 422
+  "taxCents": 26,
+  "totalCents": 338,
+  "items": {
+   "RENTAL": 390,
+   "MONTHLY_DISCOUNT": -78,
+   "TAX": 26
+  }
  },
  {
   "dailyRateCents": 19,
@@ -6504,8 +10994,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 570,
-  "taxCents": 47,
-  "totalCents": 617
+  "taxCents": 38,
+  "totalCents": 494,
+  "items": {
+   "RENTAL": 570,
+   "MONTHLY_DISCOUNT": -114,
+   "TAX": 38
+  }
  },
  {
   "dailyRateCents": 20,
@@ -6515,8 +11010,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 600,
-  "taxCents": 50,
-  "totalCents": 650
+  "taxCents": 40,
+  "totalCents": 520,
+  "items": {
+   "RENTAL": 600,
+   "MONTHLY_DISCOUNT": -120,
+   "TAX": 40
+  }
  },
  {
   "dailyRateCents": 39,
@@ -6526,8 +11026,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 1170,
-  "taxCents": 97,
-  "totalCents": 1267
+  "taxCents": 77,
+  "totalCents": 1013,
+  "items": {
+   "RENTAL": 1170,
+   "MONTHLY_DISCOUNT": -234,
+   "TAX": 77
+  }
  },
  {
   "dailyRateCents": 40,
@@ -6537,8 +11042,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 1200,
-  "taxCents": 99,
-  "totalCents": 1299
+  "taxCents": 79,
+  "totalCents": 1039,
+  "items": {
+   "RENTAL": 1200,
+   "MONTHLY_DISCOUNT": -240,
+   "TAX": 79
+  }
  },
  {
   "dailyRateCents": 41,
@@ -6548,8 +11058,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 1230,
-  "taxCents": 101,
-  "totalCents": 1331
+  "taxCents": 81,
+  "totalCents": 1065,
+  "items": {
+   "RENTAL": 1230,
+   "MONTHLY_DISCOUNT": -246,
+   "TAX": 81
+  }
  },
  {
   "dailyRateCents": 3999,
@@ -6559,8 +11074,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 119970,
-  "taxCents": 9898,
-  "totalCents": 129868
+  "taxCents": 7918,
+  "totalCents": 103894,
+  "items": {
+   "RENTAL": 119970,
+   "MONTHLY_DISCOUNT": -23994,
+   "TAX": 7918
+  }
  },
  {
   "dailyRateCents": 4999,
@@ -6570,8 +11090,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 149970,
-  "taxCents": 12373,
-  "totalCents": 162343
+  "taxCents": 9898,
+  "totalCents": 129874,
+  "items": {
+   "RENTAL": 149970,
+   "MONTHLY_DISCOUNT": -29994,
+   "TAX": 9898
+  }
  },
  {
   "dailyRateCents": 5000,
@@ -6581,8 +11106,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 150000,
-  "taxCents": 12375,
-  "totalCents": 162375
+  "taxCents": 9900,
+  "totalCents": 129900,
+  "items": {
+   "RENTAL": 150000,
+   "MONTHLY_DISCOUNT": -30000,
+   "TAX": 9900
+  }
  },
  {
   "dailyRateCents": 5001,
@@ -6592,8 +11122,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 150030,
-  "taxCents": 12377,
-  "totalCents": 162407
+  "taxCents": 9902,
+  "totalCents": 129926,
+  "items": {
+   "RENTAL": 150030,
+   "MONTHLY_DISCOUNT": -30006,
+   "TAX": 9902
+  }
  },
  {
   "dailyRateCents": 12345,
@@ -6603,8 +11138,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 370350,
-  "taxCents": 30554,
-  "totalCents": 400904
+  "taxCents": 24443,
+  "totalCents": 320723,
+  "items": {
+   "RENTAL": 370350,
+   "MONTHLY_DISCOUNT": -74070,
+   "TAX": 24443
+  }
  },
  {
   "dailyRateCents": 2147483647,
@@ -6614,8 +11154,13 @@
   "error": null,
   "days": 30,
   "subtotalCents": 64424509410,
-  "taxCents": 5315022026,
-  "totalCents": 69739531436
+  "taxCents": 4252017621,
+  "totalCents": 55791625149,
+  "items": {
+   "RENTAL": 64424509410,
+   "MONTHLY_DISCOUNT": -12884901882,
+   "TAX": 4252017621
+  }
  },
  {
   "dailyRateCents": 0,

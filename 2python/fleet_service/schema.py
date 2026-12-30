@@ -81,9 +81,12 @@ class Location:
     state: str = strawberry.field(description="Two-letter US state.")
     opening_hours: str | None = strawberry.field(default=None, description="P6: shown to customers, not enforced. Null when it is not known.")
 
+    airport_fee_cents: int = strawberry.field(default=0, description="P7: added once to every rental that is picked up here. 0: none.")
+
     @classmethod
     def from_model(cls, m: models.Location) -> Self:
-        return cls(id=strawberry.ID(str(m.id)), code=m.code, name=m.name, city=m.city, state=m.state, opening_hours=m.opening_hours)
+        return cls(id=strawberry.ID(str(m.id)), code=m.code, name=m.name, city=m.city, state=m.state, opening_hours=m.opening_hours,
+                   airport_fee_cents=m.airport_fee_cents)
 
     @classmethod
     async def resolve_reference(cls, info: Info, id: strawberry.ID) -> Self | None:
@@ -185,10 +188,11 @@ class LocationInput:
     city: str = strawberry.field(description="1 to 100 characters.")
     state: str = strawberry.field(description="Two letters A-Z, exactly as given.")
     opening_hours: str | None = strawberry.field(default=None, description="1 to 200 characters when given, e.g. Mon-Fri 08:00-18:00.")
+    airport_fee_cents: int | None = strawberry.field(default=None, description="P7: 0 to 100000. Left out or null: 0. Reservations keep their price.")
 
     def columns(self) -> dict:
         """The plain values; INVALID_LOCATION when one breaks its rule."""
-        return catalogue.location_columns(self.code, self.name, self.city, self.state, self.opening_hours)
+        return catalogue.location_columns(self.code, self.name, self.city, self.state, self.opening_hours, self.airport_fee_cents)
 
 
 @strawberry.type
@@ -258,9 +262,9 @@ class Query:
         async with info.context["session_factory"]() as session:
             found = {c: await holds.class_offer(session, key, c.value, pickup_at, return_at) for c in VehicleClass}
         offers = {c: offer for c, offer in found.items() if offer is not None}
-        examples = {v.id: v for v in await _fetch_vehicles(info, models.Vehicle.id.in_([vehicle_id for vehicle_id, _ in offers.values()]))}
+        examples = {v.id: v for v in await _fetch_vehicles(info, models.Vehicle.id.in_([vehicle_id for vehicle_id, *_ in offers.values()]))}
         return [ClassOffer(vehicle_class=c, location=examples[str(vehicle_id)].location, daily_rate_cents=rate, example=examples[str(vehicle_id)])
-                for c, (vehicle_id, rate) in offers.items()]
+                for c, (vehicle_id, rate, _) in offers.items()]
 
     @strawberry.field(description="Admin only (P6): every vehicle, retired ones too, ordered by id.")
     async def admin_vehicles(self, info: Info) -> list[Vehicle]:
@@ -317,7 +321,7 @@ class Mutation:
         admin_only(info)
         return Location.from_model(await catalogue.save_location(info.context["session_factory"], None, input.columns()))
 
-    @strawberry.mutation(description="Admin only (P6): replaces every field; openingHours left out or null is cleared.")
+    @strawberry.mutation(description="Admin only (P6): replaces every field; openingHours left out or null is cleared, airportFeeCents (P7) is 0 then.")
     async def update_location(self, info: Info, id: strawberry.ID, input: LocationInput) -> Location:
         admin_only(info)
         return Location.from_model(await catalogue.save_location(info.context["session_factory"], id, input.columns()))

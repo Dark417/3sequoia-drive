@@ -233,6 +233,25 @@ class FleetGrpcTest {
         assertEquals("3", stub.createClassHold(classHold("c3").build()).getVehicleId());
     }
 
+    @Test
+    void aRetriedClassHoldAnswersThePriceOfTheFirstAnswer() { // review PR #13 round 2, finding 4 (card PR13-4 = A)
+        var first = stub.createClassHold(classHold("c1").build());
+        assertEquals("3 6800", first.getVehicleId() + " " + first.getDailyRateCents());
+        try {
+            jdbc.update("insert into class_rates (location_id, vehicle_class, daily_rate_cents) values (1, 'SUV', 7000)");
+            var again = stub.createClassHold(classHold("c1").build());
+            assertEquals("3 6800 " + first.getAirportFeeCents(), again.getVehicleId() + " " + again.getDailyRateCents() + " " + again.getAirportFeeCents());
+            jdbc.update("update vehicles set retired_at = '2030-01-01 00:00:00.000000' where id in (3, 4)");
+            assertEquals(6800, stub.createClassHold(classHold("c1").build()).getDailyRateCents(), "not 0 when the class has no vehicle in use");
+            jdbc.update("update vehicles set retired_at = null where id = 4");
+            jdbc.update("update vehicle_holds set daily_rate_cents = null, airport_fee_cents = null"); // a hold from before PR13-4
+            assertEquals(7000, stub.createClassHold(classHold("c1").build()).getDailyRateCents(), "worked out as before");
+        } finally {
+            jdbc.update("update vehicles set retired_at = null where id in (3, 4)");
+            jdbc.update("delete from class_rates where location_id = 1 and vehicle_class = 'SUV'");
+        }
+    }
+
     @ParameterizedTest(name = "{0} = {1}")
     @CsvSource({"locationId, abc, INVALID_ARGUMENT", "vehicleClass, SPACESHIP, INVALID_ARGUMENT", "vehicleClass, '', INVALID_ARGUMENT",
         "startAt, soon, INVALID_ARGUMENT", "endAt, 2030-06-01T10:00:00Z, INVALID_ARGUMENT", "reservationId, '', INVALID_ARGUMENT",
