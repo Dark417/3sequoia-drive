@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-30 11:35 · P10-F4-T2: 1java host earnings in the ledger · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): P10-F4-T2 1java host earnings, the same as 2python
+- Status: done P10-F4-T2. Steps: [x] payment-service `host_id` (schema.sql, PaymentStartup for an old ledger, index), Capture writes `:fee` and `:host`, replay and clash rules, ListHostEarnings, PLATFORM_FEE_PERCENT [x] booking: host share on capture, `hostEarnings`, payments hide the two kinds [x] LedgerTest +6 [x] F4 acceptance 4 of 4 with STACK=java
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: this commit · `STACK=java UI_PORT=5174 python scripts/verify.py` → green · `STACK=java ... verify.py phase P9 --api-only` → green · `./gradlew :payment-service:test` 19/19, `:booking-service:test` 927/927
+- Review: n.a. (P10 lane); PR #14 review-pending; PR #15 needs-fixes
+- Next: P10-F5-T1 (ui-web reviews and ratings; its browser tests may need trips on one vehicle = card P10-L1); the java twins of F1 to F3 wait on F1-T1
+- Blocked: P10-F1-T1 (cards P10-L1, P10-L2); P10-F2-T1, P10-F3-T1 (card P10-L1); P10-F1-T2, F2-T2, F3-T2 (depend on the python tasks); Fix #15 round 5 (card PR15-R5-1); tag p7-done (cloud cannot push tags)
+- Watch out: Gradle in the cloud: retry on Maven 429 (test and bootJar resolve more jars than compileJava); `PaymentStartup` makes the host index, not schema.sql
+- For the user: card P10-L1 holds back F1, F2 and F3 (recommended A); cards P10-L2, PR15-R5-1, PR14-R2-2 (all recommended A) in INBOX; tag `p7-done` at 83a3cc1
+
 ## 2026-12-30 11:00 · in progress P10-F4-T2 · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): P10-F4-T2 1java host earnings, the same as 2python
 - Status: in progress P10-F4-T2. Steps: [ ] payment-service: `host_id` column, Capture writes `:fee` and `:host`, replay and clash rules, ListHostEarnings, PLATFORM_FEE_PERCENT [ ] booking: host share on capture, `hostEarnings`, payments hide the two kinds [ ] Java unit tests [ ] F4 acceptance tests with STACK=java

@@ -73,6 +73,14 @@ public class Pending implements SmartLifecycle {
         }
     }
 
+    /**
+     * P10, card D3: the share base of the host, the rent before tax plus the late fee; 0 for a company vehicle. The same numbers on every
+     * try, so a capture made again is the same capture.
+     */
+    static long shareBase(Reservation row) {
+        return row.getHostId() == null ? 0 : row.getSubtotalCents() + (row.getLateFeeCents() == null ? 0 : row.getLateFeeCents());
+    }
+
     /** Returned: take the final total. Cancelled or never picked up: give the authorization back. */
     private boolean pay(Reservation row) {
         if (!row.isPaymentPending()) {
@@ -80,7 +88,8 @@ public class Pending implements SmartLifecycle {
         }
         try {
             if (row.getStatus() == ReservationStatus.COMPLETED) {
-                payments.capture(row.getId() + ":capture", row.getId(), row.getAuthorizationKey(), row.getFinalTotalCents());
+                payments.capture(row.getId() + ":capture", row.getId(), row.getAuthorizationKey(), row.getFinalTotalCents(), row.getHostId(),
+                        shareBase(row));
             } else {
                 payments.voidAuthorization(row.getAuthorizationKey(), row.getId(), CALL_TIMEOUT);
             }

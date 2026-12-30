@@ -541,6 +541,37 @@ public class BookingFetchers {
         return reservations.listForHost(signedIn(dfe));
     }
 
+    /** GraphQL type {@code HostEarning} (P10): one returned reservation of the host's, as the ledger fixed it at the return. */
+    public record HostEarning(Reservation reservation, Instant returnedAt, long baseCents, long platformFeeCents, long earningCents) {}
+
+    /** P10: every page of the ledger, newest capture first; the rows of reservations of this host only, newest return first. */
+    @DgsQuery
+    public List<HostEarning> hostEarnings(DgsDataFetchingEnvironment dfe) {
+        String hostId = signedIn(dfe);
+        List<PaymentClient.HostShare> shares = new java.util.ArrayList<>();
+        try {
+            String page = "";
+            do {
+                PaymentClient.HostPage found = payments.hostEarnings(hostId, page);
+                shares.addAll(found.shares());
+                page = found.next();
+            } while (!page.isEmpty());
+        } catch (PaymentClient.PaymentException e) { // no code, as when fleet is down: the earnings are only in the ledger
+            throw new UncodedException("payment-service could not list the earnings: " + e.getMessage(), e);
+        }
+        if (shares.isEmpty()) {
+            return List.of();
+        }
+        Map<String, Reservation> rows = new HashMap<>();
+        for (Reservation r : reservations.forHost(shares.stream().map(PaymentClient.HostShare::reservationId).collect(java.util.stream.Collectors.toSet()), hostId)) {
+            rows.put(r.getId(), r);
+        }
+        return shares.stream().filter(s -> rows.containsKey(s.reservationId())).map(s -> {
+            Reservation r = rows.get(s.reservationId());
+            return new HostEarning(r, r.getReturnedAt(), s.platformFeeCents() + s.hostEarningCents(), s.platformFeeCents(), s.hostEarningCents());
+        }).sorted(java.util.Comparator.comparing(HostEarning::returnedAt).thenComparing(e -> e.reservation().getId()).reversed()).toList();
+    }
+
     @DgsQuery
     public List<Reservation> staffReservations(@InputArgument("confirmationCode") String confirmationCode,
             @InputArgument("email") String email, DgsDataFetchingEnvironment dfe) {
@@ -627,7 +658,8 @@ public class BookingFetchers {
     public List<Payment> reservationPayments(DgsDataFetchingEnvironment env) {
         Reservation r = env.getSource();
         try {
-            return payments.entries(r.getId()).stream().map(e -> new Payment(PAYMENT_KINDS.get(e.kind()), e.amountCents(), e.at())).toList();
+            return payments.entries(r.getId()).stream().filter(e -> PAYMENT_KINDS.containsKey(e.kind())) // P10: never HOST_EARNING, PLATFORM_FEE
+                    .map(e -> new Payment(PAYMENT_KINDS.get(e.kind()), e.amountCents(), e.at())).toList();
         } catch (PaymentClient.PaymentException e) {
             log.warn("ListEntries failed for reservation {}", r.getId(), e);
             return null;

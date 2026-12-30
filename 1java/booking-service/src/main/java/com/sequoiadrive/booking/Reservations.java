@@ -108,6 +108,12 @@ public class Reservations {
                 .setParameter("h", hostId).getResultList();
     }
 
+    /** P10: those of these reservations (by id) that are on this host's vehicles. */
+    public List<Reservation> forHost(Set<String> ids, String hostId) {
+        return em.createQuery("select r from Reservation r where r.id in :ids and r.hostId = :h", Reservation.class)
+                .setParameter("ids", ids).setParameter("h", hostId).getResultList();
+    }
+
     /** The customer's reservations, newest first (by createdAt, then id). */
     public List<Reservation> list(String customerId) {
         return em.createQuery("select r from Reservation r where r.customerId = :u order by r.createdAt desc, r.id",
