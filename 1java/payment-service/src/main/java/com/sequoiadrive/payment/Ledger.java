@@ -86,7 +86,7 @@ public class Ledger {
             }
             return done;
         }
-        if (clashes(key)) {
+        if (clashes(key) || endOf(key) != null) { // a Void closed the key before (PR #14 round 5)
             throw new KeyReusedException(key);
         }
         int captured = 0;

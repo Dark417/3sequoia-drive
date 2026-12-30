@@ -96,7 +96,7 @@ async def capture(sessions: async_sessionmaker[AsyncSession], key: str, reservat
                     or any((r.reservation_id, r.authorization_key) != (reservation_id, authorization_key) for r in rows)):
                 raise KeyReusedError(key)
             return done.get("CAPTURE", 0), done.get("CHARGE", 0)
-        if await _clashes(session, key):
+        if await _clashes(session, key) or await _end_of(session, key) is not None:  # a Void closed the key before (PR #14 round 5)
             raise KeyReusedError(key)
         captured = 0
         if authorization_key is not None:

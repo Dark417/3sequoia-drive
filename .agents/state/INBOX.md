@@ -17,6 +17,13 @@
 - 2 (P2): a `PENDING` request has no cancel button on the Trips page; show cancel for `PENDING` (date changes stay `CONFIRMED` only).
 - Verify each (a red test first), one commit `Fix #15: <finding>` each. Mark the findings in the report, then label PR #15 `needs-review` again.
 
+## 2026-12-29 20:27 · from PC review job (Codex) · done (Fix #14: round 5 finding 1)
+
+**Fix these first** (PR #14, P7, round 5): `reports/review/Codex Review PR14 2026-12-29 Round 5.md`, 0 P1, 1 P2.
+
+- 1 (P2): `Void(K, R)` then `Capture(K, R)` with no authorization still writes `K:charge`; a retry of that Void then gets `ALREADY_EXISTS`. Refuse a Capture whose key a Void already closed, both stacks.
+- Verify it (a red test first), fix on both stacks, one commit `Fix #14: <finding>`. Mark the finding in the report, then label PR #14 `needs-review` again.
+
 ## 2026-12-29 19:29 · from PC review job (Codex) · done (Fix #15: round 2 findings 1 and 2)
 
 **Fix these first** (PR #15, P9, round 2): `reports/review/Codex Review PR15 2026-12-29 Round 2.md`, 1 P1, 1 P2.

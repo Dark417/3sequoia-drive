@@ -55,6 +55,24 @@
 - Verified: unit tests both stacks green (python 619, java booking + fleet); phase P9 not run yet
 - Review: needs-fixes (PR #15 round 2); PR #14 needs-review (round 4 fix)
 - Next: the steps above, in order
+## 2026-12-30 03:50 · Fix #14: round 5 finding 1 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P7, PR #14 round 5 (0 P1, 1 P2): a Capture without an authorization may not reuse a key an early Void closed
+- Status: done. `capture` (`ledger.py`, `Ledger.java`) refuses a key that a Void already closed (ALREADY_EXISTS), before it writes; the Void retry still answers. Report marked fixed, inbox done, decisions row
+- Branch: claude/p7-f1-pricing · PR: #14 (needs-review) · Base: main@e29fad5
+- Verified: this commit · red before the fix: `test_ledger.py::test_a_capture_never_reuses_a_key_a_void_closed`, `LedgerTest.aCaptureNeverReusesAKeyAVoidClosed` · `./gradlew test` → green · `python scripts/verify.py logic` → green · `UI_PORT=5174 python scripts/verify.py phase P7` → green · `STACK=java UI_PORT=5174 python scripts/verify.py phase P7` → green
+- Review: needs-review (PR #14, round 5 fix); PR #15 needs-review (round 3 fix)
+- Next: merge this lane into claude/p9-f1-listings; PC reviews PR #14 (or merge on green after 60 minutes without a review, AGENTS.md 8), then PR #15 base to main. P10 after that (phase gate)
+- Blocked: P10 (phase gate) until PR #14 merges
+- Watch out: Maven Central 429 in a cold container: loop `./gradlew --max-workers=1 -q testClasses bootJar`, then `test` (its own classpath), with 90 s pauses; about 40 minutes again this run
+- For the user: card PR14-R2-2 (`.agents/state/INBOX.md`, recommended A)
+
+## 2026-12-30 02:58 · Fix #14: round 5 finding 1 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P7, PR #14 round 5 (0 P1, 1 P2): a Capture without an authorization may not reuse a key an early Void closed
+- Status: in progress Fix #14 round 5. Steps: [x] red test python + java [x] fix `ledger.py` + `Ledger.java` [ ] unit both stacks (python green, java waits for Maven 429) [ ] verify.py phase P7 both stacks [ ] report, inbox, decisions, label needs-review [ ] merge into claude/p9-f1-listings
+- Branch: claude/p7-f1-pricing · PR: #14 (needs-fixes) · Base: main@e29fad5
+- Verified: python `test_ledger.py` 8 passed (1 red before), `verify.py logic` green, `UI_PORT=5174 python scripts/verify.py phase P7` green; java not built
+- Review: needs-fixes (Codex round 5)
+- Next: the steps above; then PR #15 round 3 findings 1 and 2 (Trips page) on claude/p9-f1-listings
 - Blocked: P10 (phase gate) until PR #14 merges
 - Watch out: Maven Central 429 in a cold container: loop `./gradlew --max-workers=1 -q testClasses bootJar` with 90 s pauses
 - For the user: card PR14-R2-2 (`.agents/state/INBOX.md`, recommended A)

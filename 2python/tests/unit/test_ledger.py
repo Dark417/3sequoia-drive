@@ -111,6 +111,14 @@ async def test_a_capture_retry_matches_key_and_kind(bank):
     assert [key for key, *_ in await rows(bank)] == ["k:charge", "a", "c"]
 
 
+async def test_a_capture_never_reuses_a_key_a_void_closed(bank):
+    """PR #14 round 5 finding 1: a Void before its Authorize closes the key, and a Capture without an authorization may not take it."""
+    await bank.Void(pb.VoidRequest(authorization_key="k", reservation_id="r"))
+    assert await refused(bank.Capture(pb.CaptureRequest(idempotency_key="k", reservation_id="r", amount_cents=150))) == grpc.StatusCode.ALREADY_EXISTS
+    await bank.Void(pb.VoidRequest(authorization_key="k", reservation_id="r"))  # a retry still answers
+    assert await rows(bank) == []
+
+
 async def test_open_authorizations_page_and_age(bank, monkeypatch):
     monkeypatch.setattr(ledger, "PER_PAGE", 2)
     for n in range(5):
