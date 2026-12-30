@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-30 12:00 · in progress P10-F5-T2 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): P10-F5-T2 ui-web earnings page
+- Status: in progress P10-F5-T2. Steps: [ ] `EarningsPage.tsx` (rows newest first, base, fee, net; per-month sums; total) [ ] `nav-earnings` and `#/earnings` (signed in) [ ] unit test of the month sums [ ] P10 browser test, both stacks
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: 6b4125d · ui-web typecheck and vitest → green
+- Review: n.a. (P10 lane); PR #14 review-pending; PR #15 needs-fixes
+- Next: P10-F5-T2 as above; then hand off (every other P10 task is blocked or depends on a blocked one)
+- Blocked: P10-F1-T1 (cards P10-L1, P10-L2); P10-F2-T1, P10-F3-T1 (card P10-L1); P10-F1-T2, F2-T2, F3-T2 (depend on them); Fix #15 round 5 (card PR15-R5-1); tag p7-done
+- Watch out: Gradle in the cloud: retry on Maven 429
+- For the user: card P10-L1 holds back F1, F2 and F3 (recommended A); cards P10-L2, PR15-R5-1, PR14-R2-2 (all recommended A) in INBOX; tag `p7-done` at 83a3cc1
+
 ## 2026-12-30 11:55 · P10-F5-T1: ui-web reviews and ratings · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): P10-F5-T1 ui-web reviews and ratings
 - Status: done P10-F5-T1. Steps: [x] `Reviews.tsx` (form, waiting text, public reviews) [x] Trips and Host pages (guest rating) [x] vehicle rating on cards and the detail page [x] unit tests of the formats [x] P10 browser test green up to the earnings part (P10-F5-T2)
