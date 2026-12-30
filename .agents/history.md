@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-30 · Claude Code cloud session (Linux container, scheduled continue, 23:50) · claude/p7-f1-pricing
+- Done: Fix #14 round 3 finding 1 (P2): a charge-only Capture now claims its key; Authorize and Void with it are ALREADY_EXISTS, both stacks, red test each; phase P7 API green on both stacks (java without the known P3 burst test); PR #14 labelled needs-review. P9 lane left alone (another session, in progress).
+- Decisions: claim the key through the existing `<key>:charge` row, no new row (docs/decisions.md).
+- Next: PC review of PR #14; card PR14-R2-2.
+
 ## 2026-12-29 · Claude Code cloud session (Linux container, scheduled continue, 22:42) · claude/p7-f1-pricing
 - Done: Fix #14 round 2 finding 1 after PR14-R2-1 = A: an early one-way pick-up waits for every CONFIRMED booking of the vehicle before it, on both stacks, with a red test each; contract header line; report marked; PR #14 labelled needs-review. P9 lane left alone (another session).
 - Decisions: the check is in booking (the hand-over UPDATE), not in fleet: fleet keeps the holds of returned reservations, and a hold from now refused a locked P7 test. Maintenance is unchecked: card PR14-R2-2.

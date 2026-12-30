@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-30 01:05 · Fix #14: round 3 finding 1 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P7, PR #14 round 3 finding 1 (P2): a Capture without an authorization did not claim its own key
+- Status: done. Authorize and Void refuse (ALREADY_EXISTS) a key whose `<key>:charge` row is there, on both stacks (`ledger.py` `_charged_under`, `Ledger.java` `chargedUnder`). No new ledger row. Report marked fixed, inbox entry done, decisions row
+- Branch: claude/p7-f1-pricing · PR: #14 (needs-review) · Base: main@e29fad5
+- Verified: this commit · red before the fix: `test_ledger.py::test_a_capture_without_an_authorization_claims_its_key`, `LedgerTest.aCaptureWithoutAnAuthorizationClaimsItsKey` · python unit 613 passed · `UI_PORT=5174 python scripts/verify.py phase P7 --api-only` → green · `STACK=java` phase P7 --api-only → green with only the known cloud-CPU test `P3/test_edge_api.py::test_a_burst_over_the_limit...` deselected (it was red in the plain run); browser tests not run
+- Review: needs-review (PC review of round 3 fix)
+- Next: wait for the PC review of PR #14 (or merge on green after 60 minutes without one); answer card PR14-R2-2. Then merge this lane into claude/p9-f1-listings (P9 is another session's lane)
+- Blocked: nothing on this lane except the review
+- Watch out: Maven Central 429 in a cold container: loop `./gradlew --max-workers=1 -q testClasses bootJar` with 80 s pauses before `STACK=java verify.py`
+- For the user: card PR14-R2-2 (`.agents/state/INBOX.md`, entry 2026-12-29 23:40), recommended A. The PC should run `STACK=java python scripts/verify.py phase P7` once (P3 burst test, browser tests)
+
 ## 2026-12-30 00:35 · Fix #14: round 3 finding 1 (WIP) · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P7, PR #14 round 3 finding 1 (P2): a Capture without an authorization does not claim its own key
 - Status: in progress Fix #14 round 3 finding 1. Steps: [x] red test python (`test_ledger.py::test_a_capture_without_an_authorization_claims_its_key`, red before) [x] red test java (`LedgerTest.aCaptureWithoutAnAuthorizationClaimsItsKey`, not run yet) [x] fix both (Authorize and Void refuse a key whose `<key>:charge` row is there) [x] python unit 613 passed, `verify.py phase P7 --api-only` green [ ] java test (Maven Central 429 in this container) [ ] mark report, label needs-review
