@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-30 · Claude Code cloud session (Linux container, scheduled continue, 23:50) · claude/p9-f1-listings
+- Done: Fix #15 finding 1 (P1): a host booking reads the offer again after the hold, both stacks, red tests each; merged the P7 lane (Fix #14 round 3) in; phase P9 green on both stacks (java without the P3 burst test); PR #15 labelled needs-review.
+- Decisions: the hold is the booking's moment; re-read instead of an offer version in the proto (docs/decisions.md).
+- Next: PC review of PR #14 and #15; card PR14-R2-2.
+
 ## 2026-12-26 · Claude Code cloud session (Linux container, scheduled continue, 18:55 run) · claude/p9-f1-listings
 - Done: P9-F7-T1 (WIP): 58 P9 steps in `scripts/probes/parity.py` (`host_steps`, expiresAt as a time placeholder, host and owner ids as user placeholders); both stacks answer alike (377 steps). Two steps first tested the wrong code (INVALID_OPTION, RENTAL_TOO_LONG) and were fixed so they hit NOT_FOR_HOST_VEHICLES and TOO_LATE_TO_REQUEST
 - Decisions: the host steps use days near today, because the contract refuses days more than 366 days ahead (card P9-D1 is open)

@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-30 00:53 · Fix #15: finding 1 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9, PR #15 finding 1 (P1): a host who turns instantBook off between the offer read and the hold got a CONFIRMED booking
+- Status: done. For a host vehicle createReservation reads the offer again after CreateHold and books on it (host rules again; a refusal releases the hold), both stacks, no contract change. Merged origin/claude/p7-f1-pricing (Fix #14 round 3, 07f1a8c). Report marked, inbox done, decisions row
+- Branch: claude/p9-f1-listings · PR: #15 (needs-review, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: this commit · red before the fix: `test_booking_schema.py::test_a_host_who_turns_instant_book_off_while_the_hold_is_written_gets_a_request` and `...too_late_while_the_hold_was_written_holds_nothing`, `BookingFetchersTest` (same two) · `UI_PORT=5174 python scripts/verify.py phase P9` → green · `STACK=java` phase P9 (api + browser) → green with only `P3/test_edge_api.py::test_a_burst_over_the_limit...` deselected (cloud CPU) · parity.py not run
+- Review: needs-review (PR #15); PR #14 needs-review (round 3 fix)
+- Next: PC reviews PR #14, then PR #15 (or merge on green after 60 minutes without a review, AGENTS.md 8). After PR #14 merges: merge origin/main into this lane, change PR #15 base to main. P10 after that (phase gate)
+- Blocked: P10 (phase gate) until PR #14 merges
+- Watch out: Maven Central 429 in a cold container: loop `./gradlew --max-workers=1 -q testClasses bootJar` with 80 s pauses
+- For the user: card PR14-R2-2 (`.agents/state/INBOX.md`, recommended A). The PC: `STACK=java python scripts/verify.py phase P9` once (P3 burst test)
+
 ## 2026-12-30 00:36 · Fix #15: finding 1 (WIP) · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P9, PR #15 finding 1 (P1): a host who turns instantBook off between the offer read and the hold got a CONFIRMED booking
 - Status: in progress Fix #15 finding 1. Steps: [x] red tests python (`test_booking_schema.py::test_a_host_who_turns_instant_book_off...`, `...too_late_while_the_hold_was_written...`) [x] red tests java (`BookingFetchersTest`, same names) [x] fix both: for a host vehicle, createReservation reads the offer again after CreateHold and books on that one (host rules again; a refusal releases the hold); no contract change [x] unit tests both stacks green [ ] merge origin/claude/p7-f1-pricing (Fix #14 round 3) [ ] verify.py phase P9 both stacks [ ] mark report, decisions row, label needs-review
