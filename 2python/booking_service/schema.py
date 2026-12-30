@@ -15,6 +15,7 @@ from graphql import GraphQLError
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import make_transient
+from strawberry.dataloader import DataLoader
 from strawberry.federation.schema_directives import Key
 from strawberry.schema.config import StrawberryConfig
 from strawberry.types import Info
@@ -136,20 +137,44 @@ class HostEarning:
     "them with one query. All three fields are null when booking cannot answer: the search still works without ratings."))
 class Vehicle:
     id: strawberry.ID
-    # P10-F0-T1: the contract only; the ratings come with P10-F2-T1.
-    rating: float | None = strawberry.field(default=None, description=(
+
+    @strawberry.field(description=(
         "P10: the average stars of the public customer reviews, rounded half up to one decimal; null when there are none (the UI shows New)."))
-    review_count: int | None = strawberry.field(default=None, description="P10: the number of public customer reviews.")
+    async def rating(self, info: Info) -> float | None:
+        return (await _ratings(info).load(self.id)).rating
+
+    @strawberry.field(description="P10: the number of public customer reviews.")
+    async def review_count(self, info: Info) -> int | None:
+        return (await _ratings(info).load(self.id)).count
 
     @strawberry.field(description=(
         "P10: the public customer reviews, newest first (by createdAt, then id); first is 1 to 50 (default 10), after is the id of the last\n"
         "review of the page before (unknown: an empty list)."))
-    def reviews(self, first: int | None = None, after: strawberry.ID | None = None) -> list[Review] | None:
-        return None
+    async def reviews(self, info: Info, first: int | None = None, after: strawberry.ID | None = None) -> list[Review] | None:
+        first = 10 if first is None else first
+        if not 1 <= first <= 50:
+            raise business_error("BAD_USER_INPUT", "first is 1 to 50")
+        after_id = None if after is None else parse_id(after)
+        if after is not None and after_id is None:
+            return []
+        async with info.context["session_factory"]() as session:
+            rows = await reviews.of_vehicle(session, self.id, info.context["clock"](), first, after_id)
+        return [Review.from_model(r, True) for r in rows]
 
     @classmethod
     def resolve_reference(cls, id: strawberry.ID) -> "Vehicle":
         return cls(id=id)
+
+
+def _ratings(info: Info) -> DataLoader[str, reviews.Rating]:
+    """One loader per request: the gateway's many Vehicle representations become one GROUP BY (card D6)."""
+    loader = info.context.get("ratings_loader")
+    if loader is None:
+        async def load(vehicle_ids: list[str]) -> list[reviews.Rating]:
+            async with info.context["session_factory"]() as session:
+                return await reviews.ratings(session, vehicle_ids, info.context["clock"]())
+        loader = info.context["ratings_loader"] = DataLoader(load_fn=load)
+    return loader
 
 
 @strawberry.federation.type(keys=[Key(fields="id", resolvable=False)], description="P7. Owned by the fleet subgraph; booking only references it by id.")

@@ -1,10 +1,14 @@
 """P10-F1-T1: the rules of a review's text and the one rule of "public" (booking_service/reviews.py)."""
+import uuid
 from datetime import datetime, timedelta, timezone
 
 import pytest
+from sqlalchemy import event, select
 
 from booking_service import reviews
-from booking_service.models import Review
+from booking_service.db import init_db, make_engine, make_session_factory
+from booking_service.models import Reservation, Review
+from booking_service.schema import schema
 
 RETURNED = datetime(2026, 12, 1, 12, tzinfo=timezone.utc)
 
@@ -39,3 +43,80 @@ def test_a_company_vehicle_has_no_host_side_and_hidden_is_never_public():
     assert reviews.is_public(guest, [guest], None, RETURNED, RETURNED)
     hidden = review("CUSTOMER", hidden=True)
     assert not reviews.is_public(hidden, [hidden, review("HOST")], "7", RETURNED, RETURNED + 2 * reviews.WINDOW)
+
+
+# --- P10-F2-T1: ratings on Vehicle, one GROUP BY for many vehicles (card D6) ----------------------------------------------
+
+ENTITIES = 'query($r: [_Any!]!) { _entities(representations: $r) { ... on Vehicle { id rating reviewCount } } }'
+
+
+@pytest.fixture
+async def db(tmp_path):
+    engine = make_engine(f"sqlite+aiosqlite:///{(tmp_path / 'booking.db').as_posix()}")
+    await init_db(engine)
+    yield engine
+    await engine.dispose()
+
+
+async def trip(session, vehicle_id: str, host_id: str | None, *stars_by_role: tuple[str, int], hidden: bool = False) -> None:
+    rid = str(uuid.uuid4())
+    session.add(Reservation(id=rid, confirmation_code=rid[:9], vehicle_id=vehicle_id, customer_id="1", pickup_at=RETURNED, return_at=RETURNED,
+                            status="COMPLETED", days=1, daily_rate_cents=1, subtotal_cents=1, tax_cents=0, total_cents=1, created_at=RETURNED,
+                            returned_at=RETURNED, host_id=host_id))
+    for role, stars in stars_by_role:
+        session.add(Review(reservation_id=rid, author_role=role, author_id="1", stars=stars, text=None, created_at=RETURNED,
+                           hidden=hidden and role == "CUSTOMER"))
+
+
+async def test_twenty_vehicles_are_one_query_and_only_public_reviews_count(db):
+    async with make_session_factory(db)() as session:
+        await trip(session, "1", None, ("CUSTOMER", 5))                     # company vehicle: public at once
+        await trip(session, "1", None, ("CUSTOMER", 4))
+        await trip(session, "1", None, ("CUSTOMER", 4))                     # 13 / 3 = 4.33 -> 4.3
+        await trip(session, "2", "7", ("CUSTOMER", 2))                      # the host has not written: not public yet
+        await trip(session, "3", "7", ("CUSTOMER", 3), ("HOST", 5))         # both wrote: public; the host's stars never count here
+        await trip(session, "3", "7", ("CUSTOMER", 1), ("HOST", 5), hidden=True)
+        await trip(session, "4", None, ("CUSTOMER", 4))
+        await trip(session, "4", None, ("CUSTOMER", 5))                     # 4.5 stays 4.5
+        await session.commit()
+    selects = []
+    event.listen(db.sync_engine, "before_cursor_execute", lambda *a: selects.append(a[2]) if a[2].lstrip().upper().startswith("SELECT") else None)
+    ctx = {"session_factory": make_session_factory(db), "clock": lambda: RETURNED + timedelta(hours=1)}
+    reps = [{"__typename": "Vehicle", "id": str(n)} for n in range(1, 21)]
+    result = await schema.execute(ENTITIES, variable_values={"r": reps}, context_value=ctx)
+    assert result.errors is None, result.errors
+    got = {v["id"]: (v["rating"], v["reviewCount"]) for v in result.data["_entities"]}
+    assert len(selects) == 1, selects
+    assert (got["1"], got["2"], got["3"], got["4"], got["20"]) == ((4.3, 3), (None, 0), (3.0, 1), (4.5, 2), (None, 0))
+    later = {"session_factory": ctx["session_factory"], "clock": lambda: RETURNED + reviews.WINDOW}  # a new request, a new loader
+    result = await schema.execute(ENTITIES, variable_values={"r": [{"__typename": "Vehicle", "id": "2"}]}, context_value=later)
+    assert result.data["_entities"] == [{"id": "2", "rating": 2.0, "reviewCount": 1}], "14 days after the return a lone review is public"
+
+
+def test_average_rounds_half_up():
+    assert [reviews.average(*a) for a in ((0, 0), (9, 2), (13, 3), (14, 3), (1, 1))] == [None, 4.5, 4.3, 4.7, 1.0]
+
+
+PAGE = 'query($r: [_Any!]!, $f: Int, $a: ID) { _entities(representations: $r) { ... on Vehicle { reviews(first: $f, after: $a) { id } } } }'
+
+
+async def test_reviews_come_newest_first_in_pages(db):
+    """The P10 acceptance test of this needs three trips on one vehicle (card P10-L1); the same check here, on rows."""
+    async with make_session_factory(db)() as session:
+        for _ in range(3):
+            await trip(session, "5", None, ("CUSTOMER", 5))
+        await trip(session, "5", "7", ("CUSTOMER", 1))  # not public: never on a page
+        await session.commit()
+        ids = [str(r.id) for r in (await session.scalars(select(Review).where(Review.stars == 5).order_by(Review.id))).all()]
+    ctx = {"session_factory": make_session_factory(db), "clock": lambda: RETURNED}
+
+    async def page(**v):
+        result = await schema.execute(PAGE, variable_values={"r": [{"__typename": "Vehicle", "id": "5"}], **v}, context_value=ctx)
+        return result.errors[0].extensions["code"] if result.errors else [r["id"] for r in result.data["_entities"][0]["reviews"]]
+
+    newest = ids[::-1]  # same createdAt: the higher id is newer
+    assert await page() == newest
+    assert await page(f=2) == newest[:2]
+    assert await page(f=2, a=newest[1]) == newest[2:]
+    assert await page(a="999999") == [] and await page(a="x") == []
+    assert await page(f=0) == "BAD_USER_INPUT" and await page(f=51) == "BAD_USER_INPUT"

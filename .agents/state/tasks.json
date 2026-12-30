@@ -2127,8 +2127,8 @@
       "spec": "docs/Tasks.md#p10-f2-t1",
       "check": "P10 的评分测试；单元测试数查询次数",
       "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges."
+      "status": "blocked",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges. 2026-12-30 (cloud): written (reviews.ratings one GROUP BY via a per-request DataLoader; Vehicle.reviews keyset pages). Unit: test_reviews.py counts 1 SELECT for 20 vehicles, pages checked on rows. F2 acceptance: 3 of 4 pass (new-not-zero, company public at once, admin hides); test_reviews_come_newest_first_in_pages is red on its 2nd createReservation of the same vehicle (VEHICLE_UNAVAILABLE) = card P10-L1. verify.py --api-only green, phase P9 --api-only green. Passes once P10-L1 is answered and done."
     },
     {
       "id": "P10-F2-T2",
