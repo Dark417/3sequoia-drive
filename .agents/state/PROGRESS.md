@@ -17,9 +17,9 @@
 
 ## 2026-12-30 01:40 · Fix #14: round 4 findings 1 and 2 · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P7, PR #14 round 4 (0 P1, 2 P2): caller keys must never collide with derived keys (`<key>:charge`, `<key>:void`)
-- Status: in progress Fix #14 round 4. Steps: [ ] red tests python (`test_ledger.py`) [ ] fix python `ledger.py` [ ] red tests + fix java `Ledger.java` [ ] unit tests both stacks [ ] verify.py phase P7 both stacks [ ] mark report, inbox, decisions row, label needs-review
+- Status: in progress Fix #14 round 4. Steps: [x] red tests python (`test_ledger.py`) [x] fix python `ledger.py` (`_clashes`; Capture retry matches key and kind) [x] tests + fix java `Ledger.java` written (not compiled: Maven 429) [ ] unit tests both stacks [ ] verify.py phase P7 both stacks [ ] mark report, inbox, decisions row, label needs-review
 - Branch: claude/p7-f1-pricing · PR: #14 (needs-fixes) · Base: main@e29fad5
-- Verified: fcb83dd · not run yet
+- Verified: python `tests/unit/test_ledger.py` 7 passed (2 red before the fix); java not built
 - Review: needs-fixes (Codex round 4)
 - Next: the steps above, in order
 - Blocked: P10 (phase gate) until PR #14 merges; java build depends on Maven Central (429 in this container at 01:00-01:30 UTC)

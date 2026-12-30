@@ -219,6 +219,38 @@ class LedgerTest {
         assertTrue(bank.listEntries(ListEntriesRequest.newBuilder().setReservationId("other").build()).getEntriesList().isEmpty());
     }
 
+    /** PR #14 round 4 finding 1: "k:void" is the Void row of "k", so a caller may not hold it, in either order. */
+    @Test
+    void aCallerKeyNeverTakesADerivedVoidKey() {
+        Status.Code exists = Status.Code.ALREADY_EXISTS;
+        bank.authorize(auth("a:void", TestCard.TEST_APPROVED, 100, "r"));
+        refused(exists, () -> bank.authorize(auth("a", TestCard.TEST_APPROVED, 200, "r")));
+        refused(exists, () -> bank.void_(voidOf("a", "r")));
+        bank.authorize(auth("b", TestCard.TEST_APPROVED, 300, "r"));
+        refused(exists, () -> bank.authorize(auth("b:void", TestCard.TEST_APPROVED, 400, "r")));
+        refused(exists, () -> bank.capture(capture("b:void", "", 400)));
+        bank.void_(voidOf("b", "r"));
+        bank.void_(voidOf("b", "r")); // a retry
+        assertEquals(List.of("a:void AUTHORIZE", "b AUTHORIZE", "b:void VOID"),
+                rows().stream().map(r -> r.split(" ")[0] + " " + r.split(" ")[1]).toList());
+    }
+
+    /** PR #14 round 4 finding 2: a Capture with key "k:charge" is no retry of the CHARGE row of "k". */
+    @Test
+    void aCaptureRetryMatchesKeyAndKind() {
+        Status.Code exists = Status.Code.ALREADY_EXISTS;
+        bank.capture(capture("k", "", 150));
+        refused(exists, () -> bank.capture(capture("k:charge", "", 150)));
+        CaptureResponse again = bank.capture(capture("k", "", 150));
+        assertEquals(List.of(0, 150), List.of(again.getCapturedCents(), again.getChargedCents()));
+        bank.authorize(auth("a"));
+        bank.capture(capture("c", "a", 100));
+        refused(exists, () -> bank.authorize(auth("c:charge")));
+        again = bank.capture(capture("c", "a", 100));
+        assertEquals(List.of(100, 0), List.of(again.getCapturedCents(), again.getChargedCents()));
+        assertEquals(List.of("k:charge", "a", "c"), rows().stream().map(r -> r.split(" ")[0]).toList());
+    }
+
     @Test
     void openAuthorizationsPageAndAge() {
         Ledger.perPage = 2;

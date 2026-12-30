@@ -82,6 +82,35 @@ async def test_a_capture_without_an_authorization_claims_its_key(bank):
     assert (await bank.ListEntries(pb.ListEntriesRequest(reservation_id="other"))).entries == []
 
 
+async def test_a_caller_key_never_takes_a_derived_void_key(bank):
+    """PR #14 round 4 finding 1: "k:void" is the Void row of "k", so a caller may not hold it, in either order."""
+    exists = grpc.StatusCode.ALREADY_EXISTS
+    await bank.Authorize(auth("a:void", cents=100))
+    assert await refused(bank.Authorize(auth("a", cents=200))) == exists
+    assert await refused(bank.Void(pb.VoidRequest(authorization_key="a", reservation_id="r"))) == exists
+    await bank.Authorize(auth("b", cents=300))
+    assert await refused(bank.Authorize(auth("b:void", cents=400))) == exists
+    assert await refused(bank.Capture(pb.CaptureRequest(idempotency_key="b:void", reservation_id="r", amount_cents=400))) == exists
+    await bank.Void(pb.VoidRequest(authorization_key="b", reservation_id="r"))
+    await bank.Void(pb.VoidRequest(authorization_key="b", reservation_id="r"))  # a retry
+    assert [(key, kind) for key, kind, *_ in await rows(bank)] == [("a:void", pb.AUTHORIZE), ("b", pb.AUTHORIZE), ("b:void", pb.VOID)]
+
+
+async def test_a_capture_retry_matches_key_and_kind(bank):
+    """PR #14 round 4 finding 2: a Capture with key "k:charge" is no retry of the CHARGE row of "k"."""
+    exists = grpc.StatusCode.ALREADY_EXISTS
+    await bank.Capture(pb.CaptureRequest(idempotency_key="k", reservation_id="r", amount_cents=150))
+    assert await refused(bank.Capture(pb.CaptureRequest(idempotency_key="k:charge", reservation_id="r", amount_cents=150))) == exists
+    again = await bank.Capture(pb.CaptureRequest(idempotency_key="k", reservation_id="r", amount_cents=150))
+    assert (again.captured_cents, again.charged_cents) == (0, 150)
+    await bank.Authorize(auth("a", cents=100))
+    await bank.Capture(pb.CaptureRequest(idempotency_key="c", reservation_id="r", authorization_key="a", amount_cents=100))
+    assert await refused(bank.Authorize(auth("c:charge"))) == exists
+    again = await bank.Capture(pb.CaptureRequest(idempotency_key="c", reservation_id="r", authorization_key="a", amount_cents=100))
+    assert (again.captured_cents, again.charged_cents) == (100, 0)
+    assert [key for key, *_ in await rows(bank)] == ["k:charge", "a", "c"]
+
+
 async def test_open_authorizations_page_and_age(bank, monkeypatch):
     monkeypatch.setattr(ledger, "PER_PAGE", 2)
     for n in range(5):
