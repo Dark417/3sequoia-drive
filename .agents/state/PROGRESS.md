@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-30 05:25 · handoff (Fix #14 round 6 merged into the P9 lane) · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 lane, stacked on P7: carry PR #14 round 6 (ledger derived keys) into claude/p9-f1-listings and recheck
+- Status: done. 42e5c58 merges origin/claude/p7-f1-pricing (Fix #14 round 6, 64bbdfb) into this lane; no code of this lane changed. Both PRs wait for the PC review
+- Branch: claude/p9-f1-listings · PR: #15 (needs-review, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: 42e5c58 · `UI_PORT=5174 python scripts/verify.py phase P9` → green (python) · `STACK=java UI_PORT=5174 python scripts/verify.py phase P9` → green
+- Review: needs-review (PR #14 round 6 fix, PR #15 round 4 fix)
+- Next: PC reviews PR #14 and #15; fix any findings (#14 on claude/p7-f1-pricing, then merge it in here); after PR #14 merges: merge origin/main into this lane, PR #15 base to main; P10 after that (phase gate)
+- Blocked: P10 (phase gate) until PR #14 merges
+- Watch out: Maven Central 429 in a cold container: loop gradle with `--no-daemon --max-workers=1` until no 429; the Bash tool stops a command after 10 min, so run phase checks with nohup; a cold container needs `pip install grpcio-tools` and `scripts/gen_proto.py` before `pip install -e 2python`
+- For the user: card PR14-R2-2 (`.agents/state/INBOX.md`, recommended A)
+
 ## 2026-12-30 04:40 · Fix #15: round 4 finding 1 · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P9, PR #15 round 4 (0 P1, 1 P2): host accept / decline / cancel read the time only once the write lock is there
 - Status: done. `_host_changes` (`schema.py`) writes the row unchanged first (the lock), then reads the clock; `Reservations.hostChanges` reads a `Supplier<Instant>` inside the BEGIN IMMEDIATE transaction. Merged origin/claude/p7-f1-pricing (Fix #14 round 5). Report marked fixed, inbox done, decisions row
