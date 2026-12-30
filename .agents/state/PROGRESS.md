@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-30 01:40 · Fix #14: round 4 findings 1 and 2 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P7, PR #14 round 4 (0 P1, 2 P2): caller keys must never collide with derived keys (`<key>:charge`, `<key>:void`)
+- Status: in progress Fix #14 round 4. Steps: [ ] red tests python (`test_ledger.py`) [ ] fix python `ledger.py` [ ] red tests + fix java `Ledger.java` [ ] unit tests both stacks [ ] verify.py phase P7 both stacks [ ] mark report, inbox, decisions row, label needs-review
+- Branch: claude/p7-f1-pricing · PR: #14 (needs-fixes) · Base: main@e29fad5
+- Verified: fcb83dd · not run yet
+- Review: needs-fixes (Codex round 4)
+- Next: the steps above, in order
+- Blocked: P10 (phase gate) until PR #14 merges; java build depends on Maven Central (429 in this container at 01:00-01:30 UTC)
+- Watch out: Maven Central 429 in a cold container: loop `./gradlew --max-workers=1 -q testClasses bootJar` with long pauses
+- For the user: card PR14-R2-2 (`.agents/state/INBOX.md`, recommended A)
+
 ## 2026-12-30 01:05 · Fix #14: round 3 finding 1 · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P7, PR #14 round 3 finding 1 (P2): a Capture without an authorization did not claim its own key
 - Status: done. Authorize and Void refuse (ALREADY_EXISTS) a key whose `<key>:charge` row is there, on both stacks (`ledger.py` `_charged_under`, `Ledger.java` `chargedUnder`). No new ledger row. Report marked fixed, inbox entry done, decisions row
