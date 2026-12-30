@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-30 · cloud session (scheduled continue, 09:55) · claude/p10-f1-reviews
+- Done: P10-F4-T1 and F4-T2 (HOST_EARNING and PLATFORM_FEE written with the capture, ListHostEarnings, hostEarnings; both stacks), P10-F5-T1 and F5-T2 (ui-web reviews, ratings, earnings page); P10-F2-T1 and F3-T1 written (WIP, blocked on card P10-L1). Phase P9 green on both stacks with the new pages.
+- Decisions: see docs/decisions.md (ratings loader, guest rating, ledger host_id, java placeholders until F1-T2 / F2-T2).
+- Next: user answers P10-L1 (holds back F1 to F3), P10-L2, PR15-R5-1, PR14-R2-2; then P10-L1 work, F1-T1 / F2-T1 / F3-T1 pass, java twins, phase exit.
+
 ## 2026-12-30 · cloud session (scheduled continue, 08:55) · claude/p10-f1-reviews
 - Done: P10-F0-T1 passes (java phase P9 green after warming Gradle); P10-F1-T1 2python reviews written (WIP), 7 F1 tests green, phase P9 still green on python.
 - Decisions: see docs/decisions.md (P10 reviews in 2python); cards P10-L1 and P10-L2 in INBOX for the user.
