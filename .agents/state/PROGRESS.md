@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-30 03:25 · Fix #15: round 3 finding 1 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9, PR #15 round 3 (0 P1, 2 P2): the Trips page and a host's private pick-up address; cancel a PENDING request
+- Status: done finding 1: on a successful cancel the trip drops `pickupAddress`, and the address shows only for CONFIRMED, ACTIVE, COMPLETED (`TripsPage.tsx`). UI only, both stacks share it
+- Branch: claude/p9-f1-listings · PR: #15 (needs-fixes, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: this commit · red before the fix: `tests/e2e/ui-errors.spec.ts` "PR #15 round 3, finding 1" · `UI_PORT=5174 python scripts/verify.py phase P9` → green (python; UI change only, java not rerun)
+- Review: needs-fixes (Codex round 3); PR #14 needs-fixes (round 5, fix in progress on claude/p7-f1-pricing)
+- Next: Fix #15 round 3 finding 2 (cancel button for PENDING)
+- Blocked: P10 (phase gate) until PR #14 merges
+- Watch out: Maven Central 429 in a cold container (Java builds wait); the editable `pip install -e 2python` belongs to one checkout: a second worktree needs its own venv
+- For the user: card PR14-R2-2 (`.agents/state/INBOX.md`, recommended A)
+
 ## 2026-12-30 02:25 · Fix #15: round 2 findings 1 and 2 · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P9, PR #15 round 2 (1 P1, 1 P2): a host's private pick-up point as a company drop-off; Admin `updateVehicle` on a host vehicle
 - Status: done. Finding 1: fleet `GetLocation` and the one-way check refuse `H-` locations (LOCATION_NOT_FOUND), booking asks fleet only for a real drop-off. Finding 2: `updateVehicle` of a host vehicle is VEHICLE_NOT_FOUND, `addVehicle` / `updateVehicle` to an `H-` location INVALID_VEHICLE. Both stacks, no contract change. Merged origin/claude/p7-f1-pricing (Fix #14 round 4). Report marked, inbox done, decisions rows

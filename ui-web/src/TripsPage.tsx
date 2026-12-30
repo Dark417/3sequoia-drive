@@ -30,6 +30,7 @@ interface Trip {
 
 const TRIPS = `query Trips { reservations { id confirmationCode status pickupAt returnAt totalCents lateFeeCents finalTotalCents bookedClass
   ${LINE_ITEMS} pickupLocation { id code name } dropoffLocation { id code name } vehicle { make model year location { code name } } pickupAddress } ${RENTAL_OPTIONS} }`;
+const ADDRESS_SHOWN = ['CONFIRMED', 'ACTIVE', 'COMPLETED']; // booking.graphqls: a host's address only in these states (PR #15 round 3)
 const CANCEL = `mutation Cancel($c: String!) { cancelReservation(confirmationCode: $c) { id status } }`;
 
 export default function TripsPage() {
@@ -65,7 +66,7 @@ export default function TripsPage() {
     });
     try {
       const d = await gql<{ cancelReservation: { status: string } }>(CANCEL, { c: code });
-      setTrips((ts) => ts && ts.map((t) => (t.confirmationCode === code ? { ...t, status: d.cancelReservation.status } : t)));
+      setTrips((ts) => ts && ts.map((t) => (t.confirmationCode === code ? { ...t, status: d.cancelReservation.status, pickupAddress: null } : t)));
     } catch (e) {
       const text = failureText(e, cancelErrorText((e as ApiError).code));
       setFailed((f) => new Map(f).set(code, text));
@@ -90,7 +91,7 @@ export default function TripsPage() {
               <p className="meta" data-testid="trip-dropoff">{`Drop-off: ${formatLocation(t.dropoffLocation)}`}</p>
             )}
             <p className="meta" data-testid="trip-dates">{formatRange(t.pickupAt, t.returnAt)}</p>
-            {t.pickupAddress && <p className="meta">Pick-up at <span data-testid="trip-address">{t.pickupAddress}</span></p>}
+            {t.pickupAddress && ADDRESS_SHOWN.includes(t.status) && <p className="meta">Pick-up at <span data-testid="trip-address">{t.pickupAddress}</span></p>}
             <button type="button" className="more" data-testid="trip-details" aria-expanded={open === t.id} onClick={() => setOpen(open === t.id ? null : t.id)}>
               {open === t.id ? 'Hide price and payment' : 'Price and payment'}
             </button>

@@ -70,3 +70,32 @@ test('PR #14 round 2, finding 2: after a failed re-quote Reserve waits for a pri
   await page.getByTestId('option-INSURANCE').selectOption('0');
   await expect(page.getByTestId('reserve-button')).toBeEnabled();
 });
+
+function hostTrip(status: string) {
+  return {
+    id: '1', confirmationCode: 'SQ-HOST01', status, pickupAt: P, returnAt: R, totalCents: 1000, lateFeeCents: null, finalTotalCents: null,
+    bookedClass: null, lineItems: [], pickupLocation: null, dropoffLocation: null, pickupAddress: status === 'CONFIRMED' ? '1 Elm St' : null,
+    vehicle: { make: 'Kia', model: 'Soul', year: 2030, location: { code: 'H-1', name: 'Host place' } },
+  };
+}
+
+async function tripsWith(page: import('@playwright/test').Page, status: string) {
+  await signedIn(page);
+  await page.route('**/graphql', async (route) => {
+    const q: string = route.request().postDataJSON().query;
+    if (q.includes('cancelReservation')) {
+      await route.fulfill({ json: { data: { cancelReservation: { id: '1', status: 'CANCELLED' } } } });
+    } else if (q.includes('reservations')) {
+      await route.fulfill({ json: { data: { reservations: [hostTrip(status)], rentalOptions: [] } } });
+    } else await route.continue();
+  });
+  await page.goto('/#/trips');
+}
+
+test('PR #15 round 3, finding 1: a cancelled host trip no longer shows the private pick-up address', async ({ page }) => {
+  await tripsWith(page, 'CONFIRMED');
+  await expect(page.getByTestId('trip-address')).toHaveText('1 Elm St');
+  await page.getByTestId('cancel-button').click();
+  await expect(page.getByTestId('trip-status')).toHaveText('Cancelled');
+  await expect(page.getByTestId('trip-address')).toHaveCount(0);
+});
