@@ -9,6 +9,12 @@
 
 - 1 (P1): a host can switch `instantBook` off between the offer read and `create_hold`; booking then confirms on the stale offer and skips host approval (`2python/booking_service/schema.py:597-603`). Recheck `instantBook` (or an offer version) inside the fleet hold transaction, refuse a stale offer; same in `1java` for parity. Failing test first, one commit `Fix #15: <finding>`.
 - Mark the finding in the report, then label PR #15 `needs-review` again.
+
+## 2026-12-29 17:44 · from PC review job (Codex) · done (Fix #14: round 3 finding 1)
+
+**Fix these first** (PR #14, P7, round 3): `reports/review/Codex Review PR14 2026-12-29 Round 3.md`, 0 P1, 1 P2.
+
+- 1 (P2): a Capture without an authorization does not claim its own idempotency key, so a later Authorize can reuse it (contract: ALREADY_EXISTS). Verify it (a test, red before the fix), fix on both stacks, one commit `Fix #14: <finding>`. Then label PR #14 `needs-review` again.
 ## 2026-12-29 23:40 · from cloud session (Fix #14 round 2 finding 1) · open
 
 Finding 1 is fixed after PR14-R2-1 = A, but **without the maintenance part**. Option A said "another hold (reservation or maintenance)". Asking fleet (a hold from now) also counts the holds of returned reservations, which fleet keeps until their `returnAt`: that refused the locked P7 test `test_six_returns_at_the_same_time_move_the_vehicle_once` (an early one-way pick-up right after an early return). So booking checks its own CONFIRMED reservations only.

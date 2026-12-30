@@ -56,6 +56,9 @@ public class Ledger {
             }
             return true;
         }
+        if (chargedUnder(key)) {
+            throw new KeyReusedException(key);
+        }
         if (endOf(key) != null) {
             throw new NotPossibleException(key + " was voided before");
         }
@@ -98,6 +101,11 @@ public class Ledger {
         return new Taken(captured, amountCents - captured);
     }
 
+    /** A Capture without an authorization writes only "<key>:charge", and its key is used all the same (PR #14 round 3). */
+    private boolean chargedUnder(String key) {
+        return row(key + ":charge") != null;
+    }
+
     private static int amountOf(LedgerEntry row) {
         return row == null ? 0 : row.getAmountCents();
     }
@@ -113,7 +121,7 @@ public class Ledger {
         LedgerEntry authorized = row(authorizationKey);
         LedgerEntry end = endOf(authorizationKey);
         if (authorized != null && (!authorized.getKind().equals("AUTHORIZE") || !authorized.getReservationId().equals(reservationId))
-                || end != null && !end.getReservationId().equals(reservationId)) {
+                || end != null && !end.getReservationId().equals(reservationId) || authorized == null && chargedUnder(authorizationKey)) {
             throw new KeyReusedException(authorizationKey);
         }
         if (end != null) {

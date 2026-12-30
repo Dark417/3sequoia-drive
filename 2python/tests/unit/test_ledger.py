@@ -71,6 +71,17 @@ async def test_a_key_of_another_reservation_or_kind(bank):
     assert len(await rows(bank)) == 3
 
 
+async def test_a_capture_without_an_authorization_claims_its_key(bank):
+    """PR #14 round 3 finding 1: such a Capture writes only "<key>:charge", and the key itself is used all the same."""
+    await bank.Capture(pb.CaptureRequest(idempotency_key="k", reservation_id="r", amount_cents=150))
+    exists = grpc.StatusCode.ALREADY_EXISTS
+    assert await refused(bank.Authorize(auth("k", rid="other"))) == exists
+    assert await refused(bank.Authorize(auth("k"))) == exists
+    assert await refused(bank.Void(pb.VoidRequest(authorization_key="k", reservation_id="r"))) == exists
+    assert await rows(bank) == [("k:charge", pb.CHARGE, 150, "2030-01-01T12:00:00Z")]
+    assert (await bank.ListEntries(pb.ListEntriesRequest(reservation_id="other"))).entries == []
+
+
 async def test_open_authorizations_page_and_age(bank, monkeypatch):
     monkeypatch.setattr(ledger, "PER_PAGE", 2)
     for n in range(5):
