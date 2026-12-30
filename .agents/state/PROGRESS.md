@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-30 02:58 · Fix #14: round 5 finding 1 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P7, PR #14 round 5 (0 P1, 1 P2): a Capture without an authorization may not reuse a key an early Void closed
+- Status: in progress Fix #14 round 5. Steps: [ ] red test python + java [ ] fix `ledger.py` + `Ledger.java` [ ] unit both stacks [ ] verify.py phase P7 both stacks [ ] report, inbox, decisions, label needs-review [ ] merge into claude/p9-f1-listings
+- Branch: claude/p7-f1-pricing · PR: #14 (needs-fixes) · Base: main@e29fad5
+- Verified: not yet (last green: e10a6a8, phase P7 both stacks)
+- Review: needs-fixes (Codex round 5)
+- Next: the steps above; then PR #15 round 3 findings 1 and 2 (Trips page) on claude/p9-f1-listings
+- Blocked: P10 (phase gate) until PR #14 merges
+- Watch out: Maven Central 429 in a cold container: loop `./gradlew --max-workers=1 -q testClasses bootJar` with 90 s pauses
+- For the user: card PR14-R2-2 (`.agents/state/INBOX.md`, recommended A)
+
 ## 2026-12-30 01:58 · Fix #14: round 4 findings 1 and 2 · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P7, PR #14 round 4 (0 P1, 2 P2): caller keys must never collide with derived keys (`<key>:charge`, `<key>:void`)
 - Status: done. `_clashes` (`ledger.py`) / `clashes` (`Ledger.java`): Authorize, Capture and Void refuse a key (ALREADY_EXISTS) that would share a row with a derived key, in either order; a python Capture retry matches rows by key and kind (Java already did). Report marked fixed, inbox done, decisions row
