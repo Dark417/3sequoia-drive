@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-30 10:00 · in progress P10-F2-T1 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): P10-F2-T1 2python ratings on Vehicle (one GROUP BY for many vehicles)
+- Status: in progress P10-F2-T1. Steps: [ ] `reviews.ratings()` one GROUP BY over public customer reviews [ ] a per-request DataLoader for `Vehicle.rating` / `reviewCount` [ ] `Vehicle.reviews(first, after)` pages [ ] unit test counts queries [ ] F2 tests of `tests/acceptance/P10/test_reviews_api.py`
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: not yet (start mark) · last: 6fd644a `python scripts/verify.py logic` → green
+- Review: n.a. (P10 lane); PR #14 review-pending; PR #15 needs-fixes
+- Next: P10-F2-T1 as above; then P10-F3-T1 (guest rating)
+- Blocked: P10-F1-T1 (cards P10-L1, P10-L2); Fix #15 round 5 (card PR15-R5-1); tag p7-done (cloud cannot push tags)
+- Watch out: cold container: `scripts/gen_proto.py` before `pip install -e 2python`
+- For the user: cards P10-L1, P10-L2, PR15-R5-1, PR14-R2-2 (all recommended A) in INBOX; tag `p7-done` at 83a3cc1
+
 ## 2026-12-30 10:20 · WIP P10-F1-T1: 2python reviews written, blocked on cards P10-L1 and P10-L2 (handoff) · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): P10-F1-T1 2python submitReview, double blind
 - Status: blocked P10-F1-T1. Steps: [x] table `reviews` (unique per side), `booking_service/reviews.py` (text rule, `is_public`), `submitReview`, `hideReview` (ADMIN, `is_admin` in the context), `Reservation.myReview` / `reviews` [x] unit `2python/tests/unit/test_reviews.py` [x] F1 tests: 7 pass [ ] the rest: cards P10-L1 (second trip on a returned vehicle is VEHICLE_UNAVAILABLE) and P10-L2 (httpx 0.29 cannot send `\ud800`); company and hide tests need P10-F2-T1
