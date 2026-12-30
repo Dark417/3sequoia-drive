@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-30 00:10 · P9-F7-T1: parity P9 steps, accept-against-decline probe, docs; P9 done, handoff · Claude Code cloud session (scheduled continue, manual fire, Linux container)
+- Goal: P9 host listings: the phase exit task
+- Status: done, stopped at the end of P9. parity.py 378 steps PARITY OK; new `scripts/probes/accept_vs_decline.py` (card P9-D2) 50 rounds, 0 wrong, on both stacks; AGENTS.md command row. P9 READY (self-check). Task board 135/147: only P10 is left, and the phase gate refuses a third unmerged phase on this branch (P7 and P9 are unmerged)
+- Branch: claude/p9-f1-listings · PR: #15 (needs-review, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: this commit · `verify.py phase P9` (python) → green · STACK=java: `./gradlew test`, e2e, acceptance P0 to P2, P5 to P7, P9 (api + browser) → green; P3 left out (burst test, cloud CPU) · parity.py → OK · accept_vs_decline.py both stacks → exit 0
+- Review: needs-review (PR #14 and PR #15)
+- Next: PC reviews PR #14, then PR #15. After PR #14 merges: merge origin/main into this lane (never rebase), change PR #15's base to main. P10 starts after PR #15 merges or once only one phase stays unmerged here (P10-F0-T1)
+- Blocked: P10 (phase gate) until PR #14 merges
+- Watch out: Maven Central 429 in a cold container: loop `./gradlew --max-workers=1 -q testClasses` / `bootJar` with 80 s pauses
+- For the user: card PR14-R2-2 (`.agents/state/INBOX.md`, recommended A). The PC: review PR #14 and #15, and run `STACK=java python scripts/verify.py phase P9` once (P3 burst test)
+
 ## 2026-12-30 00:05 · P9-F2-T1: blockDates at most 366 days a call (card P9-D1 = A); ticks P9-F1-T1/T2, P9-F2-T1/T2, P9-F4-T3/T4 · Claude Code cloud session (scheduled continue, manual fire, Linux container)
 - Goal: P9 host listings: the six tasks the cards blocked
 - Status: done. `DAYS_AHEAD` is gone on both stacks: a day from today on is fine, more than 366 distinct days in one call is INVALID_DATES (`DAYS_PER_CALL`, schema.py / HostFetchers.java). Parity step "block 367 days in one call" added ("block 400 days ahead" now succeeds). The six blocked tasks pass with the planner commit 2880ce6 and are ticked (task board 134/147)

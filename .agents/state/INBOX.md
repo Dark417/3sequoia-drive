@@ -16,7 +16,7 @@ Finding 1 is fixed after PR14-R2-1 = A, but **without the maintenance part**. Op
 
 Answer here (e.g. `PR14-R2-2 = A`).
 
-## 2026-12-29 16:55 · from Claude planning chat (records the user's answers of 2026-12-29) · open
+## 2026-12-29 16:55 · from Claude planning chat (records the user's answers of 2026-12-29) · done (P9-F7-T1; P10 waits for the phase gate)
 
 - **P9-D1 = A and P9-D2 = A.** The user picked "两张都 A，批准改 (Recommended)" in the planning chat. The planner commit is this one: contract line, `tests/acceptance/P9/test_hosts_api.py`, two decision rows. Not run yet.
 - To do: replace `DAYS_AHEAD` in both stacks with "at most 366 days in one call", update the parity step "block 400 days ahead" and its comment, unblock and tick P9-F1-T1/T2, P9-F2-T1/T2, P9-F4-T3/T4, then P9-F7-T1. The race probe of P9-F7-T1 follows P9-D2: accept against decline.

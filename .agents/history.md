@@ -49,6 +49,11 @@
 - Done: Fix #14 finding 1 (settle job rotates its start, both stacks, 0657f83); Fix #14 round 2 finding 2 (ui-web Reserve waits for a quote of the current choices, 5cf46cd); P9-F0-T1 written: contracts, 2python stubs, tests/acceptance/P9, testids (WIP 5f2366f, 6f4d823).
 - Decisions: settle job order; four P9 contract rows (docs/decisions.md).
 - Next: PR #14 round 2 finding 1 (another session's start mark 20:58); java phase P7 check for P9-F0-T1; then P9-F1-T1.
+## 2026-12-29 · Claude Code cloud session (Linux container, scheduled continue, manual fire 23:36) · claude/p9-f1-listings
+- Done: merged the P7 lane (Fix #14 finding 1). Cards P9-D1/D2 = A built: blockDates takes any day from today on, at most 366 days a call, both stacks; ticked P9-F1-T1/T2, P9-F2-T1/T2, P9-F4-T3/T4. P9-F7-T1: parity OK, accept_vs_decline probe green on both stacks. P9 READY (self-check); PR #15 needs-review.
+- Decisions: the 366-day limit counts distinct days (docs/decisions.md).
+- Next: PC review of PR #14 and #15; P10 after PR #14 merges (phase gate).
+
 ## 2026-12-29 · Claude Code cloud session (Linux container, scheduled continue, 22:42) · claude/p7-f1-pricing
 - Done: Fix #14 round 2 finding 1 after PR14-R2-1 = A: an early one-way pick-up waits for every CONFIRMED booking of the vehicle before it, on both stacks, with a red test each; contract header line; report marked; PR #14 labelled needs-review. P9 lane left alone (another session).
 - Decisions: the check is in booking (the hand-over UPDATE), not in fleet: fleet keeps the holds of returned reservations, and a hold from now refused a locked P7 test. Maintenance is unchecked: card PR14-R2-2.

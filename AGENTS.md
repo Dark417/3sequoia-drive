@@ -85,6 +85,7 @@ These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
 | Twenty customers, one class | `python scripts/probes/concurrent_class.py` (starts its own stack; exit 0 = exactly as many booked as vehicles were free) |
 | Kill booking in the middle (P7) | `python scripts/probes/crash_booking.py` (starts its own stack; exit 0 = after the clean-up no hold and no authorization is left over, and every reservation was charged its final total) |
 | Change the dates and cancel at once | `python scripts/probes/change_vs_cancel.py` (starts its own stack; exit 0 = no hold missing, none left over) |
+| Accept and decline at once (P9) | `python scripts/probes/accept_vs_decline.py` (starts its own stack; exit 0 = exactly one won every round, and fleet holds a CONFIRMED request once, a DECLINED one never) |
 
 - `STACK=python` (default) or `STACK=java` selects which backend the scripts start and test.
 - `SEED_STAFF_EMAIL`: `user-service` makes that registered account `STAFF` when it starts (`APP_ENV=local` only, which `dev.py` sets). `verify.py phase P5` and later set it themselves.
