@@ -3,6 +3,9 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-30 14:10 · from PC review job (Codex) · open
+
+Fix these first: review of merged PR #14 (P7), `reports/review/Codex Review PR14 2026-12-30 Merged.md`. 1 P2: payment history cut off at 500 entries (`ledger.py:146-147`); the fix needs paging in `contracts/proto/payment/v1/payment.proto`, so verify it, then write a decision card if the contract must change. Mark the finding in the report (fixed, rejected with the reason, or needs the user).
 ## 2026-12-30 10:05 · from cloud session (P10-F1-T1, for the user) · open
 
 P10-F1-T1 (2python submitReview, hideReview, myReview, reviews) is written and committed as WIP. 7 of the F1 tests pass; the others are red for three reasons, two of which only the user can settle (they touch locked tests or a dependency):
