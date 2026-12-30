@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-30 01:58 · Fix #14: round 4 findings 1 and 2 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P7, PR #14 round 4 (0 P1, 2 P2): caller keys must never collide with derived keys (`<key>:charge`, `<key>:void`)
+- Status: done. `_clashes` (`ledger.py`) / `clashes` (`Ledger.java`): Authorize, Capture and Void refuse a key (ALREADY_EXISTS) that would share a row with a derived key, in either order; a python Capture retry matches rows by key and kind (Java already did). Report marked fixed, inbox done, decisions row
+- Branch: claude/p7-f1-pricing · PR: #14 (needs-review) · Base: main@e29fad5
+- Verified: this commit · red before the fix: `test_ledger.py::test_a_caller_key_never_takes_a_derived_void_key`, `...test_a_capture_retry_matches_key_and_kind`, `LedgerTest` (same two) · `python scripts/verify.py logic` → green · `UI_PORT=5174 python scripts/verify.py phase P7` → green · `STACK=java UI_PORT=5174 python scripts/verify.py phase P7` → green (api + browser, burst test included)
+- Review: needs-review (PR #14, round 4 fix); PR #15 needs-review
+- Next: PC reviews PR #14 (or merge on green after 60 minutes without a review, AGENTS.md 8). Then merge this lane into claude/p9-f1-listings, change PR #15 base to main after #14 merges. P10 after that (phase gate)
+- Blocked: P10 (phase gate) until PR #14 merges
+- Watch out: Maven Central 429 in a cold container: loop `./gradlew --max-workers=1 -q testClasses bootJar` with 90 s pauses; it took about 40 minutes this time
+- For the user: card PR14-R2-2 (`.agents/state/INBOX.md`, recommended A)
+
 ## 2026-12-30 01:40 · Fix #14: round 4 findings 1 and 2 · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P7, PR #14 round 4 (0 P1, 2 P2): caller keys must never collide with derived keys (`<key>:charge`, `<key>:void`)
 - Status: in progress Fix #14 round 4. Steps: [x] red tests python (`test_ledger.py`) [x] fix python `ledger.py` (`_clashes`; Capture retry matches key and kind) [x] tests + fix java `Ledger.java` written (not compiled: Maven 429) [ ] unit tests both stacks [ ] verify.py phase P7 both stacks [ ] mark report, inbox, decisions row, label needs-review

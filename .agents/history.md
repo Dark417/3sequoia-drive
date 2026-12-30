@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-30 · Claude Code cloud session (Linux container, scheduled continue, 00:55) · claude/p7-f1-pricing
+- Done: Fix #14 round 4 findings 1 and 2 (P2, derived ledger keys `<key>:void` / `<key>:charge` could be taken by a caller key), both stacks, red tests first; P7 phase check green on both stacks. parity.py not run (Maven 429 kept Java from building for the first 40 minutes)
+- Decisions: see docs/decisions.md (2026-12-30, payment ledger, derived keys)
+- Next: PC review of PR #14; card PR14-R2-2 for the user; P10 after PR #14 merges
+
 ## 2026-12-30 · Claude Code cloud session (Linux container, scheduled continue, 23:50) · claude/p7-f1-pricing
 - Done: Fix #14 round 3 finding 1 (P2): a charge-only Capture now claims its key; Authorize and Void with it are ALREADY_EXISTS, both stacks, red test each; phase P7 API green on both stacks (java without the known P3 burst test); PR #14 labelled needs-review. P9 lane left alone (another session, in progress).
 - Decisions: claim the key through the existing `<key>:charge` row, no new row (docs/decisions.md).
