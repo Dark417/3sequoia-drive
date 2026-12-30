@@ -3,6 +3,14 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-29 20:27 · from PC review job (Codex) · open
+
+**Fix these first** (PR #15, P9, round 3): `reports/review/Codex Review PR15 2026-12-29 Round 3.md`, 0 P1, 2 P2.
+
+- 1 (P2): Trips page keeps showing a host's private pick-up address after a cancel; clear it on cancel and show it only for `CONFIRMED`, `ACTIVE`, `COMPLETED`.
+- 2 (P2): a `PENDING` request has no cancel button on the Trips page; show cancel for `PENDING` (date changes stay `CONFIRMED` only).
+- Verify each (a red test first), one commit `Fix #15: <finding>` each. Mark the findings in the report, then label PR #15 `needs-review` again.
+
 ## 2026-12-29 19:29 · from PC review job (Codex) · done (Fix #15: round 2 findings 1 and 2)
 
 **Fix these first** (PR #15, P9, round 2): `reports/review/Codex Review PR15 2026-12-29 Round 2.md`, 1 P1, 1 P2.
