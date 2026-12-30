@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-30 11:40 · in progress P10-F5-T1 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): P10-F5-T1 ui-web reviews and ratings
+- Status: in progress P10-F5-T1. Steps: [ ] `Reviews.tsx` (form, waiting text, public reviews) [ ] Trips and Host pages (guest rating) [ ] vehicle rating on cards and the detail page (`New` when none) [ ] unit test of the formats [ ] P10 browser test up to the earnings part (F5-T2)
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: 225920d · `STACK=java UI_PORT=5174 python scripts/verify.py` → green
+- Review: n.a. (P10 lane); PR #14 review-pending; PR #15 needs-fixes
+- Next: P10-F5-T1 as above; then P10-F5-T2 (earnings page)
+- Blocked: P10-F1-T1 (cards P10-L1, P10-L2); P10-F2-T1, P10-F3-T1 (card P10-L1); P10-F1-T2, F2-T2, F3-T2 (depend on them); Fix #15 round 5 (card PR15-R5-1); tag p7-done
+- Watch out: Gradle in the cloud: retry on Maven 429
+- For the user: card P10-L1 holds back F1, F2 and F3 (recommended A); cards P10-L2, PR15-R5-1, PR14-R2-2 (all recommended A) in INBOX; tag `p7-done` at 83a3cc1
+
 ## 2026-12-30 11:35 · P10-F4-T2: 1java host earnings in the ledger · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): P10-F4-T2 1java host earnings, the same as 2python
 - Status: done P10-F4-T2. Steps: [x] payment-service `host_id` (schema.sql, PaymentStartup for an old ledger, index), Capture writes `:fee` and `:host`, replay and clash rules, ListHostEarnings, PLATFORM_FEE_PERCENT [x] booking: host share on capture, `hostEarnings`, payments hide the two kinds [x] LedgerTest +6 [x] F4 acceptance 4 of 4 with STACK=java
