@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-30 05:00 · WIP Fix #14: round 6 finding 1 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P7, PR #14 round 6 (0 P1, 1 P2): a derived key ("<key>:charge", "<key>:void") is never written when a caller already used it as its own key
+- Status: in progress Fix #14 round 6. Steps: [x] red test python + java [x] fix `ledger.py` + `Ledger.java` (`_used` / `used`), unit green both [ ] verify.py phase P7 both stacks [ ] report, inbox, decisions, label needs-review [ ] merge into claude/p9-f1-listings
+- Branch: claude/p7-f1-pricing · PR: #14 (needs-fixes) · Base: main@e29fad5
+- Verified: not yet · red before the fix: `test_ledger.py::test_a_derived_key_is_never_a_key_a_caller_used`, `LedgerTest.aDerivedKeyIsNeverAKeyACallerUsed`; after: `pytest tests/unit/test_ledger.py` 9 passed, `:payment-service:test` green
+- Review: needs-fixes (PR #14 round 6); PR #15 needs-review (round 4 fixed)
+- Next: Fix #14 round 6, run phase P7 on both stacks, then mark the report and merge this lane into claude/p9-f1-listings
+- Blocked: P10 (phase gate) until PR #14 merges
+- Watch out: Maven Central 429 in a cold container: loop gradle with `--no-daemon --max-workers=1` until no 429
+- For the user: card PR14-R2-2 (`.agents/state/INBOX.md`, recommended A)
+
 ## 2026-12-30 03:50 · Fix #14: round 5 finding 1 · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P7, PR #14 round 5 (0 P1, 1 P2): a Capture without an authorization may not reuse a key an early Void closed
 - Status: done. `capture` (`ledger.py`, `Ledger.java`) refuses a key that a Void already closed (ALREADY_EXISTS), before it writes; the Void retry still answers. Report marked fixed, inbox done, decisions row
