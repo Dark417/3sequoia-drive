@@ -117,7 +117,7 @@ export default function TripsPage() {
                 {changing === t.id ? 'Keep these dates' : 'Change dates'}
               </button>
             )}
-            {t.status === 'CONFIRMED' && canCancel(t.pickupAt, now) && failed.get(t.confirmationCode) !== cancelErrorText('CANNOT_CANCEL') && (
+            {(t.status === 'CONFIRMED' || t.status === 'PENDING') && canCancel(t.pickupAt, now) && failed.get(t.confirmationCode) !== cancelErrorText('CANNOT_CANCEL') && (
               <button type="button" className="secondary" data-testid="cancel-button" disabled={busy === t.confirmationCode} onClick={() => cancel(t.confirmationCode)}>
                 Cancel
               </button>

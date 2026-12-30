@@ -99,3 +99,11 @@ test('PR #15 round 3, finding 1: a cancelled host trip no longer shows the priva
   await expect(page.getByTestId('trip-status')).toHaveText('Cancelled');
   await expect(page.getByTestId('trip-address')).toHaveCount(0);
 });
+
+test('PR #15 round 3, finding 2: a PENDING request can be cancelled, but its dates cannot be changed', async ({ page }) => {
+  await tripsWith(page, 'PENDING');
+  await expect(page.getByTestId('change-button')).toHaveCount(0);
+  await page.getByTestId('cancel-button').click();
+  await expect(page.getByTestId('trip-status')).toHaveText('Cancelled');
+  await expect(page.getByTestId('cancel-button')).toHaveCount(0);
+});
