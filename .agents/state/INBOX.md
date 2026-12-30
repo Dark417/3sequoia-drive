@@ -3,6 +3,14 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-29 19:29 · from PC review job (Codex) · open
+
+**Fix these first** (PR #15, P9, round 2): `reports/review/Codex Review PR15 2026-12-29 Round 2.md`, 1 P1, 1 P2.
+
+- 1 (P1): a host's private pick-up point (`H-` id) is accepted as the one-way drop-off of a company vehicle; the return then moves the company vehicle there. Refuse private points as drop-off (read and hold), both stacks.
+- 2 (P2): Admin `updateVehicle` accepts a host vehicle, so a later `updateHostVehicle` can rewrite a shared company branch. Refuse host vehicles there; check the location belongs to the vehicle before editing it.
+- Verify each (a red test first), fix on both stacks, one commit `Fix #15: <finding>` each. Mark the findings in the report, then label PR #15 `needs-review` again.
+
 ## 2026-12-29 18:35 · from PC review job (Codex) · done (Fix #15: finding 1)
 
 **Fix these first** (PR #15, P9, round 1): `reports/review/Codex Review PR15 2026-12-29.md`, 1 P1.
