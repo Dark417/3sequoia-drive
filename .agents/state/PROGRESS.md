@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-30 05:20 · Fix #14: round 6 finding 1 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P7, PR #14 round 6 (0 P1, 1 P2): a derived key ("<key>:charge", "<key>:void") is never written when a caller already used it as its own key
+- Status: done. `_used` (`ledger.py`) / `used` (`Ledger.java`): Capture refuses to write `<key>:charge`, Void `<key>:void`, when a caller used that key (a row, a Capture without an authorization, a Void): ALREADY_EXISTS, nothing written. Report marked fixed, inbox done, decisions row
+- Branch: claude/p7-f1-pricing · PR: #14 (needs-review) · Base: main@e29fad5
+- Verified: this commit · red before the fix: `test_ledger.py::test_a_derived_key_is_never_a_key_a_caller_used`, `LedgerTest.aDerivedKeyIsNeverAKeyACallerUsed` · `UI_PORT=5174 python scripts/verify.py phase P7` → green (python) · `STACK=java UI_PORT=5174 python scripts/verify.py phase P7` → green
+- Review: needs-review (PR #14 round 6 fix; PR #15 round 4 fix)
+- Next: merge claude/p7-f1-pricing into claude/p9-f1-listings (next session, or now if time); PC reviews PR #14 and #15; after PR #14 merges: merge origin/main into the P9 lane, PR #15 base to main; P10 after the phase gate
+- Blocked: P10 (phase gate) until PR #14 merges
+- Watch out: Maven Central 429 in a cold container: loop gradle with `--no-daemon --max-workers=1` until no 429; the Bash tool stops a command after 10 min, so run a java phase check with nohup
+- For the user: card PR14-R2-2 (`.agents/state/INBOX.md`, recommended A)
+
 ## 2026-12-30 05:00 · WIP Fix #14: round 6 finding 1 · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P7, PR #14 round 6 (0 P1, 1 P2): a derived key ("<key>:charge", "<key>:void") is never written when a caller already used it as its own key
 - Status: in progress Fix #14 round 6. Steps: [x] red test python + java [x] fix `ledger.py` + `Ledger.java` (`_used` / `used`), unit green both [ ] verify.py phase P7 both stacks [ ] report, inbox, decisions, label needs-review [ ] merge into claude/p9-f1-listings
