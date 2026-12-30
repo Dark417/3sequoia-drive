@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-30 08:00 · Start mark: P10-F0-T1 (contracts first) · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P10, lane claude/p10-f1-reviews stacked on claude/p9-f1-listings (PR #15 waits for card PR15-R5-1): planner task P10-F0-T1, contracts first (booking.graphqls reviews, ratings and earnings; payment.proto host share), then locked tests/acceptance/P10 and testids
+- Status: in progress P10-F0-T1. Steps: [ ] contracts booking.graphqls + payment.proto (Plan section 4, cards D1-D6 = A) [ ] stubs so the supergraph composes and `verify.py logic` stays green [ ] locked tests/acceptance/P10 + testids [ ] phase P9 still green on both stacks
+- Branch: claude/p10-f1-reviews · PR: none yet (to open, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: c8ad6b4 (the base) · phase P9 green on both stacks at 6e39089 (same tree)
+- Review: n.a. (P10 lane); PR #14 review-pending; PR #15 needs-fixes
+- Next: P10-F0-T1 step 1
+- Blocked: Fix #15 round 5 (card PR15-R5-1); tag p7-done (cloud cannot push tags)
+- Watch out: booking's `Vehicle` stub is `resolvable: false`; to contribute rating fields it must become resolvable in both stacks; cold container: gen_proto before pip install, Maven 429 loops
+- For the user: cards PR15-R5-1 (recommended A) and PR14-R2-2 (recommended A) in `.agents/state/INBOX.md`; tag `p7-done` at 83a3cc1
+
 ## 2026-12-30 08:00 · merge check: PR #14 merged, P9 lane on main · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P7 to main (section 8, PC off 60 min) and the P9 lane onto main
 - Status: done. PR #14 merged at 83a3cc1 (ready for review first, it was a draft), labelled `review-pending`; c8ad6b4 merges origin/main into this lane (no file changed: main = the P7 lane, already merged in at 6e39089); PR #15 reopened (GitHub closed it at the merge of its base) and based on `main`. INBOX entry for the pending review and the `p7-done` tag
