@@ -41,7 +41,7 @@ def window_closed(returned_at: datetime | None, now: datetime) -> bool:
 
 def is_public(review: Review, of_reservation: Iterable[Review], host_id: str | None, returned_at: datetime | None, now: datetime) -> bool:
     """Card D1: both sides wrote, or 14 days after the return; a company vehicle has no host side. Hidden: never (card D4).
-    `_public_customer_review` below is the same rule in SQL: change both together."""
+    `_public_review` below is the same rule in SQL: change both together."""
     if review.hidden:
         return False
     if host_id is None or window_closed(returned_at, now):
@@ -55,12 +55,16 @@ async def of_reservation(session: AsyncSession, reservation_id: str) -> list[Rev
     return list((await session.scalars(stmt)).all())
 
 
+def _public_review(role: str, now: datetime) -> ColumnElement[bool]:
+    """is_public as a WHERE clause, for a `role` side's review joined with its reservation (card D6: computed when read)."""
+    other_side = aliased(Review)
+    other_wrote = exists().where(other_side.reservation_id == Review.reservation_id, other_side.author_role != role)
+    return and_(Review.author_role == role, Review.hidden.is_(False),
+                or_(Reservation.host_id.is_(None), Reservation.returned_at.is_(None), Reservation.returned_at <= now - WINDOW, other_wrote))
+
+
 def _public_customer_review(now: datetime) -> ColumnElement[bool]:
-    """is_public as a WHERE clause, for a customer review joined with its reservation (card D6: computed when read)."""
-    host_side = aliased(Review)
-    host_wrote = exists().where(host_side.reservation_id == Review.reservation_id, host_side.author_role == "HOST")
-    return and_(Review.author_role == "CUSTOMER", Review.hidden.is_(False),
-                or_(Reservation.host_id.is_(None), Reservation.returned_at.is_(None), Reservation.returned_at <= now - WINDOW, host_wrote))
+    return _public_review("CUSTOMER", now)
 
 
 @dataclass(frozen=True)
@@ -75,14 +79,23 @@ def average(total: int, count: int) -> float | None:
     return float((Decimal(total) / Decimal(count)).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
 
 
-async def ratings(session: AsyncSession, vehicle_ids: list[str], now: datetime) -> list[Rating]:
-    """The ratings of many vehicles in one GROUP BY (card D6), in the order of `vehicle_ids`."""
-    stmt = (select(Reservation.vehicle_id, func.sum(Review.stars), func.count(Review.id))
+async def _ratings_by(session: AsyncSession, key, role: str, keys: list[str], now: datetime) -> list[Rating]:
+    stmt = (select(key, func.sum(Review.stars), func.count(Review.id))
             .join(Reservation, Reservation.id == Review.reservation_id)
-            .where(Reservation.vehicle_id.in_(set(vehicle_ids)), _public_customer_review(now))
-            .group_by(Reservation.vehicle_id))
-    found = {v: (int(total), n) for v, total, n in (await session.execute(stmt)).all()}
-    return [Rating(average(*found[v]), found[v][1]) if v in found else Rating(None, 0) for v in vehicle_ids]
+            .where(key.in_(set(keys)), _public_review(role, now))
+            .group_by(key))
+    found = {k: (int(total), n) for k, total, n in (await session.execute(stmt)).all()}
+    return [Rating(average(*found[k]), found[k][1]) if k in found else Rating(None, 0) for k in keys]
+
+
+async def ratings(session: AsyncSession, vehicle_ids: list[str], now: datetime) -> list[Rating]:
+    """The ratings of many vehicles from their customers' public reviews, in one GROUP BY (card D6), in the order of `vehicle_ids`."""
+    return await _ratings_by(session, Reservation.vehicle_id, "CUSTOMER", vehicle_ids, now)
+
+
+async def customer_ratings(session: AsyncSession, customer_ids: list[str], now: datetime) -> list[Rating]:
+    """P10-F3: the ratings of many customers from hosts' public reviews of their trips, in one GROUP BY."""
+    return await _ratings_by(session, Reservation.customer_id, "HOST", customer_ids, now)
 
 
 async def of_vehicle(session: AsyncSession, vehicle_id: str, now: datetime, first: int, after: int | None) -> list[Review]:

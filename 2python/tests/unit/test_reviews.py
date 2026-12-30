@@ -58,9 +58,9 @@ async def db(tmp_path):
     await engine.dispose()
 
 
-async def trip(session, vehicle_id: str, host_id: str | None, *stars_by_role: tuple[str, int], hidden: bool = False) -> None:
+async def trip(session, vehicle_id: str, host_id: str | None, *stars_by_role: tuple[str, int], hidden: bool = False, customer: str = "1") -> None:
     rid = str(uuid.uuid4())
-    session.add(Reservation(id=rid, confirmation_code=rid[:9], vehicle_id=vehicle_id, customer_id="1", pickup_at=RETURNED, return_at=RETURNED,
+    session.add(Reservation(id=rid, confirmation_code=rid[:9], vehicle_id=vehicle_id, customer_id=customer, pickup_at=RETURNED, return_at=RETURNED,
                             status="COMPLETED", days=1, daily_rate_cents=1, subtotal_cents=1, tax_cents=0, total_cents=1, created_at=RETURNED,
                             returned_at=RETURNED, host_id=host_id))
     for role, stars in stars_by_role:
@@ -120,3 +120,29 @@ async def test_reviews_come_newest_first_in_pages(db):
     assert await page(f=2, a=newest[1]) == newest[2:]
     assert await page(a="999999") == [] and await page(a="x") == []
     assert await page(f=0) == "BAD_USER_INPUT" and await page(f=51) == "BAD_USER_INPUT"
+
+
+HOST_VIEW = "{ hostReservations { customer { id } customerRating } }"
+
+
+async def test_the_guest_rating_is_the_host_s_only_and_one_query(db):
+    """P10-F3-T1: hosts' public reviews of a customer, seen by the host of the reservation only; 8 rows, one GROUP BY."""
+    async with make_session_factory(db)() as session:
+        await trip(session, "1", "7", ("CUSTOMER", 5), ("HOST", 3), customer="21")
+        await trip(session, "2", "8", ("CUSTOMER", 5), ("HOST", 4), customer="21")   # another host's review counts too: 3.5
+        await trip(session, "3", "8", ("HOST", 1), customer="21")                     # the customer has not written: not public yet
+        await trip(session, "4", "7", ("CUSTOMER", 2), customer="21")                 # the customer's own stars never count here
+        for n in range(4):
+            await trip(session, str(10 + n), "7", customer=str(30 + n))                # new customers: null
+        await session.commit()
+    selects = []
+    event.listen(db.sync_engine, "before_cursor_execute", lambda *a: selects.append(a[2]) if "FROM reviews" in a[2] else None)
+    ctx = {"session_factory": make_session_factory(db), "clock": lambda: RETURNED + timedelta(hours=1), "customer_id": "7"}
+    result = await schema.execute(HOST_VIEW, context_value=ctx)
+    assert result.errors is None, result.errors
+    got = sorted((r["customer"]["id"], r["customerRating"]) for r in result.data["hostReservations"])
+    assert got == [("21", 3.5), ("21", 3.5), ("30", None), ("31", None), ("32", None), ("33", None)]
+    assert len(selects) == 1, selects
+    guest = {**ctx, "customer_id": "21"}
+    result = await schema.execute('{ reservations { customerRating } }', context_value=guest)
+    assert result.errors is None and {r["customerRating"] for r in result.data["reservations"]} == {None}, "not for the customer"

@@ -167,13 +167,17 @@ class Vehicle:
 
 
 def _ratings(info: Info) -> DataLoader[str, reviews.Rating]:
-    """One loader per request: the gateway's many Vehicle representations become one GROUP BY (card D6)."""
-    loader = info.context.get("ratings_loader")
+    return _loader(info, "ratings_loader", reviews.ratings)
+
+
+def _loader(info: Info, name: str, query: Callable[..., Awaitable[list[reviews.Rating]]]) -> DataLoader[str, reviews.Rating]:
+    """One loader per request: the gateway's many Vehicle representations, or a host's many reservations, become one GROUP BY (card D6)."""
+    loader = info.context.get(name)
     if loader is None:
-        async def load(vehicle_ids: list[str]) -> list[reviews.Rating]:
+        async def load(keys: list[str]) -> list[reviews.Rating]:
             async with info.context["session_factory"]() as session:
-                return await reviews.ratings(session, vehicle_ids, info.context["clock"]())
-        loader = info.context["ratings_loader"] = DataLoader(load_fn=load)
+                return await query(session, keys, info.context["clock"]())
+        loader = info.context[name] = DataLoader(load_fn=load)
     return loader
 
 
@@ -334,10 +338,13 @@ class Reservation:
         "P9: until when the host can accept a request; null when the reservation did not wait for the host."))
     cancelled_by_host: bool = strawberry.field(default=False, description="P9: true when the host cancelled it (hostCancelReservation).")
     address: strawberry.Private[str | None] = None
-    # P10-F0-T1: customerRating is the contract only; filled from P10-F3-T1 on.
-    customer_rating: float | None = strawberry.field(default=None, description=(
+    @strawberry.field(description=(
         "P10: the customer's average stars from hosts' public reviews, one decimal; for the host of this reservation only (null for anyone\n"
         "else), and null when the customer has no public review yet."))
+    async def customer_rating(self, info: Info) -> float | None:
+        if self.host is None or info.context.get("customer_id") != self.host.id:
+            return None
+        return (await _loader(info, "customer_ratings_loader", reviews.customer_ratings).load(self.customer.id)).rating
 
     @strawberry.field(description="P10: the signed-in user's own review of this reservation, public or not; null when they have not written one.")
     async def my_review(self, info: Info) -> Review | None:

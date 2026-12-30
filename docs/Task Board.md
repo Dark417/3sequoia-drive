@@ -198,7 +198,7 @@
     - [ ] `P10-F2-T1` 2python ratings on Vehicle · blocked
     - [ ] `P10-F2-T2` 1java ratings on Vehicle: the same
   - [ ] **P10-F3** (0/2)
-    - [ ] `P10-F3-T1` 2python guest rating for the host who got the request
+    - [ ] `P10-F3-T1` 2python guest rating for the host who got the request · blocked
     - [ ] `P10-F3-T2` 1java guest rating: the same
   - [ ] **P10-F4** (0/2)
     - [ ] `P10-F4-T1` 2python host earnings in the ledger
