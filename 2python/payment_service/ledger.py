@@ -64,6 +64,11 @@ async def _end_of(session: AsyncSession, authorization_key: str) -> LedgerEntry 
     return await session.scalar(select(LedgerEntry).where(LedgerEntry.authorization_key == authorization_key, LedgerEntry.kind.in_(ENDS)))
 
 
+async def _used(session: AsyncSession, key: str) -> bool:
+    """A caller used `key` as its own: a row of that name, a Capture without an authorization, or a Void (PR #14 round 6)."""
+    return await _row(session, key) is not None or await _charged_under(session, key) or await _end_of(session, key) is not None
+
+
 async def authorize(sessions: async_sessionmaker[AsyncSession], key: str, reservation_id: str, amount_cents: int, declined: bool, now: datetime) -> bool:
     """False: declined, and nothing is written."""
     async with _writing(sessions) as session:
@@ -110,6 +115,8 @@ async def capture(sessions: async_sessionmaker[AsyncSession], key: str, reservat
                                     authorization_key=authorization_key, created_at=now))
             await session.flush()  # the ids keep the order: CAPTURE, then CHARGE
         if amount_cents > captured:
+            if await _used(session, charge_key):  # nothing is written: the session is not committed
+                raise KeyReusedError(key)
             session.add(LedgerEntry(key=charge_key, reservation_id=reservation_id, kind="CHARGE", amount_cents=amount_cents - captured,
                                     authorization_key=authorization_key, created_at=now))
         return captured, amount_cents - captured
@@ -128,7 +135,7 @@ async def void(sessions: async_sessionmaker[AsyncSession], authorization_key: st
             if end.kind == "CAPTURE":
                 raise NotPossibleError(f"{authorization_key} is captured")
             return
-        if await _clashes(session, authorization_key):
+        if await _clashes(session, authorization_key) or await _used(session, f"{authorization_key}:void"):
             raise KeyReusedError(authorization_key)
         session.add(LedgerEntry(key=f"{authorization_key}:void", reservation_id=reservation_id, kind="VOID",
                                 amount_cents=authorized.amount_cents if authorized else 0, authorization_key=authorization_key, created_at=now))

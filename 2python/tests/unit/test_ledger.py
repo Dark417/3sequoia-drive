@@ -119,6 +119,21 @@ async def test_a_capture_never_reuses_a_key_a_void_closed(bank):
     assert await rows(bank) == []
 
 
+async def test_a_derived_key_is_never_a_key_a_caller_used(bank):
+    """PR #14 round 6 finding 1: "k:charge" (and "k:void") may already be a caller's own key, used without a row under that name."""
+    exists = grpc.StatusCode.ALREADY_EXISTS
+    await bank.Capture(pb.CaptureRequest(idempotency_key="k:charge", reservation_id="r", amount_cents=100))  # writes k:charge:charge
+    assert await refused(bank.Capture(pb.CaptureRequest(idempotency_key="k", reservation_id="r", amount_cents=100))) == exists
+    again = await bank.Capture(pb.CaptureRequest(idempotency_key="k:charge", reservation_id="r", amount_cents=100))  # a retry
+    assert (again.captured_cents, again.charged_cents) == (0, 100)
+    await bank.Capture(pb.CaptureRequest(idempotency_key="v:void", reservation_id="r", amount_cents=100))  # writes v:void:charge
+    assert await refused(bank.Void(pb.VoidRequest(authorization_key="v", reservation_id="r"))) == exists
+    await bank.Void(pb.VoidRequest(authorization_key="w:void", reservation_id="r"))  # writes w:void:void
+    assert await refused(bank.Void(pb.VoidRequest(authorization_key="w", reservation_id="r"))) == exists
+    await bank.Void(pb.VoidRequest(authorization_key="w:void", reservation_id="r"))  # a retry still answers
+    assert [key for key, *_ in await rows(bank)] == ["k:charge:charge", "v:void:charge"]
+
+
 async def test_open_authorizations_page_and_age(bank, monkeypatch):
     monkeypatch.setattr(ledger, "PER_PAGE", 2)
     for n in range(5):

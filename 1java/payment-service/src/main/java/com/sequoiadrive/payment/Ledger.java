@@ -102,6 +102,9 @@ public class Ledger {
             em.persist(new LedgerEntry(key, reservationId, "CAPTURE", captured, authorizationKey, now));
         }
         if (amountCents > captured) {
+            if (used(chargeKey)) { // nothing is written: the transaction rolls back
+                throw new KeyReusedException(key);
+            }
             em.persist(new LedgerEntry(chargeKey, reservationId, "CHARGE", amountCents - captured, authorizationKey, now));
         }
         return new Taken(captured, amountCents - captured);
@@ -110,6 +113,11 @@ public class Ledger {
     /** A Capture without an authorization writes only "<key>:charge", and its key is used all the same (PR #14 round 3). */
     private boolean chargedUnder(String key) {
         return row(key + ":charge") != null;
+    }
+
+    /** A caller used `key` as its own: a row of that name, a Capture without an authorization, or a Void (PR #14 round 6). */
+    private boolean used(String key) {
+        return row(key) != null || chargedUnder(key) || endOf(key) != null;
     }
 
     /** A caller key and a derived key ("<key>:charge", "<key>:void") are never the same row, in either order (PR #14 round 4). */
@@ -153,7 +161,7 @@ public class Ledger {
             }
             return;
         }
-        if (clashes(authorizationKey)) {
+        if (clashes(authorizationKey) || used(authorizationKey + ":void")) {
             throw new KeyReusedException(authorizationKey);
         }
         em.persist(new LedgerEntry(authorizationKey + ":void", reservationId, "VOID", amountOf(authorized), authorizationKey, now));

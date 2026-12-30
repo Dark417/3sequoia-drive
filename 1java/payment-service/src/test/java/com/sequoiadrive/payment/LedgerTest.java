@@ -260,6 +260,22 @@ class LedgerTest {
         assertEquals(List.of(), rows());
     }
 
+    /** PR #14 round 6 finding 1 (2python: test_ledger.py, the same name): "k:charge" and "k:void" may already be a caller's own key. */
+    @Test
+    void aDerivedKeyIsNeverAKeyACallerUsed() {
+        Status.Code exists = Status.Code.ALREADY_EXISTS;
+        bank.capture(capture("k:charge", "", 100)); // writes k:charge:charge
+        refused(exists, () -> bank.capture(capture("k", "", 100)));
+        CaptureResponse again = bank.capture(capture("k:charge", "", 100)); // a retry
+        assertEquals(List.of(0, 100), List.of(again.getCapturedCents(), again.getChargedCents()));
+        bank.capture(capture("v:void", "", 100)); // writes v:void:charge
+        refused(exists, () -> bank.void_(voidOf("v", "r")));
+        bank.void_(voidOf("w:void", "r")); // writes w:void:void
+        refused(exists, () -> bank.void_(voidOf("w", "r")));
+        bank.void_(voidOf("w:void", "r")); // a retry still answers
+        assertEquals(List.of("k:charge:charge", "v:void:charge"), rows().stream().map(r -> r.split(" ")[0]).toList());
+    }
+
     @Test
     void openAuthorizationsPageAndAge() {
         Ledger.perPage = 2;

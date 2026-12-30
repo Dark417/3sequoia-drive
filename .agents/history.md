@@ -68,6 +68,16 @@
 - Done: merged the P7 lane (Fix #14 finding 1). Cards P9-D1/D2 = A built: blockDates takes any day from today on, at most 366 days a call, both stacks; ticked P9-F1-T1/T2, P9-F2-T1/T2, P9-F4-T3/T4. P9-F7-T1: parity OK, accept_vs_decline probe green on both stacks. P9 READY (self-check); PR #15 needs-review.
 - Decisions: the 366-day limit counts distinct days (docs/decisions.md).
 - Next: PC review of PR #14 and #15; P10 after PR #14 merges (phase gate).
+## 2026-12-30 05:20 · cloud session (scheduled continue) · claude/p7-f1-pricing
+- Done: Fix #14 round 6 finding 1 (a derived ledger key is never one a caller used), both stacks, phase P7 green on both.
+- Decisions: `_used` / `used` also guards the `:void` twin of the reported `:charge` case (`docs/decisions.md`).
+- Next: merge this lane into claude/p9-f1-listings; PC review of PR #14 and #15.
+
+## 2026-12-30 · Claude Code cloud session (Linux container, scheduled continue, 02:55) · claude/p7-f1-pricing + claude/p9-f1-listings
+- Done: Fix #14 round 5 finding 1 (P2: a Capture without an authorization reused a key an early Void closed), both stacks, red tests first, phase P7 green on both stacks (7947ec1); PR #14 labelled needs-review. Fix #15 round 3 findings 1 and 2 (P2, Trips page: a cancelled host trip kept the private address; no Cancel for PENDING), red e2e tests first, phase P9 green (python) (15f982c, 900969e); PR #15 labelled needs-review. Then another session took the P9 lane (Fix #15 round 4, in progress): its merge of this lane made mine redundant, so mine was dropped unpushed
+- Decisions: see docs/decisions.md (2026-12-30, PR #14 round 5 and PR #15 round 3)
+- Next: PC review of PR #14; card PR14-R2-2 for the user; P10 after PR #14 merges
+
 ## 2026-12-30 · Claude Code cloud session (Linux container, scheduled continue, 00:55) · claude/p7-f1-pricing
 - Done: Fix #14 round 4 findings 1 and 2 (P2, derived ledger keys `<key>:void` / `<key>:charge` could be taken by a caller key), both stacks, red tests first; P7 phase check green on both stacks. parity.py not run (Maven 429 kept Java from building for the first 40 minutes)
 - Decisions: see docs/decisions.md (2026-12-30, payment ledger, derived keys)
