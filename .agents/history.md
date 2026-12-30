@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-30 · cloud session (scheduled continue, 11:55) · claude/p10-f1-reviews
+- Done: java twins P10-F1-T2 (reviews), F2-T2 (Vehicle ratings, one GROUP BY via a DGS DataLoader, pages), F3-T2 (guest rating) written as WIP; P10 API tests on java now match python (16 of 22, the same 6 red on cards P10-L1, P10-L2). `STACK=java verify.py` green; java P9 API + browser and P10 browser green.
+- Decisions: see docs/decisions.md (P10 reviews in 1java, P10 ratings in 1java).
+- Next: user answers P10-L1, P10-L2, PR15-R5-1, PR14-R2-2; then P10-L1 in both stacks, F1 to F3 pass on both, P10-F6-T1 phase exit.
+
 ## 2026-12-30 · cloud session (scheduled continue, 09:55) · claude/p10-f1-reviews
 - Done: P10-F4-T1 and F4-T2 (HOST_EARNING and PLATFORM_FEE written with the capture, ListHostEarnings, hostEarnings; both stacks), P10-F5-T1 and F5-T2 (ui-web reviews, ratings, earnings page); P10-F2-T1 and F3-T1 written (WIP, blocked on card P10-L1). Phase P9 green on both stacks with the new pages.
 - Decisions: see docs/decisions.md (ratings loader, guest rating, ledger host_id, java placeholders until F1-T2 / F2-T2).
