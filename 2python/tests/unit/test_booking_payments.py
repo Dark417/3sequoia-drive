@@ -210,6 +210,29 @@ async def test_open_authorizations_nobody_relies_on_are_given_back(ctx, bank):  
     assert await settle_all(ctx) == 1
 
 
+async def test_the_next_round_goes_on_where_the_last_one_stopped(ctx, bank, monkeypatch):  # noqa: F811
+    """PR #14 round 7: authorizations in use at the start of the list must not use up every round."""
+    from payment_service import ledger
+    monkeypatch.setattr(ledger, "PER_PAGE", 2)
+    await run(ctx, CREATE, v="1", p=P, r=R)
+    await run(ctx, CREATE, v="2", p=P, r=R)  # the first page: both in use
+    await bank.authorize("gone:auth:1", "gone", 100, "TEST_APPROVED")  # the second page: an orphan
+    real, stop = bank.open_authorizations, asyncio.Event()
+
+    async def a_page_a_round(*args):  # the budget of a round lasts one full page
+        found, page = await real(*args)
+        if page:
+            stop.set()
+        return found, page
+
+    bank.open_authorizations = a_page_a_round
+    sessions, place = ctx["session_factory"], orphans.Page()
+    assert await orphans.void_orphans(sessions, bank, LONG_AFTER, stop, place) == 0
+    stop.clear()
+    assert await orphans.void_orphans(sessions, bank, LONG_AFTER, stop, place) == 1, "the second page, not the first again"
+    assert len(await open_keys(bank)) == 2 and place.token == "", "after the end: the start again"
+
+
 async def test_an_unexpected_answer_is_no_business_error(ctx, bank):  # noqa: F811
     async def broken(*_):
         raise PaymentError("Authorize failed: INTERNAL")

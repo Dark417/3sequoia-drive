@@ -8,6 +8,7 @@ import asyncio
 import contextlib
 import logging
 import time
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from sqlalchemy import or_, select
@@ -53,12 +54,23 @@ async def release_orphans(sessions: async_sessionmaker[AsyncSession], fleet: Fle
             return released
 
 
-async def void_orphans(sessions: async_sessionmaker[AsyncSession], payments: PaymentClient, now: datetime, stop: asyncio.Event | None = None) -> int:
-    """How many were given back. As release_orphans; PaymentError ends the round."""
+@dataclass
+class Page:
+    """Where the next round of void_orphans begins: the page it was at when the last one stopped, "" after the end (PR #14 round 7).
+    Without it, the authorizations still in use at the start of the list used up every round, and the orphans after them stayed."""
+    token: str = ""
+
+
+async def void_orphans(sessions: async_sessionmaker[AsyncSession], payments: PaymentClient, now: datetime, stop: asyncio.Event | None = None,
+                       place: Page | None = None) -> int:
+    """How many were given back. As release_orphans; PaymentError ends the round. With `place`, the round begins where the last one
+    stopped; without it, at the start."""
     stop_at = time.monotonic() + ROUND_SECONDS
-    voided, page = 0, ""
+    place = place if place is not None else Page()
+    voided, page = 0, place.token
     while True:
         # payment first, then our own rows, for the same reason as above
+        place.token = page  # a stop inside this page lists it again: what was given back is no longer in it
         found, page = await payments.open_authorizations(now - OLDER_THAN, page, CALL_SECONDS)
         async with sessions() as session:
             relied_on = set(await session.scalars(select(Reservation.authorization_key).where(
@@ -71,18 +83,24 @@ async def void_orphans(sessions: async_sessionmaker[AsyncSession], payments: Pay
                 return voided
             await payments.void(key, reservation_id, CALL_SECONDS)
             voided += 1
+        place.token = page  # "" after the end: the next round starts again from the beginning
         if not page or _over(stop_at, stop):
             return voided
 
 
 async def run_every_hour(sessions: async_sessionmaker[AsyncSession], fleet: FleetClient, payments: PaymentClient, clock, stop: asyncio.Event) -> None:
     """Until `stop` is set; a round that has begun ends after the call it is at. One failed round does not end it."""
+    place = Page()
+
+    async def void(sessions, payments, now, stop):
+        return await void_orphans(sessions, payments, now, stop, place)
+
     while True:
         with contextlib.suppress(TimeoutError):
             await asyncio.wait_for(stop.wait(), EVERY_SECONDS)
         if stop.is_set():
             return
-        for what, clean_up, service in (("hold", release_orphans, fleet), ("authorization", void_orphans, payments)):  # one can be down, the other not
+        for what, clean_up, service in (("hold", release_orphans, fleet), ("authorization", void, payments)):  # one can be down, the other not
             if stop.is_set():
                 return
             try:

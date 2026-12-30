@@ -9,6 +9,24 @@
 
 - 1 (P1): `changeReservationDates` moves an accepted `instantBook=false` booking to new dates the host never approved, and bypasses `TOO_LATE_TO_REQUEST`. Either ask the host again or refuse such changes in `quoteChange` and `changeReservationDates` alike; both stacks. Which of the two is a product choice: if no decision covers it, write a decision card (recommendation: refuse for now).
 - Verify it (a red test first), one commit `Fix #15: <finding>`. Mark the finding in the report, then label PR #15 `needs-review` again.
+
+Status 2026-12-30 07:05 (cloud): confirmed in the code, both stacks: `_changeable` (`schema.py`) / its Java twin only check `CONFIRMED` and not started; `replace_hold` keeps `CONFIRMED`. No decision covers a date change of a request-only (`instantBook=false`) host booking, so this waits for the user.
+
+**Decision card PR15-R5-1: date change of an accepted request-only booking**
+
+| Option | What | Cost |
+|---|---|---|
+| A (recommended) | Refuse for now: `quoteChange` and `changeReservationDates` answer `CANNOT_CHANGE` for a host vehicle with `instantBook=false` (the customer cancels and requests again) | small, both stacks, no contract change (an existing code); about half a session |
+| B | Ask the host again: the change becomes a new `PENDING` request with its own hold and `expiresAt`, the old dates stay until the host accepts; `TOO_LATE_TO_REQUEST` applies | a new flow in both stacks and the UI, likely a contract addition; one to two sessions |
+| C | Allow it (as now) | nothing; the host never sees the new dates (the P1 stays) |
+
+Answer here (e.g. `PR15-R5-1 = A`).
+## 2026-12-29 23:45 · from PC review job (Codex) · done (Fix #14: round 7 finding 1)
+
+**Fix these first** (PR #14, P7, round 7): `reports/review/Codex Review PR14 2026-12-29 Round 7.md`, 0 P1, 1 P2.
+
+- 1 (P2): the orphan authorization clean-up restarts from an empty page every hour, so many in-use authorizations at the start can use up each round's 60 s and later orphans are never voided. Keep the position across rounds (like `pending.Place`), wrap round after the end; both stacks.
+- Verify it (a red test first), fix on both stacks, one commit `Fix #14: <finding>`. Mark the finding in the report, then label PR #14 `needs-review` again.
 ## 2026-12-29 22:35 · from PC review job (Codex) · done (Fix #14: round 6 finding 1)
 
 **Fix these first** (PR #14, P7, round 6): `reports/review/Codex Review PR14 2026-12-29 Round 6.md`, 0 P1, 1 P2.

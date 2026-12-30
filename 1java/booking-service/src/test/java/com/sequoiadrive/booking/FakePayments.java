@@ -42,6 +42,7 @@ final class FakePayments extends PaymentServiceGrpc.PaymentServiceImplBase {
     final Set<String> down = new HashSet<>();
     final Set<String> slow = new HashSet<>(); // authorization keys whose Void waits 50 ms and then times out
     final Set<String> lost = new HashSet<>();
+    final List<String> pages = new ArrayList<>(); // the page token of every ListOpenAuthorizations, in order
     private final Server server;
 
     FakePayments() {
@@ -66,6 +67,7 @@ final class FakePayments extends PaymentServiceGrpc.PaymentServiceImplBase {
         down.clear();
         lost.clear();
         slow.clear();
+        pages.clear();
     }
 
     /** "AUTHORIZE 100, VOID 100" of all rows, in order. */
@@ -165,6 +167,7 @@ final class FakePayments extends PaymentServiceGrpc.PaymentServiceImplBase {
     @Override
     public void listOpenAuthorizations(ListOpenAuthorizationsRequest r, StreamObserver<ListOpenAuthorizationsResponse> response) {
         answer("ListOpenAuthorizations", response, () -> {
+            pages.add(r.getPageToken());
             ListOpenAuthorizationsResponse.Builder page = ListOpenAuthorizationsResponse.newBuilder();
             List<String> open = openKeys();
             for (int i = r.getPageToken().isEmpty() ? 0 : Integer.parseInt(r.getPageToken()); i < rows.size(); i++) {
