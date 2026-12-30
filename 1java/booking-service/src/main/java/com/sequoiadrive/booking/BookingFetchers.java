@@ -626,6 +626,15 @@ public class BookingFetchers {
         return noShows.mark();
     }
 
+    /**
+     * P10: no review can be written on this stack before P10-F1-T2, so a reservation has none: no own review, an empty list. Lets the
+     * pages that read them (My trips, Host) work meanwhile.
+     */
+    @DgsData(parentType = "Reservation", field = "reviews")
+    public List<Object> reservationReviews(DgsDataFetchingEnvironment env) {
+        return List.of();
+    }
+
     @DgsData(parentType = "Reservation", field = "vehicle")
     public Map<String, String> reservationVehicle(DgsDataFetchingEnvironment env) {
         Reservation r = env.getSource();
@@ -695,6 +704,18 @@ public class BookingFetchers {
     }
 
     // _entities: an unknown id, another customer's, or nobody signed in gives null for that representation, not an error.
+    /**
+     * P10: the Vehicle fields booking adds (rating, reviewCount, reviews). Until P10-F2-T2 all three are null, which booking.graphqls
+     * allows ("null when booking cannot answer"): the vehicle pages work, and show New.
+     */
+    @DgsEntityFetcher(name = "Vehicle")
+    public Vehicle vehicleEntity(Map<String, Object> representation) {
+        return new Vehicle((String) representation.get("id"));
+    }
+
+    /** GraphQL type {@code Vehicle} as booking extends it (P10); its simple name is how DGS tells the entity's type. */
+    public record Vehicle(String id) {}
+
     @DgsEntityFetcher(name = "Reservation")
     public Reservation reservationEntity(Map<String, Object> representation, DgsDataFetchingEnvironment dfe) {
         String customerId = customer(dfe);

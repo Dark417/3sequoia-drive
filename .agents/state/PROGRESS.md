@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-30 12:25 · P10-F5-T2: ui-web earnings page (handoff: every other P10 task is blocked) · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): P10-F5-T2 ui-web earnings page
+- Status: done P10-F5-T2; session handed off. This session: P10-F4-T1, F4-T2, F5-T1, F5-T2 done; P10-F2-T1 and F3-T1 written, each red only on a locked test that books a just-returned vehicle again (card P10-L1)
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: this commit · `UI_PORT=5174 python scripts/verify.py phase P9` → green, browser included, python and `STACK=java` · P10 browser test → green (python) · P10 API tests (python) → 18 of 22 pass; red: 3 on card P10-L1, 1 on card P10-L2
+- Review: n.a. (P10 lane); PR #14 review-pending; PR #15 needs-fixes
+- Next: after the user answers INBOX 2026-12-30 10:05: do P10-L1 (end the hold at the return, both stacks) and P10-L2, then P10-F1-T1, F2-T1, F3-T1 pass; then the java twins P10-F1-T2, F2-T2, F3-T2; then P10-F6-T1 (phase exit)
+- Blocked: P10-F1-T1 (cards P10-L1, P10-L2); P10-F2-T1, P10-F3-T1 (card P10-L1); P10-F1-T2, F2-T2, F3-T2 (depend on them); P10-F6-T1 (depends on all); Fix #15 round 5 (card PR15-R5-1); tag p7-done (cloud cannot push tags)
+- Watch out: Gradle in the cloud: retry on Maven 429; 1java answers Vehicle rating fields null and Reservation.reviews [] until F1-T2 / F2-T2 (decision 2026-12-30)
+- For the user: answer card P10-L1 (it holds back F1, F2, F3; recommended A), and P10-L2, PR15-R5-1, PR14-R2-2 (all recommended A) in INBOX; tag `p7-done` at 83a3cc1
+
 ## 2026-12-30 12:00 · in progress P10-F5-T2 · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): P10-F5-T2 ui-web earnings page
 - Status: in progress P10-F5-T2. Steps: [ ] `EarningsPage.tsx` (rows newest first, base, fee, net; per-month sums; total) [ ] `nav-earnings` and `#/earnings` (signed in) [ ] unit test of the month sums [ ] P10 browser test, both stacks

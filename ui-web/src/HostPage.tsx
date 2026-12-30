@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { counterErrorText, formatGuestRating, formatMoney, formatRange, formatStatus } from './format';
 import TripReviews, { TRIP_REVIEW_FIELDS, type ReviewShown } from './Reviews';
 import { ApiError, failureText, gql } from './graphql';
@@ -52,8 +52,13 @@ export default function HostPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // A read that a later read or change overtook is dropped: the page's two first reads (StrictMode) once came back after a pick-up
+  // and showed the reservation as Confirmed again (P10, the list reads reviews and is slower).
+  const reads = useRef(0);
   const load = useCallback(async () => {
+    const mine = ++reads.current;
     const [v, r] = await Promise.all([gql<{ myVehicles: MyVehicle[] }>(MINE), gql<{ hostReservations: Request[] }>(REQUESTS)]);
+    if (mine !== reads.current) return;
     setVehicles(v.myVehicles);
     setRequests(r.hostReservations);
   }, []);
@@ -101,6 +106,7 @@ export default function HostPage() {
   function answer(row: Request, query: string, operation: string, variables: Record<string, unknown> = {}) {
     void change(async () => {
       const d = await gql<Record<string, Partial<Request>>>(query, { c: row.confirmationCode, ...variables });
+      reads.current++; // a read still on its way is older than this answer
       setRequests((rs) => rs.map((r) => (r.id === row.id ? { ...r, ...d[operation] } : r)));
     });
   }
@@ -108,6 +114,7 @@ export default function HostPage() {
   function retire(v: MyVehicle) {
     void change(async () => {
       const d = await gql<{ retireMyVehicle: { retiredAt: string } }>(RETIRE, { v: v.id });
+      reads.current++;
       setVehicles((vs) => vs.map((x) => (x.id === v.id ? { ...x, retiredAt: d.retireMyVehicle.retiredAt } : x)));
     });
   }

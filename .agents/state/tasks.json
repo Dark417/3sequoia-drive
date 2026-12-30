@@ -2113,7 +2113,7 @@
       "check": "同 F1-T1，STACK=java",
       "passes": false,
       "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges."
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges. 2026-12-30 (cloud, with P10-F5-T2): 1java answers Vehicle entities (record Vehicle, rating/reviewCount/reviews null, which the contract allows when booking cannot answer) and Reservation.reviews = [] so the P10 pages work on the java stack; this task fills them."
     },
     {
       "id": "P10-F2-T1",
@@ -2143,7 +2143,7 @@
       "check": "同 F2-T1，STACK=java",
       "passes": false,
       "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges."
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges. 2026-12-30 (cloud, with P10-F5-T2): 1java answers Vehicle entities (record Vehicle, rating/reviewCount/reviews null, which the contract allows when booking cannot answer) and Reservation.reviews = [] so the P10 pages work on the java stack; this task fills them."
     },
     {
       "id": "P10-F3-T1",
@@ -2231,9 +2231,9 @@
       ],
       "spec": "docs/Tasks.md#p10-f5-t2",
       "check": "P10 的浏览器测试",
-      "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges. 2026-12-30 (cloud): done. EarningsPage.tsx (#/earnings, nav-earnings when signed in; rows newest first with base, fee, net; a sum per month, format.monthSums; earning-total). The P10 browser test passes on the python stack (java: waits on P10-F1-T2). Also in this commit: TripsPage reads the P10 fields as optional (mocked e2e answers leave them out), HostPage drops a list read that a later read or change overtook (StrictMode's double first read came back after a pick-up once). Checks: verify.py phase P9 green on both stacks, browser tests included; ui vitest 44/44."
     },
     {
       "id": "P10-F6-T1",

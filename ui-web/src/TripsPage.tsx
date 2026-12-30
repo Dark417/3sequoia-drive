@@ -27,9 +27,9 @@ interface Trip {
   dropoffLocation: Place | null;
   vehicle: { make: string; model: string; year: number; location: { code: string; name: string } };
   pickupAddress: string | null; // P9: a host's vehicle, while CONFIRMED to COMPLETED
-  returnedAt: string | null; // P10: the reviews
-  myReview: { id: string; public: boolean } | null;
-  reviews: ReviewShown[];
+  returnedAt?: string | null; // P10: the reviews (a mocked answer in the e2e tests may leave them out)
+  myReview?: { id: string; public: boolean } | null;
+  reviews?: ReviewShown[];
 }
 
 const TRIPS = `query Trips { reservations { id confirmationCode status pickupAt returnAt totalCents lateFeeCents finalTotalCents bookedClass
@@ -130,7 +130,7 @@ export default function TripsPage() {
             )}
             {failed.has(t.confirmationCode) && <p className="trip-error" role="alert">{failed.get(t.confirmationCode)}</p>}
           </div>
-          <TripReviews code={t.confirmationCode} status={t.status} returnedAt={t.returnedAt} mine={t.myReview} reviews={t.reviews} now={now}
+          <TripReviews code={t.confirmationCode} status={t.status} returnedAt={t.returnedAt ?? null} mine={t.myReview ?? null} reviews={t.reviews ?? []} now={now}
             onSaved={() => setReads((n) => n + 1)} />
         </li>
       ))}

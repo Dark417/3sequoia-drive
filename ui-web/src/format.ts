@@ -192,3 +192,17 @@ const REVIEW_DAYS_MS = 14 * 86_400_000; // card D5: a review can be written for 
 export function canReview(status: string, returnedAt: string | null, written: boolean, now: Date): boolean {
   return status === 'COMPLETED' && !written && returnedAt !== null && now.getTime() < Date.parse(returnedAt) + REVIEW_DAYS_MS;
 }
+
+const MONTH = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' });
+
+/** P10: the month of an instant in the viewer's time zone, `December 2026`. */
+export function monthOf(iso: string): string {
+  return MONTH.format(new Date(iso));
+}
+
+/** P10: the sum per month, in the order the months first appear (the earnings come newest first). */
+export function monthSums(rows: { at: string; cents: number }[]): { month: string; cents: number }[] {
+  const sums = new Map<string, number>();
+  for (const r of rows) sums.set(monthOf(r.at), (sums.get(monthOf(r.at)) ?? 0) + r.cents);
+  return [...sums].map(([month, cents]) => ({ month, cents }));
+}

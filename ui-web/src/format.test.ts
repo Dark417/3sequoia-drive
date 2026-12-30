@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cancelErrorText, canCancel, dateErrorText, formatAddress, formatSpecs, isInstant, formatClass, formatCount, formatDays, formatLocation, formatInstant, formatMoney, formatRange, formatRate, localToUtcIso, rentalDays, validateDates, formatStatus, utcIsoToLocal, adminErrorText, dollarsToCents, formatTripVehicle, formatRating, formatGuestRating, canReview } from './format';
+import { cancelErrorText, canCancel, dateErrorText, formatAddress, formatSpecs, isInstant, formatClass, formatCount, formatDays, formatLocation, formatInstant, formatMoney, formatRange, formatRate, localToUtcIso, rentalDays, validateDates, formatStatus, utcIsoToLocal, adminErrorText, dollarsToCents, formatTripVehicle, formatRating, formatGuestRating, canReview, monthSums } from './format';
 
 describe('format', () => {
   it('formats rates', () => {
@@ -150,5 +150,10 @@ describe('P10 reviews', () => {
     expect(canReview('COMPLETED', back, false, new Date('2030-01-15T12:00:00Z'))).toBe(false);
     expect(canReview('COMPLETED', back, true, new Date('2030-01-02T00:00:00Z'))).toBe(false);
     expect(canReview('ACTIVE', null, false, new Date('2030-01-02T00:00:00Z'))).toBe(false);
+  });
+  it('P10: earnings are summed per month, newest month first', () => {
+    const rows = [{ at: '2026-12-30T10:00:00Z', cents: 6405 }, { at: '2026-12-02T10:00:00Z', cents: 100 }, { at: '2026-11-15T10:00:00Z', cents: 7 }];
+    expect(monthSums(rows)).toEqual([{ month: 'December 2026', cents: 6505 }, { month: 'November 2026', cents: 7 }]);
+    expect(monthSums([])).toEqual([]);
   });
 });
