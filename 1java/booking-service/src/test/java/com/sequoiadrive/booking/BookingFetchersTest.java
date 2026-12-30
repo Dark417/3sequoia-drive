@@ -767,6 +767,35 @@ class BookingFetchersTest {
         assertEquals(1, FLEET.released().size());
     }
 
+    /** PR #15 round 4, finding 1 (2python: test_no_show.py, the same name): the time after the wait for the write lock decides. */
+    @ParameterizedTest
+    @CsvSource({"acceptReservation, PENDING, expires_at, CANNOT_ACCEPT", "declineReservation, PENDING, expires_at, CANNOT_ACCEPT",
+            "hostCancelReservation, CONFIRMED, pickup_at, CANNOT_CANCEL"})
+    void aHostAnswerThatWaitedForTheWriteLockReadsTheTimeAfterIt(String operation, String before, String limit, String error) throws Exception {
+        String c = (String) create("1", P, R).get("confirmationCode");
+        Instant at = clock.now.plus(java.time.Duration.ofHours(1));
+        jdbc.update("update reservations set status = ?, " + limit + " = ?, host_id = '8'", before, new UtcDateTimeText().convertToDatabaseColumn(at));
+        clock.now = at.minusSeconds(1);
+        String file = jdbc.queryForObject("select file from pragma_database_list where name = 'main'", String.class);
+        try (var other = java.sql.DriverManager.getConnection("jdbc:sqlite:" + file); var statement = other.createStatement()) {
+            statement.execute("BEGIN IMMEDIATE");
+            Thread later = new Thread(() -> {
+                try {
+                    Thread.sleep(300); // sooner than SQLite gives up (5 s)
+                    clock.now = at;
+                    statement.execute("ROLLBACK");
+                } catch (Exception e) {
+                    throw new IllegalStateException(e);
+                }
+            });
+            later.start();
+            ExecutionResult r = executeAs("8", "mutation($c: String!) { " + operation + "(confirmationCode: $c) { status } }", Map.of("c", c));
+            later.join();
+            assertEquals(error, counterCode(r));
+        }
+        assertEquals(before, statusOf(c));
+    }
+
     /** `n` CONFIRMED reservations that are due, straight into the table; fleet answers every call after `delayMillis`. */
     void backlog(int n, long delayMillis) {
         Instant pickup = Instant.parse(P);

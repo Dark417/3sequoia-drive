@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-30 04:05 · WIP Fix #15: round 4 finding 1 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9, PR #15 round 4 (0 P1, 1 P2): host accept / decline / cancel read the time only once the write lock is there
+- Status: in progress Fix #15 round 4. Steps: [x] merge origin/claude/p7-f1-pricing (Fix #14 round 5) [x] red test python + java [x] fix `schema.py` `_host_changes` (python green) [ ] fix `Reservations.hostChanges` + java unit [ ] verify.py phase P9 [ ] report, inbox, decisions, label needs-review
+- Branch: claude/p9-f1-listings · PR: #15 (needs-fixes, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: not yet · red before the fix: `test_no_show.py::test_a_host_answer_that_waited_for_the_write_lock_reads_the_time_after_it` (3 cases); after the fix `pytest tests/unit/test_no_show.py` → 21 passed
+- Review: needs-fixes (PR #15 round 4); PR #14 needs-review (round 5 fixed)
+- Next: Fix #15 round 4 finding 1, the java side (`Reservations.hostChanges` reads the clock inside the transaction)
+- Blocked: P10 (phase gate) until PR #14 merges
+- Watch out: Maven Central 429 in a cold container (Java builds wait); a cold container needs `scripts/gen_proto.py` (and `pip install grpcio-tools`) before `pip install -e 2python`
+- For the user: card PR14-R2-2 (`.agents/state/INBOX.md`, recommended A)
+
 ## 2026-12-30 03:27 · Fix #15: round 3 finding 2 · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P9, PR #15 round 3 (0 P1, 2 P2): the Trips page and a host's private pick-up address; cancel a PENDING request
 - Status: done. Finding 1 (15f982c): a cancelled trip drops `pickupAddress`, shown only for CONFIRMED, ACTIVE, COMPLETED. Finding 2: Cancel shows for PENDING too; Change dates stays CONFIRMED only (`TripsPage.tsx`). Report marked, inbox done, decisions row. UI only

@@ -811,10 +811,12 @@ async def _as_host(info: Info, confirmation_code: str) -> models.Reservation:
 
 async def _host_changes(info: Info, row: models.Reservation, before: str, after: str, **values) -> models.Reservation | None:
     """One conditional update (P9 Plan section 2): `before` -> `after`, as the row is now; None when another change won.
-    From PENDING, only before expiresAt: the time decides, not the job."""
-    now = info.context["clock"]()
-    when = models.Reservation.expires_at > now if before == ReservationStatus.PENDING.value else models.Reservation.pickup_at > now
+    From PENDING, only before expiresAt: the time decides, not the job. The time is read once the write lock is there (PR #15 round 4)."""
     async with info.context["session_factory"]() as session:
+        # a write that changes nothing: waits for a connection and the write lock (the row lock on Postgres), so the time below is read after the wait
+        await session.execute(update(models.Reservation).where(models.Reservation.id == row.id).values(status=models.Reservation.status))
+        now = info.context["clock"]()
+        when = models.Reservation.expires_at > now if before == ReservationStatus.PENDING.value else models.Reservation.pickup_at > now
         changed = await session.scalar(update(models.Reservation).where(models.Reservation.id == row.id, models.Reservation.status == before, when)
                                        .values(status=after, **values).returning(models.Reservation))
         await session.commit()
