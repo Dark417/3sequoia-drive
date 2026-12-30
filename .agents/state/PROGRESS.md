@@ -17,9 +17,9 @@
 
 ## 2026-12-30 02:58 · Fix #14: round 5 finding 1 · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P7, PR #14 round 5 (0 P1, 1 P2): a Capture without an authorization may not reuse a key an early Void closed
-- Status: in progress Fix #14 round 5. Steps: [ ] red test python + java [ ] fix `ledger.py` + `Ledger.java` [ ] unit both stacks [ ] verify.py phase P7 both stacks [ ] report, inbox, decisions, label needs-review [ ] merge into claude/p9-f1-listings
+- Status: in progress Fix #14 round 5. Steps: [x] red test python + java [x] fix `ledger.py` + `Ledger.java` [ ] unit both stacks (python green, java waits for Maven 429) [ ] verify.py phase P7 both stacks [ ] report, inbox, decisions, label needs-review [ ] merge into claude/p9-f1-listings
 - Branch: claude/p7-f1-pricing · PR: #14 (needs-fixes) · Base: main@e29fad5
-- Verified: not yet (last green: e10a6a8, phase P7 both stacks)
+- Verified: python `test_ledger.py` 8 passed (1 red before), `verify.py logic` green, `UI_PORT=5174 python scripts/verify.py phase P7` green; java not built
 - Review: needs-fixes (Codex round 5)
 - Next: the steps above; then PR #15 round 3 findings 1 and 2 (Trips page) on claude/p9-f1-listings
 - Blocked: P10 (phase gate) until PR #14 merges

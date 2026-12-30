@@ -251,6 +251,15 @@ class LedgerTest {
         assertEquals(List.of("k:charge", "a", "c"), rows().stream().map(r -> r.split(" ")[0]).toList());
     }
 
+    /** PR #14 round 5 finding 1: a Void before its Authorize closes the key, and a Capture without an authorization may not take it. */
+    @Test
+    void aCaptureNeverReusesAKeyAVoidClosed() {
+        bank.void_(voidOf("k", "r"));
+        refused(Status.Code.ALREADY_EXISTS, () -> bank.capture(capture("k", "", 150)));
+        bank.void_(voidOf("k", "r")); // a retry still answers
+        assertEquals(List.of(), rows());
+    }
+
     @Test
     void openAuthorizationsPageAndAge() {
         Ledger.perPage = 2;
