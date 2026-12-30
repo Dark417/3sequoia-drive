@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-30 00:36 · Fix #15: finding 1 (WIP) · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9, PR #15 finding 1 (P1): a host who turns instantBook off between the offer read and the hold got a CONFIRMED booking
+- Status: in progress Fix #15 finding 1. Steps: [x] red tests python (`test_booking_schema.py::test_a_host_who_turns_instant_book_off...`, `...too_late_while_the_hold_was_written...`) [x] red tests java (`BookingFetchersTest`, same names) [x] fix both: for a host vehicle, createReservation reads the offer again after CreateHold and books on that one (host rules again; a refusal releases the hold); no contract change [x] unit tests both stacks green [ ] merge origin/claude/p7-f1-pricing (Fix #14 round 3) [ ] verify.py phase P9 both stacks [ ] mark report, decisions row, label needs-review
+- Branch: claude/p9-f1-listings · PR: #15 (needs-fixes, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: unit only · python unit 615 passed · `./gradlew :booking-service:test` → green
+- Review: needs-fixes (PR #15 round 1); PR #14 needs-review
+- Next: the steps above
+- Blocked: P10 (phase gate) until PR #14 merges
+- Watch out: Maven Central 429 in a cold container: loop `./gradlew --max-workers=1 -q testClasses bootJar` with 80 s pauses
+- For the user: card PR14-R2-2 (`.agents/state/INBOX.md`, recommended A)
+
 ## 2026-12-30 00:10 · P9-F7-T1: parity P9 steps, accept-against-decline probe, docs; P9 done, handoff · Claude Code cloud session (scheduled continue, manual fire, Linux container)
 - Goal: P9 host listings: the phase exit task
 - Status: done, stopped at the end of P9. parity.py 378 steps PARITY OK; new `scripts/probes/accept_vs_decline.py` (card P9-D2) 50 rounds, 0 wrong, on both stacks; AGENTS.md command row. P9 READY (self-check). Task board 135/147: only P10 is left, and the phase gate refuses a third unmerged phase on this branch (P7 and P9 are unmerged)

@@ -605,6 +605,16 @@ class Mutation:
                 raise business_error("VEHICLE_UNAVAILABLE", "the vehicle is not free for that time") from None
             except VehicleNotFoundError:
                 raise business_error("VEHICLE_NOT_FOUND", f"vehicle '{vehicle_id}' does not exist") from None
+            if not offer.owner_id:
+                return offer
+            # P9, PR #15 finding 1: the host may have changed the offer (instantBook) between the read and the hold. Read it again
+            # now that the hold is written: a change from before the hold counts, a change after it is too late for this booking.
+            try:
+                offer = await _vehicle_offer(info, vehicle_id, stop_at - time.monotonic())
+                _check_host_rules(info, offer, wanted, customer_id, booking=True)
+            except Exception:
+                await changes.release(info.context["fleet"], reservation_id)
+                raise
             return offer
 
         customer_id = signed_in(info)  # before any input check or call to fleet

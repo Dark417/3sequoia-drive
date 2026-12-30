@@ -368,7 +368,19 @@ public class BookingFetchers {
             } catch (FleetClient.VehicleNotFoundException e) {
                 throw vehicleNotFound(vehicleId);
             }
-            return offer;
+            if (offer.ownerId().isEmpty()) {
+                return offer;
+            }
+            // P9, PR #15 finding 1: the host may have changed the offer (instantBook) between the read and the hold. Read it again
+            // now that the hold is written: a change from before the hold counts, a change after it is too late for this booking.
+            try {
+                FleetClient.Offer now = vehicleOffer(vehicleId, deadline);
+                checkHostRules(now, wanted, customerId, true);
+                return now;
+            } catch (RuntimeException e) {
+                undo.release(reservationId);
+                throw e;
+            }
         });
     }
 

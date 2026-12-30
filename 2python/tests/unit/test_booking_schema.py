@@ -545,3 +545,30 @@ async def test_a_vehicle_that_moved_after_the_price_was_asked_is_not_booked(ctx,
 
     monkeypatch.setattr(ctx["fleet"], "get_vehicle", moved)
     assert await error_of(ctx, CREATE, v="1", p=P, r=R) == "VEHICLE_UNAVAILABLE"
+
+
+async def test_a_host_who_turns_instant_book_off_while_the_hold_is_written_gets_a_request(ctx, monkeypatch):
+    """PR #15 finding 1: the offer read before the hold said instantBook, the host turned it off before the hold was written."""
+    ask, reads = ctx["fleet"].get_vehicle, []
+
+    async def host_changes_it(*args):
+        reads.append(1)
+        return (await ask(*args))._replace(owner_id="9", instant_book=len(reads) == 1)
+
+    monkeypatch.setattr(ctx["fleet"], "get_vehicle", host_changes_it)
+    assert (await run(ctx, CREATE, v="1", p=P, r=R))["createReservation"]["status"] == "PENDING"
+
+
+async def test_a_request_that_became_too_late_while_the_hold_was_written_holds_nothing(ctx, monkeypatch):
+    ask, reads = ctx["fleet"].get_vehicle, []
+
+    async def host_changes_it(*args):
+        reads.append(1)
+        return (await ask(*args))._replace(owner_id="9", instant_book=len(reads) == 1)
+
+    monkeypatch.setattr(ctx["fleet"], "get_vehicle", host_changes_it)
+    soon, back = ((NOW + timedelta(hours=h)).strftime("%Y-%m-%dT%H:%M:%SZ") for h in (1, 25))
+    assert await error_of(ctx, CREATE, v="1", p=soon, r=back) == "TOO_LATE_TO_REQUEST"
+    assert len(ctx["fleet"].released) == 1
+    monkeypatch.setattr(ctx["fleet"], "get_vehicle", ask)
+    assert (await run(ctx, CREATE, v="1", p=soon, r=back))["createReservation"]["status"] == "CONFIRMED", "the vehicle is free again"

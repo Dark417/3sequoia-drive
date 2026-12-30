@@ -53,6 +53,8 @@ final class FakeFleet extends FleetServiceGrpc.FleetServiceImplBase {
     final Map<String, Status> fail = new HashMap<>();
     final Map<String, Status> loseAnswer = new HashMap<>(); // the method does its work, then answers with this
     volatile long delayMillis;
+    /** Not empty: every vehicle is host "9"'s, and each GetVehicle takes the next instantBook (the last one stays). */
+    final java.util.Deque<Boolean> hostInstantBook = new java.util.concurrent.ConcurrentLinkedDeque<>();
     volatile int calls; // GetVehicle and CreateHold
     int releasing;
     volatile int mostAtOnce; // ReleaseHold calls that were being answered at the same time
@@ -82,6 +84,7 @@ final class FakeFleet extends FleetServiceGrpc.FleetServiceImplBase {
         fail.clear();
         loseAnswer.clear();
         delayMillis = 0;
+        hostInstantBook.clear();
         calls = 0;
         mostAtOnce = 0;
         answered = 0;
@@ -135,7 +138,12 @@ final class FakeFleet extends FleetServiceGrpc.FleetServiceImplBase {
             response.onError(Status.NOT_FOUND.asRuntimeException());
             return;
         }
-        response.onNext(GetVehicleResponse.newBuilder().setVehicleId(id).setDailyRateCents(rate).setLocationId("1").build());
+        GetVehicleResponse.Builder vehicle = GetVehicleResponse.newBuilder().setVehicleId(id).setDailyRateCents(rate).setLocationId("1");
+        Boolean instantBook = hostInstantBook.size() > 1 ? hostInstantBook.poll() : hostInstantBook.peek();
+        if (instantBook != null) {
+            vehicle.setOwnerId("9").setInstantBook(instantBook);
+        }
+        response.onNext(vehicle.build());
         response.onCompleted();
     }
 

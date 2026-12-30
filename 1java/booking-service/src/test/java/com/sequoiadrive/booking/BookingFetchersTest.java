@@ -868,4 +868,23 @@ class BookingFetchersTest {
             org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class, () -> NoShows.grace(bad), bad);
         }
     }
+
+    /** PR #15 finding 1: the offer read before the hold said instantBook, the host turned it off before the hold was written. */
+    @Test
+    void aHostWhoTurnsInstantBookOffWhileTheHoldIsWrittenGetsARequest() {
+        FLEET.hostInstantBook.addAll(List.of(true, false));
+        assertEquals("PENDING", create("1", P, R).get("status"));
+    }
+
+    @Test
+    void aRequestThatBecameTooLateWhileTheHoldWasWrittenHoldsNothing() {
+        FLEET.hostInstantBook.addAll(List.of(true, false));
+        String soon = "2030-01-01T01:00:00Z";
+        String back = "2030-01-02T01:00:00Z";
+        assertEquals("TOO_LATE_TO_REQUEST", codeOf(CREATE, vars("v", "1", "p", soon, "r", back)));
+        assertEquals(1, FLEET.released().size());
+        assertTrue(FLEET.holds().isEmpty());
+        FLEET.hostInstantBook.clear();
+        assertEquals("CONFIRMED", create("1", soon, back).get("status"));
+    }
 }
