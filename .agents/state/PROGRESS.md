@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-30 08:02 · WIP P10-F0-T1: contracts · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P10, lane claude/p10-f1-reviews stacked on claude/p9-f1-listings: planner task P10-F0-T1
+- Status: in progress P10-F0-T1. Steps: [x] contracts booking.graphqls (submitReview, hideReview, Review, myReview, reviews, customerRating, hostEarnings, Vehicle rating fields with a resolvable key) + payment.proto (CaptureRequest host_id / share_base_cents, HOST_EARNING / PLATFORM_FEE rows, ListHostEarnings); supergraph composes [ ] stubs so `verify.py logic` stays green on both stacks [ ] locked tests/acceptance/P10 + testids + decisions rows [ ] phase P9 still green on both stacks
+- Branch: claude/p10-f1-reviews · PR: none yet (to open, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: not run for this commit (contracts only) · base c8ad6b4: phase P9 green on both stacks
+- Review: n.a. (P10 lane); PR #14 review-pending; PR #15 needs-fixes
+- Next: P10-F0-T1 step 2, stubs (2python booking schema code-first; 1java DGS loads the contract file, needs a Vehicle entity fetcher)
+- Blocked: Fix #15 round 5 (card PR15-R5-1); tag p7-done (cloud cannot push tags)
+- Watch out: cold container: gen_proto before pip install, Maven 429 loops (also inside verify.py)
+- For the user: cards PR15-R5-1 (recommended A) and PR14-R2-2 (recommended A) in `.agents/state/INBOX.md`; tag `p7-done` at 83a3cc1
+
 ## 2026-12-30 08:00 · Start mark: P10-F0-T1 (contracts first) · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P10, lane claude/p10-f1-reviews stacked on claude/p9-f1-listings (PR #15 waits for card PR15-R5-1): planner task P10-F0-T1, contracts first (booking.graphqls reviews, ratings and earnings; payment.proto host share), then locked tests/acceptance/P10 and testids
 - Status: in progress P10-F0-T1. Steps: [ ] contracts booking.graphqls + payment.proto (Plan section 4, cards D1-D6 = A) [ ] stubs so the supergraph composes and `verify.py logic` stays green [ ] locked tests/acceptance/P10 + testids [ ] phase P9 still green on both stacks

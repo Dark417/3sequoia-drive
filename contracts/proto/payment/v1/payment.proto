@@ -7,6 +7,12 @@
 //   AUTHORIZE  key = AuthorizeRequest.idempotency_key. Reserves the amount.
 //   CAPTURE    key = CaptureRequest.idempotency_key. Takes the amount, or the authorized amount when that is less.
 //   CHARGE     key = "<CaptureRequest.idempotency_key>:charge". What a capture takes beyond the authorization.
+//   HOST_EARNING  key = "<CaptureRequest.idempotency_key>:host" (P10). The host's share, written with the capture when host_id is
+//              set: share_base_cents - PLATFORM_FEE.
+//   PLATFORM_FEE  key = "<CaptureRequest.idempotency_key>:fee" (P10). round(share_base_cents * fee percent / 100), half up; the fee
+//              percent is payment-service's PLATFORM_FEE_PERCENT (default 20, card D2) at that moment. Written only when the share
+//              base is above 0; both rows or neither, in the capture's transaction.
+//              Like :charge, a :host or :fee key is never one a caller used as its own key (ALREADY_EXISTS).
 //   VOID       key = "<authorization_key>:void". Gives the authorization back. Amount: the authorized one; 0 when the
 //              authorization never came (see Void).
 // An authorization ends at most once: by one CAPTURE or by one VOID. It is open until then.
@@ -45,6 +51,8 @@ service PaymentService {
   // Every row of one reservation, in the order they were written, at most 500. Voids with amount 0 are left out.
   rpc ListEntries(ListEntriesRequest) returns (ListEntriesResponse);
 
+  // P10: the HOST_EARNING and PLATFORM_FEE rows of one host, one entry per capture, newest first, at most 500 per page.
+  rpc ListHostEarnings(ListHostEarningsRequest) returns (ListHostEarningsResponse);
   // For the hourly clean-up: open authorizations created before created_before, in the order they were written, at most 500
   // per page.
   rpc ListOpenAuthorizations(ListOpenAuthorizationsRequest) returns (ListOpenAuthorizationsResponse);
@@ -78,6 +86,11 @@ message CaptureRequest {
   // Empty: the reservation has no authorization.
   string authorization_key = 3;
   int32 amount_cents = 4;
+  // P10: the host of the vehicle; empty for a company vehicle (then no share is written).
+  string host_id = 5;
+  // P10: the rent before tax plus the late fee (card D3); 0 to amount_cents. INVALID_ARGUMENT when outside, or when above 0
+  // without host_id.
+  int32 share_base_cents = 6;
 }
 
 message CaptureResponse {
@@ -85,6 +98,9 @@ message CaptureResponse {
   int32 captured_cents = 1;
   // The amount of the CHARGE row; 0 when there is none.
   int32 charged_cents = 2;
+  // P10: the amounts of the PLATFORM_FEE and HOST_EARNING rows; 0 when there are none.
+  int32 platform_fee_cents = 3;
+  int32 host_earning_cents = 4;
 }
 
 message VoidRequest {
@@ -115,6 +131,8 @@ enum EntryKind {
   CAPTURE = 2;
   CHARGE = 3;
   VOID = 4;
+  HOST_EARNING = 5;
+  PLATFORM_FEE = 6;
 }
 
 message ListOpenAuthorizationsRequest {
@@ -132,4 +150,23 @@ message ListOpenAuthorizationsResponse {
 message OpenAuthorization {
   string authorization_key = 1;
   string reservation_id = 2;
+}
+
+message ListHostEarningsRequest {
+  string host_id = 1;
+  // next_page_token of the page before; empty for the first.
+  string page_token = 2;
+}
+
+message ListHostEarningsResponse {
+  repeated HostEarningEntry entries = 1;
+  // Empty on the last page.
+  string next_page_token = 2;
+}
+
+message HostEarningEntry {
+  string reservation_id = 1;
+  int32 platform_fee_cents = 2;
+  int32 host_earning_cents = 3;
+  string created_at = 4;
 }

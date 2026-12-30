@@ -41,6 +41,10 @@
 #   NOT_FOR_HOST_VEHICLES  quote, createReservation (P9): options or a one-way drop-off on a host's vehicle (card D8); its own location
 #                          as dropoffLocationId is no one-way rental and is accepted
 #   CANNOT_ACCEPT          acceptReservation, declineReservation (P9): the reservation is not PENDING, or its expiresAt has passed
+#   CANNOT_REVIEW          submitReview (P10): the reservation is not COMPLETED, or its returnedAt is 14 days ago or more (card D5)
+#   ALREADY_REVIEWED       submitReview (P10): this side of the reservation has a review already; reviews cannot be changed (card D4)
+#   INVALID_REVIEW         submitReview (P10): stars outside 1 to 5, or text breaks its rule (see submitReview). Nothing is saved.
+#   REVIEW_NOT_FOUND       hideReview (P10): no review with that id
 #   VEHICLE_NOT_RETURNED   pickUp (P6): another reservation has this vehicle and is still ACTIVE. Take it back first, or swap the
 #                          vehicle when the reservation was booked by class. The status does not change.
 # Validation order when several apply (local checks first, then the calls to user, fleet and payment):
@@ -54,6 +58,21 @@
 # P9, host operations (hostReservations, acceptReservation, declineReservation, hostCancelReservation): any signed-in user, whatever
 # the role. UNAUTHENTICATED, RESERVATION_NOT_FOUND (a reservation that is not on one of the signed-in user's vehicles looks exactly like
 # one that does not exist), CANNOT_ACCEPT or CANNOT_CANCEL.
+# P10, submitReview: UNAUTHENTICATED, INVALID_REVIEW, RESERVATION_NOT_FOUND (the signed-in user is neither the reservation's customer
+# nor its host: it looks exactly like one that does not exist), CANNOT_REVIEW, ALREADY_REVIEWED. hideReview: UNAUTHENTICATED, FORBIDDEN
+# (ADMIN only), REVIEW_NOT_FOUND. hostEarnings: UNAUTHENTICATED only (any signed-in user; a user without vehicles gets an empty list).
+#
+# Reviews (P10): after a COMPLETED trip the customer reviews the vehicle (and its host), the host reviews the customer; once each.
+# Double blind (card D1): a review is public when both sides have written theirs, or when returnedAt is 14 days ago or more. A company
+# vehicle has no host side, so the customer's review is public at once. A hidden review (hideReview) is never public. The one rule
+# "public" is used everywhere: Vehicle.rating, reviewCount, reviews, Reservation.reviews, Reservation.customerRating. Averages are
+# computed when read (card D6), from public reviews only.
+#
+# Host earnings (P10, cards D2, D3): at the return of a host's vehicle the capture also writes the host's share in the ledger:
+# PLATFORM_FEE = round(base * fee percent / 100) (half up), HOST_EARNING = base - PLATFORM_FEE, where base = the rent before tax
+# (days * dailyRateCents) plus the late fee. Fixed at that moment: a later fee percent never changes them. Tax, options and fees are
+# not shared. Cancelled, declined, expired and no-show reservations earn nothing. Reservation.payments never lists these two rows.
+#
 # Staff operations: UNAUTHENTICATED, FORBIDDEN, BAD_USER_INPUT or INVALID_READING (the values alone), RESERVATION_NOT_FOUND
 # (any customer's reservation counts), INVALID_TRANSITION, INVALID_READING (a return odometer lower than the one at pick-up),
 # INVALID_SWAP, VEHICLE_UNAVAILABLE, VEHICLE_NOT_RETURNED (P6).
@@ -113,6 +132,9 @@ type Query {
   """
   quoteChange(confirmationCode: String!, pickupAt: DateTime!, returnAt: DateTime!): Quote!
 
+  "P10: the signed-in user's earnings as a host, one row per returned reservation of their vehicles, newest return first."
+  hostEarnings: [HostEarning!]!
+
   "P9: the reservations on the signed-in user's own vehicles, newest first (by createdAt, then id)."
   hostReservations: [Reservation!]!
 
@@ -169,6 +191,17 @@ type Mutation {
   again and the authorization given back in full. cancelledByHost is true.
   """
   hostCancelReservation(confirmationCode: String!): Reservation!
+
+  """
+  P10: the customer (about the vehicle and its host) or the host (about the customer) of a COMPLETED reservation, within 14 days of
+  returnedAt (card D5). Once per side; it cannot be changed (card D4); of two at the same time exactly one is saved.
+  text: optional; spaces (U+0020) at both ends are dropped (empty is no text), then at most 1000 Unicode code points; control
+  characters (U+0000 to U+001F, U+007F to U+009F) and unpaired surrogates are not allowed (the rule of ProfileInput in user.graphqls).
+  """
+  submitReview(confirmationCode: String!, stars: Int!, text: String): Review!
+
+  "P10, ADMIN only (card D4): the review is never public again and no average counts it. Hiding it again changes nothing."
+  hideReview(reviewId: ID!): Review!
 
   """
   Staff only (P5): CONFIRMED -> ACTIVE. Fuel is in eighths of a tank, 0 to 8. The pick-up time is not checked.
@@ -337,6 +370,47 @@ type Reservation @key(fields: "id") {
   COMPLETED (card D1). Null otherwise and for a company vehicle.
   """
   pickupAddress: String
+  "P10: the signed-in user's own review of this reservation, public or not; null when they have not written one."
+  myReview: Review
+  "P10: the public reviews of this reservation (both sides), oldest first."
+  reviews: [Review!]!
+  """
+  P10: the customer's average stars from hosts' public reviews, one decimal; for the host of this reservation only (null for anyone
+  else), and null when the customer has no public review yet.
+  """
+  customerRating: Float
+}
+
+"P10"
+type Review {
+  id: ID!
+  "Who wrote it: the customer or the host of the reservation."
+  authorRole: ReviewRole!
+  "Only displayName is public."
+  author: User!
+  stars: Int!
+  "Null when the author wrote no text."
+  text: String
+  createdAt: DateTime!
+  "True when both sides have written theirs, or 14 days after returnedAt; false while it waits. A hidden review is never public."
+  public: Boolean!
+}
+
+"P10"
+enum ReviewRole {
+  CUSTOMER
+  HOST
+}
+
+"P10: one returned reservation of the host's, as the ledger fixed it at the return."
+type HostEarning {
+  reservation: Reservation!
+  returnedAt: DateTime!
+  "The rent before tax plus the late fee (card D3)."
+  baseCents: Int!
+  platformFeeCents: Int!
+  "baseCents - platformFeeCents."
+  earningCents: Int!
 }
 
 "P7: one row of the ledger."
@@ -384,9 +458,18 @@ enum ReservationStatus {
   EXPIRED
 }
 
-"Owned by the fleet subgraph; booking only references it by id."
-type Vehicle @key(fields: "id", resolvable: false) {
+"""
+Owned by the fleet subgraph. P10: booking adds the ratings; the gateway asks for many vehicles in one request, and booking answers
+them with one query. All three fields are null when booking cannot answer: the search still works without ratings.
+"""
+type Vehicle @key(fields: "id") {
   id: ID!
+  "P10: the average stars of the public customer reviews, one decimal; null when there are none (the UI shows New)."
+  rating: Float
+  "P10: the number of public customer reviews."
+  reviewCount: Int
+  "P10: the public customer reviews, newest first; first is 1 to 50 (default 10), after is the id of the last review of the page before."
+  reviews(first: Int, after: ID): [Review!]
 }
 
 "P7. Owned by the fleet subgraph; booking only references it by id."
