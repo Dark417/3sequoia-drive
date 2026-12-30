@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-30 15:00 · Handoff: review of merged PR #14 verified (card PR14-R8-1); every task waits on the user · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): reviews, ratings, earnings on both stacks; first the PC review of merged PR #14
+- Status: session handed off. This session: INBOX 2026-12-30 14:10 (Codex review of merged PR #14, 1 P2) verified in the code on both stacks; the fix needs an add-only field in `payment.proto`, so decision card PR14-R8-1 is written and the finding marked `needs the user`. No code changed
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: ad09e3a · `STACK=java UI_PORT=5174 python scripts/verify.py` → green (no code since) · P10 API tests: java and python 16 of 22, the same 6 red (cards P10-L1, P10-L2)
+- Review: n.a. (P10 lane); PR #14 reviewed after the merge (1 P2, card PR14-R8-1); PR #15 needs-fixes
+- Next: after the user answers in INBOX: P10-L1 (end the hold at the return, both stacks) and P10-L2, then P10-F1-T1/T2, F2-T1/T2, F3-T1/T2 pass on both stacks; PR14-R8-1 = A: `Fix #14: ListEntries pages` on both stacks; PR15-R5-1 = A: Fix #15 round 5, label PR #15 needs-review; then P10-F6-T1 (phase exit)
+- Blocked: P10-F1-T1, F1-T2 (cards P10-L1, P10-L2); P10-F2-T1, F2-T2, F3-T1, F3-T2 (card P10-L1); P10-F6-T1 (depends on all); Fix #14 finding 1 (card PR14-R8-1); Fix #15 round 5 (card PR15-R5-1); tag p7-done (cloud cannot push tags)
+- Watch out: Gradle in the cloud: retry on Maven 429; run one P10 test file with a scratch script that uses verify.fresh_databases, start_stack, seed_staff, seed_admin
+- For the user: answer cards P10-L1 (holds back F1 to F3 on both stacks), P10-L2, PR14-R8-1, PR15-R5-1, PR14-R2-2 in INBOX (all recommended A); tag `p7-done` at 83a3cc1
+
 ## 2026-12-30 13:45 · Handoff: java twins level with 2python; every P10 task waits on the user · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): reviews, ratings, earnings on both stacks
 - Status: session handed off. This session: P10-F1-T2, F2-T2, F3-T2 written (WIP, blocked like their 2python twins); every P10 task left is blocked or depends on a blocked one

@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-30 · cloud session (scheduled continue, 14:55) · claude/p10-f1-reviews
+- Done: INBOX 14:10 (Codex review of merged PR #14): finding 1 (payment history capped at 500) confirmed on both stacks; marked `needs the user` in the report; card PR14-R8-1 written. No code changed: every remaining task is blocked on a card.
+- Decisions: none (card PR14-R8-1 is the user's).
+- Next: user answers P10-L1, P10-L2, PR14-R8-1, PR15-R5-1, PR14-R2-2; then P10-L1 in both stacks, F1 to F3 pass, Fix #14 paging, Fix #15 round 5, P10-F6-T1.
+
 ## 2026-12-30 · cloud session (scheduled continue, 11:55) · claude/p10-f1-reviews
 - Done: java twins P10-F1-T2 (reviews), F2-T2 (Vehicle ratings, one GROUP BY via a DGS DataLoader, pages), F3-T2 (guest rating) written as WIP; P10 API tests on java now match python (16 of 22, the same 6 red on cards P10-L1, P10-L2). `STACK=java verify.py` green; java P9 API + browser and P10 browser green.
 - Decisions: see docs/decisions.md (P10 reviews in 1java, P10 ratings in 1java).

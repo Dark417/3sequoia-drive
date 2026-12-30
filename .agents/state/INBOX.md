@@ -6,6 +6,18 @@
 ## 2026-12-30 14:10 · from PC review job (Codex) · open
 
 Fix these first: review of merged PR #14 (P7), `reports/review/Codex Review PR14 2026-12-30 Merged.md`. 1 P2: payment history cut off at 500 entries (`ledger.py:146-147`); the fix needs paging in `contracts/proto/payment/v1/payment.proto`, so verify it, then write a decision card if the contract must change. Mark the finding in the report (fixed, rejected with the reason, or needs the user).
+
+Status 2026-12-30 15:00 (cloud): confirmed in the code, both stacks (`ledger.py:174`, `Ledger.java:219`, one `ListEntries` call in booking). No rule limits date changes; each change writes `AUTHORIZE` + `VOID`, so about 250 changes reach 500. Marked `needs the user` in the report.
+
+**Decision card PR14-R8-1: payment history over 500 entries**
+
+| Option | What | Cost |
+|---|---|---|
+| A (recommended) | Add-only paging: `page_token` in `ListEntriesRequest`, `next_page_token` in `ListEntriesResponse` (the pattern of `ListHostEarnings`); booking reads every page; both stacks | a contract addition in `payment.proto`; about half a session |
+| B | Cap date changes per reservation (e.g. 100, then `CANNOT_CHANGE`), so a history stays under 500 | a new business rule and a GraphQL comment change; small, but a limit the customer can hit |
+| C | Leave it; say "at most 500" in the `Reservation.payments` description | a contract comment change; the history stays incomplete in the rare case |
+
+Answer here (e.g. `PR14-R8-1 = A`).
 ## 2026-12-30 10:05 · from cloud session (P10-F1-T1, for the user) · open
 
 P10-F1-T1 (2python submitReview, hideReview, myReview, reviews) is written and committed as WIP. 7 of the F1 tests pass; the others are red for three reasons, two of which only the user can settle (they touch locked tests or a dependency):
