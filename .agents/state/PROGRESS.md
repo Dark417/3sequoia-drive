@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-30 07:55 · handoff (Fix #14 round 7 merged into the P9 lane) · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9 lane, stacked on P7: carry PR #14 round 7 (orphan authorization clean-up keeps its page) into claude/p9-f1-listings and recheck; card PR15-R5-1 for PR #15 round 5 P1
+- Status: done. 6e39089 merges origin/claude/p7-f1-pricing (b9e0c26) into this lane; no code of this lane changed. Round 5 finding 1 confirmed in the code on both stacks (`_changeable` checks only CONFIRMED and not started) and marked "needs the user" in its report; card PR15-R5-1 in `.agents/state/INBOX.md`
+- Branch: claude/p9-f1-listings · PR: #15 (needs-fixes, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: 6e39089 · `UI_PORT=5174 python scripts/verify.py phase P9` → green (python) · `STACK=java UI_PORT=5174 python scripts/verify.py phase P9` → green
+- Review: PR #14 needs-review since 06:52 UTC (round 7 fix, CI green); PR #15 needs-fixes (round 5 P1 waits for the user)
+- Next: user answers PR15-R5-1, then `Fix #15: round 5 finding 1` on both stacks (red test first) and PR #15 back to needs-review; PC reviews PR #14 (or a cloud session merges it on green after 60 min without a review, labels review-pending); after PR #14 merges: merge origin/main into this lane, PR #15 base to main; P10 after that (phase gate)
+- Blocked: Fix #15 round 5 (card PR15-R5-1, product choice); P10 (phase gate) until PR #14 merges
+- Watch out: cold container: `pip install grpcio-tools`, `scripts/gen_proto.py` before `pip install -e 2python`; Maven Central 429 also during `verify.py` (test runtime classpath): loop the check while its log shows `status code 429`; run phase checks with nohup (Bash tool stops at 10 min)
+- For the user: cards PR15-R5-1 (`.agents/state/INBOX.md`, recommended A: refuse date changes of request-only host bookings for now) and PR14-R2-2 (recommended A)
+
 ## 2026-12-30 07:08 · merge Fix #14 round 7 into the P9 lane · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P9 lane, stacked on P7: carry PR #14 round 7 (orphan authorization clean-up keeps its page) into claude/p9-f1-listings; write card PR15-R5-1 for PR #15 round 5 P1
 - Status: in progress (merge committed, phase P9 check on both stacks running). No code of this lane changed; INBOX conflict kept both sides; card PR15-R5-1 added under the open round 5 entry

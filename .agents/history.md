@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-30 · cloud session (scheduled continue, 06:55) · claude/p9-f1-listings
+- Done: merged claude/p7-f1-pricing (Fix #14 round 7) into the P9 lane, phase P9 green on both stacks; PR #15 round 5 P1 confirmed in the code, card PR15-R5-1 written in INBOX, report marked "needs the user".
+- Decisions: none (the round 5 fix is the user's call).
+- Next: user answers PR15-R5-1 and PR14-R2-2; PC review of PR #14.
+
 ## 2026-12-30 04:40 · cloud session (scheduled continue) · Fix #15 round 4
 - Done: merged origin/claude/p7-f1-pricing (Fix #14 round 5) into the P9 lane; Fix #15 round 4 finding 1 (host answers read the clock after the write lock), both stacks, phase P9 green on both.
 - Decisions: python takes the lock with an unchanged write of the row; java reads the clock inside the IMMEDIATE transaction (`docs/decisions.md`).
