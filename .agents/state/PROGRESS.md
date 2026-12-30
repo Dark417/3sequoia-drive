@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-30 08:07 · WIP P10-F0-T1: 2python stubs, locked API tests · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P10, lane claude/p10-f1-reviews stacked on claude/p9-f1-listings: planner task P10-F0-T1
+- Status: in progress P10-F0-T1. Steps: [x] contracts booking.graphqls + payment.proto; supergraph composes [x] 2python stubs (Review, ReviewRole, HostEarning, Vehicle with a resolvable key and null ratings, Reservation.myReview / reviews / customerRating, hostEarnings, submitReview / hideReview answering CANNOT_REVIEW / REVIEW_NOT_FOUND); served schema = contract (checked offline); 1java DGS loads the contract file itself [x] locked `tests/acceptance/P10/test_reviews_api.py` (22 tests, red by design), `set_time` may move `returned_at`; decisions rows [ ] Playwright spec `tests/acceptance/P10/reviews.acceptance.spec.ts` + testids in `docs/Tasks.md` [ ] phase P9 still green on both stacks (running)
+- Branch: claude/p10-f1-reviews · PR: none yet (to open, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: not yet (phase P9 python and java running) · first run before the stubs: P1 `test_booking_schema_matches_contract` red (python serves its schema from code), fixed by the stubs
+- Review: n.a. (P10 lane); PR #14 review-pending; PR #15 needs-fixes
+- Next: P10-F0-T1 last steps (UI spec, testids), then phase P9 green on both stacks, passes: true, task board, open the PR
+- Blocked: Fix #15 round 5 (card PR15-R5-1); tag p7-done (cloud cannot push tags)
+- Watch out: a contract change needs 2python stubs (P1 schema test compares the served schema); cold container: gen_proto before pip install, Maven 429 loops (also inside verify.py)
+- For the user: cards PR15-R5-1 (recommended A) and PR14-R2-2 (recommended A) in `.agents/state/INBOX.md`; tag `p7-done` at 83a3cc1
+
 ## 2026-12-30 08:02 · WIP P10-F0-T1: contracts · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P10, lane claude/p10-f1-reviews stacked on claude/p9-f1-listings: planner task P10-F0-T1
 - Status: in progress P10-F0-T1. Steps: [x] contracts booking.graphqls (submitReview, hideReview, Review, myReview, reviews, customerRating, hostEarnings, Vehicle rating fields with a resolvable key) + payment.proto (CaptureRequest host_id / share_base_cents, HOST_EARNING / PLATFORM_FEE rows, ListHostEarnings); supergraph composes [ ] stubs so `verify.py logic` stays green on both stacks [ ] locked tests/acceptance/P10 + testids + decisions rows [ ] phase P9 still green on both stacks

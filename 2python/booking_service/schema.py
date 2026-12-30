@@ -98,9 +98,54 @@ class VehicleClass(enum.Enum):
     TRUCK = "TRUCK"
 
 
-@strawberry.federation.type(keys=[Key(fields="id", resolvable=False)], description="Owned by the fleet subgraph; booking only references it by id.")
+@strawberry.enum(description="P10")
+class ReviewRole(enum.Enum):
+    CUSTOMER = "CUSTOMER"
+    HOST = "HOST"
+
+
+@strawberry.type(description="P10")
+class Review:
+    # P10-F0-T1: the contract only; written and read from P10-F1-T1 on.
+    id: strawberry.ID
+    author_role: ReviewRole = strawberry.field(description="Who wrote it: the customer or the host of the reservation.")
+    author: "User" = strawberry.field(description="Only displayName is public.")
+    stars: int
+    text: str | None = strawberry.field(description="Null when the author wrote no text.")
+    created_at: DateTime
+    public: bool = strawberry.field(description=(
+        "True when both sides have written theirs, or 14 days after returnedAt; false while it waits. A hidden review is never public."))
+
+
+@strawberry.type(description="P10: one returned reservation of the host's, as the ledger fixed it at the return.")
+class HostEarning:
+    # P10-F0-T1: the contract only; filled from P10-F4-T1 on.
+    reservation: "Reservation"
+    returned_at: DateTime
+    base_cents: int = strawberry.field(description="subtotalCents + lateFeeCents of the reservation (card D3).")
+    platform_fee_cents: int
+    earning_cents: int = strawberry.field(description="baseCents - platformFeeCents.")
+
+
+@strawberry.federation.type(keys=["id"], description=(
+    "Owned by the fleet subgraph. P10: booking adds the ratings; the gateway asks for many vehicles in one request, and booking answers\n"
+    "them with one query. All three fields are null when booking cannot answer: the search still works without ratings."))
 class Vehicle:
     id: strawberry.ID
+    # P10-F0-T1: the contract only; the ratings come with P10-F2-T1.
+    rating: float | None = strawberry.field(default=None, description=(
+        "P10: the average stars of the public customer reviews, rounded half up to one decimal; null when there are none (the UI shows New)."))
+    review_count: int | None = strawberry.field(default=None, description="P10: the number of public customer reviews.")
+
+    @strawberry.field(description=(
+        "P10: the public customer reviews, newest first (by createdAt, then id); first is 1 to 50 (default 10), after is the id of the last\n"
+        "review of the page before (unknown: an empty list)."))
+    def reviews(self, first: int | None = None, after: strawberry.ID | None = None) -> list[Review] | None:
+        return None
+
+    @classmethod
+    def resolve_reference(cls, id: strawberry.ID) -> "Vehicle":
+        return cls(id=id)
 
 
 @strawberry.federation.type(keys=[Key(fields="id", resolvable=False)], description="P7. Owned by the fleet subgraph; booking only references it by id.")
@@ -260,6 +305,13 @@ class Reservation:
         "P9: until when the host can accept a request; null when the reservation did not wait for the host."))
     cancelled_by_host: bool = strawberry.field(default=False, description="P9: true when the host cancelled it (hostCancelReservation).")
     address: strawberry.Private[str | None] = None
+    # P10-F0-T1: the contract only; filled from P10-F1-T1 (reviews) and P10-F3-T1 (customerRating) on.
+    my_review: Review | None = strawberry.field(default=None, description=(
+        "P10: the signed-in user's own review of this reservation, public or not; null when they have not written one."))
+    reviews: list[Review] = strawberry.field(default_factory=list, description="P10: the public reviews of this reservation (both sides), oldest first.")
+    customer_rating: float | None = strawberry.field(default=None, description=(
+        "P10: the customer's average stars from hosts' public reviews, one decimal; for the host of this reservation only (null for anyone\n"
+        "else), and null when the customer has no public review yet."))
 
     @strawberry.field(description=(
         "P9: the host's pick-up address, for the customer and the host of this reservation, and only while it is CONFIRMED, ACTIVE or\n"
@@ -840,6 +892,11 @@ class HostQuery(Query):
     async def host_reservations(self, info: Info) -> list[Reservation]:
         return await _list(info, models.Reservation.host_id == signed_in(info))
 
+    @strawberry.field(description="P10: the signed-in user's earnings as a host, one row per returned reservation of their vehicles, newest return first.")
+    async def host_earnings(self, info: Info) -> list[HostEarning]:
+        signed_in(info)
+        return []  # P10-F0-T1: the contract only; P10-F4-T1 reads the ledger
+
 
 @strawberry.type(name="Mutation")
 class HostMutation(Mutation):
@@ -870,4 +927,22 @@ class HostMutation(Mutation):
         return await _let_go(info, row)
 
 
-schema = Schema(query=HostQuery, mutation=HostMutation, config=StrawberryConfig(scalar_map=SCALAR_MAP))
+_NOT_YET = "P10-F0-T1: the contract only; reviews come with P10-F1-T1"
+
+
+@strawberry.type(name="Mutation")
+class ReviewMutation(HostMutation):
+    @strawberry.mutation(description=(
+        "P10: the customer (about the vehicle and its host) or the host (about the customer) of a COMPLETED reservation, within 14 days of\n"
+        "returnedAt (card D5). Once per side; it cannot be changed (card D4); of two at the same time exactly one is saved."))
+    async def submit_review(self, info: Info, confirmation_code: str, stars: int, text: str | None = None) -> Review:
+        signed_in(info)
+        raise business_error("CANNOT_REVIEW", _NOT_YET)
+
+    @strawberry.mutation(description="P10, ADMIN only (card D4): the review is never public again and no average counts it. Hiding it again changes nothing.")
+    async def hide_review(self, info: Info, review_id: strawberry.ID) -> Review:
+        signed_in(info)
+        raise business_error("REVIEW_NOT_FOUND", _NOT_YET)
+
+
+schema = Schema(query=HostQuery, mutation=ReviewMutation, types=[Vehicle], config=StrawberryConfig(scalar_map=SCALAR_MAP))

@@ -32,7 +32,7 @@
 #   LICENSE_EXPIRED        createReservation (P5): the licence on file expires before the pick-up date (the UTC date of
 #                          pickupAt). No licence date on file does not block. No vehicle is held.
 #   FORBIDDEN              a staff operation, signed in, but the token's role is not STAFF or ADMIN (P5)
-#   BAD_USER_INPUT         staffReservations with both arguments or with neither (P5)
+#   BAD_USER_INPUT         staffReservations with both arguments or with neither (P5); Vehicle.reviews with first outside 1 to 50 (P10)
 #   INVALID_READING        pickUp, returnVehicle (P5): odometer below 0, fuel outside 0 to 8, or a return odometer lower than
 #                          the one at pick-up. The status does not change.
 #   INVALID_TRANSITION     pickUp on a reservation that is not CONFIRMED; returnVehicle on one that is not ACTIVE (P5)
@@ -69,9 +69,9 @@
 # computed when read (card D6), from public reviews only.
 #
 # Host earnings (P10, cards D2, D3): at the return of a host's vehicle the capture also writes the host's share in the ledger:
-# PLATFORM_FEE = round(base * fee percent / 100) (half up), HOST_EARNING = base - PLATFORM_FEE, where base = the rent before tax
-# (days * dailyRateCents) plus the late fee. Fixed at that moment: a later fee percent never changes them. Tax, options and fees are
-# not shared. Cancelled, declined, expired and no-show reservations earn nothing. Reservation.payments never lists these two rows.
+# PLATFORM_FEE = round(base * fee percent / 100) (half up; payment-service's fee percent, default 20), HOST_EARNING = base -
+# PLATFORM_FEE, where base = subtotalCents + lateFeeCents: the rent before tax, after a weekly or monthly discount (a host vehicle has
+# no options and no fees, card D8), plus the late fee. Fixed at that moment: a later fee percent never changes them. Tax is not shared. Cancelled, declined, expired and no-show reservations earn nothing. Reservation.payments never lists these two rows.
 #
 # Staff operations: UNAUTHENTICATED, FORBIDDEN, BAD_USER_INPUT or INVALID_READING (the values alone), RESERVATION_NOT_FOUND
 # (any customer's reservation counts), INVALID_TRANSITION, INVALID_READING (a return odometer lower than the one at pick-up),
@@ -375,7 +375,7 @@ type Reservation @key(fields: "id") {
   "P10: the public reviews of this reservation (both sides), oldest first."
   reviews: [Review!]!
   """
-  P10: the customer's average stars from hosts' public reviews, one decimal; for the host of this reservation only (null for anyone
+  P10: the customer's average stars from hosts' public reviews, rounded half up to one decimal; for the host of this reservation only (null for anyone
   else), and null when the customer has no public review yet.
   """
   customerRating: Float
@@ -406,7 +406,7 @@ enum ReviewRole {
 type HostEarning {
   reservation: Reservation!
   returnedAt: DateTime!
-  "The rent before tax plus the late fee (card D3)."
+  "subtotalCents + lateFeeCents of the reservation (card D3)."
   baseCents: Int!
   platformFeeCents: Int!
   "baseCents - platformFeeCents."
@@ -464,11 +464,11 @@ them with one query. All three fields are null when booking cannot answer: the s
 """
 type Vehicle @key(fields: "id") {
   id: ID!
-  "P10: the average stars of the public customer reviews, one decimal; null when there are none (the UI shows New)."
+  "P10: the average stars of the public customer reviews, rounded half up to one decimal; null when there are none (the UI shows New)."
   rating: Float
   "P10: the number of public customer reviews."
   reviewCount: Int
-  "P10: the public customer reviews, newest first; first is 1 to 50 (default 10), after is the id of the last review of the page before."
+  "P10: the public customer reviews, newest first (by createdAt, then id); first is 1 to 50 (default 10), after is the id of the last review of the page before (unknown: an empty list)."
   reviews(first: Int, after: ID): [Review!]
 }
 

@@ -88,7 +88,7 @@ message CaptureRequest {
   int32 amount_cents = 4;
   // P10: the host of the vehicle; empty for a company vehicle (then no share is written).
   string host_id = 5;
-  // P10: the rent before tax plus the late fee (card D3); 0 to amount_cents. INVALID_ARGUMENT when outside, or when above 0
+  // P10: subtotal plus late fee of the reservation (card D3, booking.graphqls); 0 to amount_cents. INVALID_ARGUMENT when outside, or when above 0
   // without host_id.
   int32 share_base_cents = 6;
 }
