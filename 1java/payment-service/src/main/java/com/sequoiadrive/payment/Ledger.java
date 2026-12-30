@@ -62,6 +62,9 @@ public class Ledger {
         if (endOf(key) != null) {
             throw new NotPossibleException(key + " was voided before");
         }
+        if (clashes(key)) {
+            throw new KeyReusedException(key);
+        }
         if (declined) {
             return false;
         }
@@ -82,6 +85,9 @@ public class Ledger {
                 throw new KeyReusedException(key);
             }
             return done;
+        }
+        if (clashes(key)) {
+            throw new KeyReusedException(key);
         }
         int captured = 0;
         if (authorizationKey != null) {
@@ -106,6 +112,23 @@ public class Ledger {
         return row(key + ":charge") != null;
     }
 
+    /** A caller key and a derived key ("<key>:charge", "<key>:void") are never the same row, in either order (PR #14 round 4). */
+    private boolean clashes(String key) {
+        for (String[] derived : DERIVED) {
+            String suffix = derived[0], kind = derived[1];
+            LedgerEntry row = row(key + suffix);
+            if (row != null && (!row.getKind().equals(kind) || kind.equals("VOID") && !key.equals(row.getAuthorizationKey()))) {
+                return true;
+            }
+            if (key.endsWith(suffix) && row(key.substring(0, key.length() - suffix.length())) != null) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static final String[][] DERIVED = {{":charge", "CHARGE"}, {":void", "VOID"}};
+
     private static int amountOf(LedgerEntry row) {
         return row == null ? 0 : row.getAmountCents();
     }
@@ -129,6 +152,9 @@ public class Ledger {
                 throw new NotPossibleException(authorizationKey + " is captured");
             }
             return;
+        }
+        if (clashes(authorizationKey)) {
+            throw new KeyReusedException(authorizationKey);
         }
         em.persist(new LedgerEntry(authorizationKey + ":void", reservationId, "VOID", amountOf(authorized), authorizationKey, now));
     }

@@ -58,6 +58,11 @@
 - Done: merged the P7 lane (Fix #14 finding 1). Cards P9-D1/D2 = A built: blockDates takes any day from today on, at most 366 days a call, both stacks; ticked P9-F1-T1/T2, P9-F2-T1/T2, P9-F4-T3/T4. P9-F7-T1: parity OK, accept_vs_decline probe green on both stacks. P9 READY (self-check); PR #15 needs-review.
 - Decisions: the 366-day limit counts distinct days (docs/decisions.md).
 - Next: PC review of PR #14 and #15; P10 after PR #14 merges (phase gate).
+## 2026-12-30 · Claude Code cloud session (Linux container, scheduled continue, 00:55) · claude/p7-f1-pricing
+- Done: Fix #14 round 4 findings 1 and 2 (P2, derived ledger keys `<key>:void` / `<key>:charge` could be taken by a caller key), both stacks, red tests first; P7 phase check green on both stacks. parity.py not run (Maven 429 kept Java from building for the first 40 minutes)
+- Decisions: see docs/decisions.md (2026-12-30, payment ledger, derived keys)
+- Next: PC review of PR #14; card PR14-R2-2 for the user; P10 after PR #14 merges
+
 ## 2026-12-30 · Claude Code cloud session (Linux container, scheduled continue, 23:50) · claude/p7-f1-pricing
 - Done: Fix #14 round 3 finding 1 (P2): a charge-only Capture now claims its key; Authorize and Void with it are ALREADY_EXISTS, both stacks, red test each; phase P7 API green on both stacks (java without the known P3 burst test); PR #14 labelled needs-review. P9 lane left alone (another session, in progress).
 - Decisions: claim the key through the existing `<key>:charge` row, no new row (docs/decisions.md).

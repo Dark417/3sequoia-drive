@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-30 02:00 · Fix #15: round 2 findings 1 and 2 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9, PR #15 round 2 (1 P1, 1 P2): private pick-up points (`H-`) as a company drop-off; Admin `updateVehicle` on a host vehicle
+- Status: in progress Fix #15 round 2. Merged origin/claude/p7-f1-pricing (Fix #14 round 4, e10a6a8). Steps: [ ] finding 1: red tests both stacks, fix (drop-off read and hold refuse `H-` locations for a company vehicle) [ ] finding 2: red tests, fix (company-fleet mutations refuse host vehicles) [ ] verify.py phase P9 both stacks [ ] mark report, inbox, decisions, label needs-review
+- Branch: claude/p9-f1-listings · PR: #15 (needs-fixes, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: merge commit · not run yet
+- Review: needs-fixes (PR #15 round 2); PR #14 needs-review (round 4 fix)
+- Next: the steps above, in order
+- Blocked: P10 (phase gate) until PR #14 merges
+- Watch out: Maven Central 429 in a cold container: loop `./gradlew --max-workers=1 -q testClasses bootJar` with 90 s pauses
+- For the user: card PR14-R2-2 (`.agents/state/INBOX.md`, recommended A)
+
 ## 2026-12-30 00:53 · Fix #15: finding 1 · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P9, PR #15 finding 1 (P1): a host who turns instantBook off between the offer read and the hold got a CONFIRMED booking
 - Status: done. For a host vehicle createReservation reads the offer again after CreateHold and books on it (host rules again; a refusal releases the hold), both stacks, no contract change. Merged origin/claude/p7-f1-pricing (Fix #14 round 3, 07f1a8c). Report marked, inbox done, decisions row
@@ -453,6 +464,28 @@
 - Next: P9-F0-T1 step 1, contracts
 - Blocked: none
 - Watch out: at most two unmerged phases on this branch (P7 and P9); contracts/ and tests/acceptance/** lock with the F0-T1 commit; two scheduled sessions may run at once: fetch before every commit
+## 2026-12-30 01:58 · Fix #14: round 4 findings 1 and 2 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P7, PR #14 round 4 (0 P1, 2 P2): caller keys must never collide with derived keys (`<key>:charge`, `<key>:void`)
+- Status: done. `_clashes` (`ledger.py`) / `clashes` (`Ledger.java`): Authorize, Capture and Void refuse a key (ALREADY_EXISTS) that would share a row with a derived key, in either order; a python Capture retry matches rows by key and kind (Java already did). Report marked fixed, inbox done, decisions row
+- Branch: claude/p7-f1-pricing · PR: #14 (needs-review) · Base: main@e29fad5
+- Verified: this commit · red before the fix: `test_ledger.py::test_a_caller_key_never_takes_a_derived_void_key`, `...test_a_capture_retry_matches_key_and_kind`, `LedgerTest` (same two) · `python scripts/verify.py logic` → green · `UI_PORT=5174 python scripts/verify.py phase P7` → green · `STACK=java UI_PORT=5174 python scripts/verify.py phase P7` → green (api + browser, burst test included)
+- Review: needs-review (PR #14, round 4 fix); PR #15 needs-review
+- Next: PC reviews PR #14 (or merge on green after 60 minutes without a review, AGENTS.md 8). Then merge this lane into claude/p9-f1-listings, change PR #15 base to main after #14 merges. P10 after that (phase gate)
+- Blocked: P10 (phase gate) until PR #14 merges
+- Watch out: Maven Central 429 in a cold container: loop `./gradlew --max-workers=1 -q testClasses bootJar` with 90 s pauses; it took about 40 minutes this time
+- For the user: card PR14-R2-2 (`.agents/state/INBOX.md`, recommended A)
+
+## 2026-12-30 01:40 · Fix #14: round 4 findings 1 and 2 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P7, PR #14 round 4 (0 P1, 2 P2): caller keys must never collide with derived keys (`<key>:charge`, `<key>:void`)
+- Status: in progress Fix #14 round 4. Steps: [x] red tests python (`test_ledger.py`) [x] fix python `ledger.py` (`_clashes`; Capture retry matches key and kind) [x] tests + fix java `Ledger.java` written (not compiled: Maven 429) [ ] unit tests both stacks [ ] verify.py phase P7 both stacks [ ] mark report, inbox, decisions row, label needs-review
+- Branch: claude/p7-f1-pricing · PR: #14 (needs-fixes) · Base: main@e29fad5
+- Verified: python `tests/unit/test_ledger.py` 7 passed (2 red before the fix); java not built
+- Review: needs-fixes (Codex round 4)
+- Next: the steps above, in order
+- Blocked: P10 (phase gate) until PR #14 merges; java build depends on Maven Central (429 in this container at 01:00-01:30 UTC)
+- Watch out: Maven Central 429 in a cold container: loop `./gradlew --max-workers=1 -q testClasses bootJar` with long pauses
+- For the user: card PR14-R2-2 (`.agents/state/INBOX.md`, recommended A)
+
 ## 2026-12-30 01:05 · Fix #14: round 3 finding 1 · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P7, PR #14 round 3 finding 1 (P2): a Capture without an authorization did not claim its own key
 - Status: done. Authorize and Void refuse (ALREADY_EXISTS) a key whose `<key>:charge` row is there, on both stacks (`ledger.py` `_charged_under`, `Ledger.java` `chargedUnder`). No new ledger row. Report marked fixed, inbox entry done, decisions row

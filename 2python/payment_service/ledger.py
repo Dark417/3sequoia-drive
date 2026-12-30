@@ -46,6 +46,20 @@ async def _charged_under(session: AsyncSession, key: str) -> bool:
     return await _row(session, f"{key}:charge") is not None
 
 
+DERIVED = {":charge": "CHARGE", ":void": "VOID"}
+
+
+async def _clashes(session: AsyncSession, key: str) -> bool:
+    """A caller key and a derived key ("<key>:charge", "<key>:void") are never the same row, in either order (PR #14 round 4)."""
+    for suffix, kind in DERIVED.items():
+        row = await _row(session, key + suffix)
+        if row is not None and (row.kind != kind or kind == "VOID" and row.authorization_key != key):
+            return True
+        if key.endswith(suffix) and await _row(session, key[: -len(suffix)]) is not None:
+            return True
+    return False
+
+
 async def _end_of(session: AsyncSession, authorization_key: str) -> LedgerEntry | None:
     return await session.scalar(select(LedgerEntry).where(LedgerEntry.authorization_key == authorization_key, LedgerEntry.kind.in_(ENDS)))
 
@@ -62,6 +76,8 @@ async def authorize(sessions: async_sessionmaker[AsyncSession], key: str, reserv
             raise KeyReusedError(key)
         if await _end_of(session, key) is not None:
             raise NotPossibleError(f"{key} was voided before")
+        if await _clashes(session, key):
+            raise KeyReusedError(key)
         if declined:
             return False
         session.add(LedgerEntry(key=key, reservation_id=reservation_id, kind="AUTHORIZE", amount_cents=amount_cents, created_at=now))
@@ -76,10 +92,12 @@ async def capture(sessions: async_sessionmaker[AsyncSession], key: str, reservat
         rows = (await session.scalars(select(LedgerEntry).where(LedgerEntry.key.in_((key, charge_key))))).all()
         if rows:
             done = {r.kind: r.amount_cents for r in rows}
-            if (sum(done.values()) != amount_cents or not done.keys() <= {"CAPTURE", "CHARGE"}
+            if (sum(done.values()) != amount_cents or any((r.key, r.kind) not in ((key, "CAPTURE"), (charge_key, "CHARGE")) for r in rows)
                     or any((r.reservation_id, r.authorization_key) != (reservation_id, authorization_key) for r in rows)):
                 raise KeyReusedError(key)
             return done.get("CAPTURE", 0), done.get("CHARGE", 0)
+        if await _clashes(session, key):
+            raise KeyReusedError(key)
         captured = 0
         if authorization_key is not None:
             authorized = await _row(session, authorization_key)
@@ -110,6 +128,8 @@ async def void(sessions: async_sessionmaker[AsyncSession], authorization_key: st
             if end.kind == "CAPTURE":
                 raise NotPossibleError(f"{authorization_key} is captured")
             return
+        if await _clashes(session, authorization_key):
+            raise KeyReusedError(authorization_key)
         session.add(LedgerEntry(key=f"{authorization_key}:void", reservation_id=reservation_id, kind="VOID",
                                 amount_cents=authorized.amount_cents if authorized else 0, authorization_key=authorization_key, created_at=now))
 

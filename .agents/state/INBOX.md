@@ -11,6 +11,14 @@
 - 2 (P2): Admin `updateVehicle` accepts a host vehicle, so a later `updateHostVehicle` can rewrite a shared company branch. Refuse host vehicles there; check the location belongs to the vehicle before editing it.
 - Verify each (a red test first), fix on both stacks, one commit `Fix #15: <finding>` each. Mark the findings in the report, then label PR #15 `needs-review` again.
 
+## 2026-12-29 19:29 · from PC review job (Codex) · done (Fix #14: round 4 findings 1 and 2)
+
+**Fix these first** (PR #14, P7, round 4): `reports/review/Codex Review PR14 2026-12-29 Round 4.md`, 0 P1, 2 P2.
+
+- 1 (P2): a caller key `K:void` collides with the derived void key of `K`, so that authorization can never be voided. Refuse a key whose derived keys are taken (or the reverse); map the conflict in `Void` to a gRPC error.
+- 2 (P2): a Capture with request key `K:charge` is taken as a retry of the derived CHARGE row of `K`. Match retries on key and row kind; else `ALREADY_EXISTS`.
+- Verify each (a red test first), fix on both stacks, one commit `Fix #14: <finding>` each. Mark the findings in the report, then label PR #14 `needs-review` again.
+
 ## 2026-12-29 18:35 · from PC review job (Codex) · done (Fix #15: finding 1)
 
 **Fix these first** (PR #15, P9, round 1): `reports/review/Codex Review PR15 2026-12-29.md`, 1 P1.
