@@ -516,14 +516,14 @@ public class BookingFetchers {
     @DgsMutation
     public Reservation acceptReservation(@InputArgument("confirmationCode") String confirmationCode, DgsDataFetchingEnvironment dfe) {
         Reservation row = reservations.findForHost(confirmationCode, signedIn(dfe));
-        return reservations.hostChanges(row, ReservationStatus.PENDING, ReservationStatus.CONFIRMED, false, false, clock.instant())
+        return reservations.hostChanges(row, ReservationStatus.PENDING, ReservationStatus.CONFIRMED, false, false, clock::instant)
                 .orElseThrow(BookingFetchers::cannotAccept);
     }
 
     @DgsMutation
     public Reservation declineReservation(@InputArgument("confirmationCode") String confirmationCode, DgsDataFetchingEnvironment dfe) {
         Reservation row = reservations.findForHost(confirmationCode, signedIn(dfe));
-        return letGo(reservations.hostChanges(row, ReservationStatus.PENDING, ReservationStatus.DECLINED, true, false, clock.instant())
+        return letGo(reservations.hostChanges(row, ReservationStatus.PENDING, ReservationStatus.DECLINED, true, false, clock::instant)
                 .orElseThrow(BookingFetchers::cannotAccept));
     }
 
@@ -531,7 +531,7 @@ public class BookingFetchers {
     @DgsMutation
     public Reservation hostCancelReservation(@InputArgument("confirmationCode") String confirmationCode, DgsDataFetchingEnvironment dfe) {
         Reservation row = reservations.findForHost(confirmationCode, signedIn(dfe));
-        return letGo(reservations.hostChanges(row, ReservationStatus.CONFIRMED, ReservationStatus.CANCELLED, true, true, clock.instant())
+        return letGo(reservations.hostChanges(row, ReservationStatus.CONFIRMED, ReservationStatus.CANCELLED, true, true, clock::instant)
                 .orElseThrow(() -> new BusinessException("CANNOT_CANCEL", "only a confirmed reservation before pickup can be cancelled")));
     }
 

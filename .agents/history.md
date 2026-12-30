@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-30 04:40 · cloud session (scheduled continue) · Fix #15 round 4
+- Done: merged origin/claude/p7-f1-pricing (Fix #14 round 5) into the P9 lane; Fix #15 round 4 finding 1 (host answers read the clock after the write lock), both stacks, phase P9 green on both.
+- Decisions: python takes the lock with an unchanged write of the row; java reads the clock inside the IMMEDIATE transaction (`docs/decisions.md`).
+- Next: PC review of PR #14 and #15; then merge order #14, then #15 (base to main); P10 after the phase gate.
+
 ## 2026-12-30 · Claude Code cloud session (Linux container, scheduled continue, 00:55) · claude/p9-f1-listings
 - Done: merged Fix #14 round 4 into this lane; Fix #15 round 2 findings 1 (P1, private pick-up point as a company drop-off) and 2 (P2, Admin updateVehicle on a host vehicle), both stacks, red tests first; phase P9 green on both stacks, parity.py OK
 - Decisions: see docs/decisions.md (2026-12-30, host pick-up points; company fleet vs host vehicles)

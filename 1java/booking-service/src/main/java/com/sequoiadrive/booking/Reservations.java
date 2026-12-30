@@ -190,10 +190,12 @@ public class Reservations {
     /**
      * P9, one conditional update (P9 Plan section 2): `from` to `to`, as the row is now; empty when another change won. From PENDING only
      * before expiresAt (the time decides, not the job), from CONFIRMED only before pickupAt. {@code letGo}: the authorization is to be given
-     * back ({@link Pending}); {@code byHost}: cancelledByHost.
+     * back ({@link Pending}); {@code byHost}: cancelledByHost. {@code clock} is read inside the transaction, once the write lock (BEGIN
+     * IMMEDIATE) is there (PR #15 round 4).
      */
-    public Optional<Reservation> hostChanges(Reservation row, ReservationStatus from, ReservationStatus to, boolean letGo, boolean byHost, Instant now) {
+    public Optional<Reservation> hostChanges(Reservation row, ReservationStatus from, ReservationStatus to, boolean letGo, boolean byHost, Supplier<Instant> clock) {
         return tx.execute(status -> {
+            Instant now = clock.get(); // here the waits for a pooled connection and for the write lock are over
             int updated = em.createQuery("update Reservation r set"
                             + (letGo ? " r.paymentPending = case when r.authorizationKey is null then false else true end," : "")
                             + (byHost ? " r.cancelledByHost = true," : "")

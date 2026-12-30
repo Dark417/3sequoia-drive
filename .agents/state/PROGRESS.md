@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-30 04:40 · Fix #15: round 4 finding 1 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P9, PR #15 round 4 (0 P1, 1 P2): host accept / decline / cancel read the time only once the write lock is there
+- Status: done. `_host_changes` (`schema.py`) writes the row unchanged first (the lock), then reads the clock; `Reservations.hostChanges` reads a `Supplier<Instant>` inside the BEGIN IMMEDIATE transaction. Merged origin/claude/p7-f1-pricing (Fix #14 round 5). Report marked fixed, inbox done, decisions row
+- Branch: claude/p9-f1-listings · PR: #15 (needs-review, base claude/p7-f1-pricing) · Base: main@e29fad5
+- Verified: this commit · red before the fix on both stacks (3 cases each) · `UI_PORT=5174 python scripts/verify.py phase P9` → green (python) · `STACK=java UI_PORT=5174 python scripts/verify.py phase P9` → green
+- Review: needs-review (PR #15 round 4 fix, PR #14 round 5 fix)
+- Next: PC reviews PR #14 and #15; after PR #14 merges: merge origin/main in, PR #15 base to main. P10 after that (phase gate)
+- Blocked: P10 (phase gate) until PR #14 merges
+- Watch out: Maven Central 429 in a cold container: loop `./gradlew --no-daemon --max-workers=1 testClasses bootJar` until no 429 (it caches a bit more each try); a cold container needs `pip install grpcio-tools` and `scripts/gen_proto.py` before `pip install -e 2python`
+- For the user: card PR14-R2-2 (`.agents/state/INBOX.md`, recommended A)
+
 ## 2026-12-30 04:05 · WIP Fix #15: round 4 finding 1 · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P9, PR #15 round 4 (0 P1, 1 P2): host accept / decline / cancel read the time only once the write lock is there
 - Status: in progress Fix #15 round 4. Steps: [x] merge origin/claude/p7-f1-pricing (Fix #14 round 5) [x] red test python + java [x] fix `schema.py` `_host_changes` (python green) [ ] fix `Reservations.hostChanges` + java unit [ ] verify.py phase P9 [ ] report, inbox, decisions, label needs-review
