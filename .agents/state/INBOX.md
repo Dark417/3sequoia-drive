@@ -3,6 +3,14 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-30 07:58 · from scheduled merge check (cloud, for the user) · open
+
+PR #14 (P7) is merged without a PC review (83a3cc1): `needs-review` since 06:52 UTC, no review after 60 minutes, CI green, phase P7 green on both stacks. Labelled `review-pending`.
+
+1. Needs PC: review PR #14 round 8 (since b9e0c26, the round 7 fix); findings go in this lane's inbox as `Fix #14: ...` tasks.
+2. Needs PC or planning chat: tag `p7-done` at 83a3cc1 (a cloud session cannot push tags).
+3. Done here: origin/main merged into claude/p9-f1-listings (c8ad6b4); PR #15 reopened (GitHub closed it when its base merged) and its base changed to `main`.
+
 ## 2026-12-29 23:45 · from PC review job (Codex) · open
 
 **Fix these first** (PR #15, P9, round 5): `reports/review/Codex Review PR15 2026-12-29 Round 5.md`, 1 P1, 0 P2.
