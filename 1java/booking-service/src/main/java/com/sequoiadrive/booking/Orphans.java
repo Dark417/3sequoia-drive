@@ -34,6 +34,11 @@ public class Orphans implements SmartLifecycle {
     private final Clock clock;
     private final long everySeconds;
     private volatile ScheduledExecutorService job;
+    /**
+     * Where the next round of {@link #voidAuthorizations} begins: the page it was at when the last one stopped, "" after the end (PR #14
+     * round 7). Without it, the authorizations still in use at the start of the list used up every round, and the orphans after them stayed.
+     */
+    private volatile String voidPage = "";
 
     Orphans(Reservations reservations, FleetClient fleet, PaymentClient payments, Clock clock, @Value("${orphans.every-seconds}") long everySeconds) {
         this.reservations = reservations;
@@ -71,9 +76,10 @@ public class Orphans implements SmartLifecycle {
     int voidAuthorizations(Duration roundTime) {
         long stopAt = System.nanoTime() + roundTime.toNanos();
         int voided = 0;
-        String page = "";
+        String page = voidPage;
         do {
             // payment first, then our own rows, for the same reason as above
+            voidPage = page; // a stop inside this page lists it again: what was given back is no longer in it
             PaymentClient.OpenPage found = payments.openAuthorizations(clock.instant().minus(OLDER_THAN), page);
             Set<String> reliedOn = reservations.reliedOnAuthorizations(
                     found.authorizations().stream().map(OpenAuthorization::getReservationId).collect(Collectors.toSet()));
@@ -88,6 +94,7 @@ public class Orphans implements SmartLifecycle {
                 voided++;
             }
             page = found.next();
+            voidPage = page; // "" after the end: the next round starts again from the beginning
         } while (!page.isEmpty() && System.nanoTime() - stopAt < 0);
         return voided;
     }

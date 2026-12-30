@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-30 · cloud session (scheduled continue, 06:52) · claude/p7-f1-pricing + claude/p9-f1-listings
+- Done: Fix #14 round 7 finding 1 (the hourly authorization clean-up keeps its page across rounds), both stacks, red tests first, phase P7 green on both.
+- Decisions: see docs/decisions.md (PR #14 round 7); PR #15 round 5 P1 confirmed in the code and carded (PR15-R5-1), not fixed: a product choice.
+- Next: PC review of PR #14; user answers PR15-R5-1 and PR14-R2-2.
+
 ## 2026-12-30 05:20 · cloud session (scheduled continue) · claude/p7-f1-pricing
 - Done: Fix #14 round 6 finding 1 (a derived ledger key is never one a caller used), both stacks, phase P7 green on both.
 - Decisions: `_used` / `used` also guards the `:void` twin of the reported `:charge` case (`docs/decisions.md`).

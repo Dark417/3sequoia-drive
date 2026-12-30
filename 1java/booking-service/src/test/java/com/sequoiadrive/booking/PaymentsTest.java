@@ -262,6 +262,18 @@ class PaymentsTest {
     }
 
     @Test
+    void theNextRoundGoesOnWhereTheLastOneStopped() { // PR #14 round 7: those in use at the start must not use up every round
+        book(null); // the first page: in use
+        BANK.rows.add(new FakePayments.Row("gone:auth:1", "gone", com.sequoiadrive.payment.v1.EntryKind.AUTHORIZE, 100, null));
+        assertEquals(0, orphans.voidAuthorizations(Duration.ZERO));
+        assertEquals(1, orphans.voidAuthorizations(Orphans.ROUND_TIME));
+        assertEquals(List.of("", "1", "2"), BANK.pages, "the second round begins at the second page");
+        assertEquals(0, orphans.voidAuthorizations(Duration.ZERO));
+        assertEquals("", BANK.pages.get(3), "after the end: the start again");
+        assertEquals(0, orphans.voidAuthorizations(Orphans.ROUND_TIME)); // to the end, so the next test starts at the beginning
+    }
+
+    @Test
     void aMoveThatGotLostIsMadeByTheJobAndItsHoldIsNoOrphan() {
         Reservation booked = book("2");
         assertEquals("2", booked.oneWayTo());

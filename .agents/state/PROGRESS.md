@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-30 06:52 · Fix #14: round 7 finding 1 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P7, PR #14 round 7 (0 P1, 1 P2): the hourly authorization clean-up goes on where the last round stopped, so in-use authorizations at the start of the list cannot use up every round
+- Status: done. `orphans.Page` (python) / `Orphans.voidPage` (java): a round begins at the page the last one stopped in (that page is listed again), and starts at the beginning after the end. Report marked fixed, inbox done, decisions row. The hold scan (`release_orphans`) has the same shape and is unchanged (not in the finding)
+- Branch: claude/p7-f1-pricing · PR: #14 (needs-review) · Base: main@e29fad5
+- Verified: this commit · red before the fix: `test_booking_payments.py::test_the_next_round_goes_on_where_the_last_one_stopped`, `PaymentsTest.theNextRoundGoesOnWhereTheLastOneStopped` · `UI_PORT=5174 python scripts/verify.py phase P7` → green (python) · `STACK=java UI_PORT=5174 python scripts/verify.py phase P7` → green
+- Review: needs-review (PR #14 round 7 fix)
+- Next: merge claude/p7-f1-pricing into claude/p9-f1-listings; PR #15 round 5 P1 waits for card PR15-R5-1; PC reviews PR #14; after PR #14 merges: merge origin/main into the P9 lane, PR #15 base to main; P10 after the phase gate
+- Blocked: Fix #15 round 5 (card PR15-R5-1, product choice); P10 (phase gate) until PR #14 merges
+- Watch out: Maven Central 429 in a cold container: loop gradle (`testClasses bootJar`, `--no-daemon --max-workers=1`) until no 429, about 40 min; the Bash tool stops a command after 10 min, so run phase checks with nohup; `Orphans` is one Spring bean shared by the tests of `PaymentsTest`: a test that stops a round mid-list leaves `voidPage` for the next one
+- For the user: card PR14-R2-2 (`.agents/state/INBOX.md`, recommended A)
+
 ## 2026-12-30 05:20 · Fix #14: round 6 finding 1 · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P7, PR #14 round 6 (0 P1, 1 P2): a derived key ("<key>:charge", "<key>:void") is never written when a caller already used it as its own key
 - Status: done. `_used` (`ledger.py`) / `used` (`Ledger.java`): Capture refuses to write `<key>:charge`, Void `<key>:void`, when a caller used that key (a row, a Capture without an authorization, a Void): ALREADY_EXISTS, nothing written. Report marked fixed, inbox done, decisions row
