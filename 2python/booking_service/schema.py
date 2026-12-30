@@ -124,7 +124,6 @@ class Review:
 
 @strawberry.type(description="P10: one returned reservation of the host's, as the ledger fixed it at the return.")
 class HostEarning:
-    # P10-F0-T1: the contract only; filled from P10-F4-T1 on.
     reservation: "Reservation"
     returned_at: DateTime
     base_cents: int = strawberry.field(description="subtotalCents + lateFeeCents of the reservation (card D3).")
@@ -379,7 +378,8 @@ class Reservation:
     ))
     async def payments(self, info: Info) -> list[Payment] | None:
         try:
-            return [Payment(kind=PAYMENT_KINDS[e.kind], amount_cents=e.amount_cents, at=e.at) for e in await info.context["payments"].entries(self.id)]
+            return [Payment(kind=PAYMENT_KINDS[e.kind], amount_cents=e.amount_cents, at=e.at) for e in await info.context["payments"].entries(self.id)
+                    if e.kind in PAYMENT_KINDS]  # P10: never the host's share (HOST_EARNING, PLATFORM_FEE)
         except PaymentError:
             log.warning("ListEntries failed for reservation %s", self.id, exc_info=True)
             return None
@@ -945,8 +945,25 @@ class HostQuery(Query):
 
     @strawberry.field(description="P10: the signed-in user's earnings as a host, one row per returned reservation of their vehicles, newest return first.")
     async def host_earnings(self, info: Info) -> list[HostEarning]:
-        signed_in(info)
-        return []  # P10-F0-T1: the contract only; P10-F4-T1 reads the ledger
+        host_id = signed_in(info)
+        shares, page = [], ""
+        try:
+            while True:  # the ledger's pages, newest capture first
+                found, page = await info.context["payments"].host_earnings(host_id, page)
+                shares += found
+                if not page:
+                    break
+        except PaymentError as e:  # no code, as when fleet is down: the earnings are only in the ledger
+            raise GraphQLError(f"payment-service could not list the earnings: {e}") from None
+        if not shares:
+            return []
+        stmt = select(models.Reservation).where(models.Reservation.id.in_({s.reservation_id for s in shares}), models.Reservation.host_id == host_id)
+        async with info.context["session_factory"]() as session:
+            rows = {r.id: r for r in (await session.scalars(stmt)).all()}
+        earned = [HostEarning(reservation=Reservation.from_model(rows[s.reservation_id]), returned_at=rows[s.reservation_id].returned_at,
+                              base_cents=s.platform_fee_cents + s.host_earning_cents, platform_fee_cents=s.platform_fee_cents,
+                              earning_cents=s.host_earning_cents) for s in shares if s.reservation_id in rows]
+        return sorted(earned, key=lambda e: (e.returned_at, e.reservation.id), reverse=True)
 
 
 @strawberry.type(name="Mutation")

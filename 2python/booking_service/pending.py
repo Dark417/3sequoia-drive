@@ -50,7 +50,8 @@ async def _pay(payments: PaymentClient, row: Reservation) -> bool:
         return False
     try:
         if row.status == "COMPLETED":
-            await payments.capture(f"{row.id}:capture", row.id, row.authorization_key or "", row.final_total_cents, CALL_SECONDS)
+            await payments.capture(f"{row.id}:capture", row.id, row.authorization_key or "", row.final_total_cents, CALL_SECONDS,
+                                   *host_share(row))
         else:
             await payments.void(row.authorization_key, row.id, CALL_SECONDS)
         return True
@@ -59,6 +60,14 @@ async def _pay(payments: PaymentClient, row: Reservation) -> bool:
         log.log(logging.WARNING if isinstance(e, PaymentUnreachableError) else logging.ERROR,
                 "the payment of reservation %s (%s) is not settled; next try within a minute", row.id, row.status, exc_info=True)
         return False
+
+
+def host_share(row: Reservation) -> tuple[str, int]:
+    """P10, card D3: the host and the share base, the rent before tax plus the late fee; ("", 0) for a company vehicle. The same
+    numbers on every try, so a capture made again is the same capture."""
+    if row.host_id is None:
+        return "", 0
+    return row.host_id, row.subtotal_cents + (row.late_fee_cents or 0)
 
 
 async def _note(sessions: async_sessionmaker[AsyncSession], row: Reservation, done: dict[str, bool]) -> Reservation:

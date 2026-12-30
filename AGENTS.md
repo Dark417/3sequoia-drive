@@ -91,6 +91,7 @@ These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
 - `SEED_STAFF_EMAIL`: `user-service` makes that registered account `STAFF` when it starts (`APP_ENV=local` only, which `dev.py` sets). `verify.py phase P5` and later set it themselves.
 - `SEED_ADMIN_EMAIL` (P6): the same for `ADMIN`, from `CUSTOMER` or `STAFF`. `verify.py phase P6` and later set it themselves. `fleet-service` needs `JWT_SECRET` from P6 on (`dev.py` sets it).
 - `NO_SHOW_GRACE_HOURS` (default `24`, whole hours, `0` allowed): how long after the pick-up time `booking-service` marks a reservation `NO_SHOW`.
+- `PLATFORM_FEE_PERCENT` (P10, default `20`, whole number `0` to `100`): the platform's share of a host's rent, read by `payment-service` at start and fixed in the ledger at each return (card D2); anything else refuses to start.
 - gRPC ports and targets: `FLEET_GRPC_PORT` / `FLEET_GRPC_TARGET` (50063 python, 50053 java), `USER_GRPC_PORT` / `USER_GRPC_TARGET` (50062 python, 50052 java), `PAYMENT_GRPC_PORT` / `PAYMENT_GRPC_TARGET` (50065 python, 50055 java, from P7); `dev.py` sets them.
 
 ## 5. Architecture Guardrails

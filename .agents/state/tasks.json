@@ -2186,9 +2186,9 @@
       ],
       "spec": "docs/Tasks.md#p10-f4-t1",
       "check": "P10 的收入测试；账本不变量",
-      "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges. 2026-12-30 (cloud): done. payment-service: ledger_entries.host_id (added to old tables by add_missing_columns), Capture writes <key>:fee then <key>:host in its BEGIN IMMEDIATE transaction when share_base_cents > 0 (fee = (base*pct+50)//100, earning = base - fee), a replay must match host and base or ALREADY_EXISTS, :host/:fee join DERIVED so a caller never uses them; ListHostEarnings pages by id, newest first, two queries a page; PLATFORM_FEE_PERCENT (default 20). booking: pending.host_share sends host_id and subtotal + late fee on every capture try; hostEarnings reads every page, joins its own reservations of this host, newest return first; Reservation.payments drops the two kinds. Checks: unit test_ledger.py (+6), test_payment_base.py (+1 old-table test); 4 of 4 F4 acceptance tests; verify.py green; phase P9 --api-only green."
     },
     {
       "id": "P10-F4-T2",

@@ -24,7 +24,23 @@ async def test_only_healthz_is_served(tmp_path, monkeypatch):
     with closing(sqlite3.connect(file)) as db:
         columns = [(name, kind, required) for _, name, kind, required, *_ in db.execute("PRAGMA table_info(ledger_entries)")]
     assert columns == [("id", "INTEGER", 1), ("entry_key", "VARCHAR", 1), ("reservation_id", "VARCHAR", 1), ("kind", "VARCHAR", 1),
-                       ("amount_cents", "INTEGER", 1), ("authorization_key", "VARCHAR", 0), ("created_at", "DATETIME", 1)]
+                       ("amount_cents", "INTEGER", 1), ("authorization_key", "VARCHAR", 0), ("created_at", "DATETIME", 1),
+                       ("host_id", "VARCHAR", 0)]  # P10-F4-T1, added at the end
+
+
+async def test_a_ledger_from_p7_gets_the_host_column(tmp_path):
+    """P10-F4-T1: init_db adds host_id (null) to a table created before P10; the old rows stay as they were."""
+    file = tmp_path / "old.db"
+    with closing(sqlite3.connect(file)) as db:
+        db.execute("CREATE TABLE ledger_entries (id INTEGER NOT NULL PRIMARY KEY, entry_key VARCHAR NOT NULL UNIQUE, reservation_id VARCHAR NOT NULL,"
+                   " kind VARCHAR NOT NULL, amount_cents INTEGER NOT NULL, authorization_key VARCHAR, created_at DATETIME NOT NULL)")
+        db.execute("INSERT INTO ledger_entries VALUES (1, 'a', 'r', 'AUTHORIZE', 100, NULL, '2030-01-01 00:00:00.000000')")
+        db.commit()
+    engine = make_engine(f"sqlite+aiosqlite:///{file.as_posix()}")
+    await init_db(engine)
+    await engine.dispose()
+    with closing(sqlite3.connect(file)) as db:
+        assert db.execute("SELECT entry_key, host_id FROM ledger_entries").fetchall() == [("a", None)]
 
 
 @pytest.fixture
