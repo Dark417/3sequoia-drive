@@ -770,10 +770,7 @@ public class BookingFetchers {
     }
 
     // _entities: an unknown id, another customer's, or nobody signed in gives null for that representation, not an error.
-    /**
-     * P10: the Vehicle fields booking adds (rating, reviewCount, reviews). Until P10-F2-T2 all three are null, which booking.graphqls
-     * allows ("null when booking cannot answer"): the vehicle pages work, and show New.
-     */
+    /** P10: the Vehicle fields booking adds (rating, reviewCount, reviews); the first two of many vehicles in one GROUP BY (card D6). */
     @DgsEntityFetcher(name = "Vehicle")
     public Vehicle vehicleEntity(Map<String, Object> representation) {
         return new Vehicle((String) representation.get("id"));
@@ -781,6 +778,40 @@ public class BookingFetchers {
 
     /** GraphQL type {@code Vehicle} as booking extends it (P10); its simple name is how DGS tells the entity's type. */
     public record Vehicle(String id) {}
+
+    private static java.util.concurrent.CompletableFuture<Reviews.Rating> rating(DgsDataFetchingEnvironment env) {
+        Vehicle v = env.getSource();
+        return env.<String, Reviews.Rating>getDataLoader(RatingsLoader.NAME).load(v.id());
+    }
+
+    @DgsData(parentType = "Vehicle", field = "rating")
+    public java.util.concurrent.CompletableFuture<Double> vehicleRating(DgsDataFetchingEnvironment env) {
+        return rating(env).thenApply(Reviews.Rating::rating);
+    }
+
+    @DgsData(parentType = "Vehicle", field = "reviewCount")
+    public java.util.concurrent.CompletableFuture<Integer> vehicleReviewCount(DgsDataFetchingEnvironment env) {
+        return rating(env).thenApply(Reviews.Rating::count);
+    }
+
+    /** P10: the public customer reviews, newest first; first is 1 to 50 (default 10); after an unknown or non-canonical id: none. */
+    @DgsData(parentType = "Vehicle", field = "reviews")
+    public List<Review> vehicleReviews(@InputArgument("first") Integer first, @InputArgument("after") String after, DgsDataFetchingEnvironment env) {
+        int size = first == null ? 10 : first;
+        if (size < 1 || size > 50) {
+            throw new BusinessException("BAD_USER_INPUT", "first is 1 to 50");
+        }
+        Long afterId = null;
+        if (after != null) {
+            var parsed = Ids.parse(after);
+            if (parsed.isEmpty()) {
+                return List.of();
+            }
+            afterId = parsed.getAsLong();
+        }
+        Vehicle v = env.getSource();
+        return reviews.ofVehicle(v.id(), clock.instant(), size, afterId).stream().map(r -> Review.of(r, true)).toList();
+    }
 
     @DgsEntityFetcher(name = "Reservation")
     public Reservation reservationEntity(Map<String, Object> representation, DgsDataFetchingEnvironment dfe) {

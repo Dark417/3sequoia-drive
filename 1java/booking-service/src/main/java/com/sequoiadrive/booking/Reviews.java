@@ -3,10 +3,15 @@ package com.sequoiadrive.booking;
 import com.sequoiadrive.common.BusinessException;
 import com.sequoiadrive.common.Ids;
 import jakarta.persistence.EntityManager;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -69,6 +74,62 @@ public class Reviews {
             return true;
         }
         return ofReservation.stream().map(ReviewRow::getAuthorRole).collect(Collectors.toSet()).size() == 2;
+    }
+
+    /**
+     * {@link #isPublic} as a WHERE clause, for a customer review {@code r} joined with its reservation {@code res} (card D6: computed when
+     * read). Change both together.
+     */
+    private static final String PUBLIC_CUSTOMER_REVIEW = "r.authorRole = 'CUSTOMER' and r.hidden = false and (res.hostId is null"
+            + " or res.returnedAt is null or res.returnedAt <= :cutoff"
+            + " or exists (select 1 from ReviewRow h where h.reservationId = r.reservationId and h.authorRole = 'HOST'))";
+    private static final String PUBLIC_OF_VEHICLES = "from ReviewRow r, Reservation res where res.id = r.reservationId and "
+            + PUBLIC_CUSTOMER_REVIEW;
+
+    /** GraphQL Vehicle's rating (null: no public review, the UI shows New) and reviewCount. */
+    public record Rating(Double rating, int count) {}
+
+    /** Average stars rounded half up to one decimal; null when there are none. */
+    static Double average(long total, long count) {
+        return count == 0 ? null : BigDecimal.valueOf(total).divide(BigDecimal.valueOf(count), 1, RoundingMode.HALF_UP).doubleValue();
+    }
+
+    /** The ratings of many vehicles in one GROUP BY (card D6); a vehicle without public reviews gets (null, 0). */
+    public Map<String, Rating> ratings(Set<String> vehicleIds, Instant now) {
+        Map<String, Rating> found = new HashMap<>();
+        for (Object[] row : em.createQuery("select res.vehicleId, sum(r.stars), count(r.id) " + PUBLIC_OF_VEHICLES
+                        + " and res.vehicleId in :ids group by res.vehicleId", Object[].class)
+                .setParameter("cutoff", now.minus(WINDOW)).setParameter("ids", vehicleIds).getResultList()) {
+            long total = ((Number) row[1]).longValue();
+            long count = ((Number) row[2]).longValue();
+            found.put((String) row[0], new Rating(average(total, count), (int) count));
+        }
+        for (String id : vehicleIds) {
+            found.putIfAbsent(id, new Rating(null, 0));
+        }
+        return found;
+    }
+
+    /** One page of a vehicle's public customer reviews, newest first (by createdAt, then id); after an unknown id: none. */
+    public List<ReviewRow> ofVehicle(String vehicleId, Instant now, int first, Long after) {
+        String where = PUBLIC_OF_VEHICLES + " and res.vehicleId = :v";
+        Instant cutoff = now.minus(WINDOW);
+        String page = "";
+        ReviewRow last = null;
+        if (after != null) {
+            last = em.createQuery("select r " + where + " and r.id = :after", ReviewRow.class).setParameter("cutoff", cutoff)
+                    .setParameter("v", vehicleId).setParameter("after", after).getResultList().stream().findFirst().orElse(null);
+            if (last == null) {
+                return List.of();
+            }
+            page = " and (r.createdAt < :lastAt or (r.createdAt = :lastAt and r.id < :lastId))";
+        }
+        var query = em.createQuery("select r " + where + page + " order by r.createdAt desc, r.id desc", ReviewRow.class)
+                .setParameter("cutoff", cutoff).setParameter("v", vehicleId).setMaxResults(first);
+        if (last != null) {
+            query.setParameter("lastAt", last.getCreatedAt()).setParameter("lastId", last.getId());
+        }
+        return query.getResultList();
     }
 
     /** Both sides' reviews, hidden ones too, oldest first (by createdAt, then id). */
