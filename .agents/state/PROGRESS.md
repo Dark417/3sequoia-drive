@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-30 10:20 · WIP P10-F1-T1: 2python reviews written, blocked on cards P10-L1 and P10-L2 (handoff) · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): P10-F1-T1 2python submitReview, double blind
+- Status: blocked P10-F1-T1. Steps: [x] table `reviews` (unique per side), `booking_service/reviews.py` (text rule, `is_public`), `submitReview`, `hideReview` (ADMIN, `is_admin` in the context), `Reservation.myReview` / `reviews` [x] unit `2python/tests/unit/test_reviews.py` [x] F1 tests: 7 pass [ ] the rest: cards P10-L1 (second trip on a returned vehicle is VEHICLE_UNAVAILABLE) and P10-L2 (httpx 0.29 cannot send `\ud800`); company and hide tests need P10-F2-T1
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: this commit · `python scripts/verify.py logic` → green · `UI_PORT=5174 python scripts/verify.py phase P9` → green (python, 10:18) · F1 tests of `tests/acceptance/P10/test_reviews_api.py` → 7 passed, 5 red (reasons above)
+- Review: n.a. (P10 lane); PR #14 review-pending; PR #15 needs-fixes
+- Next: after the user answers P10-L1 / P10-L2 (INBOX 2026-12-30 10:05): do that, rerun the F1 tests, then P10-F1-T1 passes; then P10-F2-T1 (ratings, one GROUP BY) and P10-F1-T2 (java)
+- Blocked: P10-F1-T1 (cards P10-L1, P10-L2); Fix #15 round 5 (card PR15-R5-1); tag p7-done (cloud cannot push tags)
+- Watch out: to run only some P10 tests, start a fresh stack with staff and admin seeded the way `verify.py` does (`fresh_databases`, `start_stack`, `seed_staff`, `seed_admin`); cold container: warm Gradle with retries after Maven 429s before verify.py
+- For the user: cards P10-L1 (recommended A: end the hold at the return) and P10-L2 (recommended A: re-lock one test to send bytes) in INBOX 2026-12-30 10:05; cards PR15-R5-1 and PR14-R2-2 (both recommended A); tag `p7-done` at 83a3cc1
+
 ## 2026-12-30 09:50 · P10-F0-T1: contracts, locked tests/acceptance/P10, testids · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): planner task P10-F0-T1 done
 - Status: done P10-F0-T1. Next in progress in this session: P10-F1-T1 (2python submitReview)

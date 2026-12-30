@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-30 · cloud session (scheduled continue, 08:55) · claude/p10-f1-reviews
+- Done: P10-F0-T1 passes (java phase P9 green after warming Gradle); P10-F1-T1 2python reviews written (WIP), 7 F1 tests green, phase P9 still green on python.
+- Decisions: see docs/decisions.md (P10 reviews in 2python); cards P10-L1 and P10-L2 in INBOX for the user.
+- Next: user answers P10-L1, P10-L2, PR15-R5-1, PR14-R2-2; then P10-F1-T1 done, P10-F2-T1, P10-F1-T2.
+
 ## 2026-12-30 · cloud session (scheduled continue, 06:55) · claude/p10-f1-reviews
 - Done: PR #14 (P7) merged on green after 60 min without a review (review-pending); P9 lane on main, PR #15 reopened and based on main; new lane claude/p10-f1-reviews (PR #16, stacked on P9): P10-F0-T1 contracts, 2python stubs, locked tests/acceptance/P10, testids, verify.py browser filter. Python phase P9 green; java phase P9 stopped at the known P3 burst flake.
 - Decisions: see docs/decisions.md (P10 contract details, share base, ledger rows, verify.py filter).

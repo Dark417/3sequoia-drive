@@ -19,14 +19,14 @@ from strawberry.federation.schema_directives import Key
 from strawberry.schema.config import StrawberryConfig
 from strawberry.types import Info
 
-from booking_service import changes, counter, models, no_show, pending, pricing
+from booking_service import changes, counter, models, no_show, pending, pricing, reviews
 from booking_service.db import commit_by
 from booking_service.fleet_client import (TIMEOUT_SECONDS, ClassUnavailableError, FleetError, FleetUnreachableError, LocationNotFoundError, Offer,
                                           VehicleNotFoundError, VehicleUnavailableError)
 from booking_service.payment_client import DeclinedError, PaymentError, PaymentUnreachableError
 from booking_service.user_client import UserServiceError, UserServiceUnreachableError
 from sequoia_common.gql import Schema, business_error
-from sequoia_common.ids import is_unicode
+from sequoia_common.ids import is_unicode, parse_id
 from sequoia_common.scalars import SCALAR_MAP, DateTime
 
 log = logging.getLogger(__name__)
@@ -106,7 +106,6 @@ class ReviewRole(enum.Enum):
 
 @strawberry.type(description="P10")
 class Review:
-    # P10-F0-T1: the contract only; written and read from P10-F1-T1 on.
     id: strawberry.ID
     author_role: ReviewRole = strawberry.field(description="Who wrote it: the customer or the host of the reservation.")
     author: "User" = strawberry.field(description="Only displayName is public.")
@@ -115,6 +114,11 @@ class Review:
     created_at: DateTime
     public: bool = strawberry.field(description=(
         "True when both sides have written theirs, or 14 days after returnedAt; false while it waits. A hidden review is never public."))
+
+    @classmethod
+    def from_model(cls, m: models.Review, public: bool) -> Self:
+        return cls(id=strawberry.ID(str(m.id)), author_role=ReviewRole(m.author_role), author=User(id=strawberry.ID(m.author_id)), stars=m.stars,
+                   text=m.text, created_at=m.created_at, public=public)
 
 
 @strawberry.type(description="P10: one returned reservation of the host's, as the ledger fixed it at the return.")
@@ -305,13 +309,28 @@ class Reservation:
         "P9: until when the host can accept a request; null when the reservation did not wait for the host."))
     cancelled_by_host: bool = strawberry.field(default=False, description="P9: true when the host cancelled it (hostCancelReservation).")
     address: strawberry.Private[str | None] = None
-    # P10-F0-T1: the contract only; filled from P10-F1-T1 (reviews) and P10-F3-T1 (customerRating) on.
-    my_review: Review | None = strawberry.field(default=None, description=(
-        "P10: the signed-in user's own review of this reservation, public or not; null when they have not written one."))
-    reviews: list[Review] = strawberry.field(default_factory=list, description="P10: the public reviews of this reservation (both sides), oldest first.")
+    # P10-F0-T1: customerRating is the contract only; filled from P10-F3-T1 on.
     customer_rating: float | None = strawberry.field(default=None, description=(
         "P10: the customer's average stars from hosts' public reviews, one decimal; for the host of this reservation only (null for anyone\n"
         "else), and null when the customer has no public review yet."))
+
+    @strawberry.field(description="P10: the signed-in user's own review of this reservation, public or not; null when they have not written one.")
+    async def my_review(self, info: Info) -> Review | None:
+        viewer = info.context.get("customer_id")
+        role = ReviewRole.CUSTOMER if viewer == self.customer.id else ReviewRole.HOST if self.host and viewer == self.host.id else None
+        both = await self._reviews(info)
+        return next((r for r in both if r.author_role == role), None)
+
+    @strawberry.field(description="P10: the public reviews of this reservation (both sides), oldest first.")
+    async def reviews(self, info: Info) -> list[Review]:
+        return [r for r in await self._reviews(info) if r.public]
+
+    async def _reviews(self, info: Info) -> list[Review]:
+        async with info.context["session_factory"]() as session:
+            rows = await reviews.of_reservation(session, self.id)
+        now = info.context["clock"]()
+        host_id = self.host.id if self.host else None
+        return [Review.from_model(r, reviews.is_public(r, rows, host_id, self.returned_at, now)) for r in rows]
 
     @strawberry.field(description=(
         "P9: the host's pick-up address, for the customer and the host of this reservation, and only while it is CONFIRMED, ACTIVE or\n"
@@ -927,22 +946,48 @@ class HostMutation(Mutation):
         return await _let_go(info, row)
 
 
-_NOT_YET = "P10-F0-T1: the contract only; reviews come with P10-F1-T1"
-
-
 @strawberry.type(name="Mutation")
 class ReviewMutation(HostMutation):
     @strawberry.mutation(description=(
         "P10: the customer (about the vehicle and its host) or the host (about the customer) of a COMPLETED reservation, within 14 days of\n"
         "returnedAt (card D5). Once per side; it cannot be changed (card D4); of two at the same time exactly one is saved."))
     async def submit_review(self, info: Info, confirmation_code: str, stars: int, text: str | None = None) -> Review:
-        signed_in(info)
-        raise business_error("CANNOT_REVIEW", _NOT_YET)
+        who = signed_in(info)
+        try:
+            text = reviews.clean_text(stars, text)
+        except reviews.InvalidReviewError:
+            raise business_error("INVALID_REVIEW", "stars are 1 to 5; the text is at most 1000 characters, without control characters") from None
+        async with info.context["session_factory"]() as session:
+            row = await session.scalar(select(models.Reservation).where(
+                counter.has_code(confirmation_code), (models.Reservation.customer_id == who) | (models.Reservation.host_id == who)))
+            if row is None:
+                raise business_error("RESERVATION_NOT_FOUND", f"no reservation '{confirmation_code}'")
+            now = info.context["clock"]()
+            if row.status != ReservationStatus.COMPLETED.value or reviews.window_closed(row.returned_at, now):
+                raise business_error("CANNOT_REVIEW", "only a completed trip, within 14 days of the return, can be reviewed")
+            role = ReviewRole.CUSTOMER if row.customer_id == who else ReviewRole.HOST
+            review = models.Review(reservation_id=row.id, author_role=role.value, author_id=who, stars=stars, text=text, created_at=now)
+            session.add(review)
+            try:
+                await session.commit()  # the unique constraint decides between two at once
+            except IntegrityError:
+                raise business_error("ALREADY_REVIEWED", "this side has reviewed this reservation already") from None
+            both = await reviews.of_reservation(session, row.id)
+        return Review.from_model(review, reviews.is_public(review, both, row.host_id, row.returned_at, now))
 
     @strawberry.mutation(description="P10, ADMIN only (card D4): the review is never public again and no average counts it. Hiding it again changes nothing.")
     async def hide_review(self, info: Info, review_id: strawberry.ID) -> Review:
         signed_in(info)
-        raise business_error("REVIEW_NOT_FOUND", _NOT_YET)
+        if not info.context.get("is_admin"):
+            raise business_error("FORBIDDEN", "only an admin can hide a review")
+        review_id = parse_id(review_id)
+        async with info.context["session_factory"]() as session:
+            review = None if review_id is None else await session.get(models.Review, review_id)
+            if review is None:
+                raise business_error("REVIEW_NOT_FOUND", "no such review")
+            review.hidden = True
+            await session.commit()
+        return Review.from_model(review, public=False)
 
 
 schema = Schema(query=HostQuery, mutation=ReviewMutation, types=[Vehicle], config=StrawberryConfig(scalar_map=SCALAR_MAP))

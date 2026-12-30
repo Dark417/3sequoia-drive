@@ -3,6 +3,28 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-30 10:05 · from cloud session (P10-F1-T1, for the user) · open
+
+P10-F1-T1 (2python submitReview, hideReview, myReview, reviews) is written and committed as WIP. 7 of the F1 tests pass; the others are red for three reasons, two of which only the user can settle (they touch locked tests or a dependency):
+
+1. **Card P10-L1: a returned vehicle cannot be booked again until the old `returnAt`.** The locked P10 tests run several trips on one vehicle (`trip()` returns it at once, then books again 3 h from now), but booking keeps the fleet hold of a returned reservation until its `returnAt` (decision 2026-12-29, PR14-R2-1). So the second `createReservation` answers `VEHICLE_UNAVAILABLE` (tests: code points, average, pages, and most F2 to F4 tests).
+
+| Option | What | Cost |
+|---|---|---|
+| A (recommended) | At the return, booking ends the hold at the return time (or releases it once a one-way move is done), both stacks; check the P7 test `test_six_returns_at_the_same_time_move_the_vehicle_once` and card PR14-R2-2 again | behaviour change of `returnVehicle`, no contract change; about one session |
+| B | Re-lock the P10 tests: one listed vehicle per trip | an edit of `tests/acceptance/P10/**` (user approval); half a session |
+
+2. **Card P10-L2: the test client cannot send a lone surrogate.** `test_a_review_that_breaks_its_rules[5-\ud800]` fails in the test itself: httpx 0.29 encodes JSON with `ensure_ascii=False`, so `"\ud800"` raises `UnicodeEncodeError` before any request. The server side is done (`is_unicode`).
+
+| Option | What | Cost |
+|---|---|---|
+| A (recommended) | Re-lock: that one test sends the body as bytes (`json.dumps` with `ensure_ascii=True`) | an edit of a locked test (user approval); minutes |
+| B | Pin `httpx<0.28` in `2python[dev]` | a dependency change; older client everywhere |
+
+3. Not blocked: `test_a_company_vehicle...` and `test_an_admin_hides...` need `Vehicle.reviewCount` (P10-F2-T1, next).
+
+Answer here (e.g. `P10-L1 = A, P10-L2 = A`).
+
 ## 2026-12-30 07:58 · from scheduled merge check (cloud, for the user) · open
 
 PR #14 (P7) is merged without a PC review (83a3cc1): `needs-review` since 06:52 UTC, no review after 60 minutes, CI green, phase P7 green on both stacks. Labelled `review-pending`.

@@ -192,7 +192,7 @@
   - [x] **P10-F0** (1/1)
     - [x] `P10-F0-T1` Planner: contracts (booking, payment.proto), locked tests/acceptance/P10, testids
   - [ ] **P10-F1** (0/2)
-    - [ ] `P10-F1-T1` 2python submitReview, double blind
+    - [ ] `P10-F1-T1` 2python submitReview, double blind · blocked
     - [ ] `P10-F1-T2` 1java submitReview: the same
   - [ ] **P10-F2** (0/2)
     - [ ] `P10-F2-T1` 2python ratings on Vehicle

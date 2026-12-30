@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import ForeignKey, Index, String, false
+from sqlalchemy import ForeignKey, Index, String, UniqueConstraint, false
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 from booking_service.pricing import Item, Price
@@ -83,6 +83,23 @@ class Reservation(Base):
     @property
     def hold(self) -> str:
         return self.hold_key or self.id
+
+
+class Review(Base):
+    """P10: one side's review of a COMPLETED reservation. Never changed; an Admin only hides it (card D4).
+    Whether it is public is decided when it is read (reviews.py), not stored."""
+
+    __tablename__ = "reviews"
+    __table_args__ = (UniqueConstraint("reservation_id", "author_role"),)  # once per side: of two at once the database keeps one
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    reservation_id: Mapped[str] = mapped_column(ForeignKey("reservations.id"), index=True)
+    author_role: Mapped[str]  # ReviewRole enum name
+    author_id: Mapped[str]
+    stars: Mapped[int]
+    text: Mapped[str | None]
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime)
+    hidden: Mapped[bool] = mapped_column(server_default=false(), default=False)
 
 
 def price_columns(p: Price) -> dict:
