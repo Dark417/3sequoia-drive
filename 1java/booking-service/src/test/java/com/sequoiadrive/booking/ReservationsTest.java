@@ -61,7 +61,13 @@ class ReservationsTest {
             "ix_reservations_move_pending", "CREATE INDEX ix_reservations_move_pending ON reservations (move_pending)",
             "ix_reservations_payment_pending", "CREATE INDEX ix_reservations_payment_pending ON reservations (payment_pending)",
             "ix_reservations_customer_id", "CREATE INDEX ix_reservations_customer_id ON reservations (customer_id)",
-            "ix_reservations_status_pickup_at", "CREATE INDEX ix_reservations_status_pickup_at ON reservations (status, pickup_at)");
+            "ix_reservations_status_pickup_at", "CREATE INDEX ix_reservations_status_pickup_at ON reservations (status, pickup_at)",
+            // P10, read from a database created by 2python on 2026-12-30
+            "reviews", "CREATE TABLE reviews ( id INTEGER NOT NULL, reservation_id VARCHAR NOT NULL, author_role VARCHAR NOT NULL,"
+                    + " author_id VARCHAR NOT NULL, stars INTEGER NOT NULL, text VARCHAR, created_at DATETIME NOT NULL,"
+                    + " hidden BOOLEAN DEFAULT 0 NOT NULL, PRIMARY KEY (id), UNIQUE (reservation_id, author_role),"
+                    + " FOREIGN KEY(reservation_id) REFERENCES reservations (id) )",
+            "ix_reviews_reservation_id", "CREATE INDEX ix_reviews_reservation_id ON reviews (reservation_id)");
 
     private Reservation add(String id, String customerId, String vehicleId, Instant pickupAt, Instant returnAt, Pricing.Price price, Instant now) {
         return add(reservations, id, customerId, vehicleId, pickupAt, returnAt, price, now);

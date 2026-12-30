@@ -80,7 +80,7 @@ public class Reservations {
     }
 
     /** Hibernate's SQLite dialect does not translate a unique violation, so look for SQLite's own result code. */
-    private static boolean isConstraintViolation(Throwable e) {
+    static boolean isConstraintViolation(Throwable e) {
         for (; e != null; e = e.getCause()) {
             if (e instanceof SQLiteException s && s.getResultCode().name().startsWith("SQLITE_CONSTRAINT")) {
                 return true;

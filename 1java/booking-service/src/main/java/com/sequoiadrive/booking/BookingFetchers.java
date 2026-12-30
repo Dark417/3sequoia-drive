@@ -10,6 +10,7 @@ import com.netflix.graphql.dgs.InputArgument;
 import com.netflix.graphql.dgs.context.DgsContext;
 import com.sequoiadrive.common.Bearer;
 import com.sequoiadrive.common.BusinessException;
+import com.sequoiadrive.common.Ids;
 import com.sequoiadrive.common.Tokens;
 import com.sequoiadrive.common.UncodedException;
 import io.grpc.Deadline;
@@ -46,12 +47,13 @@ public class BookingFetchers {
     private final UserClient users;
     private final PaymentClient payments;
     private final Pending pending;
+    private final Reviews reviews;
     private final Undo undo;
     private final Clock clock;
     private final Tokens tokens;
 
     BookingFetchers(Reservations reservations, Counter counter, Changes changes, NoShows noShows, FleetClient fleet, UserClient users,
-            PaymentClient payments, Pending pending, Undo undo, Clock clock, Tokens tokens) {
+            PaymentClient payments, Pending pending, Reviews reviews, Undo undo, Clock clock, Tokens tokens) {
         this.reservations = reservations;
         this.counter = counter;
         this.changes = changes;
@@ -60,6 +62,7 @@ public class BookingFetchers {
         this.users = users;
         this.payments = payments;
         this.pending = pending;
+        this.reviews = reviews;
         this.undo = undo;
         this.clock = clock;
         this.tokens = tokens;
@@ -626,13 +629,76 @@ public class BookingFetchers {
         return noShows.mark();
     }
 
+    /** GraphQL type {@code Review} (P10); {@code public} is served by {@link #reviewPublic}, as Java has no such accessor name. */
+    public record Review(String id, String authorRole, Map<String, String> author, int stars, String text, Instant createdAt, boolean isPublic) {
+        static Review of(ReviewRow r, boolean isPublic) {
+            return new Review(Ids.format(r.getId()), r.getAuthorRole(), Map.of("id", r.getAuthorId()), r.getStars(), r.getText(), r.getCreatedAt(), isPublic);
+        }
+    }
+
+    @DgsData(parentType = "Review", field = "public")
+    public boolean reviewPublic(DgsDataFetchingEnvironment env) {
+        Review r = env.getSource();
+        return r.isPublic();
+    }
+
     /**
-     * P10: no review can be written on this stack before P10-F1-T2, so a reservation has none: no own review, an empty list. Lets the
-     * pages that read them (My trips, Host) work meanwhile.
+     * P10: the customer (about the vehicle and its host) or the host (about the customer) of a COMPLETED reservation, within 14 days of
+     * returnedAt (card D5). Once per side, never changed (card D4). The role comes from the row: customer first, else host.
      */
+    @DgsMutation
+    public Review submitReview(@InputArgument("confirmationCode") String confirmationCode, @InputArgument("stars") int stars,
+            @InputArgument("text") String text, DgsDataFetchingEnvironment dfe) {
+        String who = signedIn(dfe);
+        String clean;
+        try {
+            clean = Reviews.cleanText(stars, text);
+        } catch (IllegalArgumentException e) {
+            throw new BusinessException("INVALID_REVIEW", "stars are 1 to 5; the text is at most 1000 characters, without control characters");
+        }
+        Reservation row = reviews.reviewable(confirmationCode, who);
+        Instant now = clock.instant();
+        if (row.getStatus() != ReservationStatus.COMPLETED || Reviews.windowClosed(row.getReturnedAt(), now)) {
+            throw new BusinessException("CANNOT_REVIEW", "only a completed trip, within 14 days of the return, can be reviewed");
+        }
+        String role = who.equals(row.getCustomerId()) ? "CUSTOMER" : "HOST";
+        ReviewRow saved = reviews.add(new ReviewRow(row.getId(), role, who, stars, clean, now));
+        return Review.of(saved, Reviews.isPublic(saved, reviews.ofReservation(row.getId()), row.getHostId(), row.getReturnedAt(), now));
+    }
+
+    /** P10, ADMIN only (card D4): the review is never public again and no average counts it. */
+    @DgsMutation
+    public Review hideReview(@InputArgument("reviewId") String reviewId, DgsDataFetchingEnvironment dfe) {
+        Tokens.Identity who = identity(dfe);
+        if (who == null) {
+            throw unauthenticated();
+        }
+        if (!who.isAdmin()) {
+            throw new BusinessException("FORBIDDEN", "only an admin can hide a review");
+        }
+        return Review.of(reviews.hide(reviewId), false);
+    }
+
+    /** Both sides' reviews of this reservation, each with whether it is public now. At most two rows per reservation. */
+    private List<Review> reviewsOf(Reservation r) {
+        List<ReviewRow> rows = reviews.ofReservation(r.getId());
+        Instant now = clock.instant();
+        return rows.stream().map(x -> Review.of(x, Reviews.isPublic(x, rows, r.getHostId(), r.getReturnedAt(), now))).toList();
+    }
+
+    /** P10: the signed-in user's own review of this reservation, public or not; null when they have not written one. */
+    @DgsData(parentType = "Reservation", field = "myReview")
+    public Review reservationMyReview(DgsDataFetchingEnvironment env) {
+        Reservation r = env.getSource();
+        String viewer = customer(env);
+        String role = viewer == null ? null : viewer.equals(r.getCustomerId()) ? "CUSTOMER" : viewer.equals(r.getHostId()) ? "HOST" : null;
+        return role == null ? null : reviewsOf(r).stream().filter(x -> x.authorRole().equals(role)).findFirst().orElse(null);
+    }
+
+    /** P10: the public reviews of this reservation (both sides), oldest first. */
     @DgsData(parentType = "Reservation", field = "reviews")
-    public List<Object> reservationReviews(DgsDataFetchingEnvironment env) {
-        return List.of();
+    public List<Review> reservationReviews(DgsDataFetchingEnvironment env) {
+        return reviewsOf(env.getSource()).stream().filter(Review::isPublic).toList();
     }
 
     @DgsData(parentType = "Reservation", field = "vehicle")

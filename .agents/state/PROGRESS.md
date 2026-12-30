@@ -15,6 +15,18 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-30 12:20 · in progress P10-F1-T2 (WIP checkpoint) · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): P10-F1-T2 1java submitReview, hideReview, myReview, reviews (the twin of 2python P10-F1-T1; its code does not depend on cards P10-L1 / P10-L2, which only change returnVehicle or locked tests)
+- Status: in progress P10-F1-T2. Steps: [x] table `reviews` in schema.sql (same DDL as 2python) [x] `Reviews.java` (clean text, window, isPublic) [x] submitReview, hideReview, Reservation.myReview / reviews in BookingFetchers [x] unit test (written, not run) [ ] P10 F1 tests with `STACK=java`: the same 7 as 2python pass
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: not built yet: Gradle gets 429 from Maven Central in this cold container (retrying)
+- Review: n.a. (P10 lane); PR #14 review-pending; PR #15 needs-fixes
+- Next: P10-F1-T2 as above
+- Blocked: P10-F1-T1 (cards P10-L1, P10-L2); P10-F2-T1, P10-F3-T1 (card P10-L1); P10-F6-T1 (depends on all); Fix #15 round 5 (card PR15-R5-1); tag p7-done (cloud cannot push tags)
+- Watch out: Gradle in the cloud: retry on Maven 429; the check stays red on the same locked tests as 2python (cards P10-L1, P10-L2), so the task ends as WIP, not passes
+- For the user: answer card P10-L1 (recommended A), and P10-L2, PR15-R5-1, PR14-R2-2 (all recommended A) in INBOX 2026-12-30 10:05 and 2026-12-29 23:45 / 23:40; tag `p7-done` at 83a3cc1
+
+
 ## 2026-12-30 12:05 · in progress P10-F1-T2 · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): P10-F1-T2 1java submitReview, hideReview, myReview, reviews (the twin of 2python P10-F1-T1; its code does not depend on cards P10-L1 / P10-L2, which only change returnVehicle or locked tests)
 - Status: in progress P10-F1-T2. Steps: [ ] table `reviews` in schema.sql (same DDL as 2python) [ ] `Reviews.java` (clean text, window, isPublic) [ ] submitReview, hideReview, Reservation.myReview / reviews in BookingFetchers [ ] unit test [ ] P10 F1 tests with `STACK=java`: the same 7 as 2python pass
