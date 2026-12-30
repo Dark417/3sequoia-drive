@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import BookingBox, { QUOTE_FIELDS, type Booking, type Extras, type Quote, type Reservation } from './BookingBox';
-import { formatAddress, dateErrorText, formatClass, formatLocation, formatRate, formatSpecs, isInstant } from './format';
+import { formatAddress, dateErrorText, formatClass, formatLocation, formatRate, formatRating, formatSpecs, isInstant } from './format';
+import { REVIEW_FIELDS, ReviewList, type ReviewShown } from './Reviews';
 import { ApiError, failureText, gql } from './graphql';
 
 interface Vehicle {
@@ -13,8 +14,12 @@ interface Vehicle {
   transmission: string;
   dailyRateCents: number;
   location: { id: string; code: string; name: string; city: string; state: string; openingHours: string | null };
+  rating: number | null; // P10: null when booking cannot answer or there is no public review
+  reviewCount: number | null;
+  reviews: ReviewShown[] | null;
 }
-const VEHICLE = `id make model year vehicleClass seats transmission dailyRateCents location { id code name city state openingHours }`;
+const VEHICLE = `id make model year vehicleClass seats transmission dailyRateCents location { id code name city state openingHours }
+  rating reviewCount reviews { ${REVIEW_FIELDS} }`;
 const DETAIL_QUERY = `query Detail($id: ID!) { vehicle(id: $id) { ${VEHICLE} } }`;
 const DETAIL_QUOTE_QUERY = `query DetailQuote($id: ID!, $p: DateTime!, $r: DateTime!) {
   vehicle(id: $id) { ${VEHICLE} }
@@ -91,6 +96,7 @@ export default function DetailPage({ id, pickupAt, returnAt }: { id: string; pic
         <span className="badge">{formatClass(vehicle.vehicleClass)}</span>
         <h2 data-testid="detail-name">{`${vehicle.year} ${vehicle.make} ${vehicle.model}`}</h2>
         <p className="meta" data-testid="detail-specs">{formatSpecs(vehicle)}</p>
+        <p className="meta">★ <span data-testid="vehicle-rating">{formatRating(vehicle.rating, vehicle.reviewCount)}</span></p>
         <p className="meta" data-testid="detail-location">{formatLocation(vehicle.location)}</p>
         <p className="meta" data-testid="detail-address">{formatAddress(vehicle.location)}</p>
         {vehicle.location.openingHours && <p className="meta" data-testid="detail-hours">{`Open: ${vehicle.location.openingHours}`}</p>}
@@ -109,6 +115,7 @@ export default function DetailPage({ id, pickupAt, returnAt }: { id: string; pic
             reserve={async (booking: Booking) => (await gql<{ createReservation: Reservation }>(RESERVE, { id, p: pickupAt, r: returnAt, ...booking })).createReservation}
           />
         ) : null}
+        <ReviewList reviews={vehicle.reviews ?? []} />
       </section>
     </>
   );

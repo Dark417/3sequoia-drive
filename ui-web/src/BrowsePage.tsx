@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CLASSES, formatClass, formatCount, formatDays, formatLocation, formatRate, formatTransmission, isInstant, localToUtcIso, rentalDays, utcIsoToLocal, validateDates } from './format';
+import { CLASSES, formatClass, formatCount, formatDays, formatLocation, formatRate, formatRating, formatTransmission, isInstant, localToUtcIso, rentalDays, utcIsoToLocal, validateDates } from './format';
 import { failureText, gql } from './graphql';
 
 interface Location {
@@ -18,6 +18,8 @@ interface Vehicle {
   location: Location;
   ownerType: string; // P9: COMPANY or HOST
   owner: { displayName: string | null } | null;
+  rating: number | null; // P10
+  reviewCount: number | null;
 }
 
 interface Offer {
@@ -33,7 +35,7 @@ const VEHICLES_QUERY = `query Vehicles($locationId: ID, $vehicleClass: VehicleCl
   $minSeats: Int, $transmission: Transmission, $sort: VehicleSort, $ownerType: OwnerType) {
   vehicles(locationId: $locationId, vehicleClass: $vehicleClass, pickupAt: $pickupAt, returnAt: $returnAt,
     minSeats: $minSeats, transmission: $transmission, sort: $sort, ownerType: $ownerType) {
-    id make model year vehicleClass seats dailyRateCents location { id code name } ownerType owner { displayName }
+    id make model year vehicleClass seats dailyRateCents location { id code name } ownerType owner { displayName } rating reviewCount
   }
 }`;
 
@@ -267,6 +269,7 @@ export default function BrowsePage({ params }: { params: URLSearchParams }) {
                   <p className="meta" data-testid="vehicle-owner">
                     {v.ownerType === 'HOST' ? `Hosted by ${v.owner?.displayName ?? 'a host'}` : 'Sequoia Drive'}
                   </p>
+                  <p className="meta">★ <span data-testid="vehicle-rating">{formatRating(v.rating, v.reviewCount)}</span></p>
                   <p className="rate" data-testid="vehicle-rate">
                     {formatRate(v.dailyRateCents)}
                   </p>

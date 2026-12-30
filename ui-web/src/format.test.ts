@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cancelErrorText, canCancel, dateErrorText, formatAddress, formatSpecs, isInstant, formatClass, formatCount, formatDays, formatLocation, formatInstant, formatMoney, formatRange, formatRate, localToUtcIso, rentalDays, validateDates, formatStatus, utcIsoToLocal, adminErrorText, dollarsToCents, formatTripVehicle } from './format';
+import { cancelErrorText, canCancel, dateErrorText, formatAddress, formatSpecs, isInstant, formatClass, formatCount, formatDays, formatLocation, formatInstant, formatMoney, formatRange, formatRate, localToUtcIso, rentalDays, validateDates, formatStatus, utcIsoToLocal, adminErrorText, dollarsToCents, formatTripVehicle, formatRating, formatGuestRating, canReview } from './format';
 
 describe('format', () => {
   it('formats rates', () => {
@@ -133,4 +133,22 @@ it('formatTripVehicle hides the vehicle of a class booking until it is handed ov
   for (const status of ['CONFIRMED', 'CANCELLED', 'NO_SHOW']) expect(formatTripVehicle({ status, bookedClass: 'MIDSIZE', vehicle })).toBe('Midsize or similar');
   for (const status of ['ACTIVE', 'COMPLETED']) expect(formatTripVehicle({ status, bookedClass: 'MIDSIZE', vehicle })).toBe('2025 Toyota Camry');
   expect(formatTripVehicle({ status: 'CONFIRMED', bookedClass: null, vehicle })).toBe('2025 Toyota Camry');
+});
+
+describe('P10 reviews', () => {
+  it('P10: ratings are New until there is a public review', () => {
+    expect(formatRating(null, 0)).toBe('New');
+    expect(formatRating(undefined, null)).toBe('New');
+    expect(formatRating(4, 1)).toBe('4.0 (1)');
+    expect(formatRating(4.3, 12)).toBe('4.3 (12)');
+    expect(formatGuestRating(null)).toBe('New');
+    expect(formatGuestRating(3)).toBe('3.0');
+  });
+  it('P10: a review can be written for 14 days after the return, once', () => {
+    const back = '2030-01-01T12:00:00Z';
+    expect(canReview('COMPLETED', back, false, new Date('2030-01-15T11:59:59Z'))).toBe(true);
+    expect(canReview('COMPLETED', back, false, new Date('2030-01-15T12:00:00Z'))).toBe(false);
+    expect(canReview('COMPLETED', back, true, new Date('2030-01-02T00:00:00Z'))).toBe(false);
+    expect(canReview('ACTIVE', null, false, new Date('2030-01-02T00:00:00Z'))).toBe(false);
+  });
 });

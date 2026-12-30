@@ -175,3 +175,20 @@ export function cancelErrorText(code: string | undefined): string {
     ? 'This trip has already started and can no longer be cancelled.'
     : 'Could not cancel this trip.';
 }
+
+/** P10: a vehicle's rating, `4.0 (1)`; `New` when it has no public review (docs/Tasks.md 12.1). */
+export function formatRating(rating: number | null | undefined, count: number | null | undefined): string {
+  return rating == null || !count ? 'New' : `${rating.toFixed(1)} (${count})`;
+}
+
+/** P10: a guest's rating for the host, `4.0`; `New` when there is none yet. */
+export function formatGuestRating(rating: number | null | undefined): string {
+  return rating == null ? 'New' : rating.toFixed(1);
+}
+
+const REVIEW_DAYS_MS = 14 * 86_400_000; // card D5: a review can be written for 14 days after the return
+
+/** P10: whether the form shows: the trip is back, this side has not written, and it is not 14 days yet. */
+export function canReview(status: string, returnedAt: string | null, written: boolean, now: Date): boolean {
+  return status === 'COMPLETED' && !written && returnedAt !== null && now.getTime() < Date.parse(returnedAt) + REVIEW_DAYS_MS;
+}

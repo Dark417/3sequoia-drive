@@ -2216,9 +2216,9 @@
       ],
       "spec": "docs/Tasks.md#p10-f5-t1",
       "check": "P10 的浏览器测试",
-      "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges. 2026-12-30 (cloud): done. Reviews.tsx (TripReviews: form while COMPLETED, unwritten and within 14 days; waiting text; public reviews; ReviewList), on My trips, on Host reservations (guest-rating, `New` without one) and on the vehicle page; vehicle-rating on cards and the detail page (`4.0 (1)` / `New`); format.ts formatRating, formatGuestRating, canReview with unit tests. Check: the P10 browser test passes every step up to `nav-earnings` (P10-F5-T2's part); ui typecheck and vitest 43/43 green."
     },
     {
       "id": "P10-F5-T2",

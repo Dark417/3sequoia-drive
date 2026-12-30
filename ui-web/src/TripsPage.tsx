@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import ChangeDates from './ChangeDates';
 import TripDetails from './TripDetails';
+import TripReviews, { TRIP_REVIEW_FIELDS, type ReviewShown } from './Reviews';
 import { cancelErrorText, canCancel, formatLocation, formatMoney, formatRange, formatStatus, formatTripVehicle } from './format';
 import { ApiError, failureText, gql } from './graphql';
 import { LINE_ITEMS, RENTAL_OPTIONS, type LineItem, type RentalOption } from './price';
@@ -26,10 +27,14 @@ interface Trip {
   dropoffLocation: Place | null;
   vehicle: { make: string; model: string; year: number; location: { code: string; name: string } };
   pickupAddress: string | null; // P9: a host's vehicle, while CONFIRMED to COMPLETED
+  returnedAt: string | null; // P10: the reviews
+  myReview: { id: string; public: boolean } | null;
+  reviews: ReviewShown[];
 }
 
 const TRIPS = `query Trips { reservations { id confirmationCode status pickupAt returnAt totalCents lateFeeCents finalTotalCents bookedClass
-  ${LINE_ITEMS} pickupLocation { id code name } dropoffLocation { id code name } vehicle { make model year location { code name } } pickupAddress } ${RENTAL_OPTIONS} }`;
+  ${LINE_ITEMS} pickupLocation { id code name } dropoffLocation { id code name } vehicle { make model year location { code name } } pickupAddress
+  ${TRIP_REVIEW_FIELDS} } ${RENTAL_OPTIONS} }`;
 const ADDRESS_SHOWN = ['CONFIRMED', 'ACTIVE', 'COMPLETED']; // booking.graphqls: a host's address only in these states (PR #15 round 3)
 const CANCEL = `mutation Cancel($c: String!) { cancelReservation(confirmationCode: $c) { id status } }`;
 
@@ -42,6 +47,7 @@ export default function TripsPage() {
   const [now] = useState(() => new Date());
   const [changing, setChanging] = useState<string | null>(null); // the one trip whose date form is open
   const [failed, setFailed] = useState<Map<string, string>>(new Map());
+  const [reads, setReads] = useState(0); // P10: read again after a review is saved
 
   useEffect(() => {
     let current = true;
@@ -55,7 +61,7 @@ export default function TripsPage() {
     return () => {
       current = false;
     };
-  }, []);
+  }, [reads]);
 
   async function cancel(code: string) {
     setBusy(code);
@@ -124,6 +130,8 @@ export default function TripsPage() {
             )}
             {failed.has(t.confirmationCode) && <p className="trip-error" role="alert">{failed.get(t.confirmationCode)}</p>}
           </div>
+          <TripReviews code={t.confirmationCode} status={t.status} returnedAt={t.returnedAt} mine={t.myReview} reviews={t.reviews} now={now}
+            onSaved={() => setReads((n) => n + 1)} />
         </li>
       ))}
     </ul>
