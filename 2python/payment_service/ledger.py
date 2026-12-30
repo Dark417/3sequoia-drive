@@ -41,6 +41,11 @@ async def _row(session: AsyncSession, key: str) -> LedgerEntry | None:
     return await session.scalar(select(LedgerEntry).where(LedgerEntry.key == key))
 
 
+async def _charged_under(session: AsyncSession, key: str) -> bool:
+    """A Capture without an authorization writes only "<key>:charge", and its key is used all the same (PR #14 round 3)."""
+    return await _row(session, f"{key}:charge") is not None
+
+
 async def _end_of(session: AsyncSession, authorization_key: str) -> LedgerEntry | None:
     return await session.scalar(select(LedgerEntry).where(LedgerEntry.authorization_key == authorization_key, LedgerEntry.kind.in_(ENDS)))
 
@@ -53,6 +58,8 @@ async def authorize(sessions: async_sessionmaker[AsyncSession], key: str, reserv
             if (same.kind, same.reservation_id, same.amount_cents) != ("AUTHORIZE", reservation_id, amount_cents):
                 raise KeyReusedError(key)
             return True
+        if await _charged_under(session, key):
+            raise KeyReusedError(key)
         if await _end_of(session, key) is not None:
             raise NotPossibleError(f"{key} was voided before")
         if declined:
@@ -97,7 +104,7 @@ async def void(sessions: async_sessionmaker[AsyncSession], authorization_key: st
         for known in (authorized, end):
             if known is not None and known.reservation_id != reservation_id:
                 raise KeyReusedError(authorization_key)
-        if authorized is not None and authorized.kind != "AUTHORIZE":
+        if authorized is not None and authorized.kind != "AUTHORIZE" or authorized is None and await _charged_under(session, authorization_key):
             raise KeyReusedError(authorization_key)
         if end is not None:
             if end.kind == "CAPTURE":

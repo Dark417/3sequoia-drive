@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-30 00:35 · Fix #14: round 3 finding 1 (WIP) · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P7, PR #14 round 3 finding 1 (P2): a Capture without an authorization does not claim its own key
+- Status: in progress Fix #14 round 3 finding 1. Steps: [x] red test python (`test_ledger.py::test_a_capture_without_an_authorization_claims_its_key`, red before) [x] red test java (`LedgerTest.aCaptureWithoutAnAuthorizationClaimsItsKey`, not run yet) [x] fix both (Authorize and Void refuse a key whose `<key>:charge` row is there) [x] python unit 613 passed, `verify.py phase P7 --api-only` green [ ] java test (Maven Central 429 in this container) [ ] mark report, label needs-review
+- Branch: claude/p7-f1-pricing · PR: #14 (needs-fixes) · Base: main@e29fad5
+- Verified: python only · `UI_PORT=5174 python scripts/verify.py phase P7 --api-only` → green
+- Review: needs-fixes (round 3)
+- Next: `cd 1java && ./gradlew :payment-service:test --tests '*LedgerTest*'` green, then mark the report and label needs-review
+- Blocked: nothing
+- Watch out: Maven Central 429 in a cold container: loop `./gradlew --max-workers=1 -q testClasses` with 80 s pauses. claude/p9-f1-listings is another session's lane
+- For the user: card PR14-R2-2 (`.agents/state/INBOX.md`, entry 2026-12-29 23:40), recommended A
+
 ## 2026-12-29 23:55 · Fix #14: round 3 finding 1 (start) · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P7, PR #14 round 3 finding 1 (P2): a Capture without an authorization does not claim its own key
 - Status: in progress Fix #14 round 3 finding 1. Steps: [ ] red test python [ ] red test java [ ] fix both (Authorize also refuses a key whose `<key>:charge` row is there) [ ] unit tests both stacks [ ] verify.py logic [ ] mark report, label needs-review

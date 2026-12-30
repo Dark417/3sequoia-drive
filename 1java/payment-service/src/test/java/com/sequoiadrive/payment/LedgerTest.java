@@ -207,6 +207,18 @@ class LedgerTest {
         assertEquals(3, rows().size());
     }
 
+    /** PR #14 round 3 finding 1: such a Capture writes only "<key>:charge", and the key itself is used all the same. */
+    @Test
+    void aCaptureWithoutAnAuthorizationClaimsItsKey() {
+        bank.capture(capture("k", "", 150));
+        Status.Code exists = Status.Code.ALREADY_EXISTS;
+        refused(exists, () -> bank.authorize(auth("k", TestCard.TEST_APPROVED, 100, "other")));
+        refused(exists, () -> bank.authorize(auth("k")));
+        refused(exists, () -> bank.void_(voidOf("k", "r")));
+        assertEquals(List.of("k:charge CHARGE 150 2030-01-01T12:00:00Z"), rows());
+        assertTrue(bank.listEntries(ListEntriesRequest.newBuilder().setReservationId("other").build()).getEntriesList().isEmpty());
+    }
+
     @Test
     void openAuthorizationsPageAndAge() {
         Ledger.perPage = 2;
