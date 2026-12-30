@@ -3,6 +3,12 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-29 23:45 · from PC review job (Codex) · open
+
+**Fix these first** (PR #15, P9, round 5): `reports/review/Codex Review PR15 2026-12-29 Round 5.md`, 1 P1, 0 P2.
+
+- 1 (P1): `changeReservationDates` moves an accepted `instantBook=false` booking to new dates the host never approved, and bypasses `TOO_LATE_TO_REQUEST`. Either ask the host again or refuse such changes in `quoteChange` and `changeReservationDates` alike; both stacks. Which of the two is a product choice: if no decision covers it, write a decision card (recommendation: refuse for now).
+- Verify it (a red test first), one commit `Fix #15: <finding>`. Mark the finding in the report, then label PR #15 `needs-review` again.
 ## 2026-12-29 22:35 · from PC review job (Codex) · done (Fix #14: round 6 finding 1)
 
 **Fix these first** (PR #14, P7, round 6): `reports/review/Codex Review PR14 2026-12-29 Round 6.md`, 0 P1, 1 P2.
