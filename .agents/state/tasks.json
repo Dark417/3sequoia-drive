@@ -2141,9 +2141,9 @@
       ],
       "spec": "docs/Tasks.md#p10-f2-t2",
       "check": "同 F2-T1，STACK=java",
-      "passes": false,
-      "status": "blocked",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges. 2026-12-30 (cloud, with P10-F5-T2): 1java answers Vehicle entities (record Vehicle, rating/reviewCount/reviews null, which the contract allows when booking cannot answer) and Reservation.reviews = [] so the P10 pages work on the java stack; this task fills them. 2026-12-30 13:05 (cloud): code written: Reviews.ratings (one GROUP BY, the public rule as a JPQL clause next to isPublic), Reviews.ofVehicle (pages), RatingsLoader (@DgsDataLoader, one per request), Vehicle rating / reviewCount / reviews fetchers. Unit: BookingFetchersTest twentyVehiclesAreOneQuery... (Reviews.ratings called once for 20 representations), averageRoundsHalfUp, reviewsComeNewestFirstInPages. P10 API tests STACK=java: 16 of 22 pass, the same 16 as 2python; red only on cards P10-L1 and P10-L2 (and the guest rating test, P10-F3-T2)."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges. 2026-12-30 (cloud, with P10-F5-T2): 1java answers Vehicle entities (record Vehicle, rating/reviewCount/reviews null, which the contract allows when booking cannot answer) and Reservation.reviews = [] so the P10 pages work on the java stack; this task fills them. 2026-12-30 13:05 (cloud): code written: Reviews.ratings (one GROUP BY, the public rule as a JPQL clause next to isPublic), Reviews.ofVehicle (pages), RatingsLoader (@DgsDataLoader, one per request), Vehicle rating / reviewCount / reviews fetchers. Unit: BookingFetchersTest twentyVehiclesAreOneQuery... (Reviews.ratings called once for 20 representations), averageRoundsHalfUp, reviewsComeNewestFirstInPages. P10 API tests STACK=java: 16 of 22 pass, the same 16 as 2python; red only on cards P10-L1 and P10-L2 (and the guest rating test, P10-F3-T2). 2026-12-31 21:40 (cloud): card P10-L1 = A built (911abe2) and P10-L2 = A (f2666b1): `STACK=java python scripts/verify.py phase P10 --api-only` green, P10 API tests 22 of 22."
     },
     {
       "id": "P10-F3-T1",

@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 143 / 147**
+**Done 144 / 147**
 
 - [x] **P0** (4/4)
   - [x] `P0-1` Harness: scripts/verify.py, scripts/dev.py, 2python project, fleet-service with /healthz
@@ -188,15 +188,15 @@
     - [x] `P9-F6-T2` ui-web: guest side (whose vehicle, waiting for the host)
   - [x] **P9-F7** (1/1)
     - [x] `P9-F7-T1` Phase exit: parity P9 steps, accept against cancel probe, docs
-- [ ] **P10** (8/12)
+- [ ] **P10** (9/12)
   - [x] **P10-F0** (1/1)
     - [x] `P10-F0-T1` Planner: contracts (booking, payment.proto), locked tests/acceptance/P10, testids
   - [x] **P10-F1** (2/2)
     - [x] `P10-F1-T1` 2python submitReview, double blind
     - [x] `P10-F1-T2` 1java submitReview: the same
-  - [ ] **P10-F2** (1/2)
+  - [x] **P10-F2** (2/2)
     - [x] `P10-F2-T1` 2python ratings on Vehicle
-    - [ ] `P10-F2-T2` 1java ratings on Vehicle: the same · blocked
+    - [x] `P10-F2-T2` 1java ratings on Vehicle: the same
   - [ ] **P10-F3** (0/2)
     - [ ] `P10-F3-T1` 2python guest rating for the host who got the request · blocked
     - [ ] `P10-F3-T2` 1java guest rating: the same · blocked
