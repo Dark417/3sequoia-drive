@@ -2258,6 +2258,234 @@
       "passes": true,
       "status": "done",
       "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges. 2026-12-31 22:25 (cloud): done on 576caad plus this commit. `python scripts/verify.py phase P10` green on STACK=python and STACK=java, with the browser (P10 api 22, P10 browser 1, P9 browser 4 on each). `scripts/probes/parity.py`: 417 steps (39 new in review_steps: reviews from both sides, every error code of submitReview and hideReview, ratings, pages, the guest rating, a second booking of the same days after the return, host earnings), 0 different, 0 not run; the answers of the 39 steps were read once on 2python. Ledger: 1000 random bases through Capture and read back with ListHostEarnings in two pages, earning + fee = base, fee = round half up of 20 % (test_ledger.py, LedgerTest.java; the python test takes about 20 s). One SQL for the ratings of a search page was already checked in P10-F2-T1 / T2. Docs: no command changed, so README and AGENTS stay. Self-check only: READY (self-check), the PC review decides."
+    },
+    {
+      "id": "P8-F0-T1",
+      "phase": "P8",
+      "group": "P8-F0",
+      "title": "Planner: P8-F1 and P8-F2 tasks, locked P8 tests",
+      "tier": "normal",
+      "depends": [],
+      "spec": "docs/Tasks.md#p8-f0-t1",
+      "check": "锁定测试现在是红的（12 条）；3 条约束测试在一个原型库上跑过是绿的",
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved. 2027-01-01 (cloud): done. tests/acceptance/P8/test_postgres_redis_api.py: 12 tests, red today (the stack has no Postgres). The three constraint tests were run green against a scratch Postgres 16 with the table of Tasks 13.1 (generated order_id, partial EXCLUDE with tsrange), so the SQL of the plan works as written there."
+    },
+    {
+      "id": "P8-F1-T1",
+      "phase": "P8",
+      "group": "P8-F1",
+      "title": "Migrations (Flyway) for the four databases, and `scripts/migrate.py`",
+      "tier": "normal",
+      "depends": [
+        "P8-F0-T1"
+      ],
+      "spec": "docs/Tasks.md#p8-f1-t1",
+      "check": "对一个空的 Postgres 跑两次 `python scripts/migrate.py`（第二次什么都不做）；P8 的三条约束测试和“时间列”测试对迁移出来的库通过；一条测试比较 SQLite 和 Postgres 两边的表和列",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved."
+    },
+    {
+      "id": "P8-F1-T2",
+      "phase": "P8",
+      "group": "P8-F1",
+      "title": "`DB=postgres` in dev.py, verify.py and the probes",
+      "tier": "normal",
+      "depends": [
+        "P8-F1-T1"
+      ],
+      "spec": "docs/Tasks.md#p8-f1-t2",
+      "check": "`DB=postgres python scripts/verify.py phase P8` 走到服务启动那一步（服务还不会 Postgres，所以在那里红）；`python scripts/verify.py phase P10` 不带 `DB` 时和以前一字不差地绿，且不跑 P8 目录；`test_verify_script.py`、`test_dev_script.py` 有新用例",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved."
+    },
+    {
+      "id": "P8-F1-T3",
+      "phase": "P8",
+      "group": "P8-F1",
+      "title": "2python: the four services start and answer on Postgres",
+      "tier": "normal",
+      "depends": [
+        "P8-F1-T2"
+      ],
+      "spec": "docs/Tasks.md#p8-f1-t3",
+      "check": "`DB=postgres python scripts/verify.py phase P3 --api-only` 绿；P8 的“表在 Postgres”“各有各的库”“一张订单和它的 hold”三组测试绿；不带 `DB` 的 `verify.py` 仍然绿",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved."
+    },
+    {
+      "id": "P8-F1-T4",
+      "phase": "P8",
+      "group": "P8-F1",
+      "title": "2python: no double booking on Postgres, under concurrency",
+      "tier": "hard",
+      "depends": [
+        "P8-F1-T3"
+      ],
+      "spec": "docs/Tasks.md#p8-f1-t4",
+      "check": "`DB=postgres` 下：P8 目录全绿（Redis 那条除外）；五个 probe（`concurrent_pickup`、`concurrent_class`、`change_vs_cancel`、`accept_vs_decline`、`crash_booking`）各连跑 3 次都是 exit 0；P1、P6、P9 里的并发测试绿",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved."
+    },
+    {
+      "id": "P8-F1-T5",
+      "phase": "P8",
+      "group": "P8-F1",
+      "title": "1java: the four services start and answer on Postgres",
+      "tier": "normal",
+      "depends": [
+        "P8-F1-T2"
+      ],
+      "spec": "docs/Tasks.md#p8-f1-t5",
+      "check": "`STACK=java DB=postgres python scripts/verify.py phase P3 --api-only` 绿；P8 的同三组测试绿；不带 `DB` 的 `STACK=java verify.py` 仍然绿",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved."
+    },
+    {
+      "id": "P8-F1-T6",
+      "phase": "P8",
+      "group": "P8-F1",
+      "title": "1java: no double booking on Postgres, under concurrency",
+      "tier": "hard",
+      "depends": [
+        "P8-F1-T5",
+        "P8-F1-T4"
+      ],
+      "spec": "docs/Tasks.md#p8-f1-t6",
+      "check": "和 P8-F1-T4 一样，`STACK=java`",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved."
+    },
+    {
+      "id": "P8-F1-T7",
+      "phase": "P8",
+      "group": "P8-F1",
+      "title": "2python: RedisCounterStore, one Lua script",
+      "tier": "normal",
+      "depends": [
+        "P8-F1-T2"
+      ],
+      "spec": "docs/Tasks.md#p8-f1-t7",
+      "check": "`ratelimit_contract.py` 的同一套契约测试对真的 Redis 通过；`DB=postgres` 下 P3 目录和 P8 的 Redis 测试绿",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved."
+    },
+    {
+      "id": "P8-F1-T8",
+      "phase": "P8",
+      "group": "P8-F1",
+      "title": "1java: RedisCounterStore, the same script",
+      "tier": "normal",
+      "depends": [
+        "P8-F1-T7",
+        "P8-F1-T5"
+      ],
+      "spec": "docs/Tasks.md#p8-f1-t8",
+      "check": "Java 的契约测试对真的 Redis 通过；`STACK=java DB=postgres` 下 P3 目录和 P8 的 Redis 测试绿",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved."
+    },
+    {
+      "id": "P8-F1-T9",
+      "phase": "P8",
+      "group": "P8-F1",
+      "title": "CI: both stacks on Postgres and Redis containers",
+      "tier": "normal",
+      "depends": [
+        "P8-F1-T6",
+        "P8-F1-T8"
+      ],
+      "spec": "docs/Tasks.md#p8-f1-t9",
+      "check": "PR 上新的 job 是绿的（`gh api repos/<owner>/<repo>/commits/<sha>/check-runs`）",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved."
+    },
+    {
+      "id": "P8-F1-T10",
+      "phase": "P8",
+      "group": "P8-F1",
+      "title": "F1 exit: everything on Postgres and Redis, both stacks; docs",
+      "tier": "normal",
+      "depends": [
+        "P8-F1-T9"
+      ],
+      "spec": "docs/Tasks.md#p8-f1-t10",
+      "check": "两个 stack：`DB=postgres python scripts/verify.py phase P10` 绿；五个 probe 和 `parity.py` 在 Postgres 上绿；不带 `DB` 的 `phase P10` 仍然绿",
+      "passes": false,
+      "status": "blocked",
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved. BLOCKED on card P8-L1 (inbox 2027-01-01 00:50): `conftest.set_time` writes booking's SQLite file; on Postgres the tests of P5, P6, P7, P9 and P10 that use it cannot pass. Changing a locked file is the user's call. Everything before this task does not depend on the card."
+    },
+    {
+      "id": "P8-F2-T1",
+      "phase": "P8",
+      "group": "P8-F2",
+      "title": "Images: the 2python services",
+      "tier": "normal",
+      "depends": [
+        "P8-F1-T3"
+      ],
+      "spec": "docs/Tasks.md#p8-f2-t1",
+      "check": "CI 里构建每个镜像、起容器、`/healthz` 是 200、容器里的用户不是 root",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved."
+    },
+    {
+      "id": "P8-F2-T2",
+      "phase": "P8",
+      "group": "P8-F2",
+      "title": "Images: the 1java services",
+      "tier": "normal",
+      "depends": [
+        "P8-F1-T5",
+        "P8-F2-T1"
+      ],
+      "spec": "docs/Tasks.md#p8-f2-t2",
+      "check": "同 P8-F2-T1，Java 的五个服务",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved."
+    },
+    {
+      "id": "P8-F2-T3",
+      "phase": "P8",
+      "group": "P8-F2",
+      "title": "Images: graphql-gateway and ui-web as static files",
+      "tier": "normal",
+      "depends": [
+        "P8-F2-T1"
+      ],
+      "spec": "docs/Tasks.md#p8-f2-t3",
+      "check": "CI 里两个镜像都能起；`ui-web` 的镜像不含 Vite 的开发服务器，首页是 200",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved."
+    },
+    {
+      "id": "P8-F2-T4",
+      "phase": "P8",
+      "group": "P8-F2",
+      "title": "F2 exit: CI builds every image and a stack from images answers",
+      "tier": "normal",
+      "depends": [
+        "P8-F2-T2",
+        "P8-F2-T3"
+      ],
+      "spec": "docs/Tasks.md#p8-f2-t4",
+      "check": "CI 的 job：用镜像加 Postgres、Redis 容器起一套（每个 stack 一次），`tests/e2e/test_smoke.py` 通过",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved."
     }
   ]
 }

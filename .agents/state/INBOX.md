@@ -3,7 +3,17 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
-## 2027-01-01 00:10 · from Claude planning chat (records the user's answers) · open
+## 2027-01-01 00:50 · from cloud session (P8-F0-T1, for the user) · open
+
+**Card P8-L1: the locked helper `set_time` on Postgres.** `tests/acceptance/conftest.py` moves a reservation's time by writing booking's SQLite file. Five locked test files use it (P5, P6, P7, P9, P10); on Postgres they cannot pass.
+
+- A (recommended): `set_time` gets a Postgres branch. Add-only: the SQLite path stays byte for byte, no assertion changes.
+- B: leave those tests out when `DB=postgres` (a weaker exit).
+- C: an internal "set the time" endpoint, `local` only (changes the services; touches security).
+
+Not taken by default: it changes a locked file. Until you answer, only P8-F1-T10 (the F1 exit) is blocked. Answer here, e.g. `P8-L1 = A`.
+
+## 2027-01-01 00:10 · from Claude planning chat (records the user's answers) · done (P8-F0-T1; the building is tasks P8-F1-T1 on)
 
 - The user picked "P8 前半 + 同意新依赖 (Recommended)": **N1 = A, N2 = A, N3 = A** of `docs/proposals/After P10 Plan.md`. Approved: P8-F1 and P8-F2 with these dependencies only: Postgres driver, Redis client, Flyway, containers in CI. Not approved: P8-F3, P8-F4, any cloud account, any `terraform apply`. Another dependency than these: card, and wait.
 - This lane `claude/p8-f1-postgres` is stacked on `claude/p10-f1-reviews` (P10 + P8 = two unmerged phases).
@@ -19,7 +29,7 @@
 - 1 (P2): `Reviews.tsx` uses `maxLength={1000}` (UTF-16 code units); the contract allows 1000 code points after trimming. Check by code points (or leave it to the API and show its error).
 - Also: PR #15 round 6 has a P1 on this lane's base (`instantBook` race in `changeReservationDates`); it is fixed on PR #15's lane and reaches this lane with the next merge of its base.
 - Verify it (a red test first), one commit `Fix #16: <finding>`. Mark the finding in the report, then label PR #16 `needs-review` again.
-## 2026-12-31 22:17 · from cloud session (for the user) · open
+## 2026-12-31 22:17 · from cloud session (for the user) · done (answered in the entry of 2027-01-01 00:10: N1 = A, N2 = A, N3 = A)
 
 P10 is built and green on both stacks; PR #16 is `needs-review`. What comes next is yours: `docs/proposals/After P10 Plan.md`.
 

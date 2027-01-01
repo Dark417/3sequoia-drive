@@ -33,6 +33,8 @@
 - [11. P9 车主的车](#11-p9-车主的车)
   - [11.1 界面的 data-testid（P9 新增）](#111-界面的-data-testidp9-新增p9-f0-t1)
 - [12. P10 评价和收入](#12-p10-评价和收入)
+- [13. P8 前半：Postgres、Redis、镜像](#13-p8-前半postgresredis镜像)
+  - [13.1 Postgres 和 Redis 的约定](#131-postgres-和-redis-的约定p8-f0-t1-定锁定测试按它写)
 
 ---
 
@@ -1943,3 +1945,185 @@ P7 开始真的扣款，所以最好在 P7 的 F5 以前定。
 **Phase exit: parity P10 steps, ledger invariant, docs**
 
 - **Check**：`verify.py phase P10` 两个 stack；`parity.py`。
+
+## 13. P8 前半：Postgres、Redis、镜像
+
+目标、验收和决策卡见 [P8 Plan](proposals/P8%20Plan.md)。**用户 2027-01-01 只批了 P8-F1 和 P8-F2**（收件箱 00:10：N1 = A、N2 = A、N3 = A），D1 到 D8 取推荐项。P8-F3（AWS）、P8-F4（GCP）没批：不写任务，不写代码，不 `apply`。
+
+- **一句话**：同一份业务代码，数据放进真的 Postgres，限流计数放进真的 Redis，行为一点不变；再把每个服务装进镜像。不上云，不花钱。
+- **顺序**：F0-T1 → F1-T1 → F1-T2 → F1-T3 → F1-T4（`2python` 先）；F1-T5、F1-T6（`1java`）；F1-T7、F1-T8（Redis）；F1-T9（CI）；F1-T10（出口，等卡 P8-L1）。F2 在 F1-T3 之后随时可以开始。
+- **批准的依赖，只有这些**：Postgres 驱动（`asyncpg`、`org.postgresql:postgresql`）、Redis 客户端（`redis`、`spring-data-redis`）、Flyway（`flyway-core`、`flyway-database-postgresql`）、CI 里的容器。别的一律写卡、等。
+- **通用约定**：和 8.2 一样（接口和表只加不改）；`local` 的默认仍是 SQLite + Local Cache，不带 `DB` 的每条命令和以前一样；合同不变；`tests/acceptance/**` 只有 F0-T1 动过，而且只加了 P8 目录。
+
+### 13.1 Postgres 和 Redis 的约定（P8-F0-T1 定，锁定测试按它写）
+
+**环境变量**
+
+| 变量 | 值 | 谁设 |
+|---|---|---|
+| `DB` | `sqlite`（默认）或 `postgres` | 你；`dev.py`、`verify.py`、probes 读 |
+| `PG_URL` | `postgresql://user:password@host:port/database`，默认 `postgresql://sequoia:sequoia@localhost:5432/postgres`；这个角色要能建库 | 你，或用默认；`DB=postgres` 时脚本导出给测试 |
+| `REDIS_URL` | 默认 `redis://localhost:6379/15`；这个库只给限流用 | 同上 |
+| `*_DB_URL` | `DB=postgres` 时脚本设成本次运行新建的库：python 是 `postgresql+asyncpg://…/<库名>`，java 是 `jdbc:postgresql://…/<库名>`（用户名和密码怎么给由实现定，但库名必须是路径） | 脚本 |
+| `GATEWAY_RL_STORE` | 新值 `redis`；`DB=postgres` 时脚本设它 | 脚本 |
+
+- 密码只在环境变量里，不打印，不写进文件；默认的 `sequoia:sequoia` 只是本机开发库的口令，不是密钥。
+- `DB=postgres` 的每次运行：建四个新库 → Flyway 迁移 → 起服务 → 结束时删掉自己建的库。**只删自己建的。**
+- `verify.py phase P<n>`（n ≥ 8）：`tests/acceptance/P8` 只在 `DB=postgres` 时跑。阶段出口要两种都绿。
+
+**表**
+
+- 每个服务一个库，表名、列名和今天 SQLite 里的一样。时间列是 `timestamp`（不带时区），存 UTC，和 SQLite 里的文本同一个意思。
+- 建表只靠迁移文件（`flyway_schema_history` 在每个库里）；`local` 的 SQLite 照旧自己建表。
+- `vehicle_holds` 在 Postgres 上多一列和一个约束：
+
+```sql
+order_id text GENERATED ALWAYS AS (split_part(reservation_id, '#', 1)) STORED,
+EXCLUDE USING gist (
+  vehicle_id WITH =,
+  order_id   WITH <>,
+  tsrange(start_at, CASE WHEN dropoff_location_id IS NULL THEN end_at END) WITH &&
+) WHERE (kind <> 'OWNER_BLOCK')
+```
+
+- **订单是什么**：hold 的 key 里第一个 `#` 之前的部分（`fleet.proto` 的 "Holds (P6)"）。所以这一列是算出来的，两个 stack 都不用写它；只填 `vehicle_id, start_at, end_at, reservation_id, kind` 的 `INSERT` 必须能成功。
+- **单程**：`dropoff_location_id` 不为空时区间没有上界，和 `holds.py` 的 `overlaps` 一个意思。
+- **约束管不到、服务要自己管的**（P8-F1-T4、T6）：
+  - 同一张订单的两次改期同时来：两条新 hold 是同一个 `order_id`，约束放行，服务必须只让一条成。
+  - `OWNER_BLOCK` 不在约束里：封日子可以和维修重叠（今天的行为），所以“封日子”和“订车”同时来要靠服务排队。
+  - 约束是兜底：多个副本、或者服务的检查有漏洞时，数据库自己拒绝。
+
+**Redis**
+
+- 检查和记录是一段 Lua，一步完成；每个 key 有过期时间。key 叫什么由实现定，两个 stack 用同一个脚本文件。
+
+**等你定的卡**
+
+| 卡 | 问题 | 选项 | 推荐 |
+|---|---|---|---|
+| P8-L1 | `tests/acceptance/conftest.py` 的 `set_time` 直接改 booking 的 SQLite 文件。P5、P6、P7、P9、P10 共 5 个测试文件用它，在 Postgres 上必然红 | A：给 `set_time` 加一个 Postgres 分支（只加；SQLite 那条路一个字不动；断言都不变）。B：`DB=postgres` 时不跑这些测试（出口变弱）。C：加一个只在 `local` 开的“改时间”内部接口（改服务，碰安全） | **A**。这是改锁定文件，按规则必须你点头；在你答之前只有 P8-F1-T10 被挡住 |
+
+### P8-F0-T1
+
+**Planner: P8-F1 and P8-F2 tasks, locked P8 tests**
+
+- D1 到 D8 取推荐项；本节和 `tasks.json`；`tests/acceptance/P8/test_postgres_redis_api.py`（只加新文件）。
+- 不改合同，不改 P0 到 P10 的测试，不写实现。
+- **Check**：锁定测试现在是红的（12 条）；3 条约束测试在一个原型库上跑过是绿的。
+
+### P8-F1-T1
+
+**Migrations (Flyway) for the four databases, and `scripts/migrate.py`**
+
+- `infra/db/migrations/<user|fleet|booking|payment>/V1__init.sql`：和今天 SQLite 里的表、列、唯一约束、索引一样；两个 stack 共用这一份（D5 = A）。
+- `vehicle_holds` 按 13.1 加 `order_id` 和 exclusion constraint（`btree_gist`）。
+- 跑迁移的是 Flyway：`1java` 里一个小模块（`flyway-core`、`flyway-database-postgresql`、`postgresql` 驱动，都在批准的清单里），`scripts/migrate.py` 调它。服务自己不建表、不迁移。
+- 依赖只能是批准的那几样；要别的：写卡，等。
+- **Check**：对一个空的 Postgres 跑两次 `python scripts/migrate.py`（第二次什么都不做）；P8 的三条约束测试和“时间列”测试对迁移出来的库通过；一条测试比较 SQLite 和 Postgres 两边的表和列。
+
+### P8-F1-T2
+
+**`DB=postgres` in dev.py, verify.py and the probes**
+
+- 13.1 的环境变量：每次运行建四个新库、迁移、导出 `*_DB_URL`、`PG_URL`、`REDIS_URL`、`GATEWAY_RL_STORE=redis`；结束时只删自己建的库。
+- `tests/acceptance/P8` 只在 `DB=postgres` 时跑；不带时打印一行说明，不算通过也不算失败。
+- probes 里直接读 SQLite 的几处（`change_vs_cancel`、`crash_booking`、`parity`）改成一个公用的读写函数，两种库都行。**判断一条不改。**
+- `infra/local/compose.yaml`（postgres:16、redis:7）给 PC；云端容器用发行版自带的 `postgresql` 和 `redis-server`。`AGENTS.md` 第 4 节、`README.md`、`memory.md` 同一个提交更新。
+- **Check**：`DB=postgres python scripts/verify.py phase P8` 走到服务启动那一步（服务还不会 Postgres，所以在那里红）；`python scripts/verify.py phase P10` 不带 `DB` 时和以前一字不差地绿，且不跑 P8 目录；`test_verify_script.py`、`test_dev_script.py` 有新用例。
+
+### P8-F1-T3
+
+**2python: the four services start and answer on Postgres**
+
+- 依赖 `asyncpg`。URL 是 Postgres 时不 `create_all`、不 `add_missing_columns`；表不在就启动失败，错误里说跑 `scripts/migrate.py`。种子数据照旧在 `locations` 为空时装。
+- SQLite 专用的东西（`emit_own_begin`、`IMMEDIATE`、`drop_connection_on_failed_commit`）只在 SQLite 上挂。`[SWITCH: HOLD_LOCK]`、`[SWITCH: LOCK_WAIT]` 的注释保留并写明两边。
+- 这一步只求单个请求对；并发是下一个任务。
+- **Check**：`DB=postgres python scripts/verify.py phase P3 --api-only` 绿；P8 的“表在 Postgres”“各有各的库”“一张订单和它的 hold”三组测试绿；不带 `DB` 的 `verify.py` 仍然绿。
+
+### P8-F1-T4
+
+**2python: no double booking on Postgres, under concurrency**（`tier: hard`）
+
+- **先列清单**：每一处靠“SQLite 同一时刻只有一个写者”才对的代码（`holds.py`、`catalogue.py`、`ledger.py`、booking 的 `counter.py`、`pending.py`、`changes.py`、`no_show.py`、`orphans.py`、`reviews.py`），写进任务的 notes，再逐处处理。
+- 约束拒绝的那一行要变成和 SQLite 上一样的回答：`CreateHold` 是 `HoldOverlapError`，`CreateClassHold` 换下一辆车再试，维修是带订单号的冲突。
+- **约束管不到的两件事**要服务自己排队（比如锁住 `vehicles` 的那一行）：同一张订单的两次改期同时来；车主封日子（`OWNER_BLOCK`）和订车同时来。见 13.1。
+- probe 找到的竞争是要修的发现，不许放松 probe。
+- **Check**：`DB=postgres` 下：P8 目录全绿（Redis 那条除外）；五个 probe（`concurrent_pickup`、`concurrent_class`、`change_vs_cancel`、`accept_vs_decline`、`crash_booking`）各连跑 3 次都是 exit 0；P1、P6、P9 里的并发测试绿。
+
+### P8-F1-T5
+
+**1java: the four services start and answer on Postgres**
+
+- 依赖 `org.postgresql:postgresql`。和 P8-F1-T3 同样的规则：不自己建表，`SqliteDriver`、`SqliteColumns`、`schema.sql` 只在 SQLite 上用。
+- `Vehicle.java` 上算价钱的 `@Formula` 和别的手写 SQL 要在两种库上都对。
+- **Check**：`STACK=java DB=postgres python scripts/verify.py phase P3 --api-only` 绿；P8 的同三组测试绿；不带 `DB` 的 `STACK=java verify.py` 仍然绿。
+
+### P8-F1-T6
+
+**1java: no double booking on Postgres, under concurrency**（`tier: hard`）
+
+- 照 P8-F1-T4 的清单逐处对应（`Holds.java`、`Changes.java`、`CommitBy.java` 等）；两边的回答要一致。
+- JVM 冷启动慢十倍：probe 里杀服务的时机照 `memory.md` 的提醒。
+- **Check**：和 P8-F1-T4 一样，`STACK=java`。
+
+### P8-F1-T7
+
+**2python: RedisCounterStore, one Lua script**
+
+- 依赖 `redis`。检查和记录在一段 Lua 里，是一步；每个 key 都有过期时间（最长的窗口）。
+- `GATEWAY_RL_STORE=redis` + `REDIS_URL`；`user-service` 的登录限流同样能用它。Redis 不通时的行为和 `LocalCacheCounterStore` 一样（放行、冷却期内不再等）。
+- 脚本是一个文件，两个 stack 用同一份。
+- **Check**：`ratelimit_contract.py` 的同一套契约测试对真的 Redis 通过；`DB=postgres` 下 P3 目录和 P8 的 Redis 测试绿。
+
+### P8-F1-T8
+
+**1java: RedisCounterStore, the same script**
+
+- 依赖 `spring-data-redis`（及它带的客户端）。用 P8-F1-T7 的同一个脚本文件。
+- **Check**：Java 的契约测试对真的 Redis 通过；`STACK=java DB=postgres` 下 P3 目录和 P8 的 Redis 测试绿。
+
+### P8-F1-T9
+
+**CI: both stacks on Postgres and Redis containers**
+
+- `.github/workflows/verify.yml` 加一个 job：service containers `postgres:16`、`redis:7`，两个 stack，`DB=postgres python scripts/verify.py phase P10 --api-only`，只在 ubuntu。
+- 原来的 `logic` job 不动。P3 的突发测试在慢机器上红过（`memory.md`）：在 CI 里红了就记下数字，不改测试。
+- **Check**：PR 上新的 job 是绿的（`gh api repos/<owner>/<repo>/commits/<sha>/check-runs`）。
+
+### P8-F1-T10
+
+**F1 exit: everything on Postgres and Redis, both stacks; docs**
+
+- **等卡 P8-L1**：P5 起的测试用 `conftest.set_time` 直接改 SQLite 文件，在 Postgres 上必然红。用户答了才能做完这一条。
+- 文档：Design Doc 4.3 和 4.9、README、`AGENTS.md`、`memory.md`。自评写 `READY (self-check)`。
+- **Check**：两个 stack：`DB=postgres python scripts/verify.py phase P10` 绿；五个 probe 和 `parity.py` 在 Postgres 上绿；不带 `DB` 的 `phase P10` 仍然绿。
+
+### P8-F2-T1
+
+**Images: the 2python services**
+
+- 每个服务一个镜像（`api-gateway`、`user`、`fleet`、`booking`、`payment`）；非 root；配置全部来自环境变量；镜像里没有密钥，没有 `.data/`。
+- 云端容器没有 Docker daemon：这一组任务的检查只能在 GitHub Actions 里跑。
+- **Check**：CI 里构建每个镜像、起容器、`/healthz` 是 200、容器里的用户不是 root。
+
+### P8-F2-T2
+
+**Images: the 1java services**
+
+- `bootJar` 的产物放进一个 JRE 21 的镜像；非 root。
+- **Check**：同 P8-F2-T1，Java 的五个服务。
+
+### P8-F2-T3
+
+**Images: graphql-gateway and ui-web as static files**
+
+- `ui-web` 先 `vite build`，再由一个静态文件服务器发；它连哪个入口在构建时或启动时给，不写死。
+- 静态文件服务器用什么是一个新的依赖或基础镜像的选择：写卡，取推荐项前先看它算不算“新依赖”（算就等）。
+- **Check**：CI 里两个镜像都能起；`ui-web` 的镜像不含 Vite 的开发服务器，首页是 200。
+
+### P8-F2-T4
+
+**F2 exit: CI builds every image and a stack from images answers**
+
+- 镜像不推到任何仓库（推镜像是 P8-F3，没批）。文档和 `AGENTS.md` 第 4 节更新。
+- **Check**：CI 的 job：用镜像加 Postgres、Redis 容器起一套（每个 stack 一次），`tests/e2e/test_smoke.py` 通过。

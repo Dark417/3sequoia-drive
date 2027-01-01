@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2027-01-01 00:52 · P8-F0-T1 · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
+- Status: done P8-F0-T1 (planner). 15 tasks in `docs/Tasks.md` section 13 and `tasks.json` (P8-F1-T1 to T10, P8-F2-T1 to T4); the conventions in 13.1 (`DB=postgres`, `PG_URL`, `REDIS_URL`, a generated `order_id`, the partial exclusion constraint); locked tests `tests/acceptance/P8/test_postgres_redis_api.py` (12, new file only); cards D1 to D8 = recommended; inbox entries of 2027-01-01 00:10 and 2026-12-31 22:17 closed; card P8-L1 opened. No implementation code
+- Branch: claude/p8-f1-postgres (stacked on claude/p10-f1-reviews) · PR: #17 (draft, base claude/p10-f1-reviews) · Base: main@aef0d4a
+- Verified: this commit's tree · `python -m pytest tests/acceptance/P8 -q` → red, 12 of 12, as a planner commit must be (no Postgres stack yet) · the three constraint tests → green against a scratch Postgres 16 with the table of Tasks 13.1 · `verify.py` not run (no code changed)
+- Review: n.a.
+- Next: P8-F1-T1 migrations (`infra/db/migrations/<service>/V1__init.sql`, a Flyway module in `1java`, `scripts/migrate.py`)
+- Blocked: P8-F1-T10: card P8-L1 (user). P8-F3, P8-F4: not approved
+- Watch out: cloud container: Postgres 16 and Redis 7 are installed, no Docker daemon. Postgres does not run as root: `runuser -u postgres -- /usr/lib/postgresql/16/bin/initdb -D <dir> -U postgres --auth=trust`, then `pg_ctl -D <dir> -o "-p 5433 -k <dir>" -w start`, and `CREATE ROLE sequoia LOGIN PASSWORD 'sequoia' CREATEDB`; the data folder and its parents must be readable by `postgres`. asyncpg takes no text for `$1::timestamp`: write `$1::text::timestamp`. PR #16 (P10) is `needs-review` since 2027-01-01 05:38 UTC: its merge check belongs to the lane `claude/p10-f1-reviews`
+- For the user: card P8-L1 (inbox 2027-01-01 00:50): may `conftest.set_time` get a Postgres branch (A, recommended, add-only)? Taken by default today (recommended, rows in `docs/decisions.md`): the `DB=postgres` conventions of Tasks 13.1, and `order_id` as a generated column with a partial constraint
+
 ## 2027-01-01 00:13 · Start mark: P8-F0 planner (tasks and locked tests) · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
 - Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
 - Status: in progress P8-F0 (planner). Steps: [ ] read `docs/proposals/P8 Plan.md`, cards D1 to D8 take the recommended option (rows in `docs/decisions.md`) · [ ] P8-F1 and P8-F2 tasks in `docs/Tasks.md` and `tasks.json`, task board · [ ] locked tests in `tests/acceptance/P8/` (new files only) · [ ] then P8-F1-T1, `2python` first

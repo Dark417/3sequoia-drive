@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 147 / 147**
+**Done 148 / 162**
 
 - [x] **P0** (4/4)
   - [x] `P0-1` Harness: scripts/verify.py, scripts/dev.py, 2python project, fleet-service with /healthz
@@ -163,6 +163,25 @@
     - [x] `P7-F6-T2` ui-web: test card at booking, payment steps in My trips
   - [x] **P7-F7** (1/1)
     - [x] `P7-F7-T1` Phase exit: parity P7 steps, crash probe, ledger invariants, docs
+- [ ] **P8** (1/15)
+  - [x] **P8-F0** (1/1)
+    - [x] `P8-F0-T1` Planner: P8-F1 and P8-F2 tasks, locked P8 tests
+  - [ ] **P8-F1** (0/10)
+    - [ ] `P8-F1-T1` Migrations (Flyway) for the four databases, and `scripts/migrate.py`
+    - [ ] `P8-F1-T2` `DB=postgres` in dev.py, verify.py and the probes
+    - [ ] `P8-F1-T3` 2python: the four services start and answer on Postgres
+    - [ ] `P8-F1-T4` 2python: no double booking on Postgres, under concurrency
+    - [ ] `P8-F1-T5` 1java: the four services start and answer on Postgres
+    - [ ] `P8-F1-T6` 1java: no double booking on Postgres, under concurrency
+    - [ ] `P8-F1-T7` 2python: RedisCounterStore, one Lua script
+    - [ ] `P8-F1-T8` 1java: RedisCounterStore, the same script
+    - [ ] `P8-F1-T9` CI: both stacks on Postgres and Redis containers
+    - [ ] `P8-F1-T10` F1 exit: everything on Postgres and Redis, both stacks; docs · blocked
+  - [ ] **P8-F2** (0/4)
+    - [ ] `P8-F2-T1` Images: the 2python services
+    - [ ] `P8-F2-T2` Images: the 1java services
+    - [ ] `P8-F2-T3` Images: graphql-gateway and ui-web as static files
+    - [ ] `P8-F2-T4` F2 exit: CI builds every image and a stack from images answers
 - [x] **P9** (16/16)
   - [x] **P9-F0** (1/1)
     - [x] `P9-F0-T1` Planner: contracts (fleet, booking, user, fleet.proto), locked tests/acceptance/P9, testids
