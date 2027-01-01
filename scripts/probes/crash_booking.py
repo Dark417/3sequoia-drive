@@ -15,12 +15,10 @@ import asyncio
 import os
 import pathlib
 import random
-import sqlite3
 import statistics
 import sys
 import threading
 import time
-from contextlib import closing
 from datetime import datetime, timedelta, timezone
 
 import httpx
@@ -29,6 +27,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 import verify  # noqa: E402
 
 import invariants  # noqa: E402
+import stored as database  # noqa: E402
 
 JAVA = os.environ.get("STACK", "python") == "java"
 LIVE = ("CONFIRMED", "ACTIVE")
@@ -66,14 +65,8 @@ def problems(reservations: list[dict], holds: list[str], ledger: list[dict]) -> 
     return out
 
 
-def _file(variable: str) -> str:
-    return os.environ[variable].removeprefix("sqlite+aiosqlite:///").removeprefix("jdbc:sqlite:")
-
-
 def _rows(variable: str, query: str) -> list[dict]:
-    with closing(sqlite3.connect(f"file:{_file(variable)}?mode=ro", uri=True, timeout=10)) as db:
-        db.row_factory = sqlite3.Row
-        return [dict(r) for r in db.execute(query)]
+    return database.rows(os.environ[variable], query)
 
 
 def stored() -> tuple[list[dict], list[str], list[dict]]:
@@ -85,8 +78,7 @@ def stored() -> tuple[list[dict], list[str], list[dict]]:
 def an_hour_older() -> None:
     """The clean-up leaves alone what is younger than ten minutes: a booking may still be on its way."""
     for variable, table in (("FLEET_DB_URL", "vehicle_holds"), ("PAYMENT_DB_URL", "ledger_entries")):
-        with closing(sqlite3.connect(_file(variable), timeout=10)) as db, db:
-            db.execute(f"UPDATE {table} SET created_at = strftime('%Y-%m-%d %H:%M:%S.000000', created_at, '-1 hour')")
+        database.an_hour_older(os.environ[variable], table)
 
 
 async def python_jobs() -> None:

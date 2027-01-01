@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2027-01-01 00:56 · P8-F1-T2 · Claude Code cloud session (implementer subagent, Linux container, claude-sonnet-5-6)
+- Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
+- Status: done P8-F1-T2: `DB=postgres` in `dev.py`, `verify.py` and the probes. Run: unit 668 passed; `verify.py logic` green; `verify.py phase P10 --api-only` without `DB` green; `DB=postgres verify.py phase P8 --api-only` creates and migrates four databases, stops at `api-gateway` (`GATEWAY_RL_STORE=redis` unknown, expected) and drops them. Not run: browser tests, java stack, `dev.py` or a probe with `DB=postgres` against a server, `compose.yaml` (no docker)
+- Branch: claude/p8-f1-postgres (stacked on claude/p10-f1-reviews) · PR: #17 (draft, base claude/p10-f1-reviews) · Base: main@aef0d4a
+- Verified: this commit's tree · `python scripts/verify.py phase P10 --api-only` → green
+- Review: n.a.
+- Next: P8-F1-T3 (2python starts on Postgres; its notes in `tasks.json` carry two traps found in T1)
+- Blocked: P8-F1-T10: card P8-L1 (user). P8-F3, P8-F4: not approved
+- Watch out: this lane is taken by the orchestrating session until a handoff entry follows. In a `DB=postgres` run the python services answer `/healthz` before they can use Postgres, so "ready" proves nothing about the database. A unit test that fakes the stack must clear `DB`
+- For the user: card P8-L1 (inbox 2027-01-01 00:50): may `conftest.set_time` get a Postgres branch (A, recommended, add-only)?
+
 ## 2027-01-01 01:22 · Start mark: P8-F1-T2 · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
 - Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
 - Status: in progress P8-F1-T2 (implementer). P8-F1-T1 is done and checked again by the orchestrator (bbce262: four databases migrated twice, the 4 P8 tests that need only the tables green, `2python/tests/db` 4 passed, unit 660 passed). Steps of T2: [ ] `DB=postgres` in `dev.py` and `verify.py` (four new databases per run, migrate, `*_DB_URL`, `PG_URL`, `REDIS_URL`, `GATEWAY_RL_STORE=redis`, drop only its own) · [ ] `tests/acceptance/P8` and `2python/tests/db` only with `DB=postgres` · [ ] probes read either database through one helper · [ ] `infra/local/compose.yaml`, docs

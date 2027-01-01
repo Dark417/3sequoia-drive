@@ -2298,9 +2298,9 @@
       ],
       "spec": "docs/Tasks.md#p8-f1-t2",
       "check": "`DB=postgres python scripts/verify.py phase P8` 走到服务启动那一步（服务还不会 Postgres，所以在那里红）；`python scripts/verify.py phase P10` 不带 `DB` 时和以前一字不差地绿，且不跑 P8 目录；`test_verify_script.py`、`test_dev_script.py` 有新用例",
-      "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved. | Done 2027-01-01. scripts/databases.py (DB, PG_URL, REDIS_URL, create/migrate/drop); verify.fresh_databases and with it every probe switches; parity.py uses it too. dev.py with DB=postgres keeps sequoia_dev_<service> (created when missing, never dropped). All three probes read through scripts/probes/stored.py; no condition changed. Checks: the two script test files 13 passed; unit 668 passed (also with DB=postgres after clearing DB in two tests that fake the stack); verify.py logic OK; verify.py phase P10 --api-only without DB: VERIFY OK, P8 skipped with its line (so the plain verify.py --api-only run was not run separately); change_vs_cancel (6 rounds) and crash_booking (8 rounds) green on SQLite. DB=postgres phase P8: four databases created and migrated, every service ready up to api-gateway, which stops with \"unknown GATEWAY_RL_STORE 'redis'\" (a later task), databases dropped, no port left open. The first such run stopped earlier because graphql-gateway had no node_modules (npm ci, then run again). Not run: dev.py DB=postgres on a real server (unit test with a fake only), any probe or java stack with DB=postgres, browser tests, compose.yaml (no docker here)."
     },
     {
       "id": "P8-F1-T3",

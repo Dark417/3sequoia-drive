@@ -51,3 +51,38 @@ def test_reuse_is_opt_in(stale, monkeypatch, capsys):
     with dev.start_stack("python"):
         pass
     assert "reusing it" in capsys.readouterr().out
+
+
+def test_dev_with_postgres_keeps_its_databases_and_creates_only_the_missing_ones(monkeypatch):
+    statements = []
+
+    def admin(_url, statement, *args):
+        statements.append(statement)
+        return args and args[0] == "sequoia_dev_user"  # this one is there already
+
+    monkeypatch.setattr(dev.databases, "admin", admin)
+    monkeypatch.setattr(dev.databases.migrate, "migrate", lambda service, url: None)
+    monkeypatch.setenv("DB", "postgres")
+    monkeypatch.setenv("PG_URL", "postgresql://u:pw@localhost:5432/postgres")
+    with dev.dev_databases("python"):
+        assert dev.os.environ["FLEET_DB_URL"] == "postgresql+asyncpg://u:pw@localhost:5432/sequoia_dev_fleet"
+    assert [s.split('"')[1] for s in statements if s.startswith("CREATE")] == [f"sequoia_dev_{s}" for s in ("fleet", "booking", "payment")]
+    assert not [s for s in statements if s.startswith("DROP")]
+
+
+def test_a_printed_log_shows_no_password():
+    text = dev._hide_passwords("jdbc:postgresql://h/x?user=u&password=s3cret, postgresql+asyncpg://u:s3cret@h/x")
+    assert "s3cret" not in text and "@h/x" in text
+
+
+def test_a_probe_reads_and_writes_a_sqlite_file_through_one_helper(tmp_path):
+    sys.path.insert(0, str(SCRIPTS / "probes"))
+    import stored
+
+    url = f"sqlite+aiosqlite:///{(tmp_path / 'x.db').as_posix()}"
+    (tmp_path / "x.db").touch()
+    stored.execute(url, "CREATE TABLE t (id TEXT, created_at TEXT)")
+    stored.execute(url, "INSERT INTO t VALUES (?, ?)", ("a", "2030-01-01 10:00:00.000000"))
+    stored.an_hour_older(url, "t")
+    assert stored.rows(url, "SELECT * FROM t WHERE id = ?", ("a",)) == [{"id": "a", "created_at": "2030-01-01 09:00:00.000000"}]
+    assert stored.numbered("a = ? AND b = ?") == "a = $1 AND b = $2"

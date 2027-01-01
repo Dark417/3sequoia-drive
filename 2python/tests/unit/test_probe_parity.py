@@ -144,6 +144,7 @@ def test_the_grace_period_of_the_shell_does_not_reach_the_stacks(monkeypatch):
     monkeypatch.setattr(verify, "seed_staff", lambda *a: None)
     monkeypatch.setattr(verify, "seed_admin", lambda *a: None)
     monkeypatch.setattr(parity, "run_scenario", lambda *a: {})
+    monkeypatch.delenv("DB", raising=False)  # this test also runs inside `DB=postgres verify.py`
     monkeypatch.setenv("NO_SHOW_GRACE_HOURS", "48")
     parity.collect("python")
     assert seen == ["24"]

@@ -21,13 +21,13 @@ import os
 import pathlib
 import re
 import secrets
-import sqlite3
 import sys
-import tempfile
-from contextlib import closing
 from datetime import datetime, timedelta, timezone
 
 import httpx
+
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+import stored  # noqa: E402
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 PORT_BASE = {"python": 9080, "java": 8080}
@@ -537,11 +537,10 @@ def review_steps() -> list[tuple[str, dict]]:
     ]
 
 
-def set_time(db_file: str, confirmation_code: str, column: str, ago: timedelta) -> None:
-    text = (datetime.now(timezone.utc) - ago).strftime("%Y-%m-%d %H:%M:%S.000000")
-    with closing(sqlite3.connect(db_file, timeout=10)) as db, db:
-        if db.execute(f"UPDATE reservations SET {column} = ? WHERE confirmation_code = ?", (text, confirmation_code)).rowcount != 1:
-            raise RuntimeError(f"no reservation {confirmation_code} in {db_file}")
+def set_time(db_url: str, confirmation_code: str, column: str, ago: timedelta) -> None:
+    moved = (datetime.now(timezone.utc) - ago).replace(microsecond=0)
+    if stored.execute(db_url, f"UPDATE reservations SET {column} = ? WHERE confirmation_code = ?", (moved, confirmation_code)) != 1:
+        raise RuntimeError(f"no reservation {confirmation_code} in booking's database")
 
 
 VARIABLE_KEYS = {"confirmationCode": "code", "createdAt": "time", "expiresAt": "time", "pickedUpAt": "time", "returnedAt": "time", "retiredAt": "time"}
@@ -671,25 +670,21 @@ def collect(stack: str) -> dict[str, dict]:
     import dev
     import verify
 
-    with tempfile.TemporaryDirectory(prefix="sequoia-parity-", ignore_cleanup_errors=True) as tmp:
-        scheme = "jdbc:sqlite:" if stack == "java" else "sqlite+aiosqlite:///"
-        folder = pathlib.Path(tmp).as_posix()
-        env = {"USER_DB_URL": f"{scheme}{folder}/user.db", "BOOKING_DB_URL": f"{scheme}{folder}/booking.db",
-               "FLEET_DB_URL": f"{scheme}{folder}/fleet.db", "PAYMENT_DB_URL": f"{scheme}{folder}/payment.db", "STACK": stack, "SEED_STAFF_EMAIL": "", "SEED_ADMIN_EMAIL": "",
-               "NO_SHOW_GRACE_HOURS": "24"}  # the scenario moves a pick-up 25 hours back
-        saved = {k: os.environ.get(k) for k in env}
-        os.environ.update(env)
-        try:
-            with dev.start_stack(stack) as running:
-                verify.seed_staff(running, STAFF_EMAIL)
-                verify.seed_admin(running, ADMIN_EMAIL)
-                return run_scenario(f"http://localhost:{PORT_BASE[stack]}", f"{folder}/booking.db")
-        finally:
-            for k, v in saved.items():
-                if v is None:
-                    os.environ.pop(k, None)
-                else:
-                    os.environ[k] = v
+    env = {"STACK": stack, "SEED_STAFF_EMAIL": "", "SEED_ADMIN_EMAIL": "",
+           "NO_SHOW_GRACE_HOURS": "24"}  # the scenario moves a pick-up 25 hours back
+    saved = {k: os.environ.get(k) for k in env}
+    os.environ.update(env)
+    try:
+        with verify.fresh_databases(stack), dev.start_stack(stack) as running:
+            verify.seed_staff(running, STAFF_EMAIL)
+            verify.seed_admin(running, ADMIN_EMAIL)
+            return run_scenario(f"http://localhost:{PORT_BASE[stack]}", os.environ["BOOKING_DB_URL"])
+    finally:
+        for k, v in saved.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
 
 
 def main() -> int:
