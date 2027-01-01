@@ -23,6 +23,15 @@
 - Done: P8-F0-T1 (planner: 15 tasks for P8-F1 and P8-F2, conventions in `docs/Tasks.md` 13.1, 12 locked tests in `tests/acceptance/P8`, the three constraint tests tried on a scratch Postgres 16); P8-F1-T1 (Flyway migrations for user, fleet, booking, payment; `scripts/migrate.py`; a column comparison with SQLite); P8-F1-T2 (`DB=postgres` in `dev.py`, `verify.py` and the probes; `infra/local/compose.yaml`). Inbox entries of 2027-01-01 00:10 and 2026-12-31 22:17 closed.
 - Decisions: see docs/decisions.md (P8 conventions, `order_id` generated, partial constraint, column types, `dev.py` databases). Card P8-L1 waits for the user.
 - Next: P8-F1-T3 (2python on Postgres), then T4 (concurrency, hard); PR #16 may be merged on green from 06:38 UTC by a session on its lane.
+## 2027-01-01 · Claude Code cloud session (Linux container, scheduled continue, 02:55) · claude/p10-f1-reviews
+- Done: Fix #16 round 3, both findings (the UI dropped fleet's data when booking could not answer the rating fields): 83a266e (`gql()` takes the fields a page can do without; `BrowsePage`), 5afa951 (`DetailPage`). Reproduced first with booking-service stopped; red tests first (unit and browser). Phase P10 green on both stacks; report marked, inbox entry closed, PR #16 labelled `needs-review`.
+- Decisions: the optional fields are named by the page, per query (row in `docs/decisions.md`).
+- Next: PC review of PR #16 round 4, then the merge by `AGENTS.md` section 8; then the P8 lane merges `origin/main` in and PR #17 gets the base `main`.
+
+## 2027-01-01 · Claude Code cloud session (Linux container, scheduled continue, 00:55) · claude/p10-f1-reviews
+- Done: Fix #16 round 2, both P2 findings (one review query per reservation per field): Python 377072f (`reviews.of_reservations`, loader `_reservation_reviews`), Java 0149c2f (`Reviews.ofReservations`, `ReviewsLoader`); a counting test first on each stack (16 queries, now 1). Phase P10 green on both stacks, parity 417 steps with 0 different; report marked, inbox entry closed, PR #16 labelled `needs-review`.
+- Decisions: the loader's cache is dropped by `submitReview` and `hideReview` (row in `docs/decisions.md`).
+- Next: PR #16: `reviewed`, or 60 minutes of `needs-review` with no review and CI green → merge, label `review-pending`; then the P8 lane merges `origin/main` in and PR #17 gets base `main`.
 
 ## 2026-12-31 · Claude Code cloud session (Linux container, scheduled continue, 22:55) · claude/p10-f1-reviews
 - Done: merged `claude/p9-f1-listings` in (a8ea3cb: Fix #15 round 6 finding 1, done by this session on that lane); Fix #16 finding 1 (P2): the review form counts code points as the contract does (`reviewTextFits`), no native `maxLength`; phase P10 green on both stacks; PR #16 labelled `needs-review`.

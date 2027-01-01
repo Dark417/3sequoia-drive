@@ -19,7 +19,11 @@ export function failureText(e: unknown, fallback: string): string {
   return e instanceof ApiError && e.status === 429 ? TOO_MANY_REQUESTS : fallback;
 }
 
-export async function gql<T>(query: string, variables?: Record<string, unknown>): Promise<T> {
+/**
+ * `optional`: fields the page can do without (another service answers them, e.g. `rating`). When the data is there,
+ * an error whose path goes through one of them is not a failure: the field stays `null`.
+ */
+export async function gql<T>(query: string, variables?: Record<string, unknown>, optional?: readonly string[]): Promise<T> {
   const token = getToken();
   const res = await fetch('/graphql', {
     method: 'POST',
@@ -29,8 +33,11 @@ export async function gql<T>(query: string, variables?: Record<string, unknown>)
   if (res.status === 429) throw new ApiError(TOO_MANY_REQUESTS, 'RATE_LIMITED', 429);
   if (!res.ok) throw new ApiError(`HTTP ${res.status}`, undefined, res.status);
   const body = await res.json();
-  if (body.errors?.length) {
-    const code: string | undefined = body.errors[0].extensions?.code;
+  const errors: { message?: string; path?: unknown[]; extensions?: Record<string, unknown> }[] = (body.errors ?? []).filter(
+    (e: { path?: unknown[] }) => !(body.data && optional && e.path?.some((step) => optional.includes(step as string))),
+  );
+  if (errors.length) {
+    const code = errors[0].extensions?.code as string | undefined;
     // Only when the session still holds the token this request used: a late answer must not sign out a newer login.
     if (code === 'UNAUTHENTICATED' && getToken() === (token ?? null)) {
       // The server does not accept this token (or there is none): forget it and ask to sign in again.
@@ -38,7 +45,7 @@ export async function gql<T>(query: string, variables?: Record<string, unknown>)
       const here = window.location.hash;
       if (!/^#\/(login|register)/.test(here)) window.location.hash = loginHash(here);
     }
-    throw new ApiError(body.errors[0].message ?? 'GraphQL error', code, undefined, body.errors[0].extensions);
+    throw new ApiError(errors[0].message ?? 'GraphQL error', code, undefined, errors[0].extensions);
   }
   return body.data as T;
 }

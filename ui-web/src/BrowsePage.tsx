@@ -97,7 +97,7 @@ export default function BrowsePage({ params }: { params: URLSearchParams }) {
       transmission: transmission || null,
       sort: sort || null,
       ownerType: ownerType || null,
-    })
+    }, ['rating', 'reviewCount']) // booking answers these two: without it the vehicles are shown as "New"
       .then((d) => current && setVehicles(d.vehicles)) // previous list stays on screen while refetching
       .catch((e) => current && setFailed(failureText(e, 'Could not load vehicles. Please try again.')));
     return () => {

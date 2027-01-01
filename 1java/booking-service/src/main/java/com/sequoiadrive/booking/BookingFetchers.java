@@ -23,6 +23,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -677,6 +678,7 @@ public class BookingFetchers {
         }
         String role = who.equals(row.getCustomerId()) ? "CUSTOMER" : "HOST";
         ReviewRow saved = reviews.add(new ReviewRow(row.getId(), role, who, stars, clean, now));
+        dfe.getDataLoader(ReviewsLoader.NAME).clearAll(); // a later field of this request reads the new review
         return Review.of(saved, Reviews.isPublic(saved, reviews.ofReservation(row.getId()), row.getHostId(), row.getReturnedAt(), now));
     }
 
@@ -690,23 +692,29 @@ public class BookingFetchers {
         if (!who.isAdmin()) {
             throw new BusinessException("FORBIDDEN", "only an admin can hide a review");
         }
-        return Review.of(reviews.hide(reviewId), false);
+        ReviewRow hidden = reviews.hide(reviewId);
+        dfe.getDataLoader(ReviewsLoader.NAME).clearAll();
+        return Review.of(hidden, false);
     }
 
     /** Both sides' reviews of this reservation, each with whether it is public now. At most two rows per reservation. */
-    private List<Review> reviewsOf(Reservation r) {
-        List<ReviewRow> rows = reviews.ofReservation(r.getId());
+    private CompletableFuture<List<Review>> reviewsOf(DgsDataFetchingEnvironment env) {
+        Reservation r = env.getSource();
         Instant now = clock.instant();
-        return rows.stream().map(x -> Review.of(x, Reviews.isPublic(x, rows, r.getHostId(), r.getReturnedAt(), now))).toList();
+        return env.<String, List<ReviewRow>>getDataLoader(ReviewsLoader.NAME).load(r.getId()).thenApply(rows -> rows.stream()
+                .map(x -> Review.of(x, Reviews.isPublic(x, rows, r.getHostId(), r.getReturnedAt(), now))).toList());
     }
 
     /** P10: the signed-in user's own review of this reservation, public or not; null when they have not written one. */
     @DgsData(parentType = "Reservation", field = "myReview")
-    public Review reservationMyReview(DgsDataFetchingEnvironment env) {
+    public CompletableFuture<Review> reservationMyReview(DgsDataFetchingEnvironment env) {
         Reservation r = env.getSource();
         String viewer = customer(env);
         String role = viewer == null ? null : viewer.equals(r.getCustomerId()) ? "CUSTOMER" : viewer.equals(r.getHostId()) ? "HOST" : null;
-        return role == null ? null : reviewsOf(r).stream().filter(x -> x.authorRole().equals(role)).findFirst().orElse(null);
+        if (role == null) {
+            return CompletableFuture.completedFuture(null);
+        }
+        return reviewsOf(env).thenApply(both -> both.stream().filter(x -> x.authorRole().equals(role)).findFirst().orElse(null));
     }
 
     /** P10-F3: the customer's average stars from hosts' public reviews; for the host of this reservation only, else null. */
@@ -721,8 +729,8 @@ public class BookingFetchers {
 
     /** P10: the public reviews of this reservation (both sides), oldest first. */
     @DgsData(parentType = "Reservation", field = "reviews")
-    public List<Review> reservationReviews(DgsDataFetchingEnvironment env) {
-        return reviewsOf(env.getSource()).stream().filter(Review::isPublic).toList();
+    public CompletableFuture<List<Review>> reservationReviews(DgsDataFetchingEnvironment env) {
+        return reviewsOf(env).thenApply(both -> both.stream().filter(Review::isPublic).toList());
     }
 
     @DgsData(parentType = "Reservation", field = "vehicle")

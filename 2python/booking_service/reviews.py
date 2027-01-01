@@ -55,6 +55,15 @@ async def of_reservation(session: AsyncSession, reservation_id: str) -> list[Rev
     return list((await session.scalars(stmt)).all())
 
 
+async def of_reservations(session: AsyncSession, reservation_ids: list[str]) -> list[list[Review]]:
+    """of_reservation for many reservations in one query, in the order of `reservation_ids` (a list page asks for each row's reviews)."""
+    stmt = select(Review).where(Review.reservation_id.in_(set(reservation_ids))).order_by(Review.created_at, Review.id)
+    found: dict[str, list[Review]] = {}
+    for review in (await session.scalars(stmt)).all():
+        found.setdefault(review.reservation_id, []).append(review)
+    return [found.get(rid, []) for rid in reservation_ids]
+
+
 def _public_review(role: str, now: datetime) -> ColumnElement[bool]:
     """is_public as a WHERE clause, for a `role` side's review joined with its reservation (card D6: computed when read)."""
     other_side = aliased(Review)

@@ -169,6 +169,17 @@ def _ratings(info: Info) -> DataLoader[str, reviews.Rating]:
     return _loader(info, "ratings_loader", reviews.ratings)
 
 
+def _reservation_reviews(info: Info) -> DataLoader[str, list[models.Review]]:
+    """One loader per request, shared by `myReview` and `reviews`: the reviews of a page of reservations are one query."""
+    loader = info.context.get("reviews_loader")
+    if loader is None:
+        async def load(keys: list[str]) -> list[list[models.Review]]:
+            async with info.context["session_factory"]() as session:
+                return await reviews.of_reservations(session, keys)
+        loader = info.context["reviews_loader"] = DataLoader(load_fn=load)
+    return loader
+
+
 def _loader(info: Info, name: str, query: Callable[..., Awaitable[list[reviews.Rating]]]) -> DataLoader[str, reviews.Rating]:
     """One loader per request: the gateway's many Vehicle representations, or a host's many reservations, become one GROUP BY (card D6)."""
     loader = info.context.get(name)
@@ -357,8 +368,7 @@ class Reservation:
         return [r for r in await self._reviews(info) if r.public]
 
     async def _reviews(self, info: Info) -> list[Review]:
-        async with info.context["session_factory"]() as session:
-            rows = await reviews.of_reservation(session, self.id)
+        rows = await _reservation_reviews(info).load(self.id)
         now = info.context["clock"]()
         host_id = self.host.id if self.host else None
         return [Review.from_model(r, reviews.is_public(r, rows, host_id, self.returned_at, now)) for r in rows]
@@ -1036,6 +1046,7 @@ class ReviewMutation(HostMutation):
             except IntegrityError:
                 raise business_error("ALREADY_REVIEWED", "this side has reviewed this reservation already") from None
             both = await reviews.of_reservation(session, row.id)
+        info.context.pop("reviews_loader", None)  # a later field of this request reads the new review
         return Review.from_model(review, reviews.is_public(review, both, row.host_id, row.returned_at, now))
 
     @strawberry.mutation(description="P10, ADMIN only (card D4): the review is never public again and no average counts it. Hiding it again changes nothing.")
@@ -1050,6 +1061,7 @@ class ReviewMutation(HostMutation):
                 raise business_error("REVIEW_NOT_FOUND", "no such review")
             review.hidden = True
             await session.commit()
+        info.context.pop("reviews_loader", None)
         return Review.from_model(review, public=False)
 
 

@@ -32,6 +32,20 @@ Not taken by default: it changes a locked file. Until you answer, only P8-F1-T10
 - No Docker in the cloud container? Try the distribution's `postgresql` and `redis-server` packages first; else GitHub Actions service containers.
 - PR #16 (P10) needs a PC review; its findings belong to the lane `claude/p10-f1-reviews`, not here.
 
+## 2027-01-01 08:45 · from PC review job (Codex) · done (83a266e, 5afa951: `Fix #16: round 3 finding 1` and `finding 2`)
+
+**Fix these first** (PR #16, P10): `reports/review/Codex Review PR16 2027-01-01 Round 3.md`, 1 P1, 1 P2.
+
+- 1 (P1): `BrowsePage` loses all vehicles when only `rating` / `reviewCount` fail (booking down): `gql()` throws on any `body.errors`. Keep `data.vehicles` on partial errors of the rating fields. `ui-web/src/BrowsePage.tsx:38`
+- 2 (P2): `DetailPage` cannot open when the review fields fail: same `gql()` behaviour drops `data.vehicle`. Split the review query or keep the detail on partial errors. `ui-web/src/DetailPage.tsx:22`
+- Verify each (a red test first, e.g. booking-service stopped), one commit each `Fix #16: <finding>`. Mark the findings in the report, then label PR #16 `needs-review` again.
+## 2027-01-01 00:30 · from PC review job (Codex) · done (377072f, 0149c2f: `Fix #16: round 2 finding 1` and `finding 2`)
+
+**Fix these first** (PR #16, P10): `reports/review/Codex Review PR16 2027-01-01.md`, 0 P1, 2 P2.
+
+- 1 (P2, Python): `schema.py:359-361` runs one review query per reservation per field (`myReview` and `reviews`) in `TripsPage` / `HostPage`. Batch by reservation id (request-scoped DataLoader), shared by both fields.
+- 2 (P2, Java): the same in `BookingFetchers.java:723-725` (`reviewsOf`); batch as `RatingsLoader` does.
+- Verify each (a test that counts queries, or confirm in the code), one commit per finding `Fix #16: <finding>`. Mark them in the report, then label PR #16 `needs-review` again.
 ## 2026-12-31 22:40 · from PC review job (Codex) · done (the `Fix #16: finding 1` commit)
 
 **Fix these first** (PR #16, P10): `reports/review/Codex Review PR16 2026-12-31.md`, 0 P1, 1 P2.

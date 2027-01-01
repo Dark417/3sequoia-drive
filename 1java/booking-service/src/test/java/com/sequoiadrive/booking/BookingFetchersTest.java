@@ -1053,6 +1053,31 @@ class BookingFetchersTest {
                 .allMatch(r -> r.get("customerRating") == null), "not for the customer");
     }
 
+    /** Fix #16 round 2 finding 2: `myReview` and `reviews` of every reservation of a list share one query. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void theReviewsOfAListOfReservationsAreOneQuery() {
+        tripOf("21", "1", "7", false, "CUSTOMER", 5, "HOST", 3); // both wrote: both public
+        tripOf("22", "2", "7", false, "HOST", 4); // the host's own, not public yet
+        tripOf("23", "3", "7", false, "CUSTOMER", 2); // the customer's, not public yet: the host sees none
+        for (int n = 0; n < 5; n++) {
+            tripOf(String.valueOf(30 + n), String.valueOf(10 + n), "7", false); // no review
+        }
+        clock.now = RETURNED_AT.plusSeconds(3600);
+        ExecutionResult result = executeAs("7", "{ hostReservations { customer { id } myReview { stars } reviews { authorRole stars } } }", Map.of());
+        assertTrue(result.getErrors().isEmpty(), result.getErrors().toString());
+        Map<String, String> got = new HashMap<>();
+        for (Map<String, Object> r : (List<Map<String, Object>>) ((Map<String, Object>) result.getData()).get("hostReservations")) {
+            got.put((String) ((Map<String, Object>) r.get("customer")).get("id"), r.get("myReview") + " " + r.get("reviews"));
+        }
+        assertEquals("{stars=3} [{authorRole=CUSTOMER, stars=5}, {authorRole=HOST, stars=3}]", got.get("21"));
+        assertEquals("{stars=4} []", got.get("22"));
+        assertEquals("null []", got.get("23"));
+        assertEquals("null []", got.get("30"));
+        verify(reviews, times(1)).ofReservations(anySet());
+        verify(reviews, times(0)).ofReservation(any());
+    }
+
     // --- review PR #15 round 5 (2026-12-29), finding 1: card PR15-R5-1 = A ---
 
     static final String QUOTE_CHANGE = "query($c: String!) { quoteChange(confirmationCode: $c, pickupAt: \"2030-06-11T10:00:00Z\","
