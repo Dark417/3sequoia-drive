@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cancelErrorText, canCancel, dateErrorText, formatAddress, formatSpecs, isInstant, formatClass, formatCount, formatDays, formatLocation, formatInstant, formatMoney, formatRange, formatRate, localToUtcIso, rentalDays, validateDates, formatStatus, utcIsoToLocal, adminErrorText, dollarsToCents, formatTripVehicle, formatRating, formatGuestRating, canReview, monthSums } from './format';
+import { cancelErrorText, canCancel, dateErrorText, formatAddress, formatSpecs, isInstant, formatClass, formatCount, formatDays, formatLocation, formatInstant, formatMoney, formatRange, formatRate, localToUtcIso, rentalDays, validateDates, formatStatus, utcIsoToLocal, adminErrorText, dollarsToCents, formatTripVehicle, formatRating, formatGuestRating, canReview, monthSums, reviewTextFits } from './format';
 
 describe('format', () => {
   it('formats rates', () => {
@@ -150,6 +150,15 @@ describe('P10 reviews', () => {
     expect(canReview('COMPLETED', back, false, new Date('2030-01-15T12:00:00Z'))).toBe(false);
     expect(canReview('COMPLETED', back, true, new Date('2030-01-02T00:00:00Z'))).toBe(false);
     expect(canReview('ACTIVE', null, false, new Date('2030-01-02T00:00:00Z'))).toBe(false);
+  });
+  it('PR #16 finding 1: a review text has at most 1000 code points, spaces at both ends not counted', () => {
+    expect(reviewTextFits('')).toBe(true);
+    expect(reviewTextFits('a'.repeat(1000))).toBe(true);
+    expect(reviewTextFits('a'.repeat(1001))).toBe(false);
+    expect(reviewTextFits('😀'.repeat(1000))).toBe(true); // 2000 UTF-16 code units
+    expect(reviewTextFits('😀'.repeat(1001))).toBe(false);
+    expect(reviewTextFits('  ' + 'a'.repeat(1000) + '   ')).toBe(true);
+    expect(reviewTextFits('\n' + 'a'.repeat(1000))).toBe(false); // only spaces (U+0020) are dropped
   });
   it('P10: earnings are summed per month, newest month first', () => {
     const rows = [{ at: '2026-12-30T10:00:00Z', cents: 6405 }, { at: '2026-12-02T10:00:00Z', cents: 100 }, { at: '2026-11-15T10:00:00Z', cents: 7 }];

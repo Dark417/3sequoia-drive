@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { canReview } from './format';
+import { canReview, reviewTextFits } from './format';
 import { ApiError, failureText, gql } from './graphql';
 
 /** P10: a public review, as the contract gives it. */
@@ -64,6 +64,10 @@ export default function TripReviews({ code, status, returnedAt, mine, reviews, n
       setError('Choose 1 to 5 stars.');
       return;
     }
+    if (!reviewTextFits(text)) { // the contract counts code points; a native maxLength would count UTF-16 units (PR #16 finding 1)
+      setError(ERROR_TEXT.INVALID_REVIEW);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -92,7 +96,7 @@ export default function TripReviews({ code, status, returnedAt, mine, reviews, n
           </label>
           <label>
             Review
-            <textarea data-testid="review-text" maxLength={1000} rows={2} value={text} onChange={(e) => setText(e.target.value)} />
+            <textarea data-testid="review-text" rows={2} value={text} onChange={(e) => setText(e.target.value)} />
           </label>
           <button type="button" className="primary" data-testid="review-submit" disabled={busy} onClick={submit}>Submit review</button>
         </div>

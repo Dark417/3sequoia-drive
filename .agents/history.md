@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-31 · Claude Code cloud session (Linux container, scheduled continue, 22:55) · claude/p10-f1-reviews
+- Done: merged `claude/p9-f1-listings` in (a8ea3cb: Fix #15 round 6 finding 1, done by this session on that lane); Fix #16 finding 1 (P2): the review form counts code points as the contract does (`reviewTextFits`), no native `maxLength`; phase P10 green on both stacks; PR #16 labelled `needs-review`.
+- Decisions: the form checks before the call and shows the `INVALID_REVIEW` text; the API stays the judge.
+- Next: merge PR #15, then PR #16 (reviewed, or 60 minutes without a review and green CI); cards N1 to N3 are the user's.
+
 ## 2026-12-31 · cloud session (scheduled continue, 21:04) · claude/p10-f1-reviews
 - Done: P10-L1 (the return releases the fleet hold; a one-way hold after `MoveVehicle`; both stacks), so P10-F1-T1 to P10-F3-T2 pass and are ticked; `Fix #14: ListEntries pages` (card PR14-R8-1 = A: add-only paging in `payment.proto`, booking reads every page; report marked fixed); the P9 lane with its Fix #15 merged in; P10-F6-T1 (39 P10 steps in `parity.py`, ledger check with 1000 random amounts, phase P10 green on both stacks with the browser). P10: READY (self-check). PR #16 labelled `needs-review`. Proposal `docs/proposals/After P10 Plan.md` (cards N1 to N3; no code).
 - Decisions: see docs/decisions.md (P10 returns, the how).

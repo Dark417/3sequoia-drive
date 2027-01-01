@@ -193,6 +193,11 @@ export function canReview(status: string, returnedAt: string | null, written: bo
   return status === 'COMPLETED' && !written && returnedAt !== null && now.getTime() < Date.parse(returnedAt) + REVIEW_DAYS_MS;
 }
 
+/** P10, PR #16 finding 1: the contract's limit of a review text: 1000 Unicode code points, spaces (U+0020) at both ends not counted. */
+export function reviewTextFits(text: string): boolean {
+  return [...text.replace(/^ +| +$/g, '')].length <= 1000;
+}
+
 const MONTH = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' });
 
 /** P10: the month of an instant in the viewer's time zone, `December 2026`. */
