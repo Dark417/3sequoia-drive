@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-31 21:10 · Planner commit: the user's answers, cards take the recommended option by default · Claude planning chat (cloud container, linked to the PC)
+- Goal: P9 host listings to `main`
+- Status: answers and the new rule written down (docs only); no service code changed
+- Branch: claude/p9-f1-listings · PR: #15 (draft, needs-fixes) · Base: main@83a3cc1
+- Verified: docs only, nothing run
+- Review: needs-fixes (round 5, 1 P1)
+- Next: the open inbox entry of 2026-12-31 21:10: PR15-R5-1 = A on both stacks, then `needs-review`
+- Blocked: none
+- Watch out: `p7-done` is pushed (83a3cc1). Cold container: `pip install grpcio-tools`, `scripts/gen_proto.py` before `pip install -e 2python`; Maven 429: retry
+- For the user: none
+
 ## 2026-12-30 08:00 · merge check: PR #14 merged, P9 lane on main · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P7 to main (section 8, PC off 60 min) and the P9 lane onto main
 - Status: done. PR #14 merged at 83a3cc1 (ready for review first, it was a draft), labelled `review-pending`; c8ad6b4 merges origin/main into this lane (no file changed: main = the P7 lane, already merged in at 6e39089); PR #15 reopened (GitHub closed it at the merge of its base) and based on `main`. INBOX entry for the pending review and the `p7-done` tag

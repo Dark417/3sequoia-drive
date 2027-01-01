@@ -3,6 +3,13 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-31 21:10 · from Claude planning chat (records the user's answers of 2026-12-31) · open
+
+- The user picked "5 张全部 A，含改那个测试 (Recommended)": **PR15-R5-1 = A, PR14-R2-2 = A, PR14-R8-1 = A, P10-L1 = A, P10-L2 = A**.
+- This lane (PR #15): build PR15-R5-1 = A on both stacks, a red test first, `Fix #15: round 5 finding 1`; mark the report; phase P9 check on both stacks; label PR #15 `needs-review`. Close the entries above that these answers settle.
+- PR14-R8-1, P10-L1 and P10-L2 belong to the lane `claude/p10-f1-reviews` (another session).
+- New rule in `AGENTS.md` section 2: cards take the recommended option by default (user, "可以，按推荐做").
+
 ## 2026-12-30 07:58 · from scheduled merge check (cloud, for the user) · open
 
 PR #14 (P7) is merged without a PC review (83a3cc1): `needs-review` since 06:52 UTC, no review after 60 minutes, CI green, phase P7 green on both stacks. Labelled `review-pending`.
