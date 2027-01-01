@@ -316,7 +316,13 @@ public class BookingFetchers {
         checkExpected(expectedTotalCents, price);
         try {
             return changes.replaceHold(row, row.getVehicleId(), pickupAt, returnAt, deadline, commitBy, Map.of("pickupAt", pickupAt, "returnAt", returnAt),
-                    "", () -> row.canChange(clock.instant()), price)
+                    "", () -> row.canChange(clock.instant()), price, () -> {
+                        // P9, PR #15 round 6: the host may have turned instantBook off since `changeable` read it. Read it again now that
+                        // the new hold is written, as createReservation does: a change from before the hold counts, and the old hold stays.
+                        if (row.getHostId() != null && !vehicleOffer(row.getVehicleId(), deadline).instantBook()) {
+                            throw cannotChange();
+                        }
+                    })
                     .orElseThrow(BookingFetchers::cannotChange); // cancelled, handed over or changed at the same moment
         } catch (FleetClient.VehicleUnavailableException | FleetClient.VehicleNotFoundException e) {
             if (reservations.find(confirmationCode, customerId).filter(r -> r.getStatus() == ReservationStatus.CONFIRMED).isEmpty()) {

@@ -433,6 +433,39 @@
 - Blocked: Fix #15 round 5 (card PR15-R5-1); tag p7-done (cloud cannot push tags)
 - Watch out: booking's `Vehicle` stub is `resolvable: false`; to contribute rating fields it must become resolvable in both stacks; cold container: gen_proto before pip install, Maven 429 loops
 - For the user: cards PR15-R5-1 (recommended A) and PR14-R2-2 (recommended A) in `.agents/state/INBOX.md`; tag `p7-done` at 83a3cc1
+## 2026-12-31 23:23 · Fix #15 round 6 finding 1: done, PR #15 needs-review · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P9 host listings to `main`
+- Status: done Fix #15 round 6 finding 1 (P1): `changeReservationDates` reads `instantBook` again once the replacement hold is written (`changes.replace_hold(held=...)`, `Changes.replaceHold(..., Runnable held)`); `false` then: `CANNOT_CHANGE`, the new hold released, the old hold and dates kept. Both stacks; the code is in the WIP commit dedca62. Report marked fixed; the inbox entry of 2026-12-31 22:40 closed
+- Branch: claude/p9-f1-listings · PR: #15 (draft, needs-review) · Base: main@83a3cc1
+- Verified: dedca62's tree (this commit adds docs only) · both new tests red before the fix · `UI_PORT=5174 python scripts/verify.py phase P9` → green (python) · `STACK=java UI_PORT=5174 python scripts/verify.py phase P9` → green · `scripts/probes/parity.py` not run
+- Review: needs-review (round 7 to come; PC review of PR #14 round 8 still pending)
+- Next: PR #15: label `reviewed`, or `needs-review` older than 60 minutes with no review and CI green → merge (`gh api -X PUT repos/Dark417/3sequoia-drive/pulls/15/merge -f merge_method=merge`; unreviewed: label `review-pending`); then PR #16: merge `origin/main` in, base to `main`. The lane `claude/p10-f1-reviews` merges this lane in and fixes `Fix #16` finding 1 (P2, `Reviews.tsx`)
+- Blocked: none
+- Watch out: cold container: `python scripts/gen_proto.py` before `pip install -e "2python[dev]"`; Gradle: `./gradlew assemble testClasses bootJar --max-workers=1` in a retry loop (Maven 429). The PC must push the tag `p9-done` after the merge
+- For the user: none
+
+## 2026-12-31 23:27 · WIP Fix #15 round 6 finding 1: python green, java written and not compiled yet · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P9 host listings to `main`
+- Status: in progress Fix #15 round 6 finding 1. Steps: [x] red test on python (`test_a_host_who_turns_instant_book_off_while_the_dates_change_keeps_the_old_dates`: the change went through before the fix) · [x] python: `changes.replace_hold(held=...)` runs once the new hold is written, `change_reservation_dates` reads the offer again there (`CANNOT_CHANGE`, new hold released, old hold kept) · [x] phase P9 on python · [ ] java: the same test (`aHostWhoTurnsInstantBookOffWhileTheDatesChangeKeepsTheOldDates`) and fix (`Changes.replaceHold(..., Runnable held)`) are written, not compiled: Maven Central answers 429 in this cold container · [ ] phase P9 on java · [ ] report marked, PR #15 `needs-review`
+- Branch: claude/p9-f1-listings · PR: #15 (draft, needs-fixes) · Base: main@83a3cc1
+- Verified: this commit's tree · `UI_PORT=5174 python scripts/verify.py phase P9` → green (python; unit 629 passed) · java: not run
+- Review: needs-fixes (round 6: 1 P1)
+- Next: Fix #15 round 6 finding 1: `cd 1java && ./gradlew test --max-workers=1` (first check that the new java test is red without the `held` lambda in `BookingFetchers.changeReservationDates`), then `STACK=java UI_PORT=5174 python scripts/verify.py phase P9`; mark the report, add a `docs/decisions.md` row, label PR #15 `needs-review`
+- Blocked: none
+- Watch out: cold container: `python scripts/gen_proto.py` before `pip install -e "2python[dev]"`; Gradle: `./gradlew assemble testClasses bootJar --max-workers=1` in a retry loop (Maven 429, about 25 minutes)
+- For the user: none
+
+## 2026-12-31 23:02 · Fix #15 round 6 finding 1: in progress · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P9 host listings to `main`
+- Status: in progress Fix #15 round 6 finding 1 (P1: `instantBook` is read before the replacement hold in `changeReservationDates`). Steps: [ ] red test on both stacks (the host turns `instantBook` off between `_changeable` and the hold) · [ ] `replace_hold` / `Changes.replaceHold` take a check that runs right after the new hold is written (add-only parameter); `changeReservationDates` reads the offer again there, answers `CANNOT_CHANGE` and releases the new hold, the old hold stays · [ ] phase P9 check on both stacks · [ ] report marked, PR #15 `needs-review`
+- Branch: claude/p9-f1-listings · PR: #15 (draft, needs-fixes) · Base: main@83a3cc1
+- Verified: 36bedf8's tree (before this task) · `UI_PORT=5174 python scripts/verify.py phase P9` → green on both stacks; nothing run yet in this session
+- Review: needs-fixes (round 6: 1 P1)
+- Next: Fix #15 round 6 finding 1 as above; then merge this lane into `claude/p10-f1-reviews` and do `Fix #16` finding 1 there (P2: `Reviews.tsx` `maxLength` counts UTF-16 units, the contract counts code points)
+- Blocked: none
+- Watch out: cold container: `python scripts/gen_proto.py` before `pip install -e "2python[dev]"`; Gradle: `--max-workers=1` in a retry loop (Maven 429)
+- For the user: none
+
 ## 2026-12-31 21:58 · Handoff: PR #15 needs-review since 03:53 UTC; the P10 lane is another session's · Claude Code cloud session (Linux container, scheduled continue)
 - Goal: P9 host listings to `main`
 - Status: Fix #15 round 5 finding 1 is done (27fa76b; the code is in the WIP commit 36bedf8; the entry below names it 2ba29ab, which is wrong). PR #15 labelled `needs-review`, the time is in its body. This run stops: every P9 task is done, and `claude/p10-f1-reviews` has a session in progress (P10-F6-T1, start mark 21:50)

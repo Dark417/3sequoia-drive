@@ -38,6 +38,11 @@
 - Done: PR #14 (P7) merged on green after 60 min without a review (review-pending); P9 lane on main, PR #15 reopened and based on main; new lane claude/p10-f1-reviews (PR #16, stacked on P9): P10-F0-T1 contracts, 2python stubs, locked tests/acceptance/P10, testids, verify.py browser filter. Python phase P9 green; java phase P9 stopped at the known P3 burst flake.
 - Decisions: see docs/decisions.md (P10 contract details, share base, ledger rows, verify.py filter).
 - Next: java phase P9 rerun, then P10-F0-T1 passes; user answers PR15-R5-1, PR14-R2-2 and checks the P10 contract.
+## 2026-12-31 · Claude Code cloud session (Linux container, scheduled continue, 22:55) · claude/p9-f1-listings
+- Done: Fix #15 round 6 finding 1 (P1): `changeReservationDates` reads `instantBook` again once the replacement hold is written; `false` then answers `CANNOT_CHANGE`, releases the new hold and keeps the old one. Both stacks, red tests first (dedca62); phase P9 green on both stacks; PR #15 labelled `needs-review`.
+- Decisions: the second read sits in `replace_hold` as an optional check after the hold (`docs/decisions.md`).
+- Next: PR #15 review round 7 or merge after 60 minutes; merge this lane into `claude/p10-f1-reviews`, then `Fix #16` finding 1 there.
+
 ## 2026-12-31 · Claude Code cloud session (Linux container, scheduled continue, 21:05) · claude/p9-f1-listings
 - Done: Fix #15 round 5 finding 1 (P1, card PR15-R5-1 = A): a host booking of an `instantBook=false` vehicle cannot change its dates (`CANNOT_CHANGE` from `quoteChange` and `changeReservationDates`), both stacks, red tests first; phase P9 green on both stacks; PR #15 labelled `needs-review`.
 - Decisions: the check reads the vehicle's offer as it is now, only for rows with a host (`docs/decisions.md`).

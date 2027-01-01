@@ -1081,4 +1081,19 @@ class BookingFetchersTest {
         run(QUOTE_CHANGE, vars("c", code));
         assertEquals(calls, FLEET.calls);
     }
+
+    // --- review PR #15 round 6 (2026-12-31), finding 1: instantBook is read again once the replacement hold is written ---
+
+    @Test
+    void aHostWhoTurnsInstantBookOffWhileTheDatesChangeKeepsTheOldDates() {
+        FLEET.hostInstantBook.add(true);
+        String code = (String) create("1", P, R).get("confirmationCode");
+        FLEET.hostInstantBook.clear();
+        FLEET.hostInstantBook.addAll(List.of(true, false)); // true at the first read; the host turns it off before the new hold is written
+        assertEquals("CANNOT_CHANGE", codeOf(CHANGE_DATES, vars("c", code)));
+        assertEquals("2030-06-01 10:00:00.000000", jdbc.queryForObject("select pickup_at from reservations", String.class));
+        assertEquals(1, FLEET.released().size(), "the new hold");
+        assertTrue(FLEET.released().get(0).contains("#"));
+        assertEquals(1, FLEET.holds().size(), "the old hold is still there");
+    }
 }

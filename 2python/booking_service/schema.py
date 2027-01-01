@@ -764,10 +764,18 @@ class Mutation:
         await _check_licence(info, row.customer_id, pickup_at, stop_at - time.monotonic())
         p = _new_price(row, pickup_at, return_at)
         _check_expected(expected_total_cents, p)
+
+        async def still_instant() -> None:
+            # P9, PR #15 round 6: the host may have turned instantBook off since `_changeable` read it. Read it again now that the
+            # new hold is written, as createReservation does: a change from before the hold counts, and the old hold stays.
+            if row.host_id and not (await _vehicle_offer(info, row.vehicle_id, stop_at - time.monotonic())).instant_book:
+                raise _cannot_change()
+
         try:
             changed = await changes.replace_hold(
                 info.context["session_factory"], info.context["fleet"], row, row.vehicle_id, pickup_at, return_at, stop_at, began + CHANGE_SECONDS,
-                pickup_at=pickup_at, return_at=return_at, **models.price_columns(p), line_items=models.line_items(p), payments=info.context["payments"], still_allowed=lambda: info.context["clock"]() < row.pickup_at)
+                pickup_at=pickup_at, return_at=return_at, **models.price_columns(p), line_items=models.line_items(p), payments=info.context["payments"], still_allowed=lambda: info.context["clock"]() < row.pickup_at,
+                held=still_instant)
         except (VehicleUnavailableError, VehicleNotFoundError):
             now = await _find(info, confirmation_code, row.customer_id)
             if now is None or now.status != ReservationStatus.CONFIRMED.value:  # cancelled or handed over meanwhile: its old hold is gone
