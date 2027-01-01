@@ -2315,7 +2315,7 @@
       "check": "`DB=postgres python scripts/verify.py phase P3 --api-only` 绿；P8 的“表在 Postgres”“各有各的库”“一张订单和它的 hold”三组测试绿；不带 `DB` 的 `verify.py` 仍然绿",
       "passes": false,
       "status": "todo",
-      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved."
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved. From P8-F1-T1 (2027-01-01): (1) the fleet seed writes explicit ids, so on Postgres the identity sequences of `locations` and `vehicles` stay at 1 and the next insert without an id collides: set them after the seed (`setval`), on both stacks. (2) `create_all` on an empty Postgres fails on `instant_book` (`server_default=text(\"1\")`); it must not run there anyway."
     },
     {
       "id": "P8-F1-T4",
@@ -2345,7 +2345,7 @@
       "check": "`STACK=java DB=postgres python scripts/verify.py phase P3 --api-only` 绿；P8 的同三组测试绿；不带 `DB` 的 `STACK=java verify.py` 仍然绿",
       "passes": false,
       "status": "todo",
-      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved."
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved. From P8-F1-T1 (2027-01-01): the same identity sequences after the seed as in P8-F1-T3; `UtcDateTimeText` binds a String, which Postgres is expected to refuse for a `timestamp` column (not tried)."
     },
     {
       "id": "P8-F1-T6",

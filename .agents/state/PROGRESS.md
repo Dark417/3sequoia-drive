@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2027-01-01 01:22 · Start mark: P8-F1-T2 · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
+- Status: in progress P8-F1-T2 (implementer). P8-F1-T1 is done and checked again by the orchestrator (bbce262: four databases migrated twice, the 4 P8 tests that need only the tables green, `2python/tests/db` 4 passed, unit 660 passed). Steps of T2: [ ] `DB=postgres` in `dev.py` and `verify.py` (four new databases per run, migrate, `*_DB_URL`, `PG_URL`, `REDIS_URL`, `GATEWAY_RL_STORE=redis`, drop only its own) · [ ] `tests/acceptance/P8` and `2python/tests/db` only with `DB=postgres` · [ ] probes read either database through one helper · [ ] `infra/local/compose.yaml`, docs
+- Branch: claude/p8-f1-postgres (stacked on claude/p10-f1-reviews) · PR: #17 (draft, base claude/p10-f1-reviews) · Base: main@aef0d4a
+- Verified: bbce262 · `python -m pytest 2python/tests/unit -q` → green (660) · live stack not run
+- Review: n.a.
+- Next: P8-F1-T2, then P8-F1-T3 (2python starts on Postgres; its notes in `tasks.json` carry two traps found in T1)
+- Blocked: P8-F1-T10: card P8-L1 (user). P8-F3, P8-F4: not approved
+- Watch out: this lane is taken by this session until a handoff entry follows. Scratch Postgres in the cloud container: put the data folder under `/var/lib/postgresql/` (one under the session's temp folder lost its permissions and the server stopped)
+- For the user: card P8-L1 (inbox 2027-01-01 00:50): may `conftest.set_time` get a Postgres branch (A, recommended, add-only)?
+
 ## 2027-01-01 00:37 · P8-F1-T1 · Claude Code cloud session (implementer subagent, Linux container, claude-sonnet-5-6)
 - Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
 - Status: done P8-F1-T1. `infra/db/migrations/<user|fleet|booking|payment>/V1__init.sql`, Flyway module `1java/migrate`, `scripts/migrate.py`, `2python/tests/db/test_migrations.py` (`asyncpg` added to `2python`). No service uses Postgres yet
