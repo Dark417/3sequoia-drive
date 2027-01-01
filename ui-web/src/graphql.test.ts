@@ -56,8 +56,8 @@ describe('gql and fields a page can do without', () => {
     const failed = async () => gql('{ x }', undefined, ['rating']).then(() => null, (e: ApiError) => e.code);
     answer(200, { data: { vehicles }, errors: [down('rating'), down('make')] });
     expect(await failed()).toBe('INTERNAL_SERVER_ERROR');
-    answer(200, { data: { vehicles }, errors: [down('rating'), { message: 'x', extensions: { code: 'UNAUTHENTICATED' } }] });
-    expect(await failed()).toBe('UNAUTHENTICATED');
+    answer(200, { data: { vehicles }, errors: [down('rating'), { message: 'x', extensions: { code: 'FORBIDDEN' } }] });
+    expect(await failed()).toBe('FORBIDDEN');
     answer(200, { data: null, errors: [down('rating')] });
     expect(await failed()).toBe('INTERNAL_SERVER_ERROR');
   });

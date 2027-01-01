@@ -136,3 +136,11 @@ test('PR #16 round 3, finding 1: a search that fails in fleet still shows the er
   await page.goto('/#/');
   await expect(page.getByTestId('error-state')).toHaveText('Could not load vehicles. Please try again.');
 });
+
+test('PR #16 round 3, finding 2: the vehicle page opens, with no reviews, when booking cannot answer them', async ({ page }) => {
+  await bookingDown(page, 'query Detail(', 'vehicle', ['rating', 'reviewCount', 'reviews']);
+  await page.goto('/#/vehicles/1');
+  await expect(page.getByTestId('detail-name')).toBeVisible();
+  await expect(page.getByTestId('detail-error')).toHaveCount(0);
+  await expect(page.getByTestId('vehicle-rating')).toHaveText('New');
+});

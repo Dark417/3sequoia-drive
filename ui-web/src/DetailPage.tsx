@@ -20,6 +20,7 @@ interface Vehicle {
 }
 const VEHICLE = `id make model year vehicleClass seats transmission dailyRateCents location { id code name city state openingHours }
   rating reviewCount reviews { ${REVIEW_FIELDS} }`;
+const FROM_BOOKING = ['rating', 'reviewCount', 'reviews']; // without booking the page opens, with no rating and no reviews
 const DETAIL_QUERY = `query Detail($id: ID!) { vehicle(id: $id) { ${VEHICLE} } }`;
 const DETAIL_QUOTE_QUERY = `query DetailQuote($id: ID!, $p: DateTime!, $r: DateTime!) {
   vehicle(id: $id) { ${VEHICLE} }
@@ -48,8 +49,8 @@ export default function DetailPage({ id, pickupAt, returnAt }: { id: string; pic
     if (badDates) return;
     let current = true;
     const request = hasDates
-      ? gql<{ vehicle: Vehicle | null; quote: Quote }>(DETAIL_QUOTE_QUERY, { id, p: pickupAt, r: returnAt })
-      : gql<{ vehicle: Vehicle | null; quote?: Quote }>(DETAIL_QUERY, { id });
+      ? gql<{ vehicle: Vehicle | null; quote: Quote }>(DETAIL_QUOTE_QUERY, { id, p: pickupAt, r: returnAt }, FROM_BOOKING)
+      : gql<{ vehicle: Vehicle | null; quote?: Quote }>(DETAIL_QUERY, { id }, FROM_BOOKING);
     request
       .then((d) => {
         if (!current) return;

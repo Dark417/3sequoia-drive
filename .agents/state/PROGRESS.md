@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2027-01-01 03:32 · Fix #16 round 3 finding 2 (P2) · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: in progress Fix #16 round 3; this lane is taken since 02:58 (08:58 UTC), this run ends by 04:55 (10:55 UTC). Steps: [x] reproduced both with booking-service stopped · [x] finding 1 (P1): 83a266e, `gql(query, variables, optional)` · [x] finding 2 (P2, this commit): `DetailPage` passes `rating`, `reviewCount` and `reviews` as optional, with and without dates; a quote that fails is still an error. Red first: the browser test "PR #16 round 3, finding 2" · [x] `verify.py phase P10` on python · [ ] the same with `STACK=java` (running) · [ ] inbox entry of 2027-01-01 08:45 closed, PR #16 `needs-review`. Correction of the entry of 03:12: its `npx vitest run` was red, 47 of 48. The new unit test used the code `UNAUTHENTICATED`, which makes `gql()` touch `window` (not there under vitest); it uses `FORBIDDEN` now, fixed in this commit. The code of 83a266e was right
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, needs-fixes, base main) · Base: main@aef0d4a
+- Verified: this commit's tree · `cd ui-web && npx tsc --noEmit && npx vitest run` → green (48) · `UI_PORT=5174 python scripts/verify.py phase P10` → green (python; e2e and acceptance P0 to P10, api and browser) · `STACK=java` not finished yet
+- Review: needs-fixes (round 3: both findings fixed and marked; the label changes when java is green)
+- Next: read the result of `STACK=java UI_PORT=5174 python scripts/verify.py phase P10`; green: close the inbox entry of 2027-01-01 08:45, label PR #16 `needs-review` with the time in its body, hand off
+- Blocked: none on this lane (the tag `p10-done` needs the PC)
+- Watch out: the P8 lane (`claude/p8-f1-postgres`, PR #17) is taken by another session until about 09:55 UTC and is stacked on this lane. `scripts/dev.py` does not stop its other servers when one of them was killed: stop them by pid before `verify.py`. Cold container: Gradle needed 8 tries again (Maven 429)
+- For the user: nothing new to decide
+
 ## 2027-01-01 03:12 · Fix #16 round 3 finding 1 (P1) · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
 - Goal: P10 reviews, ratings and host earnings on both stacks
 - Status: in progress Fix #16 round 3; this lane is taken since 02:58 (08:58 UTC), this run ends by 04:55 (10:55 UTC). Steps: [x] reproduced both with booking-service stopped: the gateway answers HTTP 200 with the fleet data, `null` in `rating` / `reviewCount` / `reviews`, and one error for each with the path `["vehicles", "rating"]` (no index) · [x] finding 1 (P1, this commit): `gql(query, variables, optional)` in `ui-web/src/graphql.ts` (add-only third parameter) drops an error whose path goes through an optional field when the data is there; `BrowsePage` names `rating` and `reviewCount`. Red first: 2 of 3 new unit tests in `graphql.test.ts`, the new browser test in `tests/e2e/ui-errors.spec.ts` · [ ] finding 2 (P2): `DetailPage` (its red browser test is written, not in this commit) · [ ] `verify.py` and `verify.py phase P10` on both stacks · [ ] report marked (finding 1 is marked here), inbox entry of 2027-01-01 08:45 closed, PR #16 `needs-review`
