@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-31 21:52 · Fix #15 round 5 finding 1: done, PR #15 needs-review · Claude Code cloud session (Linux container, scheduled continue)
+- Goal: P9 host listings to `main`
+- Status: done Fix #15 round 5 finding 1 (card PR15-R5-1 = A): `quoteChange` and `changeReservationDates` answer `CANNOT_CHANGE` for a host booking whose vehicle is `instantBook=false`, both stacks. Report marked fixed; inbox entries of 2026-12-31 21:10, 2026-12-29 23:45 and 23:40 closed
+- Branch: claude/p9-f1-listings · PR: #15 (draft, needs-review) · Base: main@83a3cc1
+- Verified: 2ba29ab's tree (the WIP commit; this commit adds docs only) · red before the fix on both stacks · `UI_PORT=5174 python scripts/verify.py phase P9` → green (python) · `STACK=java UI_PORT=5174 python scripts/verify.py phase P9` → green
+- Review: needs-review (round 6 to come; PC review of PR #14 round 8 still pending)
+- Next: PR #15: `reviewed`, or `needs-review` older than 60 minutes with no review → merge (AGENTS.md section 8), tag `p9-done` (PC or planning chat), then PR #16: merge `origin/main` in, base to `main`. The lane `claude/p10-f1-reviews` should merge this lane in first
+- Blocked: none
+- Watch out: Maven Central answered 429 for about 25 minutes in this cold container; `./gradlew testClasses bootJar --max-workers=1` in a loop got through one artifact at a time. Another session works on `claude/p10-f1-reviews` (commits at 21:50): do not work there at the same time
+- For the user: none
+
 ## 2026-12-31 21:35 · WIP Fix #15 round 5 finding 1: built on both stacks, phase check running · Claude Code cloud session (Linux container, scheduled continue)
 - Goal: P9 host listings to `main`
 - Status: in progress Fix #15 round 5 finding 1 (card PR15-R5-1 = A). Steps: [x] red test 2python [x] fix 2python `_changeable` [x] red test 1java [x] fix 1java `changeable` [x] report, decisions, inbox [ ] phase P9 on both stacks [ ] label PR #15 `needs-review`
