@@ -562,28 +562,30 @@ public class BookingFetchers {
     @DgsQuery
     public List<HostEarning> hostEarnings(DgsDataFetchingEnvironment dfe) {
         String hostId = signedIn(dfe);
-        List<PaymentClient.HostShare> shares = new java.util.ArrayList<>();
+        List<HostEarning> earned = new java.util.ArrayList<>();
         try {
             String page = "";
-            do {
+            do { // the ledger's pages, newest capture first; booking's rows are read page by page (at most 500 ids in one statement)
                 PaymentClient.HostPage found = payments.hostEarnings(hostId, page);
-                shares.addAll(found.shares());
+                if (!found.shares().isEmpty()) {
+                    Map<String, Reservation> rows = new HashMap<>();
+                    for (Reservation r : reservations.forHost(found.shares().stream().map(PaymentClient.HostShare::reservationId).collect(java.util.stream.Collectors.toSet()), hostId)) {
+                        rows.put(r.getId(), r);
+                    }
+                    for (PaymentClient.HostShare s : found.shares()) {
+                        Reservation r = rows.get(s.reservationId());
+                        if (r != null) {
+                            earned.add(new HostEarning(r, r.getReturnedAt(), s.platformFeeCents() + s.hostEarningCents(), s.platformFeeCents(), s.hostEarningCents()));
+                        }
+                    }
+                }
                 page = found.next();
             } while (!page.isEmpty());
         } catch (PaymentClient.PaymentException e) { // no code, as when fleet is down: the earnings are only in the ledger
             throw new UncodedException("payment-service could not list the earnings: " + e.getMessage(), e);
         }
-        if (shares.isEmpty()) {
-            return List.of();
-        }
-        Map<String, Reservation> rows = new HashMap<>();
-        for (Reservation r : reservations.forHost(shares.stream().map(PaymentClient.HostShare::reservationId).collect(java.util.stream.Collectors.toSet()), hostId)) {
-            rows.put(r.getId(), r);
-        }
-        return shares.stream().filter(s -> rows.containsKey(s.reservationId())).map(s -> {
-            Reservation r = rows.get(s.reservationId());
-            return new HostEarning(r, r.getReturnedAt(), s.platformFeeCents() + s.hostEarningCents(), s.platformFeeCents(), s.hostEarningCents());
-        }).sorted(java.util.Comparator.comparing(HostEarning::returnedAt).thenComparing(e -> e.reservation().getId()).reversed()).toList();
+        earned.sort(java.util.Comparator.comparing(HostEarning::returnedAt).thenComparing((HostEarning e) -> e.reservation().getId()).reversed());
+        return earned;
     }
 
     @DgsQuery

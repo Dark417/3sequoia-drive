@@ -5,9 +5,12 @@ import com.sequoiadrive.payment.v1.AuthorizeResponse;
 import com.sequoiadrive.payment.v1.CaptureRequest;
 import com.sequoiadrive.payment.v1.CaptureResponse;
 import com.sequoiadrive.payment.v1.EntryKind;
+import com.sequoiadrive.payment.v1.HostEarningEntry;
 import com.sequoiadrive.payment.v1.LedgerEntry;
 import com.sequoiadrive.payment.v1.ListEntriesRequest;
 import com.sequoiadrive.payment.v1.ListEntriesResponse;
+import com.sequoiadrive.payment.v1.ListHostEarningsRequest;
+import com.sequoiadrive.payment.v1.ListHostEarningsResponse;
 import com.sequoiadrive.payment.v1.ListOpenAuthorizationsRequest;
 import com.sequoiadrive.payment.v1.ListOpenAuthorizationsResponse;
 import com.sequoiadrive.payment.v1.OpenAuthorization;
@@ -44,6 +47,7 @@ final class FakePayments extends PaymentServiceGrpc.PaymentServiceImplBase {
     final Set<String> lost = new HashSet<>();
     final List<String> pages = new ArrayList<>(); // the page token of every ListOpenAuthorizations, in order
     int entriesPerPage = 500; // ListEntries; smaller in a test
+    final List<String> shares = new ArrayList<>(); // ListHostEarnings: the reservation ids of every host, newest first, 500 per page
     private final Server server;
 
     FakePayments() {
@@ -70,6 +74,7 @@ final class FakePayments extends PaymentServiceGrpc.PaymentServiceImplBase {
         slow.clear();
         pages.clear();
         entriesPerPage = 500;
+        shares.clear();
     }
 
     /** "AUTHORIZE 100, VOID 100" of all rows, in order. */
@@ -166,6 +171,17 @@ final class FakePayments extends PaymentServiceGrpc.PaymentServiceImplBase {
             int from = r.getPageToken().isEmpty() ? 0 : Integer.parseInt(r.getPageToken()); // a page token is an index
             int to = Math.min(all.size(), from + entriesPerPage);
             return ListEntriesResponse.newBuilder().addAllEntries(all.subList(from, to)).setNextPageToken(to < all.size() ? String.valueOf(to) : "").build();
+        });
+    }
+
+    /** Every share is 2 cents for the platform and 8 for the host. */
+    @Override
+    public void listHostEarnings(ListHostEarningsRequest r, StreamObserver<ListHostEarningsResponse> response) {
+        answer("ListHostEarnings", response, () -> {
+            int from = r.getPageToken().isEmpty() ? 0 : Integer.parseInt(r.getPageToken());
+            int to = Math.min(shares.size(), from + 500);
+            return ListHostEarningsResponse.newBuilder().addAllEntries(shares.subList(from, to).stream().map(id -> HostEarningEntry.newBuilder()
+                    .setReservationId(id).setPlatformFeeCents(2).setHostEarningCents(8).build()).toList()).setNextPageToken(to < shares.size() ? String.valueOf(to) : "").build();
         });
     }
 
