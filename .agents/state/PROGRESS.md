@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2027-01-01 00:58 · Start mark: Fix #16 round 2 findings 1 and 2 · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: in progress Fix #16 round 2 (`reports/review/Codex Review PR16 2027-01-01.md`, 2 P2). Steps: [ ] finding 1 (Python): a test that counts the review queries of a list, then one request-scoped loader by reservation id shared by `myReview` and `reviews` · [ ] finding 2 (Java): the same with a loader like `RatingsLoader` · [ ] phase P10 on both stacks, report marked, inbox entry closed, PR #16 `needs-review`
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, needs-fixes, base main) · Base: main@aef0d4a
+- Verified: 9ebad81 · not run in this session yet
+- Review: needs-fixes (round 2 of 2027-01-01, 0 P1, 2 P2)
+- Next: Fix #16 round 2 finding 1, then finding 2
+- Blocked: none on this lane
+- Watch out: this lane is taken by this session until a handoff entry follows. The P8 lane (`claude/p8-f1-postgres`, PR #17) is stacked on this one and taken by another session: it must merge this lane in after the fixes. After switching branches run `python scripts/gen_proto.py` again
+- For the user: none new (cards N1 to N3 and P8-L1 are in the inbox of their lanes)
+
 ## 2026-12-31 23:38 · Handoff: Fix #16 finding 1 done, PR #15 and PR #16 needs-review · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
 - Goal: P10 reviews, ratings and host earnings on both stacks
 - Status: done Fix #16 finding 1 (P2): `Reviews.tsx` has no native `maxLength`; `reviewTextFits` (`format.ts`) checks 1000 code points, spaces (U+0020) at both ends not counted, before the call, and the form shows the `INVALID_REVIEW` text. The P9 lane is merged in (a8ea3cb), with Fix #15 round 6 finding 1 (P1, done by this session on `claude/p9-f1-listings`: dedca62, 55991f5). Both reports marked; both inbox entries of 2026-12-31 22:40 closed. Every task of the board is done; no task is left that a session may start without the user
