@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2027-01-01 01:16 · Start mark: P8-F1-T7 · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
+- Status: in progress P8-F1-T7 (implementer). P8-F1-T3 is done and checked again by the orchestrator (c2c3200: `GATEWAY_RL_STORE=local_cache DB=postgres python scripts/verify.py phase P3 --api-only` → green: e2e 48, P0 16, P1 31, P2 56, P3 27). Steps of T7: [ ] one Lua script, check and record in one step, every key expires · [ ] `RedisCounterStore` passes `ratelimit_contract.py` against a real Redis · [ ] `GATEWAY_RL_STORE=redis` in api-gateway, the same store for user-service's login limit · [ ] check: P3 folder and the P8 Redis test with `DB=postgres`
+- Branch: claude/p8-f1-postgres (stacked on claude/p10-f1-reviews) · PR: #17 (draft, base claude/p10-f1-reviews) · Base: main@aef0d4a
+- Verified: c2c3200 · the command above → green · P8 folder on Postgres: 11 of 12 (the Redis test is T7) · P5 to P10 on Postgres: 19 red, 15 of them `conftest.set_time` (card P8-L1), 4 concurrency (P8-F1-T4)
+- Review: n.a. (lane not done)
+- Next: P8-F1-T7, then P8-F1-T4 (hard; its notes in `tasks.json` list every place found so far)
+- Blocked: P8-F1-T10: card P8-L1 (user). P8-F3, P8-F4: not approved
+- Watch out: this lane is taken by this session until a handoff entry follows. `verify.py phase P<n>` stops at the first red folder, so on Postgres it stops at P5 until card P8-L1 is answered: run the later folders by hand against a stack
+- For the user: card P8-L1 (inbox 2027-01-01 00:50): may `conftest.set_time` get a Postgres branch (A, recommended, add-only)? 15 locked tests cannot pass on Postgres without it
+
 ## 2027-01-01 01:12 · P8-F1-T3 · Claude Code cloud session (implementer subagent, Linux container, claude-sonnet-5-6)
 - Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
 - Status: done P8-F1-T3: the four `2python` services start and answer on Postgres. With `GATEWAY_RL_STORE=local_cache DB=postgres`: `verify.py phase P3 --api-only` → VERIFY OK; the P8 folder 11 passed, 1 failed (Redis, T7). P5 to P10, run on past red folders: 15 failures are `set_time` (card P8-L1), 4 are concurrency (P8-F1-T4). Without `DB`: `verify.py --api-only` → OK. Not run: browser tests, `STACK=java`, `parity.py`, the probes on Postgres, failover and XFF probes in the P5+ run
