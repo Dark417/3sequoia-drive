@@ -21,3 +21,4 @@
 | [P8 Plan](proposals/P8%20Plan.md) | Proposed, not approved: cloud (Postgres, Redis, images, AWS, GCP), what is wrong in today's Terraform, cost; decision cards D1 to D8 |
 | [P9 Plan](proposals/P9%20Plan.md) | Approved 2026-12-15 (tasks in Tasks section 11): host vehicles, calendar, `PENDING` requests; decision cards D1 to D8 |
 | [P10 Plan](proposals/P10%20Plan.md) | Approved 2026-12-15 (tasks in Tasks section 12): reviews, ratings, host earnings; decision cards D1 to D6 |
+| [After P10 Plan](proposals/After%20P10%20Plan.md) | Proposed, not chosen: what comes after P10 (free half of P8, all of P8, P11 messages, or wrap-up); decision cards N1 to N3. Read when deciding the next lane |

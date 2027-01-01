@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-31 22:17 · Handoff: P10 done, PR #16 needs-review, After P10 Plan written · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: every task of the board is done (147 / 147). This run: P10-L1 (911abe2), P10-F1-T1 to F3-T2 ticked, `Fix #14: ListEntries pages` (ca5c0c3), the P9 lane merged in (576caad), P10-F6-T1 (bf7c790), and the proposal `docs/proposals/After P10 Plan.md` (docs only, this commit). No task is left that a session may start without the user
+- Branch: claude/p10-f1-reviews · PR: #16 (needs-review, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: bf7c790 (this commit adds docs only) · `python scripts/verify.py phase P10` → green on `STACK=python` and `STACK=java`, with the browser; `python scripts/probes/parity.py` → PARITY OK (417 steps). GitHub CI on bf7c790: still running when this was written
+- Review: needs-review (PR #16; READY (self-check))
+- Next: (1) PR #15 is `needs-review` since 2027-01-01 03:53 UTC: when it is `reviewed`, or after 60 minutes without a review and with green CI, merge it (`gh api -X PUT repos/Dark417/3sequoia-drive/pulls/15/merge -f merge_method=merge`; unreviewed: label `review-pending`), merge `origin/main` into this lane, change the base of PR #16 to `main`. (2) The same for PR #16 (`needs-review` since 2027-01-01 04:16 UTC). (3) `needs-fixes` on either: fix first. Nothing else: do not start a new phase before the user answers card N1
+- Blocked: a new phase: waits for card N1 (user)
+- Watch out: another cloud session works on `claude/p9-f1-listings` (Fix #15 round 5 finding 1): merge that lane in when it lands, do not fix it here. After switching branches run `python scripts/gen_proto.py` again (payment.proto differs between P9 and P10). Gradle in the cloud: Maven answers 429 often; warm with `./gradlew assemble testClasses --max-workers=1` in a retry loop before `STACK=java` checks
+- For the user: cards N1 to N3 in `docs/proposals/After P10 Plan.md` (inbox, top entry): what comes after P10; recommended N1 = A (the free half of P8: Postgres + Redis, images), N2 = A (its new dependencies need your yes), N3 = A. The PC must push the tags `p9-done` and `p10-done` after the merges
+
 ## 2026-12-31 22:16 · P10-F6-T1: phase exit, P10 READY (self-check) · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
 - Goal: P10 reviews, ratings and host earnings on both stacks
 - Status: P10-F6-T1 done; every P10 task passes. In this run: P10-L1 (911abe2), P10-F1-T1 to F3-T2 ticked, `Fix #14: ListEntries pages` (ca5c0c3), `claude/p9-f1-listings` with Fix #15 round 5 merged in (576caad), P10 steps in `parity.py` and the ledger check with 1000 random amounts. P10: READY (self-check); PR #16 gets `needs-review` with this commit

@@ -3,7 +3,17 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
-## 2026-12-31 21:15 · from Claude planning chat (records the user's answers of 2026-12-31) · open
+## 2026-12-31 22:17 · from cloud session (for the user) · open
+
+P10 is built and green on both stacks; PR #16 is `needs-review`. What comes next is yours: `docs/proposals/After P10 Plan.md`.
+
+**Card N1: what comes after P10** (A recommended: the free half of P8, Postgres + Redis and images; B: all of P8, costs money; C: P11 host-guest messages; D: wrap-up only).
+**Card N2: the new dependencies of A** (Postgres driver, Redis client, Flyway, containers in CI; A recommended: as card D5 of the P8 Plan). A new dependency is never taken by default.
+**Card N3: the reviews still owed** (A recommended: as now, findings become the first tasks of the next lane).
+
+Answer here (e.g. `N1 = A, N2 = A, N3 = A`). Until then no session writes tasks or code for a new phase.
+
+## 2026-12-31 21:15 · from Claude planning chat (records the user's answers of 2026-12-31) · done (After P10 Plan)
 
 - The user picked "5 张全部 A，含改那个测试 (Recommended)". For this lane: **P10-L1 = A, P10-L2 = A, PR14-R8-1 = A**.
 - P10-L2 is done in this commit (planner edit of the locked test, approved by the user): `test_a_lone_surrogate_is_refused`. Not run yet.
@@ -11,7 +21,7 @@
 - PR15-R5-1 is another session's, on `claude/p9-f1-listings`: merge it in when it lands.
 - After P10: P8 (cloud) is still not approved. Write `docs/proposals/` for what should come next (no code), with cards.
 
-Status 2026-12-31 22:25 (cloud): everything above is done on `claude/p10-f1-reviews` (P10-L1 911abe2, F1 to F3 ticked, `Fix #14: ListEntries pages` ca5c0c3, the P9 lane merged in at 576caad, P10-F6-T1); PR #16 is `needs-review`. Left of this entry: the last line, the proposal for what comes after P10 (no code).
+Status 2026-12-31 22:25 (cloud): everything above is done on `claude/p10-f1-reviews` (P10-L1 911abe2, F1 to F3 ticked, `Fix #14: ListEntries pages` ca5c0c3, the P9 lane merged in at 576caad, P10-F6-T1); PR #16 is `needs-review`. The last line is done too: `docs/proposals/After P10 Plan.md` (cards N1 to N3).
 
 ## 2026-12-30 14:10 · from PC review job (Codex) · done (Fix #14: ListEntries pages)
 
