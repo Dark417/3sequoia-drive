@@ -134,6 +134,24 @@ async def test_a_derived_key_is_never_a_key_a_caller_used(bank):
     assert [key for key, *_ in await rows(bank)] == ["k:charge:charge", "v:void:charge"]
 
 
+async def test_the_entries_of_a_reservation_come_in_pages(bank, monkeypatch):
+    """Review of merged PR #14, finding 1 (card PR14-R8-1 = A): nothing is cut off after the first page."""
+    monkeypatch.setattr(ledger, "PER_PAGE", 2)
+    for n in range(5):
+        await bank.Authorize(auth(f"k{n}"))
+    await bank.Void(pb.VoidRequest(authorization_key="nothing", reservation_id="r"))  # amount 0: left out, and it fills no page
+    found, page, pages = [], "", 0
+    while True:
+        r = await bank.ListEntries(pb.ListEntriesRequest(reservation_id="r", page_token=page))
+        assert len(r.entries) <= 2
+        found += [e.key for e in r.entries]
+        page, pages = r.next_page_token, pages + 1
+        if not page:
+            break
+    assert (found, pages) == ([f"k{n}" for n in range(5)], 3)
+    assert await refused(bank.ListEntries(pb.ListEntriesRequest(reservation_id="r", page_token="x"))) == grpc.StatusCode.INVALID_ARGUMENT
+
+
 async def test_open_authorizations_page_and_age(bank, monkeypatch):
     monkeypatch.setattr(ledger, "PER_PAGE", 2)
     for n in range(5):

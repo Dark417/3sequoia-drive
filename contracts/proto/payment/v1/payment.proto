@@ -48,7 +48,8 @@ service PaymentService {
   // caller that got no answer from Authorize voids the same key and is done, whatever happened.
   rpc Void(VoidRequest) returns (VoidResponse);
 
-  // Every row of one reservation, in the order they were written, at most 500. Voids with amount 0 are left out.
+  // The rows of one reservation, in the order they were written, at most 500 per page (pages since P10; a caller that sends no
+  // page_token gets the first 500, as before). Voids with amount 0 are left out.
   rpc ListEntries(ListEntriesRequest) returns (ListEntriesResponse);
 
   // P10: the HOST_EARNING and PLATFORM_FEE rows of one host, one entry per capture, newest first, at most 500 per page.
@@ -112,10 +113,14 @@ message VoidResponse {}
 
 message ListEntriesRequest {
   string reservation_id = 1;
+  // next_page_token of the page before; empty for the first.
+  string page_token = 2;
 }
 
 message ListEntriesResponse {
   repeated LedgerEntry entries = 1;
+  // Empty on the last page.
+  string next_page_token = 2;
 }
 
 message LedgerEntry {

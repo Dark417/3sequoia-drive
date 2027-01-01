@@ -14,7 +14,7 @@ from sqlalchemy.orm import aliased
 from payment_service.models import LedgerEntry
 from sequoia_common.sqlite_tx import IMMEDIATE
 
-ENTRIES_AT_MOST = PER_PAGE = 500
+PER_PAGE = 500
 ENDS = ("CAPTURE", "VOID")
 
 
@@ -168,10 +168,12 @@ async def void(sessions: async_sessionmaker[AsyncSession], authorization_key: st
                                 amount_cents=authorized.amount_cents if authorized else 0, authorization_key=authorization_key, created_at=now))
 
 
-async def entries(sessions: async_sessionmaker[AsyncSession], reservation_id: str) -> list[LedgerEntry]:
+async def entries(sessions: async_sessionmaker[AsyncSession], reservation_id: str, after: int = 0) -> tuple[list[LedgerEntry], int | None]:
+    """One page in the order they were written, and `after` of the next page (None: last)."""
     async with sessions() as session:
-        return list(await session.scalars(select(LedgerEntry).where(
-            LedgerEntry.reservation_id == reservation_id, LedgerEntry.amount_cents > 0).order_by(LedgerEntry.id).limit(ENTRIES_AT_MOST)))
+        rows = list(await session.scalars(select(LedgerEntry).where(
+            LedgerEntry.reservation_id == reservation_id, LedgerEntry.amount_cents > 0, LedgerEntry.id > after).order_by(LedgerEntry.id).limit(PER_PAGE)))
+    return rows, rows[-1].id if len(rows) == PER_PAGE else None
 
 
 async def open_authorizations(sessions: async_sessionmaker[AsyncSession], created_before: datetime, after: int) -> tuple[list[LedgerEntry], int | None]:

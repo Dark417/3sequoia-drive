@@ -1,4 +1,5 @@
 """booking's view of payment-service's gRPC API (P7, contracts/proto/payment/v1/payment.proto)."""
+import time
 from datetime import datetime
 from typing import NamedTuple
 
@@ -62,8 +63,14 @@ class PaymentClient:
         await self._ask("Void", payment_pb2.VoidRequest(authorization_key=authorization_key, reservation_id=reservation_id), timeout)
 
     async def entries(self, reservation_id: str, timeout: float = TIMEOUT_SECONDS) -> list[Entry]:
-        reply = await self._ask("ListEntries", payment_pb2.ListEntriesRequest(reservation_id=reservation_id), timeout)
-        return [Entry(payment_pb2.EntryKind.Name(e.kind), e.amount_cents, parse_datetime(e.created_at)) for e in reply.entries]
+        """Every page (card PR14-R8-1); `timeout` is for all of them together."""
+        stop_at, found, page = time.monotonic() + timeout, [], ""
+        while True:
+            reply = await self._ask("ListEntries", payment_pb2.ListEntriesRequest(reservation_id=reservation_id, page_token=page), stop_at - time.monotonic())
+            found += [Entry(payment_pb2.EntryKind.Name(e.kind), e.amount_cents, parse_datetime(e.created_at)) for e in reply.entries]
+            page = reply.next_page_token
+            if not page:
+                return found
 
     async def open_authorizations(self, created_before: datetime, page: str, timeout: float = TIMEOUT_SECONDS) -> tuple[list[tuple[str, str]], str]:
         """One page of (authorization key, reservation id), and what to pass as `page` for the next ("" after the last)."""

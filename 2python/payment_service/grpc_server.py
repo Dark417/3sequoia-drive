@@ -90,11 +90,15 @@ class PaymentServicer(payment_pb2_grpc.PaymentServiceServicer):
     async def ListEntries(self, request, context):
         try:
             _keys(reservation_id=request.reservation_id)
+            after = parse_id(request.page_token or "0")
+            if after is None:
+                raise ValueError(f"malformed page_token {request.page_token!r}")
         except ValueError as e:
             await context.abort(grpc.StatusCode.INVALID_ARGUMENT, str(e))
-        rows = await ledger.entries(self._sf, request.reservation_id)
+        rows, following = await ledger.entries(self._sf, request.reservation_id, after)
         return payment_pb2.ListEntriesResponse(entries=[payment_pb2.LedgerEntry(
-            key=r.key, kind=payment_pb2.EntryKind.Value(r.kind), amount_cents=r.amount_cents, created_at=format_datetime(r.created_at)) for r in rows])
+            key=r.key, kind=payment_pb2.EntryKind.Value(r.kind), amount_cents=r.amount_cents, created_at=format_datetime(r.created_at)) for r in rows],
+            next_page_token="" if following is None else str(following))
 
     async def ListHostEarnings(self, request, context):
         try:
