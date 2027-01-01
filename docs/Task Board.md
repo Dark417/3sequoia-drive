@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 158 / 162**
+**Done 159 / 162**
 
 - [x] **P0** (4/4)
   - [x] `P0-1` Harness: scripts/verify.py, scripts/dev.py, 2python project, fleet-service with /healthz
@@ -163,7 +163,7 @@
     - [x] `P7-F6-T2` ui-web: test card at booking, payment steps in My trips
   - [x] **P7-F7** (1/1)
     - [x] `P7-F7-T1` Phase exit: parity P7 steps, crash probe, ledger invariants, docs
-- [ ] **P8** (11/15)
+- [ ] **P8** (12/15)
   - [x] **P8-F0** (1/1)
     - [x] `P8-F0-T1` Planner: P8-F1 and P8-F2 tasks, locked P8 tests
   - [ ] **P8-F1** (9/10)
@@ -177,9 +177,9 @@
     - [x] `P8-F1-T8` 1java: RedisCounterStore, the same script
     - [x] `P8-F1-T9` CI: both stacks on Postgres and Redis containers
     - [ ] `P8-F1-T10` F1 exit: everything on Postgres and Redis, both stacks; docs · blocked
-  - [ ] **P8-F2** (1/4)
+  - [ ] **P8-F2** (2/4)
     - [x] `P8-F2-T1` Images: the 2python services
-    - [ ] `P8-F2-T2` Images: the 1java services
+    - [x] `P8-F2-T2` Images: the 1java services
     - [ ] `P8-F2-T3` Images: graphql-gateway and ui-web as static files
     - [ ] `P8-F2-T4` F2 exit: CI builds every image and a stack from images answers
 - [x] **P9** (16/16)

@@ -2452,9 +2452,9 @@
       ],
       "spec": "docs/Tasks.md#p8-f2-t2",
       "check": "同 P8-F2-T1，Java 的五个服务",
-      "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved. DONE 2027-01-01: one `1java/Dockerfile` (`--build-arg SERVICE=<module>`; the boot jar, built outside the image, in `eclipse-temurin:21-jre`; user 10001; `--server.port=${PORT}`, default 8080; `GRPC_HOST=0.0.0.0`), `.dockerignore` lets `1java/*/build/libs/*.jar` through, `LoopbackGrpcServer.listenAddresses` with `LoopbackGrpcServerTest` (3), `scripts/image_check.py java` (runs `gradlew bootJar` first), `java` in the matrix of the CI job `images`. Check: CI on 5311e66, 8 of 8 green; `images (java)`: five images built, each `/healthz` 200, uid 10001, no `.data`, no JWT_SECRET. In the container: the five jars started in the image's way (`GRPC_HOST=0.0.0.0`, SQLite in a scratch folder) answered `/healthz` and logged gRPC on 0.0.0.0. Not exercised yet: gRPC between containers (P8-F2-T4)."
     },
     {
       "id": "P8-F2-T3",
