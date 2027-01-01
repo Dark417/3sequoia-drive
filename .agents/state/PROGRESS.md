@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-31 21:35 · WIP Fix #15 round 5 finding 1: built on both stacks, phase check running · Claude Code cloud session (Linux container, scheduled continue)
+- Goal: P9 host listings to `main`
+- Status: in progress Fix #15 round 5 finding 1 (card PR15-R5-1 = A). Steps: [x] red test 2python [x] fix 2python `_changeable` [x] red test 1java [x] fix 1java `changeable` [x] report, decisions, inbox [ ] phase P9 on both stacks [ ] label PR #15 `needs-review`
+- Branch: claude/p9-f1-listings · PR: #15 (draft, needs-fixes) · Base: main@83a3cc1
+- Verified: this commit · red before the fix on both stacks · `pytest 2python/tests/unit` → 628 passed · `./gradlew :booking-service:test` → green · phase P9 not run yet
+- Review: needs-fixes (round 5, 1 P1: fixed, not yet re-reviewed)
+- Next: `UI_PORT=5174 python scripts/verify.py phase P9` and `STACK=java ...`; green: commit `Fix #15: round 5 finding 1`, label PR #15 `needs-review`, merge this lane into `claude/p10-f1-reviews`
+- Blocked: none
+- Watch out: Maven 429 in a cold container: four tries 45 s apart were needed. The check asks fleet (GetVehicle) only for rows with a host
+- For the user: none
+
 ## 2026-12-31 21:20 · Fix #15 round 5 finding 1: start mark · Claude Code cloud session (Linux container, scheduled continue)
 - Goal: P9 host listings to `main`
 - Status: in progress Fix #15 round 5 finding 1 (card PR15-R5-1 = A). Steps: [ ] red test 2python (quoteChange and changeReservationDates on a host vehicle with instantBook=false answer CANNOT_CHANGE) [ ] fix 2python `_changeable` [ ] red test 1java [ ] fix 1java `changeable` [ ] report, decisions, inbox [ ] phase P9 on both stacks [ ] label PR #15 `needs-review`
