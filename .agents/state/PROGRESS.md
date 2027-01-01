@@ -15,6 +15,18 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2027-01-01 05:12 · WIP P8-F2-T1 (image, check and CI job written; waiting for the first CI run) · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P8-F2: one image per service, built and probed in CI; no cloud, no cost
+- Status: in progress P8-F2-T1 (run started 10:55 UTC; this lane is taken). Written: `2python/Dockerfile` (one file, `--build-arg SERVICE=<package>`, user 10001), `.dockerignore`, `scripts/image_check.py python` (build, start, `/healthz`, not root, no `.data/`, no secret), the CI job `images (python)`, `GRPC_HOST` in `sequoia_common/grpc_loopback.py` (the image sets 0.0.0.0; without it the two loopback addresses as before). Earlier in this run: PR #16 merged (3b2c0f9, `review-pending`), `origin/main` merged in, base of PR #17 is `main`
+- Steps of P8-F2-T1: [x] one Dockerfile for the `2python` services · [x] a CI job that builds the five images, starts each container, asks `/healthz` and checks that the user is not root · [ ] green on PR #17 · [ ] task board, decisions, docs, commit
+- Branch: claude/p8-f1-postgres · PR: #17 (draft, base main) · Base: main@3b2c0f9
+- Verified: this commit's tree · `cd 2python && python -m pytest tests/unit -q` → green (676) · each service started in the container's way outside Docker (same command and environment) → `/healthz` 200 for the five · `scripts/image_check.py python` → not run (no Docker daemon here; CI runs it) · `verify.py` → not run
+- Review: n.a. (lane not done). PR #16: review pending (inbox 2027-01-01 10:57)
+- Next: read the check runs of this commit (`gh api repos/Dark417/3sequoia-drive/commits/<sha>/check-runs`): `images (python)` red → fix from its log; green → finish P8-F2-T1 (tasks.json, task board, `docs/decisions.md`, `AGENTS.md` section 4, README), then P8-F2-T2
+- Blocked: P8-F1-T10: card P8-L1 (user). P8-F3, P8-F4: not approved
+- Watch out: no Docker daemon in the cloud container: the images are built and checked by GitHub Actions only. `api_gateway` does not start without `GATEWAY_UPSTREAMS`. A cold container: install, `gen_proto.py`, then `pip install --no-deps -e 2python` again
+- For the user: (1) card P8-L1 (inbox 2027-01-01 00:50) still waits: may `conftest.set_time` get a Postgres branch (A, recommended)? (2) PR #16 is merged unreviewed: the PC reviews it (`review-pending`) and pushes the tag `p10-done` at 3b2c0f9. (3) Card P8-L2 = A taken by default (inbox 10:12)
+
 ## 2027-01-01 04:58 · in progress P8-F2-T1 (start mark); PR #16 merged · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
 - Goal: P8-F2: one image per service, built and probed in CI; no cloud, no cost
 - Status: in progress P8-F2-T1 (run started 10:55 UTC; this lane is taken). Before it, in this run: PR #16 (P10) merged into `main` at 3b2c0f9 without a PC review (`needs-review` since 09:26 UTC, no review after 60 minutes, CI green, phase P10 green on both stacks), labelled `review-pending`; `origin/main` merged into this lane; the base of PR #17 becomes `main`. Done on this lane: P8-F0-T1, P8-F1-T1 to T9 (10 of 15). Left: P8-F2-T1 to T4; P8-F1-T10 blocked

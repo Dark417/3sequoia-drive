@@ -1,4 +1,5 @@
-# Runs `python scripts/verify.py logic` (typecheck + unit tests, no running stack) for both stacks on Linux and Windows.
+# Runs `python scripts/verify.py logic` (typecheck + unit tests, no running stack) for both stacks on Linux and Windows,
+# the stacks on Postgres and Redis (P8-F1-T9) and the image checks (P8-F2).
 # A red job shows on the pull request; nothing merges automatically (Tasks P4-F5-T3, decision D3).
 name: verify
 
@@ -133,3 +134,18 @@ jobs:
 
       - name: verify.py phase P3 on Postgres and Redis
         run: python scripts/verify.py phase P3 --api-only
+
+  # P8-F2: every image is built, started and checked (`/healthz`, not root, no `.data/`, no secret). Nothing is pushed.
+  images:
+    name: images (${{ matrix.group }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [python]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: image_check.py
+        run: python3 scripts/image_check.py ${{ matrix.group }}
