@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2027-01-01 02:57 · WIP P8-F1-T6 (locks written, folders green, probes running) · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
+- Status: in progress P8-F1-T6; the lane is taken since 01:57 (07:57 UTC), this run ends by 03:55 (09:55 UTC). Steps: [x] fleet `Holds.java` (`lockVehicles`, the hold's row) and `Catalogue.java` (vehicle, location of a rate) · [x] payment `Ledger.java`: an advisory lock per base key · [x] booking `Counter.pickUp` and `Changes.update`: the reservation's row, then an advisory lock on the vehicle (`CommitBy.lockVehicle`) · [x] `lock_timeout` 5 s on Postgres (`PostgresSwitch`); the pool stays 4 · [x] the red concurrency tests of P6, P7, P9 are green · [ ] the five probes with `STACK=java DB=postgres`, 3 runs each (running) · [ ] java unit tests, `STACK=java verify.py --api-only` on SQLite, phase P3 on Postgres again · [ ] a lock wait that runs out: `CommitBy.gaveUp` knows only SQLITE_BUSY (Postgres: SQLSTATE 55P03)
+- Branch: claude/p8-f1-postgres (stacked on claude/p10-f1-reviews) · PR: #17 (draft, base claude/p10-f1-reviews) · Base: main@aef0d4a
+- Verified: this commit compiles (`./gradlew assemble`) · folders on one `STACK=java DB=postgres` stack: P1 31/31, P6 73/75, P7 55/57, P9 30/31, P10 20/22, every red one is `conftest.set_time` (card P8-L1); P5 29/38 after P6 and P7 on the same stack (8 `set_time`, 1 a vehicle another folder left ACTIVE) · not run yet on this commit: java unit tests, SQLite, the probes
+- Review: n.a. (lane not done)
+- Next: P8-F1-T6: read the probe results, run `cd 1java && ./gradlew test`, `STACK=java python scripts/verify.py --api-only`, `STACK=java DB=postgres GATEWAY_RL_STORE=local_cache python scripts/verify.py phase P3 --api-only`; then the task commit. Then T8, T9, P8-F2
+- Blocked: P8-F1-T10: card P8-L1 (user). P8-F3, P8-F4: not approved
+- Watch out: PR #16 (P10) is `needs-fixes` since about 08:27 UTC (PC review round 3): the first thing for the next free session. After #16 merges: merge `origin/main` into this lane (never rebase), change the base of PR #17 to `main`. `STACK=java DB=postgres` needs `GATEWAY_RL_STORE=local_cache` until P8-F1-T8. Run the P5 folder on a fresh stack
+- For the user: card P8-L1 (inbox 2027-01-01 00:50): may `conftest.set_time` get a Postgres branch (A, recommended, add-only)? Only the F1 exit (P8-F1-T10) waits for it
+
 ## 2027-01-01 02:51 · in progress P8-F1-T6 (start mark) · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
 - Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
 - Status: in progress P8-F1-T6 (1java: no double booking on Postgres under concurrency); the lane is taken since 01:57 (07:57 UTC), this run ends by 03:55 (09:55 UTC). Done on this lane: P8-F0-T1, P8-F1-T1, T2, T3, T4, T5, T7. Steps: [ ] fleet `Holds.java` and `Catalogue.java`: the vehicle's row lock first, class holds all vehicles of the class, rates the location's row · [ ] payment `Ledger.java`: an advisory lock per base key · [ ] booking `Counter`/`Changes`: the reservation's row, then an advisory lock on the vehicle · [ ] `lock_timeout` 5 s and a larger pool on Postgres (`PostgresSwitch`) · [ ] the red concurrency tests of P6, P7, P9 (notes of P8-F1-T5) · [ ] the five probes with `STACK=java DB=postgres`, 3 runs each

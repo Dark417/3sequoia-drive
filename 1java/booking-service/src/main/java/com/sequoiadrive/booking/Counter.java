@@ -57,11 +57,14 @@ public class Counter {
                     Map.of("status", ReservationStatus.ACTIVE, "pickedUpAt", now, "odometerOut", odometer, "fuelOut", fuel));
         }
         try {
-            return change(code, ReservationStatus.CONFIRMED, () -> em.createQuery("update Reservation r set r.status = :to, r.pickedUpAt = :now,"
+            return change(code, ReservationStatus.CONFIRMED, () -> {
+                CommitBy.lockVehicle(em, "confirmation_code = ?", code, null); // the conditions below read the vehicle's other reservations
+                return em.createQuery("update Reservation r set r.status = :to, r.pickedUpAt = :now,"
                             + " r.odometerOut = :odometer, r.fuelOut = :fuel where r.confirmationCode = :c and r.status = :from"
                             + " and not exists (select 1 from Reservation o where o.vehicleId = r.vehicleId and o.status = :to)" // VEHICLE_NOT_RETURNED
                             + (inTime ? NO_BOOKING_BEFORE.formatted("r.vehicleId", ":from", ":now") : ""))
-                    .setParameter("to", ReservationStatus.ACTIVE), odometer, fuel, now);
+                    .setParameter("to", ReservationStatus.ACTIVE);
+            }, odometer, fuel, now);
         } catch (BusinessException e) {
             if (inTime && "VEHICLE_NOT_RETURNED".equals(e.getExtensions().get("code")) && bookedBefore(row, row.getVehicleId(), now)) {
                 throw new FleetClient.VehicleUnavailableException(row.getVehicleId()); // VEHICLE_UNAVAILABLE comes first (the contract's order)

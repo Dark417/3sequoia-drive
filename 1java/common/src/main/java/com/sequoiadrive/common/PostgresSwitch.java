@@ -29,6 +29,8 @@ public class PostgresSwitch implements EnvironmentPostProcessor, Ordered {
         settings.put("spring.jpa.database-platform", "org.hibernate.dialect.PostgreSQLDialect");
         settings.put("spring.sql.init.mode", "never");
         settings.put("spring.datasource.hikari.data-source-properties.stringtype", "unspecified");
+        // [SWITCH: LOCK_WAIT] a statement waits 5 s for another writer's lock, SQLite's busy_timeout on local (2python: lock_wait.py)
+        settings.put("spring.datasource.hikari.data-source-properties.options", "-c lock_timeout=5000");
         environment.getPropertySources().addFirst(new MapPropertySource("postgres", settings));
     }
 

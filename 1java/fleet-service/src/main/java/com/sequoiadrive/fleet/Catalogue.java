@@ -84,8 +84,16 @@ public class Catalogue {
         return location;
     }
 
+    /** Before the vehicle is read: a change never runs between the check and the insert of a hold (Holds.lockVehicles). */
+    private void lockVehicle(OptionalLong key) {
+        if (key.isPresent()) {
+            Holds.lockVehicles(em, "id = ?", key.getAsLong());
+        }
+    }
+
     private Vehicle vehicle(String id) {
         OptionalLong key = Ids.parse(id);
+        lockVehicle(key);
         Vehicle row = key.isPresent() ? em.find(Vehicle.class, key.getAsLong()) : null;
         if (row == null) {
             throw new BusinessException("VEHICLE_NOT_FOUND", "vehicle '" + id + "' does not exist");
@@ -153,6 +161,11 @@ public class Catalogue {
     }
 
     private Location rateLocation(String id) {
+        OptionalLong key = Ids.parse(id);
+        if (key.isPresent()) { // Postgres (P8): two writers of one rate queue on the location's row
+            em.unwrap(org.hibernate.Session.class).doWork(connection -> SqlErrors.onPostgres(connection,
+                    "select id from locations where id = ? for update", key.getAsLong()));
+        }
         Location location = location(id);
         if (location == null) {
             throw new BusinessException("LOCATION_NOT_FOUND", "location '" + id + "' does not exist");
@@ -208,6 +221,7 @@ public class Catalogue {
     /** One of this host's vehicles; any other id, a company vehicle included, is VEHICLE_NOT_FOUND. */
     private Vehicle ownVehicle(String id, String ownerId) {
         OptionalLong key = Ids.parse(id);
+        lockVehicle(key);
         Vehicle row = key.isPresent() ? em.find(Vehicle.class, key.getAsLong()) : null;
         if (row == null || !ownerId.equals(row.getOwnerId())) {
             throw new BusinessException("VEHICLE_NOT_FOUND", "vehicle '" + id + "' does not exist");

@@ -46,6 +46,25 @@ final class CommitBy {
         });
     }
 
+    /**
+     * [SWITCH: HAND_OVER_LOCK] Before an UPDATE of one reservation whose conditions read the other reservations of a vehicle.
+     * local SQLite: nothing to do, one writer at a time. dev Postgres (P8): such UPDATEs of one vehicle queue on an advisory lock,
+     * taken after the reservation's own row, so two callers never deadlock. The same as 2python's db.lock_vehicle.
+     *
+     * @param reservation SQL over the columns of `reservations` with one ?, for `key`
+     * @param vehicleId the vehicle to be handed over; null: the one the reservation has
+     */
+    static void lockVehicle(EntityManager em, String reservation, String key, String vehicleId) {
+        em.unwrap(Session.class).doWork(connection -> {
+            String rows = "(select vehicle_id from reservations where " + reservation + " for update) r";
+            if (vehicleId == null) {
+                SqlErrors.onPostgres(connection, "select pg_advisory_xact_lock(hashtextextended(r.vehicle_id, 0)) from " + rows, key);
+            } else {
+                SqlErrors.onPostgres(connection, "select pg_advisory_xact_lock(hashtextextended(?, 0)) from " + rows, vehicleId, key);
+            }
+        });
+    }
+
     static UncodedException tooLong(String nothing, Throwable cause) {
         return new UncodedException("the database was busy for too long; nothing is " + nothing, cause);
     }

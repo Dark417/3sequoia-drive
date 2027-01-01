@@ -35,6 +35,22 @@ public final class SqlErrors {
         return false;
     }
 
+    /**
+     * Run this SELECT when the connection is Postgres (P8), and nothing on SQLite, where BEGIN IMMEDIATE has queued the writers
+     * already. For the locks a service takes at the start of a write transaction: {@code ... FOR UPDATE}, {@code pg_advisory_xact_lock}.
+     */
+    public static void onPostgres(Connection connection, String select, Object... parameters) throws SQLException {
+        if (!"PostgreSQL".equals(connection.getMetaData().getDatabaseProductName())) {
+            return;
+        }
+        try (java.sql.PreparedStatement statement = connection.prepareStatement(select)) {
+            for (int i = 0; i < parameters.length; i++) {
+                statement.setObject(i + 1, parameters[i]);
+            }
+            statement.executeQuery().close();
+        }
+    }
+
     /** The wait for SQLite's lock of this connection, in ms; -1 on Postgres, where a service sets none per statement. */
     public static int busyTimeout(Connection connection) throws SQLException {
         return connection.isWrapperFor(SQLiteConnection.class) ? connection.unwrap(SQLiteConnection.class).getBusyTimeout() : -1;
