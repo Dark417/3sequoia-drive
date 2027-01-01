@@ -3,6 +3,12 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-31 22:40 · from PC review job (Codex) · open
+
+**Fix these first** (PR #15, P9, round 6): `reports/review/Codex Review PR15 2026-12-31 Round 6.md`, 1 P1, 0 P2.
+
+- 1 (P1): a race in the round 5 fix: `instantBook` is read in `_changeable`, before the licence check and the hold; a host who turns it off in between still gets unapproved new dates kept `CONFIRMED`. Re-check `instantBook` at (or right after) the replacement hold, as `createReservation` does; `CANNOT_CHANGE`, old hold kept; both stacks.
+- Verify it (a red test first), one commit `Fix #15: <finding>`. Mark the finding in the report, then label PR #15 `needs-review` again.
 ## 2026-12-31 21:10 · from Claude planning chat (records the user's answers of 2026-12-31) · done (the `Fix #15: round 5 finding 1` commit)
 
 - The user picked "5 张全部 A，含改那个测试 (Recommended)": **PR15-R5-1 = A, PR14-R2-2 = A, PR14-R8-1 = A, P10-L1 = A, P10-L2 = A**.
