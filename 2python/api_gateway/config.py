@@ -12,6 +12,7 @@ class Settings:
     upstream_url: str | None  # GATEWAY_UPSTREAM_URL: the one address behind an ALB
     rl_store: str  # GATEWAY_RL_STORE
     local_cache_url: str | None  # LOCAL_CACHE_URL
+    redis_url: str | None  # REDIS_URL
     policy_file: str | None  # GATEWAY_RL_POLICY_FILE; None means the packaged sequoia_common/policies.json
 
 
@@ -25,5 +26,6 @@ def load_settings() -> Settings:
         upstream_url=url,
         rl_store=os.environ.get("GATEWAY_RL_STORE", "local_cache"),
         local_cache_url=os.environ.get("LOCAL_CACHE_URL", "").strip() or None,
+        redis_url=os.environ.get("REDIS_URL", "").strip() or None,
         policy_file=os.environ.get("GATEWAY_RL_POLICY_FILE", "").strip() or None,
     )

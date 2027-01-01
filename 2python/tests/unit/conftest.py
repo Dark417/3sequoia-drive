@@ -15,6 +15,12 @@ def free_user_grpc_port(monkeypatch):
     monkeypatch.setenv("USER_GRPC_PORT", "0")
 
 
+@pytest.fixture(autouse=True)
+def no_redis(monkeypatch):
+    """Unit tests need no server: a REDIS_URL in the shell would send user-service's login count to Redis."""
+    monkeypatch.delenv("REDIS_URL", raising=False)
+
+
 @pytest.fixture
 async def fleet_channel(tmp_path):
     """A real fleet gRPC server on a free port with its own seeded database, and a channel to it."""

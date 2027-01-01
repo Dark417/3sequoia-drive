@@ -19,6 +19,7 @@ dependencies = [
     "argon2-cffi>=23.1",
     "PyJWT>=2.8",
     "httpx>=0.26",
+    "redis>=5.0.1",
 ]
 
 [project.optional-dependencies]
@@ -31,7 +32,7 @@ dev = [
 include = ["api_gateway*", "booking_service*", "user_service*", "fleet_service*", "payment_service*", "local_cache*", "sequoia_common*", "sequoia_proto*"]
 
 [tool.setuptools.package-data]
-sequoia_common = ["policies.json"]
+sequoia_common = ["policies.json", "record_and_allow.lua"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

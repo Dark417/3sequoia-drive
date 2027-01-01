@@ -2374,9 +2374,9 @@
       ],
       "spec": "docs/Tasks.md#p8-f1-t7",
       "check": "`ratelimit_contract.py` 的同一套契约测试对真的 Redis 通过；`DB=postgres` 下 P3 目录和 P8 的 Redis 测试绿",
-      "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved. DONE 2027-01-01: `RedisCounterStore` in `sequoia_common/ratelimit.py`, script `infra/redis/record_and_allow.lua` (copy in `sequoia_common`, byte test; T8 loads the infra file). Time: Redis `TIME` in the script; `now_ms` injected only by tests so the same contract can drive the clock (KEYS[1] sorted set; ARGV now or \"\", unique member, limit/window pairs; returns {allowed, retry_after_ms}; key prefix `rl:`). Checks: unit 672 passed; tests/db 13 passed (9 Redis); `DB=postgres verify.py phase P3 --api-only` VERIFY OK (e2e 48, P0 16, P1 31, P2 56, P3 27); P8 folder against a dev.py stack 12 passed, Redis holds `rl:user:*` and `rl:login:*`; `verify.py logic` OK. Not run: browser tests, STACK=java, parity.py, probes, a live stack with Redis stopped. Note: counters in Redis outlive a stack restart (up to the window, 60 s), unlike local-cache."
     },
     {
       "id": "P8-F1-T8",

@@ -24,7 +24,7 @@ from api_gateway.proxy import MAX_BODY_BYTES, UPSTREAM_TIMEOUT, error, forward, 
 from api_gateway.ratelimit import refuse_if_limited
 from api_gateway.routing import AwsPassthroughRouter, NaivePrefixRouter, Route, RouteMatcher
 from sequoia_common.auth import load_secret
-from sequoia_common.ratelimit import InProcessCounterStore, LocalCacheCounterStore, RateLimitCounterStore
+from sequoia_common.ratelimit import InProcessCounterStore, LocalCacheCounterStore, RateLimitCounterStore, RedisCounterStore
 
 @dataclass
 class Edge:
@@ -35,7 +35,7 @@ class Edge:
     store: RateLimitCounterStore
     policies: PolicyProvider
     policy_source: FilePolicyAdapter | None = None  # closed at shutdown; tests pass policies directly
-    other_clients: list[httpx.AsyncClient] = field(default_factory=list)  # health checks, counter calls; closed at shutdown
+    other_clients: list = field(default_factory=list)  # health checks, counter calls; closed at shutdown
 
 
 def build_edge(transport: httpx.AsyncBaseTransport | None = None) -> Edge:
@@ -61,11 +61,17 @@ def build_edge(transport: httpx.AsyncBaseTransport | None = None) -> Edge:
         balancer = AwsAlbPassthroughBalancer(s.upstream_url)
     else:
         raise ValueError(f"unknown GATEWAY_LB_STRATEGY {s.lb_strategy!r}")
-    # [SWITCH: RATE_LIMIT_STORE] GATEWAY_RL_STORE=local_cache|in_process
+    # [SWITCH: RATE_LIMIT_STORE] GATEWAY_RL_STORE=local_cache|redis|in_process
+    other_clients = [health_client, cache_client]
     if s.rl_store == "local_cache":
         if not s.local_cache_url:
             raise ValueError("GATEWAY_RL_STORE=local_cache needs LOCAL_CACHE_URL")
         store = LocalCacheCounterStore(s.local_cache_url, cache_client)
+    elif s.rl_store == "redis":
+        if not s.redis_url:
+            raise ValueError("GATEWAY_RL_STORE=redis needs REDIS_URL")
+        store = RedisCounterStore(s.redis_url)
+        other_clients.append(store.client)
     elif s.rl_store == "in_process":
         store = InProcessCounterStore(lambda: time.monotonic_ns() // 1_000_000)
     else:
@@ -74,7 +80,7 @@ def build_edge(transport: httpx.AsyncBaseTransport | None = None) -> Edge:
     policies = InMemoryPolicyStore()
     source = FilePolicyAdapter(s.policy_file or DEFAULT_POLICY_FILE, required=("anonymous", "user"))
     source.watch(policies.replace)
-    return Edge(router, balancer, client, secret, store, policies, source, [health_client, cache_client])
+    return Edge(router, balancer, client, secret, store, policies, source, other_clients)
 
 
 async def handle(request: Request) -> Response:
