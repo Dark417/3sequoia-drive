@@ -397,6 +397,29 @@ class LedgerTest {
     }
 
     @Test
+    void earningPlusFeeIsTheBaseFor1000RandomAmounts() {
+        // P10 exit (Plan section 7): through the ledger, and read back in pages. The seed is fixed, so a red run can be repeated.
+        java.util.Random random = new java.util.Random(10);
+        Map<String, Integer> bases = new TreeMap<>();
+        for (int n = 0; n < 1000; n++) {
+            int base = 1 + random.nextInt(2_000_000);
+            bases.put("r" + n, base);
+            CaptureResponse done = bank.capture(share("c" + n, "", base + 825, "h1", base, "r" + n));
+            assertEquals(base, done.getPlatformFeeCents() + done.getHostEarningCents());
+            assertEquals((int) (((long) base * 20 + 50) / 100), done.getPlatformFeeCents());
+            assertTrue(done.getHostEarningCents() >= 0);
+        }
+        Map<String, Integer> read = new TreeMap<>();
+        String page = "";
+        do {
+            ListHostEarningsResponse r = bank.listHostEarnings(ListHostEarningsRequest.newBuilder().setHostId("h1").setPageToken(page).build());
+            r.getEntriesList().forEach(e -> read.put(e.getReservationId(), e.getPlatformFeeCents() + e.getHostEarningCents()));
+            page = r.getNextPageToken();
+        } while (!page.isEmpty());
+        assertEquals(bases, read);
+    }
+
+    @Test
     void hostEarningsNewestFirstInPages() {
         Ledger.perPage = 2;
         try {

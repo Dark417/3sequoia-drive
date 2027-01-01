@@ -6,7 +6,7 @@ Starts each stack in turn (dev.start_stack, empty SQLite files in a temp folder,
 sends one fixed scenario through its edge (finding cars, quotes, booking, cancelling, accounts, every error code,
 bad requests; P5: profile, roles, licence, pick-up, return, late fee, no-show; P6: Admin
 operations, search filters, class booking, date changes, swap; P7: options, one-way rentals, airport fee, changed prices,
-every card, the ledger of each reservation; P9: host vehicles, the calendar, requests, accept, decline, host cancel), and keeps status, content-type, Retry-After and the JSON body of each answer. Values that differ by
+every card, the ledger of each reservation; P9: host vehicles, the calendar, requests, accept, decline, host cancel; P10: reviews from both sides, hiding, ratings, pages, the guest rating, host earnings), and keeps status, content-type, Retry-After and the JSON body of each answer. Values that differ by
 nature (user and reservation ids, confirmation codes, createdAt) become placeholders numbered by first appearance,
 so a Java id that points at the wrong row still shows. Tokens are opaque (`<token>`): two tokens issued in the same
 second may be equal, so their behaviour is checked by the next authenticated request instead. A step whose token is
@@ -134,6 +134,7 @@ def scenario() -> list[tuple[str, dict]]:
     steps += fleet_steps(login, create)
     steps += payment_steps()
     steps += host_steps()
+    steps += review_steps()
     steps += [(f"login limit {i + 1}", gql(login, {"e": "parity.b@example.com", "p": "wrong " + str(i)})) for i in range(10)]
     steps.append(("login limit 11 right password", gql(login, {"e": "parity.b@example.com", "p": PASSWORD})))
     return steps
@@ -482,6 +483,57 @@ def host_steps() -> list[tuple[str, dict]]:
         ("request 28 to cancel", {**gql(book, {"v": "28", **days(27, 28)}, "b"), "save": "code23"}),
         ("guest cancels a request", gql(cancel, {"c": "@code23"}, "b")), ("accept a cancelled request", gql(accept, {"c": "@code23"}, "a")),
         ("free after decline and cancel", gql(quote, {"v": "28", **days(25, 28)}, "b")),
+    ]
+
+
+def review_steps() -> list[tuple[str, dict]]:
+    """P10, after host_steps: vehicle 27 is "a"'s (Jane), booked at once; b is the guest. One trip with both reviews, then a second one
+    on the same days (card P10-L1: the return ends the hold), which stays without reviews."""
+    review = " id authorRole author { displayName } stars text createdAt public "
+    book = "mutation($v: ID!, $p: DateTime!, $r: DateTime!) { createReservation(vehicleId: $v, pickupAt: $p, returnAt: $r) { confirmationCode status subtotalCents } }"
+    pick_up = "mutation($c: String!) { pickUp(confirmationCode: $c, odometer: 100, fuel: 8) { status } }"
+    back = "mutation($c: String!) { returnVehicle(confirmationCode: $c, odometer: 250, fuel: 8) { status subtotalCents lateFeeCents finalTotalCents paymentPending } }"
+    submit = "mutation($c: String!, $s: Int!, $t: String) { submitReview(confirmationCode: $c, stars: $s, text: $t) {" + review + "} }"
+    hide = "mutation($id: ID!) { hideReview(reviewId: $id) { id public } }"
+    view = "query($c: String!) { reservation(confirmationCode: $c) { status myReview {" + review + "} reviews {" + review + "} customerRating payments { kind amountCents } } }"
+    host_view = "{ hostReservations { confirmationCode status customerRating myReview { id } reviews { id authorRole } } }"
+    rating = "query($v: ID!) { vehicle(id: $v) { id rating reviewCount reviews {" + review + "} } }"
+    page = "query($v: ID!, $f: Int, $a: ID) { vehicle(id: $v) { reviews(first: $f, after: $a) { id } } }"
+    earnings = "{ hostEarnings { reservation { confirmationCode } returnedAt baseCents platformFeeCents earningCents } }"
+    days = {"p": (TODAY + timedelta(days=40)).strftime("%Y-%m-%dT10:00:00Z"), "r": (TODAY + timedelta(days=42)).strftime("%Y-%m-%dT10:00:00Z")}
+    return [
+        ("review trip booked", {**gql(book, {"v": "27", **days}, "b"), "save": "code30"}),
+        ("review before the pick-up", gql(submit, {"c": "@code30", "s": 5}, "b")),
+        ("review trip picked up", gql(pick_up, {"c": "@code30"}, "a")),
+        ("review while active", gql(submit, {"c": "@code30", "s": 5}, "a")),
+        ("earnings before a return", gql(earnings, token="a")),
+        ("review trip returned", gql(back, {"c": "@code30"}, "a")),
+        ("review nobody", gql(submit, {"c": "@code30", "s": 5})),
+        ("review by a stranger", gql(submit, {"c": "@code30", "s": 5}, "staff")),
+        ("review no such reservation", gql(submit, {"c": "SQ-NOPE00", "s": 5}, "b")),
+        ("review 0 stars", gql(submit, {"c": "@code30", "s": 0}, "b")), ("review 6 stars", gql(submit, {"c": "@code30", "s": 6}, "b")),
+        ("review text too long", gql(submit, {"c": "@code30", "s": 5, "t": "x" * 5000}, "b")),
+        ("review text of spaces", gql(submit, {"c": "@code30", "s": 5, "t": "   "}, "b")),
+        ("review by the guest", gql(submit, {"c": "@code30", "s": 5, "t": "  Clean car, easy pick-up.  "}, "b")),
+        ("review by the guest again", gql(submit, {"c": "@code30", "s": 1}, "b")),
+        ("one review: the guest's view", gql(view, {"c": "@code30"}, "b")),
+        ("one review: the host's view", gql(host_view, token="a")),
+        ("one review: the vehicle", gql(rating, {"v": "27"})),
+        ("review by the host", gql(submit, {"c": "@code30", "s": 4, "t": "On time."}, "a")),
+        ("both reviews: the guest's view", gql(view, {"c": "@code30"}, "b")),
+        ("both reviews: the vehicle", gql(rating, {"v": "27"})),
+        ("both reviews: the search", gql("{ vehicles(ownerType: HOST) { id rating reviewCount } }")),
+        ("review page of one", gql(page, {"v": "27", "f": 1})), ("review page after it", gql(page, {"v": "27", "f": 1, "a": "1"})),
+        ("review page of none", gql(page, {"v": "27", "f": 0})), ("review page after nothing", gql(page, {"v": "27", "a": "x"})),
+        ("same days again after the return", {**gql(book, {"v": "27", **days}, "b"), "save": "code31"}),
+        ("the host sees the guest rating", gql(host_view, token="a")),
+        ("hide nobody", gql(hide, {"id": "1"})), ("hide as the guest", gql(hide, {"id": "1"}, "b")),
+        ("hide no such review", gql(hide, {"id": "999"}, "admin")), ("hide not an id", gql(hide, {"id": "x"}, "admin")),
+        ("hide the guest's review", gql(hide, {"id": "1"}, "admin")), ("hide it again", gql(hide, {"id": "1"}, "admin")),
+        ("hidden: the vehicle", gql(rating, {"v": "27"})),
+        ("hidden: the guest's view", gql(view, {"c": "@code30"}, "b")),
+        ("earnings of the host", gql(earnings, token="a")), ("earnings of a guest", gql(earnings, token="b")),
+        ("earnings nobody", gql(earnings)),
     ]
 
 

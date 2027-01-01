@@ -212,6 +212,24 @@ def test_the_fee_rounds_half_up_and_the_earning_is_the_rest():
     assert [ledger.platform_fee(5, p) for p in (0, 10, 30, 100)] == [0, 1, 2, 5]
 
 
+async def test_earning_plus_fee_is_the_base_for_1000_random_amounts(bank):
+    """P10 exit (Plan section 7): through the ledger, and read back in pages. The seed is fixed, so a red run can be repeated."""
+    import random
+    bases = [random.Random(10 + n).randint(1, 2_000_000) for n in range(1000)]
+    for n, base in enumerate(bases):
+        done = await bank.Capture(pb.CaptureRequest(idempotency_key=f"c{n}", reservation_id=f"r{n}", amount_cents=base + 825, host_id="h1", share_base_cents=base))
+        assert done.platform_fee_cents + done.host_earning_cents == base
+        assert done.platform_fee_cents == (base * 20 + 50) // 100 and done.host_earning_cents >= 0
+    read, page = {}, ""
+    while True:
+        r = await bank.ListHostEarnings(pb.ListHostEarningsRequest(host_id="h1", page_token=page))
+        read.update({e.reservation_id: e.platform_fee_cents + e.host_earning_cents for e in r.entries})
+        page = r.next_page_token
+        if not page:
+            break
+    assert read == {f"r{n}": base for n, base in enumerate(bases)}
+
+
 async def test_a_derived_share_key_is_never_a_caller_s_key(bank):
     await bank.Authorize(auth("a", cents=100))
     await bank.Capture(cap(cents=100, base=50))

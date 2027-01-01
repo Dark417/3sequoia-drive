@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-31 21:52 · WIP P10-F6-T1: parity P10 steps and the ledger check written · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: in progress P10-F6-T1 (phase exit). Steps: [x] P10 steps in `scripts/probes/parity.py` (`review_steps`: 39 steps; written, first run going) [x] ledger check with 1000 random amounts written on both stacks (`test_earning_plus_fee_is_the_base_for_1000_random_amounts` green; `earningPlusFeeIsTheBaseFor1000RandomAmounts` not run yet) [ ] `parity.py` zero differences [ ] docs [ ] `verify.py phase P10` with the browser on both stacks [ ] PR #16 `needs-review`
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: this commit · 2python `tests/unit/test_ledger.py` 17 passed; nothing else run on this commit
+- Review: n.a.
+- Next: read the result of `python scripts/probes/parity.py` and fix what differs; `cd 1java && ./gradlew :payment-service:test --max-workers=1`; then docs and the full phase check
+- Blocked: none
+- Watch out: another cloud session works on `claude/p9-f1-listings` (Fix #15 round 5 finding 1): merge that lane in when it lands, do not fix it here. After switching branches run `python scripts/gen_proto.py` again (payment.proto differs between P9 and P10). Gradle in the cloud: Maven answers 429 often; warm with `./gradlew assemble testClasses --max-workers=1` in a retry loop before `STACK=java` checks
+- For the user: none
+
 ## 2026-12-31 21:50 · P10-F6-T1: in progress · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
 - Goal: P10 reviews, ratings and host earnings on both stacks
 - Status: in progress P10-F6-T1 (phase exit). Steps: [ ] P10 steps in `scripts/probes/parity.py` (reviews, hide, ratings, guest rating, earnings) [ ] ledger check: 1000 random amounts, earning + fee = base, both stacks [ ] `parity.py` zero differences [ ] docs (Roadmap progress, README/AGENTS if commands change) [ ] `verify.py phase P10` with the browser on both stacks [ ] PR #16 `needs-review`
