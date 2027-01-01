@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2027-01-01 · Claude Code cloud session (Linux container, scheduled continue, 00:09 to 01:47, second half) · claude/p8-f1-postgres
+- Done: P8-F1-T3 (the four 2python services start and answer on Postgres; `BigId`; the seed sets the identity sequences); P8-F1-T7 (`RedisCounterStore`, one Lua script in `infra/redis/`, api-gateway and user-service count there); P8-F1-T4 as WIP (fleet holds, payment ledger and booking hand-overs queue their writers on Postgres; every concurrency test of P1, P5, P6, P7, P8, P9 green on Postgres). The first half is the entry below; its "Next" is overtaken.
+- Decisions: see docs/decisions.md (row lock per vehicle, advisory lock per payment key, Redis clock and keys).
+- Next: the rest of P8-F1-T4 (`catalogue.py`, booking jobs, lock-wait limit, the five probes on Postgres), then P8-F1-T5; card P8-L1 is the user's.
+
 ## 2027-01-01 · Claude Code cloud session (Linux container, scheduled continue, 00:09) · claude/p8-f1-postgres
 - Done: P8-F0-T1 (planner: 15 tasks for P8-F1 and P8-F2, conventions in `docs/Tasks.md` 13.1, 12 locked tests in `tests/acceptance/P8`, the three constraint tests tried on a scratch Postgres 16); P8-F1-T1 (Flyway migrations for user, fleet, booking, payment; `scripts/migrate.py`; a column comparison with SQLite); P8-F1-T2 (`DB=postgres` in `dev.py`, `verify.py` and the probes; `infra/local/compose.yaml`). Inbox entries of 2027-01-01 00:10 and 2026-12-31 22:17 closed.
 - Decisions: see docs/decisions.md (P8 conventions, `order_id` generated, partial constraint, column types, `dev.py` databases). Card P8-L1 waits for the user.
