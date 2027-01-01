@@ -3,6 +3,7 @@ dependencies {
     implementation project(':common')
     implementation libs.spring.boot.starter.data.jpa
     implementation libs.sqlite.jdbc
+    runtimeOnly libs.postgresql // dev (P8): the database URL chooses, common/PostgresSwitch
     implementation libs.hibernate.community.dialects
     implementation libs.spring.security.crypto
     implementation libs.bcprov

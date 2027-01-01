@@ -2,6 +2,7 @@ package com.sequoiadrive.fleet;
 
 import com.sequoiadrive.common.DateTimes;
 import com.sequoiadrive.common.Ids;
+import com.sequoiadrive.common.SqlErrors;
 import com.sequoiadrive.fleet.v1.CreateClassHoldRequest;
 import com.sequoiadrive.fleet.v1.CreateClassHoldResponse;
 import com.sequoiadrive.fleet.v1.CreateHoldRequest;
@@ -118,6 +119,13 @@ class FleetGrpcService extends FleetServiceGrpc.FleetServiceImplBase {
         } catch (StatusRuntimeException e) { // the caller gave up
             response.onError(e);
             return;
+        } catch (RuntimeException e) {
+            if (!SqlErrors.isConstraintViolation(e)) {
+                throw e;
+            }
+            // Postgres (P8): the constraint on vehicle_holds refused the row at the commit; answered as an overlap the query found
+            response.onError(Status.ALREADY_EXISTS.withDescription("the vehicle is held during that window").asRuntimeException());
+            return;
         }
         response.onNext(CreateHoldResponse.getDefaultInstance());
         response.onCompleted();
@@ -188,6 +196,13 @@ class FleetGrpcService extends FleetServiceGrpc.FleetServiceImplBase {
             return;
         } catch (StatusRuntimeException e) { // the caller gave up
             response.onError(e);
+            return;
+        } catch (RuntimeException e) {
+            if (!SqlErrors.isConstraintViolation(e)) {
+                throw e;
+            }
+            // Postgres (P8): the constraint on vehicle_holds refused the row at the commit; answered as an overlap the query found
+            response.onError(Status.ALREADY_EXISTS.withDescription("the vehicle is held during that window").asRuntimeException());
             return;
         }
         if (offer.isEmpty()) {

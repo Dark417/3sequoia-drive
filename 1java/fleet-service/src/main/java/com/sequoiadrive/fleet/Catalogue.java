@@ -2,6 +2,7 @@ package com.sequoiadrive.fleet;
 
 import com.sequoiadrive.common.BusinessException;
 import com.sequoiadrive.common.Ids;
+import com.sequoiadrive.common.SqlErrors;
 import com.sequoiadrive.common.Texts;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -10,8 +11,6 @@ import java.util.Map;
 import java.util.OptionalLong;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.sqlite.SQLiteErrorCode;
-import org.sqlite.SQLiteException;
 
 /**
  * What an Admin changes in the catalogue (P6); the same as 2python's catalogue.py. Rules and error codes:
@@ -249,13 +248,7 @@ public class Catalogue {
         }
     }
 
-    /** Hibernate's SQLite dialect does not translate a unique violation, so look for SQLite's own result code. */
     private static boolean isUniqueViolation(Throwable e) {
-        for (; e != null; e = e.getCause()) {
-            if (e instanceof SQLiteException s && s.getResultCode() == SQLiteErrorCode.SQLITE_CONSTRAINT_UNIQUE) {
-                return true;
-            }
-        }
-        return false;
+        return SqlErrors.isUniqueViolation(e);
     }
 }

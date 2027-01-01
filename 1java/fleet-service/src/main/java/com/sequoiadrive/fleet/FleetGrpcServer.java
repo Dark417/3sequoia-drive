@@ -1,6 +1,7 @@
 package com.sequoiadrive.fleet;
 
 import com.sequoiadrive.common.LoopbackGrpcServer;
+import com.sequoiadrive.common.SqliteColumns;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -32,6 +33,9 @@ class FleetGrpcServer extends LoopbackGrpcServer {
 
     /** The settings the connections really have, read back from one of them (Tasks.md P4-F2-T1). */
     private void logSqliteSettings() {
+        if (!SqliteColumns.isSqlite(dataSource)) {
+            return;
+        }
         try (Connection c = dataSource.getConnection(); Statement s = c.createStatement();
                 ResultSet rs = s.executeQuery("PRAGMA busy_timeout")) {
             rs.next();

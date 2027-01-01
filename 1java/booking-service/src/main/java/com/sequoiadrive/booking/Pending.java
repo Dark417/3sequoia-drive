@@ -1,5 +1,6 @@
 package com.sequoiadrive.booking;
 
+import com.sequoiadrive.common.SqlErrors;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.time.Duration;
@@ -15,7 +16,6 @@ import org.springframework.context.SmartLifecycle;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
-import org.sqlite.SQLiteConnection;
 
 /**
  * What fleet and payment still have to hear about a reservation that has ended (P7); the same as 2python's pending.py. The status
@@ -125,22 +125,21 @@ public class Pending implements SmartLifecycle {
     private boolean note(String id, boolean moved, boolean paid) {
         List<String> sets = new ArrayList<>();
         if (moved) {
-            sets.add("move_pending = 0");
+            sets.add("move_pending = false");
         }
         if (paid) {
-            sets.add("payment_pending = 0");
+            sets.add("payment_pending = false");
         }
         try {
             // Java/Spring-specific: plain JDBC, so that its wait for the lock can be set.
             jdbc.execute((java.sql.Connection connection) -> {
-                SQLiteConnection sqlite = connection.unwrap(SQLiteConnection.class);
-                int usual = sqlite.getBusyTimeout();
-                sqlite.setBusyTimeout(NOTE_MILLIS);
+                int usual = SqlErrors.busyTimeout(connection);
+                SqlErrors.setBusyTimeout(connection, NOTE_MILLIS);
                 try (PreparedStatement update = connection.prepareStatement("UPDATE reservations SET " + String.join(", ", sets) + " WHERE id = ?")) {
                     update.setString(1, id);
                     return update.executeUpdate();
                 } finally { // the connection goes back to the pool
-                    sqlite.setBusyTimeout(usual);
+                    SqlErrors.setBusyTimeout(connection, usual);
                 }
             });
             return true;

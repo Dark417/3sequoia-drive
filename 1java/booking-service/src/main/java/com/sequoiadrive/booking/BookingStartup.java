@@ -42,6 +42,9 @@ class BookingStartup {
 
     @PostConstruct
     void run() {
+        if (!SqliteColumns.isSqlite(dataSource)) {
+            return;
+        }
         SqliteColumns.addMissing(dataSource, "reservations", ADDED_COLUMNS);
         JdbcTemplate jdbc = new JdbcTemplate(dataSource); // the queries of Pending
         jdbc.execute("CREATE INDEX IF NOT EXISTS ix_reservations_move_pending ON reservations (move_pending)");

@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2027-01-01 02:55 · P8-F1-T5 done · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
+- Status: done P8-F1-T5 (this commit): the four `1java` services start and answer on Postgres; the database URL chooses (`common/PostgresSwitch`, `common/SqlErrors`). Done on this lane: P8-F0-T1, P8-F1-T1, T2, T3, T4, T5, T7 (7 of 15). The lane is taken by this session until its handoff entry
+- Branch: claude/p8-f1-postgres (stacked on claude/p10-f1-reviews) · PR: #17 (draft, base claude/p10-f1-reviews) · Base: main@aef0d4a
+- Verified: this commit · `STACK=java DB=postgres GATEWAY_RL_STORE=local_cache python scripts/verify.py phase P3 --api-only` → green (java unit tests, e2e 48, P0 16, P1 31, P2 56, P3 27) · P8 folder on java + Postgres 11/12 (red: the Redis counter, P8-F1-T8) · `STACK=java python scripts/verify.py --api-only` without `DB` → green · python: probes 15 of 15 and phase P3 on Postgres green at the P8-F1-T4 commit · not run: browser tests, `parity.py`, the probes with `STACK=java DB=postgres` (P8-F1-T6)
+- Review: n.a. (lane not done)
+- Next: P8-F1-T6 (1java: no double booking on Postgres under concurrency): the list of red concurrency tests is in the notes of P8-F1-T5; mirror `fleet_service/db.py begin_write`, `payment_service/ledger.py _writing`, `booking_service/db.py lock_vehicle` and `sequoia_common/lock_wait.py` in `Holds.java`, `Catalogue.java`, `Ledger.java`, `Changes.java`, `Counter.java`. Then T8, T9, P8-F2
+- Blocked: P8-F1-T10: card P8-L1 (user). P8-F3, P8-F4: not approved
+- Watch out: PR #16 (P10) was labelled `needs-fixes` by the PC review at about 08:27 UTC (round 3): it is the first thing for the next free session; this lane does not have those fixes. After #16 merges: merge `origin/main` into this lane (never rebase) and change the base of PR #17 to `main`. A cold container needs `npm ci` in `ui-web` and `graphql-gateway`, and `scripts/migrate.py` once by hand until Gradle has its jars (Maven 429). `STACK=java DB=postgres` needs `GATEWAY_RL_STORE=local_cache` until P8-F1-T8. On Postgres `verify.py phase P<n>` stops at the P5 folder (card P8-L1)
+- For the user: (1) card P8-L1 (inbox 2027-01-01 00:50): may `conftest.set_time` get a Postgres branch (A, recommended, add-only)? Only the F1 exit (P8-F1-T10) waits. (2) Taken by default (rows in `docs/decisions.md`, reversible): a lock wait on Postgres ends after 5 s; `1java` chooses the database by its URL and sends text parameters without a type on Postgres
+
 ## 2027-01-01 02:32 · in progress P8-F1-T5 (start mark) · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
 - Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
 - Status: in progress P8-F1-T5 (1java: the four services start and answer on Postgres); the lane is taken since 01:57 (07:57 UTC). Done on this lane: P8-F0-T1, P8-F1-T1, T2, T3, T4 (60bb0a1 and the commit after), T7. Steps: [ ] the Postgres driver and the data source by URL in the four services · [ ] no own tables on Postgres (`SqliteDriver`, `SqliteColumns`, `schema.sql` on SQLite only) · [ ] hand-written SQL and the `@Formula` on `Vehicle.java` right on both · [ ] `STACK=java DB=postgres python scripts/verify.py phase P3 --api-only` and the P8 folder · [ ] `STACK=java python scripts/verify.py --api-only` without `DB`

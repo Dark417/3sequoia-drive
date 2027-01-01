@@ -1,6 +1,7 @@
 package com.sequoiadrive.user;
 
 import com.sequoiadrive.common.Emails;
+import com.sequoiadrive.common.SqlErrors;
 import com.sequoiadrive.common.Texts;
 import com.sequoiadrive.common.Tokens;
 import com.netflix.graphql.dgs.DgsComponent;
@@ -21,8 +22,6 @@ import java.time.Clock;
 import java.util.HexFormat;
 import java.util.Map;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.sqlite.SQLiteErrorCode;
-import org.sqlite.SQLiteException;
 
 /** The user subgraph of contracts/graphql/user.graphqls; the same rules as 2python's user_service/schema.py. */
 @DgsComponent
@@ -184,14 +183,8 @@ public class UserFetchers {
         return parsed.isEmpty() ? null : users.findById(parsed.getAsLong()).map(row -> User.of(row, viewer)).orElse(null);
     }
 
-    /** Hibernate's SQLite dialect does not translate a unique violation, so look for SQLite's own result code. */
     private static boolean isUniqueViolation(Throwable e) {
-        for (; e != null; e = e.getCause()) {
-            if (e instanceof SQLiteException s && s.getResultCode() == SQLiteErrorCode.SQLITE_CONSTRAINT_UNIQUE) {
-                return true;
-            }
-        }
-        return false;
+        return SqlErrors.isUniqueViolation(e);
     }
 
     /** A hash keeps the key at 70 characters, so the longest valid email fits local-cache's 256 (Codex Review P3 finding 1). */
