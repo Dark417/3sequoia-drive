@@ -15,6 +15,18 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2027-01-01 04:58 · in progress P8-F2-T1 (start mark); PR #16 merged · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P8-F2: one image per service, built and probed in CI; no cloud, no cost
+- Status: in progress P8-F2-T1 (run started 10:55 UTC; this lane is taken). Before it, in this run: PR #16 (P10) merged into `main` at 3b2c0f9 without a PC review (`needs-review` since 09:26 UTC, no review after 60 minutes, CI green, phase P10 green on both stacks), labelled `review-pending`; `origin/main` merged into this lane; the base of PR #17 becomes `main`. Done on this lane: P8-F0-T1, P8-F1-T1 to T9 (10 of 15). Left: P8-F2-T1 to T4; P8-F1-T10 blocked
+- Steps of P8-F2-T1: [ ] one Dockerfile for the `2python` services (non-root, configuration from the environment, no `.data/`, no secret) · [ ] a CI job that builds the five images, starts each container, asks `/healthz` and checks that the user is not root · [ ] green on PR #17 · [ ] task board, decisions, commit
+- Branch: claude/p8-f1-postgres · PR: #17 (draft, base main) · Base: main@3b2c0f9
+- Verified: f835302 (this commit adds docs and the merge of `main` only) · CI on f835302: the four `logic` runs and both `postgres + redis` runs → green · nothing run in the container in this run yet
+- Review: n.a. (lane not done). PR #16: review pending (first entry of the inbox)
+- Next: P8-F2-T1 as in the steps above, then P8-F2-T2 (1java images), T3 (graphql-gateway, ui-web), T4 (a stack from images in CI)
+- Blocked: P8-F1-T10: card P8-L1 (user). P8-F3, P8-F4: not approved
+- Watch out: no Docker daemon in the cloud container: the images are built and checked by GitHub Actions only. A cold container: `gen_proto.py` before `pip install -e 2python`, Gradle in a retry loop (Maven 429). On Postgres `verify.py phase P<n>` stops at the P5 folder (card P8-L1)
+- For the user: (1) card P8-L1 (inbox 2027-01-01 00:50) still waits: may `conftest.set_time` get a Postgres branch (A, recommended)? (2) PR #16 is merged unreviewed: the PC reviews it (`review-pending`) and pushes the tag `p10-done` at 3b2c0f9. (3) Card P8-L2 = A taken by default (inbox 10:12)
+
 ## 2027-01-01 04:40 · Handoff: P8-F1-T8 and T9 done; next P8-F2-T1 · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
 - Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
 - Status: handoff near the 2-hour run limit (run 02:55 to 04:45, 08:55 to 10:45 UTC); the lane is free. Done in this run on this lane: P8-F1-T8 (d56aab0; the api-gateway half in the WIP commit before it), P8-F1-T9 (this commit; the workflow in bc637cb), the base lane merged in (0d8b64a: Fix #16 round 3 is here now). Before that, on the P10 lane: Fix #16 round 3 (83a266e, 5afa951), PR #16 `needs-review` again. Done on this lane: P8-F0-T1, P8-F1-T1 to T9 (10 of 15). Left: P8-F2-T1 to T4; P8-F1-T10 blocked

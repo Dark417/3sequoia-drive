@@ -3,6 +3,14 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2027-01-01 10:57 · from scheduled merge check (cloud, for the user) · open
+
+PR #16 (P10) is merged without a PC review (3b2c0f9): `needs-review` since 09:26 UTC, no review after 60 minutes, CI green, phase P10 green on both stacks. Labelled `review-pending`.
+
+1. Needs PC: review PR #16 round 4 (the fixes of round 3 are 83a266e and 5afa951); findings go in this lane's inbox as `Fix #16: ...` tasks.
+2. Needs PC or planning chat: tag `p10-done` at 3b2c0f9 (a cloud session cannot push tags).
+3. Done here: `origin/main` merged into `claude/p8-f1-postgres`; the base of PR #17 changed to `main`.
+
 ## 2027-01-01 10:12 · from cloud session (P8-F1-T9, for the user) · open
 
 **Card P8-L2: what the CI job on Postgres and Redis runs until card P8-L1 is answered.** P8-F1-T9 names `DB=postgres python scripts/verify.py phase P10 --api-only`. On Postgres that command stops at the P5 folder: 15 locked tests of P5, P6, P7, P9 and P10 need `conftest.set_time` (card P8-L1, below).
