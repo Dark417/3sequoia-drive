@@ -143,7 +143,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [python, java]
+        group: [python, java, gateway]
     steps:
       - uses: actions/checkout@v4
 

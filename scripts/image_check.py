@@ -1,4 +1,5 @@
-"""Build every image of one group, start each container, and check it (P8-F2): `python scripts/image_check.py python`.
+"""Build every image of one group, start each container, and check it (P8-F2): `python scripts/image_check.py python`
+(or `java`, `gateway`).
 
 Checks per image: `/healthz` answers 200, the process is not root, the image holds no `.data/` and no JWT_SECRET.
 Needs a Docker daemon (GitHub Actions, or the PC); nothing is pushed. Exit 0 = every image passed.
@@ -33,6 +34,7 @@ JAVA = [  # the same settings as 2python; the database URLs are JDBC URLs
 GROUPS = {
     "python": [(f"sequoia-python-{name}", "2python/Dockerfile", {"SERVICE": package}, env) for name, package, env in PYTHON],
     "java": [(f"sequoia-java-{name}", "1java/Dockerfile", {"SERVICE": name}, env) for name, env in JAVA],
+    "gateway": [("sequoia-graphql-gateway", "graphql-gateway/Dockerfile", {}, {})],  # shared by both stacks
 }
 PORT = 8080  # inside the container; the host port is picked by Docker
 

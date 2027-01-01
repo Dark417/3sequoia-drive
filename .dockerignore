@@ -20,6 +20,7 @@
 !1java/*/build/libs/*.jar
 **/dist
 2python/sequoia_proto
+graphql-gateway/supergraph.graphql
 2python/tests
 reports
 .agents
