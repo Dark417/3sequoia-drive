@@ -3,6 +3,13 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2027-01-01 08:45 · from PC review job (Codex) · open
+
+**Fix these first** (PR #16, P10): `reports/review/Codex Review PR16 2027-01-01 Round 3.md`, 1 P1, 1 P2.
+
+- 1 (P1): `BrowsePage` loses all vehicles when only `rating` / `reviewCount` fail (booking down): `gql()` throws on any `body.errors`. Keep `data.vehicles` on partial errors of the rating fields. `ui-web/src/BrowsePage.tsx:38`
+- 2 (P2): `DetailPage` cannot open when the review fields fail: same `gql()` behaviour drops `data.vehicle`. Split the review query or keep the detail on partial errors. `ui-web/src/DetailPage.tsx:22`
+- Verify each (a red test first, e.g. booking-service stopped), one commit each `Fix #16: <finding>`. Mark the findings in the report, then label PR #16 `needs-review` again.
 ## 2027-01-01 00:30 · from PC review job (Codex) · done (377072f, 0149c2f: `Fix #16: round 2 finding 1` and `finding 2`)
 
 **Fix these first** (PR #16, P10): `reports/review/Codex Review PR16 2027-01-01.md`, 0 P1, 2 P2.
