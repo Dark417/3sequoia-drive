@@ -3,9 +3,11 @@ option; contracts/graphql/booking.graphqls, contracts/proto/payment/v1/payment.p
 
 Every vehicle a test lists is retired when the test ends: the locked tests of P0 to P9 count on the catalogue.
 """
+import json
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
+import httpx
 import pytest
 from conftest import new_customer, set_time
 
@@ -126,10 +128,20 @@ def test_somebody_else_sees_no_reservation(anon_gw, host, guest, listed):
     assert guest.error_code(SUBMIT, {"n": "SQ-NOPE00", "s": 1}) == "RESERVATION_NOT_FOUND"
 
 
-@pytest.mark.parametrize("stars, text", [(0, None), (6, None), (-1, None), (5, "x" * 1001), (5, "bad\u0007bell"), (5, "\ud800")])
+@pytest.mark.parametrize("stars, text", [(0, None), (6, None), (-1, None), (5, "x" * 1001), (5, "bad\u0007bell")])
 def test_a_review_that_breaks_its_rules(host, guest, listed, stars, text):
     n = trip(host, guest, listed(host))
     assert guest.error_code(SUBMIT, {"n": n, "s": stars, "t": text}) == "INVALID_REVIEW"
+    assert guest(GUEST_VIEW, {"n": n})["reservation"]["myReview"] is None, "nothing is saved"
+
+
+def test_a_lone_surrogate_is_refused(host, guest, listed):
+    """Sent as ASCII bytes (card P10-L2): httpx cannot encode a lone surrogate itself."""
+    n = trip(host, guest, listed(host))
+    body = json.dumps({"query": SUBMIT, "variables": {"n": n, "s": 5, "t": "\ud800"}}).encode("ascii")
+    answer = httpx.post(f"{guest.gql.base}/graphql", content=body, timeout=10,
+                        headers={"Authorization": f"Bearer {guest.gql.token}", "Content-Type": "application/json"}).json()
+    assert answer["errors"][0]["extensions"]["code"] == "INVALID_REVIEW"
     assert guest(GUEST_VIEW, {"n": n})["reservation"]["myReview"] is None, "nothing is saved"
 
 

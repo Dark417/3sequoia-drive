@@ -3,6 +3,14 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-31 21:15 · from Claude planning chat (records the user's answers of 2026-12-31) · open
+
+- The user picked "5 张全部 A，含改那个测试 (Recommended)". For this lane: **P10-L1 = A, P10-L2 = A, PR14-R8-1 = A**.
+- P10-L2 is done in this commit (planner edit of the locked test, approved by the user): `test_a_lone_surrogate_is_refused`. Not run yet.
+- To do, in this order: P10-L1 on both stacks (watch `test_six_returns_at_the_same_time_move_the_vehicle_once` and PR14-R2-1); P10-F1-T1/T2, F2-T1/T2, F3-T1/T2; PR14-R8-1 on both stacks as `Fix #14: ListEntries pages`; P10-F6-T1; then PR #16 to `needs-review` and close the settled entries below.
+- PR15-R5-1 is another session's, on `claude/p9-f1-listings`: merge it in when it lands.
+- After P10: P8 (cloud) is still not approved. Write `docs/proposals/` for what should come next (no code), with cards.
+
 ## 2026-12-30 14:10 · from PC review job (Codex) · open
 
 Fix these first: review of merged PR #14 (P7), `reports/review/Codex Review PR14 2026-12-30 Merged.md`. 1 P2: payment history cut off at 500 entries (`ledger.py:146-147`); the fix needs paging in `contracts/proto/payment/v1/payment.proto`, so verify it, then write a decision card if the contract must change. Mark the finding in the report (fixed, rejected with the reason, or needs the user).

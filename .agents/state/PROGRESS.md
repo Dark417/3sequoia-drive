@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-31 21:15 · Planner commit: cards P10-L1, P10-L2, PR14-R8-1 = A; locked P10 test edited · Claude planning chat (cloud container, linked to the PC)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: the user answered every card; the surrogate case of `tests/acceptance/P10/test_reviews_api.py` is its own test now and sends bytes. No service code changed
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: the test file compiles; not run (needs P10-L1 and the live stack)
+- Review: n.a.
+- Next: the open inbox entry of 2026-12-31 21:15, first P10-L1 on both stacks
+- Blocked: none
+- Watch out: Gradle in the cloud: retry on Maven 429; run one P10 test file with a scratch script that uses verify.fresh_databases, start_stack, seed_staff, seed_admin
+- For the user: none
+
 ## 2026-12-30 15:00 · Handoff: review of merged PR #14 verified (card PR14-R8-1); every task waits on the user · Claude Code cloud session (scheduled continue, Linux container)
 - Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): reviews, ratings, earnings on both stacks; first the PC review of merged PR #14
 - Status: session handed off. This session: INBOX 2026-12-30 14:10 (Codex review of merged PR #14, 1 P2) verified in the code on both stacks; the fix needs an add-only field in `payment.proto`, so decision card PR14-R8-1 is written and the finding marked `needs the user`. No code changed
