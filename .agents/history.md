@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2027-01-01 · Claude Code cloud session (Linux container, scheduled continue, 04:55 to 05:35) · claude/p8-f1-postgres
+- Done: PR #16 (P10) merged into `main` at 3b2c0f9 without a PC review (`needs-review` for 90 minutes, CI green; labelled `review-pending`); `origin/main` merged into this lane, base of PR #17 changed to `main`. P8-F2-T1 (c8ac209: one `2python/Dockerfile`, `scripts/image_check.py`, CI job `images`, `GRPC_HOST`), P8-F2-T2 (13c82ee: `1java/Dockerfile` from the boot jars, `GRPC_HOST` in `LoopbackGrpcServer`). P8-F2-T3, graphql-gateway half (d68aff0, WIP). P8-F2-T4 built ahead as WIP (59d9e1f: `infra/local/images.compose.yaml`, `scripts/image_stack.py`, CI job `stack from images`; the smoke test passes on both stacks from images on Postgres and Redis). CI on 59d9e1f: 11 of 11 green.
+- Decisions: see docs/decisions.md (one Dockerfile per stack, base images, `GRPC_HOST`, the supergraph composed at start, the stack as one compose project with a `local-cache` container). Card P8-L3 (static file server of `ui-web`) waits for the user: a new dependency.
+- Next: after `P8-L3`: the `ui-web` image (rest of P8-F2-T3), its container in the stack (P8-F2-T4). After `P8-L1`: P8-F1-T10. Nothing else on this lane is free of a card.
+
 ## 2027-01-01 · Claude Code cloud session (Linux container, scheduled continue, 02:55) · claude/p8-f1-postgres
 - Done: after Fix #16 round 3 on the P10 lane (entry below or above, same run): P8-F1-T8 (d56aab0: `1java` counts rate limits and login attempts in Redis with the shared Lua script, fails open), P8-F1-T9 (CI job `postgres + redis` for both stacks on service containers, green on PR #17), the base lane merged in (0d8b64a) because PR #17 conflicted with it and got no CI runs.
 - Decisions: card P8-L2 = A by default (CI on Postgres runs `phase P3` until P8-L1 is answered); the Redis client of `1java` is built by hand in two copies (rows in `docs/decisions.md`).
