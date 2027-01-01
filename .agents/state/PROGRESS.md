@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-31 21:20 · Fix #15 round 5 finding 1: start mark · Claude Code cloud session (Linux container, scheduled continue)
+- Goal: P9 host listings to `main`
+- Status: in progress Fix #15 round 5 finding 1 (card PR15-R5-1 = A). Steps: [ ] red test 2python (quoteChange and changeReservationDates on a host vehicle with instantBook=false answer CANNOT_CHANGE) [ ] fix 2python `_changeable` [ ] red test 1java [ ] fix 1java `changeable` [ ] report, decisions, inbox [ ] phase P9 on both stacks [ ] label PR #15 `needs-review`
+- Branch: claude/p9-f1-listings · PR: #15 (draft, needs-fixes) · Base: main@83a3cc1
+- Verified: 0e3a9cf · nothing run yet
+- Review: needs-fixes (round 5, 1 P1)
+- Next: Fix #15 round 5 finding 1, the first open step above
+- Blocked: none
+- Watch out: cold container: `pip install grpcio-tools`, `scripts/gen_proto.py` before `pip install -e 2python`; Maven 429: retry. The lane `claude/p10-f1-reviews` (PR #16) is stacked on this one: merge this lane into it after the fix
+- For the user: none
+
 ## 2026-12-31 21:10 · Planner commit: the user's answers, cards take the recommended option by default · Claude planning chat (cloud container, linked to the PC)
 - Goal: P9 host listings to `main`
 - Status: answers and the new rule written down (docs only); no service code changed
