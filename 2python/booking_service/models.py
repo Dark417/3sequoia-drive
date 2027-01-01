@@ -4,7 +4,7 @@ from sqlalchemy import ForeignKey, Index, String, UniqueConstraint, false
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 from booking_service.pricing import Item, Price
-from sequoia_common.db_types import UtcDateTime
+from sequoia_common.db_types import BigId, UtcDateTime
 
 
 class Base(DeclarativeBase):
@@ -92,7 +92,7 @@ class Review(Base):
     __tablename__ = "reviews"
     __table_args__ = (UniqueConstraint("reservation_id", "author_role"),)  # once per side: of two at once the database keeps one
 
-    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(BigId, primary_key=True, autoincrement=True)
     reservation_id: Mapped[str] = mapped_column(ForeignKey("reservations.id"), index=True)
     author_role: Mapped[str]  # ReviewRole enum name
     author_id: Mapped[str]

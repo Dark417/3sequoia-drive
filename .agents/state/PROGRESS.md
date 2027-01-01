@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2027-01-01 01:12 · P8-F1-T3 · Claude Code cloud session (implementer subagent, Linux container, claude-sonnet-5-6)
+- Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
+- Status: done P8-F1-T3: the four `2python` services start and answer on Postgres. With `GATEWAY_RL_STORE=local_cache DB=postgres`: `verify.py phase P3 --api-only` → VERIFY OK; the P8 folder 11 passed, 1 failed (Redis, T7). P5 to P10, run on past red folders: 15 failures are `set_time` (card P8-L1), 4 are concurrency (P8-F1-T4). Without `DB`: `verify.py --api-only` → OK. Not run: browser tests, `STACK=java`, `parity.py`, the probes on Postgres, failover and XFF probes in the P5+ run
+- Branch: claude/p8-f1-postgres (stacked on claude/p10-f1-reviews) · PR: #17 (draft, base claude/p10-f1-reviews) · Base: main@aef0d4a
+- Verified: this commit's tree · `python -m pytest 2python/tests/unit -q` → green (669) · `GATEWAY_RL_STORE=local_cache DB=postgres python scripts/verify.py phase P3 --api-only` → green · `... phase P8 --api-only` → red as expected (stops at P5: `set_time`) · `python scripts/verify.py --api-only` → green
+- Review: n.a. (lane not done)
+- Next: P8-F1-T7, then P8-F1-T4 (read T3's notes in `tasks.json`: the list for T4)
+- Blocked: P8-F1-T10: card P8-L1 (user). P8-F3, P8-F4: not approved
+- Watch out: until P8-F1-T7 set `GATEWAY_RL_STORE=local_cache` for a `DB=postgres` run. `verify.py phase P8` stops at the first red folder (P5 until P8-L1 is answered), so run the later folders separately. This lane is taken by the orchestrating session until a handoff entry follows
+- For the user: card P8-L1 (inbox 2027-01-01 00:50): may `conftest.set_time` get a Postgres branch (A, recommended, add-only)?
+
 ## 2027-01-01 01:00 · Start mark: P8-F1-T3 (and a correction of the entry below) · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
 - Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
 - Status: in progress P8-F1-T3 (implementer). **Correction**: the entry below is headed 01:55 and says "2-hour run limit"; the clock was misjudged, it was written at 00:57 (06:57 UTC), 48 minutes into the run, and the entries of this session headed 00:52, 00:55 and 01:22 were written at about 00:30, 00:31 and 00:40. Their content stands; the run goes on. Done so far: P8-F0-T1 (1f8c898), P8-F1-T1 (bbce262), P8-F1-T2 (9f3202a). Steps of T3: [ ] `asyncpg` engines for user, fleet, booking, payment; SQLite-only hooks only on SQLite · [ ] no `create_all` on Postgres, a clear error when the tables are missing · [ ] seed on Postgres, identity sequences set after it · [ ] check: `DB=postgres ... verify.py phase P3 --api-only`, the P8 table and booking tests

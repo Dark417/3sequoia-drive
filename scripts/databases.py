@@ -60,7 +60,7 @@ def postgres(stack: str, run: str | None = None):
     except ValueError:
         sys.exit("PG_URL must be postgresql://user:password@host:port/database")
     keep, run = run is not None, run or uuid.uuid4().hex[:8]
-    env = {"PG_URL": pg_url, "REDIS_URL": os.environ.get("REDIS_URL") or DEFAULT_REDIS_URL, "GATEWAY_RL_STORE": "redis"}
+    env = {"PG_URL": pg_url, "REDIS_URL": os.environ.get("REDIS_URL") or DEFAULT_REDIS_URL, "GATEWAY_RL_STORE": os.environ.get("GATEWAY_RL_STORE") or "redis"}
     saved, created = {}, []
     try:
         for service in migrate.SERVICES:

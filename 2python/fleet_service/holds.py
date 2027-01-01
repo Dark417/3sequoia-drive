@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 from typing import NamedTuple
 
 from sqlalchemy import delete, exists, func, or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from fleet_service.db import IMMEDIATE
@@ -39,6 +40,14 @@ class HoldOverlapError(Exception):
 
 class UnknownDropoffError(NotAllowedError):
     """P7: dropoff_location_id names no location."""
+
+
+async def _commit_hold(session: AsyncSession) -> None:
+    """Postgres: the constraint on vehicle_holds (or the unique key) refused the row; answered as an overlap found by the query."""
+    try:
+        await session.commit()
+    except IntegrityError:
+        raise HoldOverlapError("the vehicle is held during that window") from None
 
 
 def ends_after(when: datetime):
@@ -83,7 +92,7 @@ async def create_hold(
         raise ValueError("end_at must be after start_at")
     async with session_factory() as session:
         # [SWITCH: HOLD_LOCK] local SQLite: BEGIN IMMEDIATE serialises writers across processes.
-        # dev Postgres (P8): an EXCLUDE USING gist constraint rejects the overlapping row instead.
+        # dev Postgres (P8): the option does nothing there; an EXCLUDE USING gist constraint rejects the overlapping row (_commit_hold).
         await session.connection(execution_options=IMMEDIATE)
         same = await session.scalar(select(VehicleHold).where(VehicleHold.reservation_id == reservation_id))
         if same is not None:
@@ -115,7 +124,7 @@ async def create_hold(
         session.add(VehicleHold(vehicle_id=vehicle_id, start_at=start_at, end_at=end_at, reservation_id=reservation_id,
                                 kind="RESERVATION", created_at=datetime.now(timezone.utc), confirmation_code=confirmation_code or None,
                                 dropoff_location_id=one_way_to))
-        await session.commit()
+        await _commit_hold(session)
 
 
 async def move_vehicle(session_factory: async_sessionmaker[AsyncSession], reservation_id: str) -> None:
@@ -166,7 +175,7 @@ async def create_class_hold(session_factory: async_sessionmaker[AsyncSession], l
                                     kind="RESERVATION", created_at=datetime.now(timezone.utc), confirmation_code=confirmation_code or None,
                                     dropoff_location_id=await _one_way_to(session, location_id, dropoff_location_id),
                                     daily_rate_cents=offer.daily_rate_cents, airport_fee_cents=offer.airport_fee_cents))
-            await session.commit()
+            await _commit_hold(session)
         return offer
 
 
@@ -212,7 +221,10 @@ async def add_maintenance(session_factory: async_sessionmaker[AsyncSession], veh
         row = VehicleHold(vehicle_id=vehicle_id, start_at=start_at, end_at=end_at, reservation_id=f"maintenance:{uuid.uuid4()}",
                           kind="MAINTENANCE", created_at=datetime.now(timezone.utc))
         session.add(row)
-        await session.commit()
+        try:
+            await _commit_hold(session)
+        except HoldOverlapError:  # Postgres: a booking took the window meanwhile
+            raise MaintenanceConflictError([]) from None
         return maintenance_id(row.reservation_id)
 
 

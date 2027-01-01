@@ -122,3 +122,13 @@ def test_acceptance_p8_and_the_database_tests_run_only_with_postgres(monkeypatch
     assert ("tests/acceptance/P8" in ran) is runs_p8 and ("2python/tests/db" in ran) is runs_p8
     assert "tests/acceptance/P7" in ran
     assert ("needs DB=postgres: not run" in capsys.readouterr().out) is not runs_p8
+
+
+def test_a_rate_limit_store_already_chosen_is_kept(monkeypatch):
+    monkeypatch.setattr(databases, "admin", lambda *a: None)
+    monkeypatch.setattr(databases.migrate, "migrate", lambda service, url: None)
+    monkeypatch.setenv("PG_URL", "postgresql://sequoia:x@db:5433/postgres")
+    monkeypatch.setenv("GATEWAY_RL_STORE", "local_cache")
+    with verify.fresh_databases("python"):
+        assert verify.os.environ["GATEWAY_RL_STORE"] == "local_cache"
+    assert verify.os.environ["GATEWAY_RL_STORE"] == "local_cache"

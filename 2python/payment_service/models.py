@@ -3,7 +3,7 @@ from datetime import datetime
 from sqlalchemy import Index, String, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-from sequoia_common.db_types import UtcDateTime
+from sequoia_common.db_types import BigId, UtcDateTime
 
 
 class Base(DeclarativeBase):
@@ -21,7 +21,7 @@ class LedgerEntry(Base):
         Index("ux_ledger_entries_end", "authorization_key", unique=True, sqlite_where=_ENDS, postgresql_where=_ENDS),
     )
 
-    id: Mapped[int] = mapped_column(primary_key=True)  # the order they were written
+    id: Mapped[int] = mapped_column(BigId, primary_key=True)  # the order they were written
     key: Mapped[str] = mapped_column("entry_key", String, unique=True)  # KEY is an SQL keyword
     reservation_id: Mapped[str] = mapped_column(String, index=True)
     kind: Mapped[str]  # AUTHORIZE, CAPTURE, CHARGE, VOID, and from P10 HOST_EARNING and PLATFORM_FEE

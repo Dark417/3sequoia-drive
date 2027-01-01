@@ -75,7 +75,9 @@ def host_share(row: Reservation) -> tuple[str, int]:
 async def _note(sessions: async_sessionmaker[AsyncSession], row: Reservation, done: dict[str, bool]) -> Reservation:
     try:
         async with sessions() as session:
-            await (await session.connection()).exec_driver_sql(f"PRAGMA busy_timeout = {NOTE_SECONDS * 1000}")  # the checkout sets it back
+            connection = await session.connection()
+            if connection.dialect.name == "sqlite":  # [SWITCH: LOCK_WAIT] Postgres waits for the row's lock only
+                await connection.exec_driver_sql(f"PRAGMA busy_timeout = {NOTE_SECONDS * 1000}")  # the checkout sets it back
             now = await session.scalar(update(Reservation).where(Reservation.id == row.id).values(**done).returning(Reservation))
             await commit_by(session, time.monotonic() + NOTE_SECONDS, "noted")
             return now

@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from fleet_service.models import Base, Location
 from fleet_service.seed import load_seed
-from sequoia_common.db_columns import add_missing_columns
+from sequoia_common.db_columns import add_missing_columns, require_tables
 from sequoia_common.sqlite_commit import drop_connection_on_failed_commit
 from sequoia_common.sqlite_tx import IMMEDIATE, emit_own_begin  # noqa: F401  IMMEDIATE is re-exported for holds and catalogue
 
@@ -32,8 +32,11 @@ def make_session_factory(engine: AsyncEngine) -> async_sessionmaker[AsyncSession
 async def init_db(engine: AsyncEngine) -> None:
     """Create tables, add the columns an older database lacks (P6), then load the seed if `locations` is empty."""
     async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-        await conn.run_sync(add_missing_columns, Base.metadata)
+        if engine.dialect.name == "sqlite":
+            await conn.run_sync(Base.metadata.create_all)
+            await conn.run_sync(add_missing_columns, Base.metadata)
+        else:
+            await conn.run_sync(require_tables, Base.metadata, "fleet")
     async with make_session_factory(engine)() as session:
         if await session.scalar(select(func.count()).select_from(Location)) == 0:
             await load_seed(session)
