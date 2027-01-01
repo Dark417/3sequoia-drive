@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2027-01-01 00:13 · Start mark: P8-F0 planner (tasks and locked tests) · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
+- Status: in progress P8-F0 (planner). Steps: [ ] read `docs/proposals/P8 Plan.md`, cards D1 to D8 take the recommended option (rows in `docs/decisions.md`) · [ ] P8-F1 and P8-F2 tasks in `docs/Tasks.md` and `tasks.json`, task board · [ ] locked tests in `tests/acceptance/P8/` (new files only) · [ ] then P8-F1-T1, `2python` first
+- Branch: claude/p8-f1-postgres (stacked on claude/p10-f1-reviews) · PR: #17 (draft, base claude/p10-f1-reviews) · Base: main@aef0d4a
+- Verified: docs only, nothing run
+- Review: n.a.
+- Next: P8-F0: write the tasks and the locked P8 tests (inbox entry of 2027-01-01 00:10)
+- Blocked: P8-F3, P8-F4: not approved
+- Watch out: this lane is taken by this session until a handoff entry follows. PR #16 (P10) is `needs-review` since 2027-01-01 05:38 UTC: its merge check belongs to the lane `claude/p10-f1-reviews`
+- For the user: none
+
 ## 2027-01-01 00:10 · Planner commit: new lane P8-F1, Postgres and Redis · Claude planning chat (cloud container, linked to the PC)
 - Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
 - Status: approved by the user with its dependencies; tasks not written yet; no code changed
