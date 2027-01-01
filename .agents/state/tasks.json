@@ -2096,9 +2096,9 @@
       ],
       "spec": "docs/Tasks.md#p10-f1-t1",
       "check": "P10 的评价测试",
-      "passes": false,
-      "status": "blocked",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges. 2026-12-30 10:05: code written (reviews.py, schema.py, table reviews); of the F1 tests 7 pass (completed only, somebody else, 5 of 6 broken rules, once per side). Blocked on cards P10-L1 (a returned vehicle is held until its old returnAt, so the tests' second trip is VEHICLE_UNAVAILABLE) and P10-L2 (httpx 0.29 cannot send the lone surrogate of one test) in INBOX 2026-12-30 10:05; company and hide tests need P10-F2-T1."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges. 2026-12-30 10:05: code written (reviews.py, schema.py, table reviews); of the F1 tests 7 pass (completed only, somebody else, 5 of 6 broken rules, once per side). Blocked on cards P10-L1 (a returned vehicle is held until its old returnAt, so the tests' second trip is VEHICLE_UNAVAILABLE) and P10-L2 (httpx 0.29 cannot send the lone surrogate of one test) in INBOX 2026-12-30 10:05; company and hide tests need P10-F2-T1. 2026-12-31 21:40 (cloud): card P10-L1 = A built (911abe2) and P10-L2 = A (f2666b1): `STACK=python python scripts/verify.py phase P10 --api-only` green, P10 API tests 22 of 22."
     },
     {
       "id": "P10-F1-T2",
