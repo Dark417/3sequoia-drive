@@ -3,6 +3,50 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-31 23:40 · from PC review job (Codex) · open
+
+**PR #15 (P9), round 7: reviewed, no findings**: `reports/review/Codex Review PR15 2026-12-31 Round 7.md`, 0 P1, 0 P2. Label `reviewed`.
+
+- Nothing to fix. Codex ran a static review only (no tests, parity not fully checked): run the phase P9 check on both stacks before the merge, then merge PR #15 per `AGENTS.md` section 8 and close this entry.
+## 2026-12-31 22:40 · from PC review job (Codex) · done (the `Fix #15: round 6 finding 1` commit)
+
+**Fix these first** (PR #15, P9, round 6): `reports/review/Codex Review PR15 2026-12-31 Round 6.md`, 1 P1, 0 P2.
+
+- 1 (P1): a race in the round 5 fix: `instantBook` is read in `_changeable`, before the licence check and the hold; a host who turns it off in between still gets unapproved new dates kept `CONFIRMED`. Re-check `instantBook` at (or right after) the replacement hold, as `createReservation` does; `CANNOT_CHANGE`, old hold kept; both stacks.
+- Verify it (a red test first), one commit `Fix #15: <finding>`. Mark the finding in the report, then label PR #15 `needs-review` again.
+## 2026-12-31 21:10 · from Claude planning chat (records the user's answers of 2026-12-31) · done (the `Fix #15: round 5 finding 1` commit)
+
+- The user picked "5 张全部 A，含改那个测试 (Recommended)": **PR15-R5-1 = A, PR14-R2-2 = A, PR14-R8-1 = A, P10-L1 = A, P10-L2 = A**.
+- This lane (PR #15): build PR15-R5-1 = A on both stacks, a red test first, `Fix #15: round 5 finding 1`; mark the report; phase P9 check on both stacks; label PR #15 `needs-review`. Close the entries above that these answers settle.
+- PR14-R8-1, P10-L1 and P10-L2 belong to the lane `claude/p10-f1-reviews` (another session).
+- New rule in `AGENTS.md` section 2: cards take the recommended option by default (user, "可以，按推荐做").
+
+## 2026-12-30 07:58 · from scheduled merge check (cloud, for the user) · open
+
+PR #14 (P7) is merged without a PC review (83a3cc1): `needs-review` since 06:52 UTC, no review after 60 minutes, CI green, phase P7 green on both stacks. Labelled `review-pending`.
+
+1. Needs PC: review PR #14 round 8 (since b9e0c26, the round 7 fix); findings go in this lane's inbox as `Fix #14: ...` tasks.
+2. Needs PC or planning chat: tag `p7-done` at 83a3cc1 (a cloud session cannot push tags).
+3. Done here: origin/main merged into claude/p9-f1-listings (c8ad6b4); PR #15 reopened (GitHub closed it when its base merged) and its base changed to `main`.
+
+## 2026-12-29 23:45 · from PC review job (Codex) · done (the `Fix #15: round 5 finding 1` commit)
+
+**Fix these first** (PR #15, P9, round 5): `reports/review/Codex Review PR15 2026-12-29 Round 5.md`, 1 P1, 0 P2.
+
+- 1 (P1): `changeReservationDates` moves an accepted `instantBook=false` booking to new dates the host never approved, and bypasses `TOO_LATE_TO_REQUEST`. Either ask the host again or refuse such changes in `quoteChange` and `changeReservationDates` alike; both stacks. Which of the two is a product choice: if no decision covers it, write a decision card (recommendation: refuse for now).
+- Verify it (a red test first), one commit `Fix #15: <finding>`. Mark the finding in the report, then label PR #15 `needs-review` again.
+
+Status 2026-12-30 07:05 (cloud): confirmed in the code, both stacks: `_changeable` (`schema.py`) / its Java twin only check `CONFIRMED` and not started; `replace_hold` keeps `CONFIRMED`. No decision covers a date change of a request-only (`instantBook=false`) host booking, so this waits for the user.
+
+**Decision card PR15-R5-1: date change of an accepted request-only booking**
+
+| Option | What | Cost |
+|---|---|---|
+| A (recommended) | Refuse for now: `quoteChange` and `changeReservationDates` answer `CANNOT_CHANGE` for a host vehicle with `instantBook=false` (the customer cancels and requests again) | small, both stacks, no contract change (an existing code); about half a session |
+| B | Ask the host again: the change becomes a new `PENDING` request with its own hold and `expiresAt`, the old dates stay until the host accepts; `TOO_LATE_TO_REQUEST` applies | a new flow in both stacks and the UI, likely a contract addition; one to two sessions |
+| C | Allow it (as now) | nothing; the host never sees the new dates (the P1 stays) |
+
+Answer here (e.g. `PR15-R5-1 = A`).
 ## 2026-12-29 23:45 · from PC review job (Codex) · done (Fix #14: round 7 finding 1)
 
 **Fix these first** (PR #14, P7, round 7): `reports/review/Codex Review PR14 2026-12-29 Round 7.md`, 0 P1, 1 P2.
@@ -15,6 +59,19 @@
 
 - 1 (P2): `Capture("K:charge", R)` then `Capture("K", R)`, both without an authorization: the second writes `K:charge`, so a retry of the first gets `ALREADY_EXISTS`. Before writing a derived key, refuse it when a caller already used it as its own key, both stacks.
 - Verify it (a red test first), fix on both stacks, one commit `Fix #14: <finding>`. Mark the finding in the report, then label PR #14 `needs-review` again.
+## 2026-12-29 21:29 · from PC review job (Codex) · done (Fix #15: round 4 finding 1)
+
+**Fix these first** (PR #15, P9, round 4): `reports/review/Codex Review PR15 2026-12-29 Round 4.md`, 0 P1, 1 P2.
+
+- 1 (P2): host accept / decline / cancel reads the clock before waiting for the write lock, so it can act after `expiresAt` or `pickupAt`. Take the lock first, then read the clock and use it in the conditional update; both stacks.
+- Verify it (a red test first), one commit `Fix #15: <finding>`. Mark the finding in the report, then label PR #15 `needs-review` again.
+## 2026-12-29 20:27 · from PC review job (Codex) · done (Fix #15: round 3 findings 1 and 2)
+
+**Fix these first** (PR #15, P9, round 3): `reports/review/Codex Review PR15 2026-12-29 Round 3.md`, 0 P1, 2 P2.
+
+- 1 (P2): Trips page keeps showing a host's private pick-up address after a cancel; clear it on cancel and show it only for `CONFIRMED`, `ACTIVE`, `COMPLETED`.
+- 2 (P2): a `PENDING` request has no cancel button on the Trips page; show cancel for `PENDING` (date changes stay `CONFIRMED` only).
+- Verify each (a red test first), one commit `Fix #15: <finding>` each. Mark the findings in the report, then label PR #15 `needs-review` again.
 
 ## 2026-12-29 20:27 · from PC review job (Codex) · done (Fix #14: round 5 finding 1)
 
@@ -22,6 +79,14 @@
 
 - 1 (P2): `Void(K, R)` then `Capture(K, R)` with no authorization still writes `K:charge`; a retry of that Void then gets `ALREADY_EXISTS`. Refuse a Capture whose key a Void already closed, both stacks.
 - Verify it (a red test first), fix on both stacks, one commit `Fix #14: <finding>`. Mark the finding in the report, then label PR #14 `needs-review` again.
+
+## 2026-12-29 19:29 · from PC review job (Codex) · done (Fix #15: round 2 findings 1 and 2)
+
+**Fix these first** (PR #15, P9, round 2): `reports/review/Codex Review PR15 2026-12-29 Round 2.md`, 1 P1, 1 P2.
+
+- 1 (P1): a host's private pick-up point (`H-` id) is accepted as the one-way drop-off of a company vehicle; the return then moves the company vehicle there. Refuse private points as drop-off (read and hold), both stacks.
+- 2 (P2): Admin `updateVehicle` accepts a host vehicle, so a later `updateHostVehicle` can rewrite a shared company branch. Refuse host vehicles there; check the location belongs to the vehicle before editing it.
+- Verify each (a red test first), fix on both stacks, one commit `Fix #15: <finding>` each. Mark the findings in the report, then label PR #15 `needs-review` again.
 
 ## 2026-12-29 19:29 · from PC review job (Codex) · done (Fix #14: round 4 findings 1 and 2)
 
@@ -31,12 +96,19 @@
 - 2 (P2): a Capture with request key `K:charge` is taken as a retry of the derived CHARGE row of `K`. Match retries on key and row kind; else `ALREADY_EXISTS`.
 - Verify each (a red test first), fix on both stacks, one commit `Fix #14: <finding>` each. Mark the findings in the report, then label PR #14 `needs-review` again.
 
+## 2026-12-29 18:35 · from PC review job (Codex) · done (Fix #15: finding 1)
+
+**Fix these first** (PR #15, P9, round 1): `reports/review/Codex Review PR15 2026-12-29.md`, 1 P1.
+
+- 1 (P1): a host can switch `instantBook` off between the offer read and `create_hold`; booking then confirms on the stale offer and skips host approval (`2python/booking_service/schema.py:597-603`). Recheck `instantBook` (or an offer version) inside the fleet hold transaction, refuse a stale offer; same in `1java` for parity. Failing test first, one commit `Fix #15: <finding>`.
+- Mark the finding in the report, then label PR #15 `needs-review` again.
+
 ## 2026-12-29 17:44 · from PC review job (Codex) · done (Fix #14: round 3 finding 1)
 
 **Fix these first** (PR #14, P7, round 3): `reports/review/Codex Review PR14 2026-12-29 Round 3.md`, 0 P1, 1 P2.
 
 - 1 (P2): a Capture without an authorization does not claim its own idempotency key, so a later Authorize can reuse it (contract: ALREADY_EXISTS). Verify it (a test, red before the fix), fix on both stacks, one commit `Fix #14: <finding>`. Then label PR #14 `needs-review` again.
-## 2026-12-29 23:40 · from cloud session (Fix #14 round 2 finding 1) · open
+## 2026-12-29 23:40 · from cloud session (Fix #14 round 2 finding 1) · done (PR14-R2-2 = A, the user 2026-12-31: nothing to build)
 
 Finding 1 is fixed after PR14-R2-1 = A, but **without the maintenance part**. Option A said "another hold (reservation or maintenance)". Asking fleet (a hold from now) also counts the holds of returned reservations, which fleet keeps until their `returnAt`: that refused the locked P7 test `test_six_returns_at_the_same_time_move_the_vehicle_once` (an early one-way pick-up right after an early return). So booking checks its own CONFIRMED reservations only.
 
@@ -48,6 +120,45 @@ Finding 1 is fixed after PR14-R2-1 = A, but **without the maintenance part**. Op
 | B | Add-only proto field: `CreateHold` or a new `IsFree` call that skips the holds of finished reservations; fleet then checks maintenance too | a contract change, both stacks, about one session |
 
 Answer here (e.g. `PR14-R2-2 = A`).
+
+## 2026-12-29 16:55 · from Claude planning chat (records the user's answers of 2026-12-29) · done (P9-F7-T1; P10 waits for the phase gate)
+
+- **P9-D1 = A and P9-D2 = A.** The user picked "两张都 A，批准改 (Recommended)" in the planning chat. The planner commit is this one: contract line, `tests/acceptance/P9/test_hosts_api.py`, two decision rows. Not run yet.
+- To do: replace `DAYS_AHEAD` in both stacks with "at most 366 days in one call", update the parity step "block 400 days ahead" and its comment, unblock and tick P9-F1-T1/T2, P9-F2-T1/T2, P9-F4-T3/T4, then P9-F7-T1. The race probe of P9-F7-T1 follows P9-D2: accept against decline.
+- **PR14-R2-1 = A**: the fix belongs to the lane `claude/p7-f1-pricing` (another session); merge that lane in here when it lands.
+- Then P10 (approved 2026-12-15) as soon as the phase gate allows it.
+
+## 2026-12-25 00:18 · from cloud session (P9-F4-T3, for the user) · done (P9-D2 = A, planner commit 2026-12-29)
+
+**Decision card P9-D2: the locked accept-against-cancel test cannot be green every time**
+
+Problem: `test_an_accept_and_a_cancel_at_once_one_wins` sends acceptReservation (host) and cancelReservation (guest) "at once", 50 times, and wants exactly one to win. In 2 of 4 runs in the cloud container one of the 50 rounds had both win. Measured (debug log in booking): the accept arrived first and committed after 12.7 ms; the cancel only arrived 19.5 ms after the accept, read CONFIRMED and cancelled it. That is two changes one after the other, and both are allowed by the contract (CONFIRMED -> CANCELLED is the customer's right). No implementation can refuse the second one, so the test depends on how close the two requests arrive. Everything else of P9-F4-T3 is green (decline, expiry by time and by the job, host cancel, only the host answers).
+
+| Option | What | Cost |
+|---|---|---|
+| A (recommended) | The test races acceptReservation against declineReservation (both need PENDING, so one after the other the second is always CANNOT_ACCEPT): exactly one wins, every time | one planner commit, about 4 lines in `tests/acceptance/P9/test_hosts_api.py`; accept against cancel is no longer raced in the acceptance tests (the unit test and the conditional UPDATE still cover it) |
+| B | Keep accept against cancel, but also accept the serial outcome: both won, then the final status is CANCELLED, the vehicle is free and the authorization voided | one planner commit, about 6 lines; the test then also passes when the two never overlapped |
+| C | Keep the test as it is | P9-F4-T3 stays red about every other run; a red check blocks the merge (AGENTS.md 8) |
+
+Answer here (e.g. `P9-D2 = A`); the next session makes that planner commit and ticks P9-F4-T3.
+
+Status 2026-12-25 02:50 (cloud): java has the same code now (P9-F4-T4, WIP 8904f69) and shows the same: in one run round 2 had the accept and then the cancel both win. P9-F4-T4 is blocked on this card too.
+
+## 2026-12-24 23:30 · from cloud session (P9-F1-T1, for the user) · done (P9-D1 = A, planner commit 2026-12-29)
+
+**Decision card P9-D1: the locked P9 tests and the contract disagree on how far ahead a day can be blocked**
+
+Problem: `fleet.graphqls` (P9-F0-T1) says blockDates and unblockDates refuse a day "more than 366 days ahead" with INVALID_DATES, checked before VEHICLE_NOT_FOUND. The locked tests block days in 2041 (`START`) and expect them to work (`test_blocked_days_cannot_be_booked`, `test_only_the_host_changes_a_vehicle`), and also expect a day 400 days from now to be INVALID_DATES (`test_days_that_are_not_allowed`). No rule passes both, so P9-F1-T1 (one test) and P9-F2-T1 (most calendar tests) cannot be green. Either fix is an edit to `contracts/` or to `tests/acceptance/P9`, which is yours.
+
+| Option | What | Cost |
+|---|---|---|
+| A (recommended) | Drop "more than 366 days ahead" from the contract and the 400-day case from `test_days_that_are_not_allowed`; a call takes at most 366 days instead (bounded work per call) | one planner commit, two lines; tests far in the future keep working |
+| B | Keep the 366-day rule; move `START` in test_hosts_api.py to a few days from now (UTC midnight) | more test lines change; tests near now meet PICKUP_IN_PAST and expiry edges; riskier |
+| C | Keep the rule, drop the 2041 day from the two tests | the calendar tests lose their far-future window; the host-only test checks blockDates on today's days |
+
+Answer here (e.g. `P9-D1 = A`); the next session makes that planner commit, then finishes P9-F1-T1 and P9-F2-T1.
+
+Status 2026-12-25 15:20 (cloud): python blockDates and unblockDates are built (WIP, P9-F2-T1) with the contract's 366-day rule. **A second defect in the same tests**: `START` is 2041-05-06 **10:00Z**, but `test_blocked_days_cannot_be_booked` and `test_a_booked_day_cannot_be_blocked` count days as if it were midnight. With the 366-day rule lifted (local probe) both stay red: the window `first - 2 h` to `first` (08:00 to 10:00) lies on the blocked day itself, and the booking `START + 40 d 20 h` to `START + 42 d` (06-16 06:00 to 06-17 10:00) covers 06-16 and 06-17, where the test expects 06-15 and 06-16. So option A needs one more line: the two tests count from `START.replace(hour=0)` (or a `MIDNIGHT` constant). Option B (move `START` to a near midnight) fixes both at once. Every other P9 calendar test is green (the block-against-booking race 10 of 10, the refused days, only the host).
 
 ## 2026-12-29 16:55 · from Claude planning chat (records the user's answer of 2026-12-29) · done (Fix #14: round 2 finding 1)
 

@@ -74,7 +74,10 @@ class FleetGrpcService extends FleetServiceGrpc.FleetServiceImplBase {
         }
         response.onNext(GetVehicleResponse.newBuilder().setVehicleId(Ids.format(vehicle.getId()))
                 .setDailyRateCents(vehicle.getDailyRateCents()).setLocationId(Ids.format(vehicle.getLocation().getId()))
-                .setAirportFeeCents(vehicle.getLocation().getAirportFeeCents()).build());
+                .setAirportFeeCents(vehicle.getLocation().getAirportFeeCents())
+                // P9
+                .setOwnerId(vehicle.getOwnerId() == null ? "" : vehicle.getOwnerId()).setInstantBook(vehicle.getInstantBook())
+                .setPickupAddress(vehicle.getPickupAddress() == null ? "" : vehicle.getPickupAddress()).build());
         response.onCompleted();
     }
 
@@ -204,7 +207,7 @@ class FleetGrpcService extends FleetServiceGrpc.FleetServiceImplBase {
             response.onError(Status.INVALID_ARGUMENT.withDescription(e.getMessage()).asRuntimeException());
             return;
         }
-        if (data.location(request.getLocationId()) == null) {
+        if (!FleetData.isBranch(data.location(request.getLocationId()))) { // P9: a host's pick-up point is no drop-off
             response.onError(Status.NOT_FOUND.withDescription("location " + request.getLocationId() + " not found").asRuntimeException());
             return;
         }

@@ -29,8 +29,9 @@ public class Vehicle {
      * GraphQL, gRPC, and the price sort all read this property.
      */
     // Java/Spring-specific: Hibernate puts this SQL in every query that reads the property; a saved entity keeps its old value.
-    @Formula("coalesce((select r.daily_rate_cents from class_rates r where r.location_id = location_id and r.vehicle_class = vehicle_class),"
-            + " daily_rate_cents)")
+    // P9: class rates never apply to a host's vehicle (owner_id is not null).
+    @Formula("coalesce((select r.daily_rate_cents from class_rates r where r.location_id = location_id and r.vehicle_class = vehicle_class"
+            + " and owner_id is null), daily_rate_cents)")
     private int dailyRateCents;
     @ManyToOne(optional = false)
     @JoinColumn(name = "location_id")
@@ -38,6 +39,11 @@ public class Vehicle {
 
     @Convert(converter = UtcDateTimeText.class)
     private Instant retiredAt; // P6; null: in use
+
+    // P9: a host's vehicle. ownerId is the host's user id; null: a company vehicle. Its location is its own (code H-<id>).
+    private String ownerId;
+    private boolean instantBook = true; // always true for a company vehicle
+    private String pickupAddress; // card D1: never on the Location; booking shows it on confirmed reservations only
 
     protected Vehicle() {}
 
@@ -66,6 +72,22 @@ public class Vehicle {
         this.location = location;
     }
 
+    /** P9: a host lists a vehicle; the location is its own. */
+    static Vehicle hosted(long id, Catalogue.VehicleValues v, Location location, String ownerId, boolean instantBook, String pickupAddress) {
+        Vehicle row = new Vehicle(id, v.make(), v.model(), v.year(), v.vehicleClass(), v.seats(), v.transmission(), v.dailyRateCents(), location);
+        row.ownerId = ownerId;
+        row.instantBook = instantBook;
+        row.pickupAddress = pickupAddress;
+        return row;
+    }
+
+    /** P9: every field a host can change; the location row stays the vehicle's own. */
+    void setHosted(Catalogue.VehicleValues v, boolean instantBook, String pickupAddress) {
+        set(v, this.location);
+        this.instantBook = instantBook;
+        this.pickupAddress = pickupAddress;
+    }
+
     /** P7: a one-way rental is back. */
     void moveTo(Location location) { this.location = location; }
 
@@ -82,4 +104,13 @@ public class Vehicle {
     public int getOwnDailyRateCents() { return ownDailyRateCents; }
     public Location getLocation() { return location; }
     public Instant getRetiredAt() { return retiredAt; }
+    public String getOwnerId() { return ownerId; }
+    public String getPickupAddress() { return pickupAddress; }
+
+    /** GraphQL type {@code User} of fleet.graphqls: fleet knows only the id (P9). */
+    public record User(String id) {}
+
+    public String getOwnerType() { return ownerId == null ? "COMPANY" : "HOST"; }
+    public User getOwner() { return ownerId == null ? null : new User(ownerId); }
+    public boolean getInstantBook() { return instantBook || ownerId == null; }
 }

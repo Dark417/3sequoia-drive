@@ -16,6 +16,8 @@ interface Vehicle {
   seats: number;
   dailyRateCents: number;
   location: Location;
+  ownerType: string; // P9: COMPANY or HOST
+  owner: { displayName: string | null } | null;
 }
 
 interface Offer {
@@ -28,16 +30,17 @@ const LOCATIONS_QUERY = `{ locations { id code name } }`;
 const OFFERS_QUERY = `query Offers($l: ID!, $p: DateTime!, $r: DateTime!) { classOffers(locationId: $l, pickupAt: $p, returnAt: $r) {
   vehicleClass dailyRateCents example { make model } } }`;
 const VEHICLES_QUERY = `query Vehicles($locationId: ID, $vehicleClass: VehicleClass, $pickupAt: DateTime, $returnAt: DateTime,
-  $minSeats: Int, $transmission: Transmission, $sort: VehicleSort) {
+  $minSeats: Int, $transmission: Transmission, $sort: VehicleSort, $ownerType: OwnerType) {
   vehicles(locationId: $locationId, vehicleClass: $vehicleClass, pickupAt: $pickupAt, returnAt: $returnAt,
-    minSeats: $minSeats, transmission: $transmission, sort: $sort) {
-    id make model year vehicleClass seats dailyRateCents location { id code name }
+    minSeats: $minSeats, transmission: $transmission, sort: $sort, ownerType: $ownerType) {
+    id make model year vehicleClass seats dailyRateCents location { id code name } ownerType owner { displayName }
   }
 }`;
 
 const SEATS = ['4', '5', '7', '8'];
 const TRANSMISSIONS = ['AUTOMATIC', 'MANUAL'];
 const SORTS = ['PRICE_ASC', 'PRICE_DESC'];
+const OWNERS = ['COMPANY', 'HOST']; // P9
 
 /** The filters live in the URL (`#/?seats=5&sort=PRICE_ASC`), so a reload keeps them; a value this page does not offer is dropped. */
 export default function BrowsePage({ params }: { params: URLSearchParams }) {
@@ -49,6 +52,7 @@ export default function BrowsePage({ params }: { params: URLSearchParams }) {
   const [minSeats, setMinSeats] = useState(known('seats', SEATS));
   const [transmission, setTransmission] = useState(known('transmission', TRANSMISSIONS));
   const [sort, setSort] = useState(known('sort', SORTS));
+  const [ownerType, setOwnerType] = useState(known('owner', OWNERS));
   const [vehicles, setVehicles] = useState<Vehicle[] | null>(null);
   const [offers, setOffers] = useState<Offer[]>([]);
   const [failed, setFailed] = useState('');
@@ -71,12 +75,12 @@ export default function BrowsePage({ params }: { params: URLSearchParams }) {
 
   useEffect(() => {
     const q = new URLSearchParams();
-    const all = { location: locationId, class: vehicleClass, seats: minSeats, transmission, sort, pickupAt, returnAt };
+    const all = { location: locationId, class: vehicleClass, seats: minSeats, transmission, sort, owner: ownerType, pickupAt, returnAt };
     for (const [name, value] of Object.entries(all)) if (value) q.set(name, value);
     const hash = q.size ? `#/?${q}` : '#/';
     // replaceState: no history entry per keystroke, and no hashchange, which would start the page again
     if ((window.location.hash || '#/') !== hash) window.history.replaceState(null, '', hash);
-  }, [locationId, vehicleClass, minSeats, transmission, sort, pickupAt, returnAt]);
+  }, [locationId, vehicleClass, minSeats, transmission, sort, ownerType, pickupAt, returnAt]);
 
   useEffect(() => {
     if (dateError !== null) return; // nothing to request; the list below is hidden
@@ -90,13 +94,14 @@ export default function BrowsePage({ params }: { params: URLSearchParams }) {
       minSeats: minSeats ? Number(minSeats) : null,
       transmission: transmission || null,
       sort: sort || null,
+      ownerType: ownerType || null,
     })
       .then((d) => current && setVehicles(d.vehicles)) // previous list stays on screen while refetching
       .catch((e) => current && setFailed(failureText(e, 'Could not load vehicles. Please try again.')));
     return () => {
       current = false;
     };
-  }, [locationId, vehicleClass, minSeats, transmission, sort, dates.pickupAt, dates.returnAt, dateError]);
+  }, [locationId, vehicleClass, minSeats, transmission, sort, ownerType, dates.pickupAt, dates.returnAt, dateError]);
 
   // Booking by class needs a location and both times. An extra: when it fails, the vehicles below still work.
   useEffect(() => {
@@ -112,7 +117,8 @@ export default function BrowsePage({ params }: { params: URLSearchParams }) {
   }, [locationId, dates.pickupAt, dates.returnAt]);
 
   // A class promises neither seats nor a transmission (Staff may hand over any vehicle of it), so with such a filter none is offered.
-  const fittingOffers = minSeats || transmission ? [] : offers.filter((o) => !vehicleClass || o.vehicleClass === vehicleClass);
+  // P9: a class is the company's, so neither is offered among the hosts' vehicles.
+  const fittingOffers = minSeats || transmission || ownerType === 'HOST' ? [] : offers.filter((o) => !vehicleClass || o.vehicleClass === vehicleClass);
 
   const classHash = (c: string) =>
     `#/classes/${encodeURIComponent(locationId)}/${c}?${new URLSearchParams({ pickupAt: dates.pickupAt ?? '', returnAt: dates.returnAt ?? '' })}`;
@@ -175,6 +181,14 @@ export default function BrowsePage({ params }: { params: URLSearchParams }) {
               <option value="">Default</option>
               <option value="PRICE_ASC">Price: low to high</option>
               <option value="PRICE_DESC">Price: high to low</option>
+            </select>
+          </label>
+          <label>
+            <span>Owner</span>
+            <select data-testid="owner-filter" value={ownerType} onChange={(e) => setOwnerType(e.target.value)}>
+              <option value="">All</option>
+              <option value="COMPANY">Company</option>
+              <option value="HOST">Hosts</option>
             </select>
           </label>
           <label>
@@ -249,6 +263,9 @@ export default function BrowsePage({ params }: { params: URLSearchParams }) {
                   <p className="meta" data-testid="vehicle-seats">{`${v.seats} seats`}</p>
                   <p className="meta" data-testid="vehicle-location">
                     {formatLocation(v.location)}
+                  </p>
+                  <p className="meta" data-testid="vehicle-owner">
+                    {v.ownerType === 'HOST' ? `Hosted by ${v.owner?.displayName ?? 'a host'}` : 'Sequoia Drive'}
                   </p>
                   <p className="rate" data-testid="vehicle-rate">
                     {formatRate(v.dailyRateCents)}

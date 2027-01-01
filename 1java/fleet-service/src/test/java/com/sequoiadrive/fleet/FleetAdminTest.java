@@ -292,6 +292,50 @@ class FleetAdminTest {
         assertThrows(Holds.HoldOverlapException.class, () -> oneWay(5, 6, "r3", null), "the hold itself is still there");
     }
 
+    /**
+     * PR #15 round 2 finding 2: an Admin cannot move a host vehicle to a branch, nor a company vehicle to a host's place. Retiring a
+     * host vehicle stays an Admin's right (fleet.graphqls).
+     */
+    @Test
+    void theCompanyFleetOperationsLeaveHostVehiclesAndTheirPlacesAlone() {
+        String host = catalogue.listHostVehicle("7", camry("vehicleClass", "COMPACT"), new Catalogue.HostPlace("Plano", "TX", "1200 Main St"), true);
+        String place = String.valueOf(data.vehicle(host).getLocation().getId());
+        assertEquals("VEHICLE_NOT_FOUND", codeOf(() -> catalogue.updateVehicle(host, camry("locationId", "1"), NOW)));
+        assertEquals("INVALID_VEHICLE", codeOf(() -> catalogue.updateVehicle("2", camry("locationId", place), NOW)));
+        assertEquals("INVALID_VEHICLE", codeOf(() -> catalogue.addVehicle(camry("locationId", place))));
+        assertEquals(List.of(Long.valueOf(place), 1L), List.of(data.vehicle(host).getLocation().getId(), data.vehicle("2").getLocation().getId()));
+        catalogue.setRetired(host, NOW);
+    }
+
+    /** PR #15 round 2 finding 1: a host's pick-up point (code "H-<id>") is not a branch, so no one-way rental ends there. */
+    @Test
+    void aPrivatePickUpPointIsNoDropOff() {
+        jdbc.update("insert into locations (id, code, name, city, state, airport_fee_cents) values (77, 'H-77', 'Plano', 'Plano', 'TX', 0)");
+        assertThrows(Holds.UnknownDropoffException.class, () -> oneWay(0, 1, "r1", 77L));
+        assertThrows(Holds.UnknownDropoffException.class, () -> data.oneWayTo(1, 77L)); // the class offer and hold ask it first
+        assertEquals(io.grpc.Status.Code.NOT_FOUND, locationAnswer("77"));
+        assertEquals(io.grpc.Status.Code.OK, locationAnswer("2")); // a branch is there
+    }
+
+    private io.grpc.Status.Code locationAnswer(String locationId) {
+        io.grpc.Status.Code[] code = {null};
+        grpc.getLocation(com.sequoiadrive.fleet.v1.GetLocationRequest.newBuilder().setLocationId(locationId).build(), new StreamObserver<>() {
+            @Override
+            public void onNext(com.sequoiadrive.fleet.v1.GetLocationResponse value) {
+                code[0] = io.grpc.Status.Code.OK;
+            }
+
+            @Override
+            public void onError(Throwable t) {
+                code[0] = io.grpc.Status.fromThrowable(t).getCode();
+            }
+
+            @Override
+            public void onCompleted() {}
+        });
+        return code[0];
+    }
+
     @Test
     void aClassOfferForOneWaySkipsVehiclesThatAreNeededLater() { // the MIDSIZE at location 1 is vehicle 2
         holds.create(2, day(8), day(9), "later", "", "", null, null);

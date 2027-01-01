@@ -115,3 +115,16 @@ async def test_the_conflict_lists_the_codes_by_start_and_the_key_of_an_old_hold(
     with pytest.raises(holds.MaintenanceConflictError) as e:
         await holds.add_maintenance(sf, 1, NOW + DAY, NOW + 2 * DAY)
     assert e.value.codes == []
+
+
+async def test_the_company_fleet_operations_leave_host_vehicles_and_their_places_alone(sf):
+    """PR #15 round 2 finding 2: an Admin cannot move a host vehicle to a branch, nor a company vehicle to a host's place. Retiring
+    a host vehicle stays an Admin's right (fleet.graphqls)."""
+    place = {"city": "Plano", "state": "TX", "address": "1200 Main St"}
+    host = await catalogue.list_host_vehicle(sf, "7", VALUES, "COMPACT", "AUTOMATIC", place, True)
+    private = str((await stored(sf, host)).location_id)
+    assert await code_of(catalogue.update_vehicle(sf, str(host), VALUES, "COMPACT", "AUTOMATIC", "1", NOW)) == "VEHICLE_NOT_FOUND"
+    assert await code_of(catalogue.update_vehicle(sf, "2", VALUES, "SUV", "AUTOMATIC", private, NOW)) == "INVALID_VEHICLE"
+    assert await code_of(catalogue.add_vehicle(sf, VALUES, "SUV", "MANUAL", private)) == "INVALID_VEHICLE"
+    assert ((await stored(sf, host)).location_id, (await stored(sf, 2)).location_id) == (int(private), 1)
+    assert await catalogue.set_retired(sf, str(host), NOW) == host

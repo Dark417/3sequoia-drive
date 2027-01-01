@@ -100,7 +100,17 @@ public class FleetClient implements DisposableBean {
     }
 
     /** A vehicle and what fleet says about its price; {@code airportFeeCents} of that location (P7). */
-    public record Offer(String vehicleId, long dailyRateCents, String locationId, long airportFeeCents) {}
+    /**
+     * @param ownerId P9: the host's user id; "" for a company vehicle
+     * @param pickupAddress P9: the host's pick-up address; "" for a company vehicle
+     * @param instantBook P9: false: a request waits for the host; always true for a company vehicle
+     */
+    public record Offer(String vehicleId, long dailyRateCents, String locationId, long airportFeeCents, String ownerId, String pickupAddress,
+            boolean instantBook) {
+        public Offer(String vehicleId, long dailyRateCents, String locationId, long airportFeeCents) {
+            this(vehicleId, dailyRateCents, locationId, airportFeeCents, "", "", true);
+        }
+    }
 
     /** fleet is unreachable or answered unexpectedly. Never a business answer such as "unavailable". */
     public static class FleetException extends RuntimeException {
@@ -134,7 +144,7 @@ public class FleetClient implements DisposableBean {
     public Offer getVehicle(String vehicleId, Deadline deadline) {
         try {
             GetVehicleResponse r = stub.withDeadline(deadline).getVehicle(GetVehicleRequest.newBuilder().setVehicleId(vehicleId).build());
-            return new Offer(vehicleId, r.getDailyRateCents(), r.getLocationId(), r.getAirportFeeCents());
+            return new Offer(vehicleId, r.getDailyRateCents(), r.getLocationId(), r.getAirportFeeCents(), r.getOwnerId(), r.getPickupAddress(), r.getInstantBook() || r.getOwnerId().isEmpty()); // a company vehicle books at once
         } catch (StatusRuntimeException e) {
             Status.Code code = e.getStatus().getCode();
             // INVALID_ARGUMENT here means a malformed id ("abc", ""): no such vehicle either.

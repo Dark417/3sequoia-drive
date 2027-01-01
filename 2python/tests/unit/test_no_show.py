@@ -247,3 +247,48 @@ def test_the_grace_period_comes_from_the_environment(monkeypatch):
         monkeypatch.setenv("NO_SHOW_GRACE_HOURS", bad)
         with pytest.raises(RuntimeError, match="NO_SHOW_GRACE_HOURS"):
             no_show.load_grace()
+
+
+async def test_a_request_expires_at_its_time_and_an_answer_after_it_is_refused(ctx, code):  # noqa: F811  (P9-F4-T3)
+    async with ctx["session_factory"]() as session:
+        await session.execute(text("UPDATE reservations SET status = 'PENDING', expires_at = :t, host_id = 'host'"),
+                              {"t": (ctx["clock"].now + timedelta(hours=1)).strftime("%Y-%m-%d %H:%M:%S.000000")})
+        await session.commit()
+    job = no_show.expire_requests
+    ctx["clock"].now += timedelta(minutes=59, seconds=59)
+    assert await job(ctx["session_factory"], ctx["fleet"], ctx["payments"], ctx["clock"]()) == 0 and await status(ctx, code) == "PENDING"
+    ctx["clock"].now += timedelta(seconds=1)
+    host = {**ctx, "customer_id": "host"}
+    assert await error_of(host, "mutation($c: String!) { acceptReservation(confirmationCode: $c) { status } }", c=code) == "CANNOT_ACCEPT", (
+        "the time decides, not the job")
+    assert await job(ctx["session_factory"], ctx["fleet"], ctx["payments"], ctx["clock"]()) == 1 and await status(ctx, code) == "EXPIRED"
+    assert await job(ctx["session_factory"], ctx["fleet"], ctx["payments"], ctx["clock"]()) == 0 and len(ctx["fleet"].released) == 1
+
+
+@pytest.mark.parametrize("operation, before, limit, error", [
+    ("acceptReservation", "PENDING", "expires_at", "CANNOT_ACCEPT"),
+    ("declineReservation", "PENDING", "expires_at", "CANNOT_ACCEPT"),
+    ("hostCancelReservation", "CONFIRMED", "pickup_at", "CANNOT_CANCEL"),
+])
+async def test_a_host_answer_that_waited_for_the_write_lock_reads_the_time_after_it(ctx, code, operation, before, limit, error):  # noqa: F811
+    """PR #15 round 4, finding 1: the time passes `limit` while the answer waits for the write lock; the time after the wait decides."""
+    at = ctx["clock"].now + timedelta(hours=1)
+    async with ctx["session_factory"]() as session:
+        await session.execute(text(f"UPDATE reservations SET status = :s, {limit} = :t, host_id = 'host'"),
+                              {"s": before, "t": at.strftime("%Y-%m-%d %H:%M:%S.000000")})
+        await session.commit()
+    ctx["clock"].now = at - timedelta(seconds=1)
+    other = sqlite3.connect(ctx["session_factory"].kw["bind"].url.database, isolation_level=None, check_same_thread=False)
+    other.execute("BEGIN IMMEDIATE")
+
+    def time_passes_then_let_go():
+        ctx["clock"].now = at
+        other.execute("ROLLBACK")
+
+    asyncio.get_running_loop().call_later(0.3, time_passes_then_let_go)  # sooner than SQLite gives up (5 s)
+    host = {**ctx, "customer_id": "host"}
+    try:
+        assert await error_of(host, f"mutation($c: String!) {{ {operation}(confirmationCode: $c) {{ status }} }}", c=code) == error
+    finally:
+        other.close()
+    assert await status(ctx, code) == before

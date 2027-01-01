@@ -8,7 +8,7 @@ import asyncio
 import logging
 import time
 import uuid
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from datetime import datetime
 
 from sqlalchemy import ColumnElement, func, update
@@ -32,12 +32,13 @@ def holds_with(hold: str):
 
 async def replace_hold(sessions: async_sessionmaker[AsyncSession], fleet: FleetClient, row: Reservation, vehicle_id: str, start_at: datetime,
                        end_at: datetime, hold_by: float, commit_by: float, *only_if: ColumnElement[bool], still_allowed: Callable[[], bool] = lambda: True,
-                       line_items: list[LineItem] | None = None, payments: PaymentClient | None = None, **values) -> Reservation | None:
+                       held: Callable[[], Awaitable[None]] | None = None, line_items: list[LineItem] | None = None, payments: PaymentClient | None = None, **values) -> Reservation | None:
     """The changed row; None when the reservation is not CONFIRMED with `row`'s hold any more, or a condition of `only_if` does
     not hold, or `still_allowed` says no once the write lock is there (nothing is changed then).
 
     `hold_by` and `commit_by` are time.monotonic() values: the limit of CreateHold, and after which nothing is committed.
     `payments` (P7): also authorize the new `total_cents`; a reservation from before P7 has no card, and stays without an authorization.
+    `held` (P9, PR #15 round 6) runs once the new hold is written; what it raises is passed on, and the new hold is released.
     The errors of FleetClient.create_hold and `authorize` are passed on.
     """
     attempt = uuid.uuid4().hex  # new for every attempt: two at the same time must never share a hold
@@ -48,6 +49,12 @@ async def replace_hold(sessions: async_sessionmaker[AsyncSession], fleet: FleetC
     except FleetUnreachableError:  # no answer: fleet may have written the hold all the same
         await release(fleet, new)
         raise
+    if held is not None:
+        try:
+            await held()
+        except Exception:
+            await release(fleet, new)
+            raise
     if payments is not None and row.authorization_key is not None:
         new_key = f"{row.id}:auth:{attempt}"
         try:

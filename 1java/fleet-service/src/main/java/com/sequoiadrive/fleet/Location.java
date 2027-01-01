@@ -31,6 +31,19 @@ public class Location {
         this.state = state;
     }
 
+    /** P9: a host's pick-up place; the code is set once the id is known ({@link Catalogue#HOST_CODE}). */
+    static Location hostPlace(long id, String city, String state) {
+        Location row = new Location(id, Catalogue.HOST_CODE + id, city, city, state);
+        return row;
+    }
+
+    /** P9: a host's place moves. */
+    void setHostPlace(String city, String state) {
+        this.name = city;
+        this.city = city;
+        this.state = state;
+    }
+
     /** Every field an Admin can change (P6). */
     void set(Catalogue.LocationValues v) {
         this.code = v.code();

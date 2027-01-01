@@ -122,15 +122,18 @@ class UserFetchersTest {
     void userEntityIsResolvedById() {
         String email = email();
         String id = userId(field(run(REGISTER, Map.of("e", email, "p", PASSWORD), null), "register"));
-        String q = "query($r: [_Any!]!) { _entities(representations: $r) { ... on User { id email } } }";
+        String q = "query($r: [_Any!]!) { _entities(representations: $r) { ... on User { id role } } }"; // P9: the email is private
         ExecutionResult r = run(q, Map.of("r", List.of(Map.of("__typename", "User", "id", id),
                 Map.of("__typename", "User", "id", "999999999"), Map.of("__typename", "User", "id", "007"))), null);
         assertTrue(r.getErrors().isEmpty(), r.getErrors().toString());
         List<Object> got = (List<Object>) ((Map<String, Object>) r.getData()).get("_entities");
-        assertEquals(Map.of("id", id, "email", email), got.get(0));
+        assertEquals(Map.of("id", id, "role", "CUSTOMER"), got.get(0));
         assertNull(got.get(1));
         assertNull(got.get(2));
         assertNotNull(got);
+        ExecutionResult anonymous = run("query($r: [_Any!]!) { _entities(representations: $r) { ... on User { email } } }",
+                Map.of("r", List.of(Map.of("__typename", "User", "id", id))), null);
+        assertTrue(anonymous.getErrors().toString().contains("FORBIDDEN"), "P9: nobody else sees the email");
     }
 
     @Test
@@ -138,14 +141,14 @@ class UserFetchersTest {
     void userEntityTakesAnIntegerIdAsItsDecimalText() { // review PR #2 round 3: 2python does str(id)
         String email = email();
         String id = userId(field(run(REGISTER, Map.of("e", email, "p", PASSWORD), null), "register"));
-        String q = "query($r: [_Any!]!) { _entities(representations: $r) { ... on User { id email } } }";
+        String q = "query($r: [_Any!]!) { _entities(representations: $r) { ... on User { id role } } }"; // P9: the email is private
         ExecutionResult r = run(q, Map.of("r", List.of(Map.of("__typename", "User", "id", Long.parseLong(id)),
                 Map.of("__typename", "User", "id", Integer.parseInt(id)), Map.of("__typename", "User", "id", 999999999),
                 Map.of("__typename", "User", "id", 1.5))), null);
         assertTrue(r.getErrors().isEmpty(), r.getErrors().toString());
         List<Object> got = (List<Object>) ((Map<String, Object>) r.getData()).get("_entities");
-        assertEquals(Map.of("id", id, "email", email), got.get(0));
-        assertEquals(Map.of("id", id, "email", email), got.get(1));
+        assertEquals(Map.of("id", id, "role", "CUSTOMER"), got.get(0));
+        assertEquals(Map.of("id", id, "role", "CUSTOMER"), got.get(1));
         assertNull(got.get(2));
         assertNull(got.get(3));
     }

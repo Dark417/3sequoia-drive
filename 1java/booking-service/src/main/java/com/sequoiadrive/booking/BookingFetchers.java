@@ -207,8 +207,9 @@ public class BookingFetchers {
         }
     }
 
-    private void checkDropoff(Wanted wanted, Deadline deadline) {
-        if (wanted.dropoffLocationId() == null) {
+    /** Only a one-way drop-off is asked of fleet: the pick-up location itself may be a host's place, which GetLocation hides. */
+    private void checkDropoff(Wanted wanted, String pickupLocationId, Deadline deadline) {
+        if (wanted.dropoffLocationId() == null || wanted.dropoffLocationId().equals(pickupLocationId)) {
             return;
         }
         try {
@@ -223,8 +224,9 @@ public class BookingFetchers {
             @InputArgument("returnAt") Instant returnAt, @InputArgument("dropoffLocationId") String dropoffLocationId, DgsDataFetchingEnvironment dfe) {
         Wanted wanted = wanted(pickupAt, returnAt, dropoffLocationId, dfe);
         FleetClient.Offer offer = vehicleOffer(vehicleId, after(FleetClient.TIMEOUT));
+        checkHostRules(offer, wanted, customer(dfe), false);
         try {
-            checkDropoff(wanted, after(FleetClient.TIMEOUT));
+            checkDropoff(wanted, offer.locationId(), after(FleetClient.TIMEOUT));
         } catch (FleetClient.FleetException e) {
             throw fleetDown(e);
         }
@@ -276,6 +278,10 @@ public class BookingFetchers {
         if (!row.canChange(clock.instant())) {
             throw cannotChange();
         }
+        // P9, PR #15 round 5 (card PR15-R5-1 = A): the host approves every booking of this vehicle and has not seen the new dates
+        if (row.getHostId() != null && !vehicleOffer(row.getVehicleId(), after(FleetClient.TIMEOUT)).instantBook()) {
+            throw cannotChange();
+        }
         return row;
     }
 
@@ -307,7 +313,13 @@ public class BookingFetchers {
         checkExpected(expectedTotalCents, price);
         try {
             return changes.replaceHold(row, row.getVehicleId(), pickupAt, returnAt, deadline, commitBy, Map.of("pickupAt", pickupAt, "returnAt", returnAt),
-                    "", () -> row.canChange(clock.instant()), price)
+                    "", () -> row.canChange(clock.instant()), price, () -> {
+                        // P9, PR #15 round 6: the host may have turned instantBook off since `changeable` read it. Read it again now that
+                        // the new hold is written, as createReservation does: a change from before the hold counts, and the old hold stays.
+                        if (row.getHostId() != null && !vehicleOffer(row.getVehicleId(), deadline).instantBook()) {
+                            throw cannotChange();
+                        }
+                    })
                     .orElseThrow(BookingFetchers::cannotChange); // cancelled, handed over or changed at the same moment
         } catch (FleetClient.VehicleUnavailableException | FleetClient.VehicleNotFoundException e) {
             if (reservations.find(confirmationCode, customerId).filter(r -> r.getStatus() == ReservationStatus.CONFIRMED).isEmpty()) {
@@ -357,7 +369,8 @@ public class BookingFetchers {
         Wanted wanted = wanted(pickupAt, returnAt, dropoffLocationId, dfe);
         return book(customerId, wanted, null, paymentMethod, expectedTotalCents, (reservationId, confirmationCode, deadline) -> {
             FleetClient.Offer offer = vehicleOffer(vehicleId, deadline); // steps 2 and 3
-            checkDropoff(wanted, deadline);
+            checkHostRules(offer, wanted, customerId, true);
+            checkDropoff(wanted, offer.locationId(), deadline);
             try {
                 fleet.createHold(vehicleId, wanted.pickupAt(), wanted.returnAt(), reservationId, confirmationCode, "", offer.locationId(),
                         wanted.oneWayTo(offer.locationId()), deadline); // step 5
@@ -366,8 +379,40 @@ public class BookingFetchers {
             } catch (FleetClient.VehicleNotFoundException e) {
                 throw vehicleNotFound(vehicleId);
             }
-            return offer;
+            if (offer.ownerId().isEmpty()) {
+                return offer;
+            }
+            // P9, PR #15 finding 1: the host may have changed the offer (instantBook) between the read and the hold. Read it again
+            // now that the hold is written: a change from before the hold counts, a change after it is too late for this booking.
+            try {
+                FleetClient.Offer now = vehicleOffer(vehicleId, deadline);
+                checkHostRules(now, wanted, customerId, true);
+                return now;
+            } catch (RuntimeException e) {
+                undo.release(reservationId);
+                throw e;
+            }
         });
+    }
+
+    static final Duration REQUEST_HOURS = Duration.ofHours(24); // P9, card D3: how long the host has to answer a request at most
+    static final Duration ANSWER_BEFORE_PICKUP = Duration.ofHours(1); // ... and the answer comes at least this long before the pick-up
+    static final Duration REQUEST_BEFORE_PICKUP = Duration.ofHours(2); // a request closer to the pick-up is TOO_LATE_TO_REQUEST
+
+    /** P9, after VEHICLE_NOT_FOUND: OWN_VEHICLE, NOT_FOR_HOST_VEHICLES (card D8), then (booking only) TOO_LATE_TO_REQUEST. */
+    private void checkHostRules(FleetClient.Offer offer, Wanted wanted, String viewer, boolean booking) {
+        if (offer.ownerId().isEmpty()) {
+            return;
+        }
+        if (offer.ownerId().equals(viewer)) {
+            throw new BusinessException("OWN_VEHICLE", "this is your own vehicle");
+        }
+        if (!wanted.options().isEmpty() || !wanted.oneWayTo(offer.locationId()).isEmpty()) {
+            throw new BusinessException("NOT_FOR_HOST_VEHICLES", "a host's vehicle has no options and no one-way rental");
+        }
+        if (booking && !offer.instantBook() && Duration.between(clock.instant(), wanted.pickupAt()).compareTo(REQUEST_BEFORE_PICKUP) < 0) {
+            throw new BusinessException("TOO_LATE_TO_REQUEST", "the host could not answer in time: the pick-up is less than 2 hours away");
+        }
     }
 
     private static BusinessException classUnavailable(String vehicleClass) {
@@ -380,7 +425,7 @@ public class BookingFetchers {
             @InputArgument("dropoffLocationId") String dropoffLocationId, DgsDataFetchingEnvironment dfe) {
         Wanted wanted = wanted(pickupAt, returnAt, dropoffLocationId, dfe);
         try {
-            checkDropoff(wanted, after(FleetClient.TIMEOUT));
+            checkDropoff(wanted, locationId, after(FleetClient.TIMEOUT));
             return wanted.quote(fleet.getClassOffer(locationId, vehicleClass, wanted.pickupAt(), wanted.returnAt(), wanted.oneWayTo(locationId)));
         } catch (FleetClient.ClassUnavailableException e) {
             throw classUnavailable(vehicleClass);
@@ -397,7 +442,7 @@ public class BookingFetchers {
         String customerId = signedIn(dfe);
         Wanted wanted = wanted(pickupAt, returnAt, dropoffLocationId, dfe);
         return book(customerId, wanted, vehicleClass, paymentMethod, expectedTotalCents, (reservationId, confirmationCode, deadline) -> {
-            checkDropoff(wanted, deadline);
+            checkDropoff(wanted, locationId, deadline);
             try {
                 return fleet.createClassHold(locationId, vehicleClass, wanted.pickupAt(), wanted.returnAt(), reservationId, confirmationCode,
                         wanted.oneWayTo(locationId), deadline);
@@ -440,9 +485,16 @@ public class BookingFetchers {
                 throw notPaid(e);
             }
             authorization = key;
-            return reservations.insert(new Reservation(reservationId, confirmationCode, held.vehicleId(), customerId, wanted.pickupAt(),
-                    wanted.returnAt(), price, clock.instant(), bookedClass).withRoute(held.locationId(), wanted.dropoff(held.locationId()))
-                    .withPayment(card, key), commitBy, this::tellTheHold); // step 6
+            Instant now = clock.instant();
+            Reservation row = new Reservation(reservationId, confirmationCode, held.vehicleId(), customerId, wanted.pickupAt(),
+                    wanted.returnAt(), price, now, bookedClass).withRoute(held.locationId(), wanted.dropoff(held.locationId()))
+                    .withPayment(card, key).withHost(held.ownerId(), held.pickupAddress());
+            if (!held.ownerId().isEmpty() && !held.instantBook()) { // P9: waits for the host, held and authorized already (cards D3, D4)
+                Instant byTime = Pricing.wholeSeconds(now).plus(REQUEST_HOURS);
+                Instant beforePickup = wanted.pickupAt().minus(ANSWER_BEFORE_PICKUP);
+                row.asRequest(byTime.isBefore(beforePickup) ? byTime : beforePickup);
+            }
+            return reservations.insert(row, commitBy, this::tellTheHold); // step 6
         } catch (RuntimeException e) {
             undo.both(reservationId, authorization, reservationId);
             throw e;
@@ -459,6 +511,44 @@ public class BookingFetchers {
         // back within a minute (Pending).
         Undo.atOnce(() -> undo.release(row.getHold()), () -> pending.settle(row));
         return row;
+    }
+
+    private static BusinessException cannotAccept() {
+        return new BusinessException("CANNOT_ACCEPT", "only a request that has not expired can be answered");
+    }
+
+    /** P9: the status is committed: release the hold and give the authorization back, as cancelReservation does (Design Doc 4.4). */
+    private Reservation letGo(Reservation row) {
+        Undo.atOnce(() -> undo.release(row.getHold()), () -> pending.settle(row));
+        return row;
+    }
+
+    @DgsMutation
+    public Reservation acceptReservation(@InputArgument("confirmationCode") String confirmationCode, DgsDataFetchingEnvironment dfe) {
+        Reservation row = reservations.findForHost(confirmationCode, signedIn(dfe));
+        return reservations.hostChanges(row, ReservationStatus.PENDING, ReservationStatus.CONFIRMED, false, false, clock::instant)
+                .orElseThrow(BookingFetchers::cannotAccept);
+    }
+
+    @DgsMutation
+    public Reservation declineReservation(@InputArgument("confirmationCode") String confirmationCode, DgsDataFetchingEnvironment dfe) {
+        Reservation row = reservations.findForHost(confirmationCode, signedIn(dfe));
+        return letGo(reservations.hostChanges(row, ReservationStatus.PENDING, ReservationStatus.DECLINED, true, false, clock::instant)
+                .orElseThrow(BookingFetchers::cannotAccept));
+    }
+
+    /** Card D7: as cancelReservation does it for the customer; cancelledByHost is true. */
+    @DgsMutation
+    public Reservation hostCancelReservation(@InputArgument("confirmationCode") String confirmationCode, DgsDataFetchingEnvironment dfe) {
+        Reservation row = reservations.findForHost(confirmationCode, signedIn(dfe));
+        return letGo(reservations.hostChanges(row, ReservationStatus.CONFIRMED, ReservationStatus.CANCELLED, true, true, clock::instant)
+                .orElseThrow(() -> new BusinessException("CANNOT_CANCEL", "only a confirmed reservation before pickup can be cancelled")));
+    }
+
+    /** P9: the reservations on the signed-in user's own vehicles, newest first (by createdAt, then id). */
+    @DgsQuery
+    public List<Reservation> hostReservations(DgsDataFetchingEnvironment dfe) {
+        return reservations.listForHost(signedIn(dfe));
     }
 
     @DgsQuery
@@ -481,7 +571,7 @@ public class BookingFetchers {
     @DgsMutation
     public Reservation pickUp(@InputArgument("confirmationCode") String confirmationCode, @InputArgument("odometer") int odometer,
             @InputArgument("fuel") int fuel, @InputArgument("vehicleId") String vehicleId, DgsDataFetchingEnvironment dfe) {
-        staffOnly(dfe);
+        handsOver(confirmationCode, dfe);
         try {
             return counter.pickUp(confirmationCode, odometer, fuel, Pricing.wholeSeconds(clock.instant()), vehicleId);
         } catch (FleetClient.VehicleUnavailableException e) {
@@ -494,8 +584,19 @@ public class BookingFetchers {
     @DgsMutation
     public Reservation returnVehicle(@InputArgument("confirmationCode") String confirmationCode, @InputArgument("odometer") int odometer,
             @InputArgument("fuel") int fuel, DgsDataFetchingEnvironment dfe) {
-        staffOnly(dfe);
+        handsOver(confirmationCode, dfe);
         return pending.settle(counter.returnVehicle(confirmationCode, odometer, fuel, Pricing.wholeSeconds(clock.instant())));
+    }
+
+    /** pickUp and returnVehicle (P9, card D5): on a host's vehicle the host only, whatever the role; else {@link #staffOnly}. */
+    private void handsOver(String confirmationCode, DgsDataFetchingEnvironment dfe) {
+        String who = signedIn(dfe);
+        String hostId = counter.find(confirmationCode).map(Reservation::getHostId).orElse(null);
+        if (hostId == null) {
+            staffOnly(dfe);
+        } else if (!hostId.equals(who)) {
+            throw new BusinessException("FORBIDDEN", "only the host hands over and takes back this vehicle");
+        }
     }
 
     @DgsMutation
@@ -547,6 +648,28 @@ public class BookingFetchers {
     public Map<String, String> reservationCustomer(DgsDataFetchingEnvironment env) {
         Reservation r = env.getSource();
         return Map.of("id", r.getCustomerId());
+    }
+
+    /** P9: the host of the vehicle as it was booked; null for a company vehicle. */
+    @DgsData(parentType = "Reservation", field = "host")
+    public Map<String, String> reservationHost(DgsDataFetchingEnvironment env) {
+        Reservation r = env.getSource();
+        return r.getHostId() == null ? null : Map.of("id", r.getHostId());
+    }
+
+    private static final java.util.Set<ReservationStatus> ADDRESS_SHOWN =
+            java.util.EnumSet.of(ReservationStatus.CONFIRMED, ReservationStatus.ACTIVE, ReservationStatus.COMPLETED); // P9, card D1
+
+    /** P9: for the customer and the host of this reservation, while it is CONFIRMED, ACTIVE or COMPLETED; else null. */
+    @DgsData(parentType = "Reservation", field = "pickupAddress")
+    public String reservationPickupAddress(DgsDataFetchingEnvironment env) {
+        Reservation r = env.getSource();
+        String viewer = customer(env);
+        if (r.getPickupAddress() == null || !ADDRESS_SHOWN.contains(r.getStatus()) || viewer == null
+                || !(viewer.equals(r.getCustomerId()) || viewer.equals(r.getHostId()))) {
+            return null;
+        }
+        return r.getPickupAddress();
     }
 
     // _entities: an unknown id, another customer's, or nobody signed in gives null for that representation, not an error.

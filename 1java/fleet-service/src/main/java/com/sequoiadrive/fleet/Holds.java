@@ -6,6 +6,10 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
 import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -52,6 +56,16 @@ public class Holds {
         MaintenanceConflictException(List<String> codes) {
             super("the vehicle is taken during that window");
             this.codes = codes;
+        }
+    }
+
+    /** P9: a reservation holds the vehicle on these days (00:00Z, ascending). */
+    public static class DaysBookedException extends RuntimeException {
+        final List<Instant> days;
+
+        DaysBookedException(List<Instant> days) {
+            super("a reservation holds the vehicle on some of these days");
+            this.days = days;
         }
     }
 
@@ -240,5 +254,54 @@ public class Holds {
     public void release(String reservationId) {
         em.createQuery("delete from VehicleHold h where h.reservationId = :r and h.kind = 'RESERVATION'").setParameter("r", reservationId)
                 .executeUpdate();
+    }
+
+    private static final DateTimeFormatter DAY = DateTimeFormatter.ISO_LOCAL_DATE.withZone(ZoneOffset.UTC);
+
+    /** P9: one key per vehicle and day, so the same day is never blocked twice. The same as 2python's _block_key. */
+    static String blockKey(long vehicleId, Instant day) {
+        return "block:" + vehicleId + ":" + DAY.format(day);
+    }
+
+    /** P9: the vehicle, when {@code ownerId} owns it; else VehicleNotFoundException (it does not say whose it is). */
+    private void hostVehicle(long vehicleId, String ownerId) {
+        Vehicle vehicle = em.find(Vehicle.class, vehicleId);
+        if (vehicle == null || !ownerId.equals(vehicle.getOwnerId())) {
+            throw new VehicleNotFoundException(vehicleId);
+        }
+    }
+
+    /**
+     * P9: an OWNER_BLOCK hold for [day, day + 1) each, under the same lock as {@link #create}, so a booking of the same day and the block
+     * never both win. Refused as a whole when a reservation overlaps one of the days; a day blocked already stays as it is.
+     *
+     * @param days distinct days at 00:00Z, ascending
+     */
+    @Transactional
+    public void blockDays(long vehicleId, String ownerId, List<Instant> days) {
+        hostVehicle(vehicleId, ownerId);
+        List<Instant> booked = days.stream().filter(day -> !em.createQuery("select h.id from VehicleHold h where h.vehicleId = :v"
+                        + " and h.kind = 'RESERVATION' and h.startAt < :endAt and " + ENDS_AFTER + ":startAt)", Long.class)
+                .setParameter("v", vehicleId).setParameter("startAt", day).setParameter("endAt", day.plus(1, ChronoUnit.DAYS))
+                .setMaxResults(1).getResultList().isEmpty()).toList();
+        if (!booked.isEmpty()) {
+            throw new DaysBookedException(booked);
+        }
+        List<String> keys = days.stream().map(day -> blockKey(vehicleId, day)).toList();
+        var have = new HashSet<>(em.createQuery("select h.reservationId from VehicleHold h where h.reservationId in :keys", String.class)
+                .setParameter("keys", keys).getResultList());
+        for (Instant day : days) {
+            if (!have.contains(blockKey(vehicleId, day))) {
+                em.persist(VehicleHold.ownerBlock(vehicleId, day, day.plus(1, ChronoUnit.DAYS), blockKey(vehicleId, day)));
+            }
+        }
+    }
+
+    /** P9: the days can be booked again; a day that is not blocked changes nothing. */
+    @Transactional
+    public void unblockDays(long vehicleId, String ownerId, List<Instant> days) {
+        hostVehicle(vehicleId, ownerId);
+        em.createQuery("delete from VehicleHold h where h.kind = 'OWNER_BLOCK' and h.reservationId in :keys")
+                .setParameter("keys", days.stream().map(day -> blockKey(vehicleId, day)).toList()).executeUpdate();
     }
 }

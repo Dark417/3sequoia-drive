@@ -750,6 +750,52 @@ class BookingFetchersTest {
         clock.now = NOW;
     }
 
+    @Test
+    void aRequestExpiresAtItsTimeAndAnAnswerAfterItIsRefused() { // P9-F4-T4 (2python: test_no_show.py, the same name)
+        String c = (String) create("1", P, R).get("confirmationCode");
+        jdbc.update("update reservations set status = 'PENDING', expires_at = ?, host_id = '8'",
+                new UtcDateTimeText().convertToDatabaseColumn(clock.now.plus(java.time.Duration.ofHours(1))));
+        clock.now = clock.now.plus(java.time.Duration.ofMinutes(59)).plusSeconds(59);
+        assertEquals(0, noShows.expire());
+        assertEquals("PENDING", statusOf(c));
+        clock.now = clock.now.plusSeconds(1);
+        assertEquals("CANNOT_ACCEPT", counterCode(executeAs("8", "mutation($c: String!) { acceptReservation(confirmationCode: $c) { status } }",
+                Map.of("c", c))), "the time decides, not the job");
+        assertEquals(1, noShows.expire());
+        assertEquals("EXPIRED", statusOf(c));
+        assertEquals(0, noShows.expire());
+        assertEquals(1, FLEET.released().size());
+    }
+
+    /** PR #15 round 4, finding 1 (2python: test_no_show.py, the same name): the time after the wait for the write lock decides. */
+    @ParameterizedTest
+    @CsvSource({"acceptReservation, PENDING, expires_at, CANNOT_ACCEPT", "declineReservation, PENDING, expires_at, CANNOT_ACCEPT",
+            "hostCancelReservation, CONFIRMED, pickup_at, CANNOT_CANCEL"})
+    void aHostAnswerThatWaitedForTheWriteLockReadsTheTimeAfterIt(String operation, String before, String limit, String error) throws Exception {
+        String c = (String) create("1", P, R).get("confirmationCode");
+        Instant at = clock.now.plus(java.time.Duration.ofHours(1));
+        jdbc.update("update reservations set status = ?, " + limit + " = ?, host_id = '8'", before, new UtcDateTimeText().convertToDatabaseColumn(at));
+        clock.now = at.minusSeconds(1);
+        String file = jdbc.queryForObject("select file from pragma_database_list where name = 'main'", String.class);
+        try (var other = java.sql.DriverManager.getConnection("jdbc:sqlite:" + file); var statement = other.createStatement()) {
+            statement.execute("BEGIN IMMEDIATE");
+            Thread later = new Thread(() -> {
+                try {
+                    Thread.sleep(300); // sooner than SQLite gives up (5 s)
+                    clock.now = at;
+                    statement.execute("ROLLBACK");
+                } catch (Exception e) {
+                    throw new IllegalStateException(e);
+                }
+            });
+            later.start();
+            ExecutionResult r = executeAs("8", "mutation($c: String!) { " + operation + "(confirmationCode: $c) { status } }", Map.of("c", c));
+            later.join();
+            assertEquals(error, counterCode(r));
+        }
+        assertEquals(before, statusOf(c));
+    }
+
     /** `n` CONFIRMED reservations that are due, straight into the table; fleet answers every call after `delayMillis`. */
     void backlog(int n, long delayMillis) {
         Instant pickup = Instant.parse(P);
@@ -850,5 +896,68 @@ class BookingFetchersTest {
         for (String bad : List.of("-1", "1.5", "a day", "٢", "9999999")) {
             org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class, () -> NoShows.grace(bad), bad);
         }
+    }
+
+    /** PR #15 finding 1: the offer read before the hold said instantBook, the host turned it off before the hold was written. */
+    @Test
+    void aHostWhoTurnsInstantBookOffWhileTheHoldIsWrittenGetsARequest() {
+        FLEET.hostInstantBook.addAll(List.of(true, false));
+        assertEquals("PENDING", create("1", P, R).get("status"));
+    }
+
+    @Test
+    void aRequestThatBecameTooLateWhileTheHoldWasWrittenHoldsNothing() {
+        FLEET.hostInstantBook.addAll(List.of(true, false));
+        String soon = "2030-01-01T01:00:00Z";
+        String back = "2030-01-02T01:00:00Z";
+        assertEquals("TOO_LATE_TO_REQUEST", codeOf(CREATE, vars("v", "1", "p", soon, "r", back)));
+        assertEquals(1, FLEET.released().size());
+        assertTrue(FLEET.holds().isEmpty());
+        FLEET.hostInstantBook.clear();
+        assertEquals("CONFIRMED", create("1", soon, back).get("status"));
+    }
+
+    // --- review PR #15 round 5 (2026-12-29), finding 1: card PR15-R5-1 = A ---
+
+    static final String QUOTE_CHANGE = "query($c: String!) { quoteChange(confirmationCode: $c, pickupAt: \"2030-06-11T10:00:00Z\","
+            + " returnAt: \"2030-06-12T10:00:00Z\") { totalCents } }";
+
+    @Test
+    void aBookingTheHostMustApproveCannotMoveToDatesTheHostNeverSaw() {
+        FLEET.hostInstantBook.add(true);
+        String code = (String) create("1", P, R).get("confirmationCode");
+        FLEET.hostInstantBook.clear();
+        FLEET.hostInstantBook.add(false); // the same as a request the host accepted: CONFIRMED, and the host approves every booking
+        assertEquals("CANNOT_CHANGE", codeOf(QUOTE_CHANGE, vars("c", code)));
+        assertEquals("CANNOT_CHANGE", codeOf(CHANGE_DATES, vars("c", code)));
+        assertEquals("2030-06-01 10:00:00.000000", jdbc.queryForObject("select pickup_at from reservations", String.class));
+        FLEET.hostInstantBook.clear();
+        FLEET.hostInstantBook.add(true);
+        run(QUOTE_CHANGE, vars("c", code));
+        run(CHANGE_DATES, vars("c", code));
+        assertEquals("2030-06-11 10:00:00.000000", jdbc.queryForObject("select pickup_at from reservations", String.class));
+    }
+
+    @Test
+    void aChangeOfACompanyBookingDoesNotAskWhoOwnsTheVehicle() {
+        String code = (String) create("1", P, R).get("confirmationCode");
+        int calls = FLEET.calls;
+        run(QUOTE_CHANGE, vars("c", code));
+        assertEquals(calls, FLEET.calls);
+    }
+
+    // --- review PR #15 round 6 (2026-12-31), finding 1: instantBook is read again once the replacement hold is written ---
+
+    @Test
+    void aHostWhoTurnsInstantBookOffWhileTheDatesChangeKeepsTheOldDates() {
+        FLEET.hostInstantBook.add(true);
+        String code = (String) create("1", P, R).get("confirmationCode");
+        FLEET.hostInstantBook.clear();
+        FLEET.hostInstantBook.addAll(List.of(true, false)); // true at the first read; the host turns it off before the new hold is written
+        assertEquals("CANNOT_CHANGE", codeOf(CHANGE_DATES, vars("c", code)));
+        assertEquals("2030-06-01 10:00:00.000000", jdbc.queryForObject("select pickup_at from reservations", String.class));
+        assertEquals(1, FLEET.released().size(), "the new hold");
+        assertTrue(FLEET.released().get(0).contains("#"));
+        assertEquals(1, FLEET.holds().size(), "the old hold is still there");
     }
 }

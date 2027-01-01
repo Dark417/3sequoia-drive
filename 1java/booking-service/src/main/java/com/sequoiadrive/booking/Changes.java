@@ -57,6 +57,12 @@ public class Changes {
      */
     public Optional<Reservation> replaceHold(Reservation row, String vehicleId, Instant startAt, Instant endAt, Deadline holdBy,
             Deadline commitBy, Map<String, Object> values, String onlyIf, BooleanSupplier stillAllowed, Pricing.Price price) {
+        return replaceHold(row, vehicleId, startAt, endAt, holdBy, commitBy, values, onlyIf, stillAllowed, price, () -> { });
+    }
+
+    /** As above. `held` (P9, PR #15 round 6) runs once the new hold is written; what it throws is passed on, and the new hold is released. */
+    public Optional<Reservation> replaceHold(Reservation row, String vehicleId, Instant startAt, Instant endAt, Deadline holdBy,
+            Deadline commitBy, Map<String, Object> values, String onlyIf, BooleanSupplier stillAllowed, Pricing.Price price, Runnable held) {
         String attempt = UUID.randomUUID().toString(); // new for every attempt: two at the same time must never share a hold
         String newHold = row.getId() + "#" + attempt;
         try {
@@ -65,6 +71,12 @@ public class Changes {
             if (e.isUnreachable()) { // no answer: fleet may have written the hold all the same
                 undo.release(newHold);
             }
+            throw e;
+        }
+        try {
+            held.run();
+        } catch (RuntimeException e) {
+            undo.release(newHold);
             throw e;
         }
         String newKey = price == null || row.getAuthorizationKey() == null ? null : row.getId() + ":auth:" + attempt;

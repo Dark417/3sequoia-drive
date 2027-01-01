@@ -545,3 +545,81 @@ async def test_a_vehicle_that_moved_after_the_price_was_asked_is_not_booked(ctx,
 
     monkeypatch.setattr(ctx["fleet"], "get_vehicle", moved)
     assert await error_of(ctx, CREATE, v="1", p=P, r=R) == "VEHICLE_UNAVAILABLE"
+
+
+async def test_a_host_who_turns_instant_book_off_while_the_hold_is_written_gets_a_request(ctx, monkeypatch):
+    """PR #15 finding 1: the offer read before the hold said instantBook, the host turned it off before the hold was written."""
+    ask, reads = ctx["fleet"].get_vehicle, []
+
+    async def host_changes_it(*args):
+        reads.append(1)
+        return (await ask(*args))._replace(owner_id="9", instant_book=len(reads) == 1)
+
+    monkeypatch.setattr(ctx["fleet"], "get_vehicle", host_changes_it)
+    assert (await run(ctx, CREATE, v="1", p=P, r=R))["createReservation"]["status"] == "PENDING"
+
+
+async def test_a_request_that_became_too_late_while_the_hold_was_written_holds_nothing(ctx, monkeypatch):
+    ask, reads = ctx["fleet"].get_vehicle, []
+
+    async def host_changes_it(*args):
+        reads.append(1)
+        return (await ask(*args))._replace(owner_id="9", instant_book=len(reads) == 1)
+
+    monkeypatch.setattr(ctx["fleet"], "get_vehicle", host_changes_it)
+    soon, back = ((NOW + timedelta(hours=h)).strftime("%Y-%m-%dT%H:%M:%SZ") for h in (1, 25))
+    assert await error_of(ctx, CREATE, v="1", p=soon, r=back) == "TOO_LATE_TO_REQUEST"
+    assert len(ctx["fleet"].released) == 1
+    monkeypatch.setattr(ctx["fleet"], "get_vehicle", ask)
+    assert (await run(ctx, CREATE, v="1", p=soon, r=back))["createReservation"]["status"] == "CONFIRMED", "the vehicle is free again"
+
+
+# --- review PR #15 round 5 (2026-12-29), finding 1: card PR15-R5-1 = A ----------------------------------
+
+QUOTE_CHANGE = "query($c: String!, $p: DateTime!, $r: DateTime!) { quoteChange(confirmationCode: $c, pickupAt: $p, returnAt: $r) { totalCents } }"
+
+
+async def test_a_booking_the_host_must_approve_cannot_move_to_dates_the_host_never_saw(ctx, monkeypatch):
+    ask, instant_book = ctx["fleet"].get_vehicle, [True]
+
+    async def of_a_host(*args):
+        return (await ask(*args))._replace(owner_id="9", instant_book=instant_book[0])
+
+    monkeypatch.setattr(ctx["fleet"], "get_vehicle", of_a_host)
+    code = (await run(ctx, CREATE, v="1", p=P, r=R))["createReservation"]["confirmationCode"]
+    instant_book[0] = False  # the same as a request the host accepted: CONFIRMED, and the host approves every booking
+    assert await error_of(ctx, QUOTE_CHANGE, c=code, **LATER) == "CANNOT_CHANGE"
+    assert await error_of(ctx, CHANGE_DATES, c=code, **LATER) == "CANNOT_CHANGE"
+    assert await stored_pickup(ctx, code) == P
+    instant_book[0] = True
+    assert (await run(ctx, QUOTE_CHANGE, c=code, **LATER))["quoteChange"]["totalCents"] > 0
+    await run(ctx, CHANGE_DATES, c=code, **LATER)
+    assert await stored_pickup(ctx, code) == LATER["p"]
+
+
+async def test_a_change_of_a_company_booking_does_not_ask_who_owns_the_vehicle(ctx):
+    code = (await run(ctx, CREATE, v="1", p=P, r=R))["createReservation"]["confirmationCode"]
+    calls = ctx["fleet"].calls
+    await run(ctx, QUOTE_CHANGE, c=code, **LATER)
+    assert ctx["fleet"].calls == calls
+
+
+# --- review PR #15 round 6 (2026-12-31), finding 1: instantBook is read again once the replacement hold is written ----
+
+
+async def test_a_host_who_turns_instant_book_off_while_the_dates_change_keeps_the_old_dates(ctx, monkeypatch):
+    ask, answers = ctx["fleet"].get_vehicle, [True]
+
+    async def of_a_host(*args):
+        return (await ask(*args))._replace(owner_id="9", instant_book=answers.pop(0) if len(answers) > 1 else answers[0])
+
+    monkeypatch.setattr(ctx["fleet"], "get_vehicle", of_a_host)
+    made = (await run(ctx, CREATE, v="1", p=P, r=R))["createReservation"]
+    answers[:] = [True, False]  # true at the first read; the host turns it off before the new hold is written
+    assert await error_of(ctx, CHANGE_DATES, c=made["confirmationCode"], **LATER) == "CANNOT_CHANGE"
+    assert await stored_pickup(ctx, made["confirmationCode"]) == P
+    released = ctx["fleet"].released
+    assert len(released) == 1 and released[0].startswith(made["id"] + "#"), "the new hold, not the old one"
+    assert await error_of(ctx, CREATE, v="1", p=P, r=R) == "VEHICLE_UNAVAILABLE", "the old hold is still there"
+    answers[:] = [True]
+    await run(ctx, CREATE, v="1", p=LATER["p"], r=LATER["r"])  # the new dates are free again

@@ -24,7 +24,7 @@ const ARGS = '$id: ID!, $p: DateTime!, $r: DateTime!, $o: [OptionInput!], $d: ID
 const PASS = 'vehicleId: $id, pickupAt: $p, returnAt: $r, options: $o, dropoffLocationId: $d';
 const PRICE = `query Price(${ARGS}) { quote(${PASS}) { ${QUOTE_FIELDS} } }`;
 const RESERVE = `mutation Reserve(${ARGS}, $m: PaymentMethod, $t: Int) {
-  createReservation(${PASS}, paymentMethod: $m, expectedTotalCents: $t) { confirmationCode status totalCents }
+  createReservation(${PASS}, paymentMethod: $m, expectedTotalCents: $t) { confirmationCode status totalCents expiresAt }
 }`;
 
 const CODE_TEXT: Record<string, string> = {

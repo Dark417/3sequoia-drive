@@ -28,6 +28,10 @@ class BookingStartup {
         }
         ADDED_COLUMNS.put("move_pending", "BOOLEAN DEFAULT 0 NOT NULL");
         ADDED_COLUMNS.put("payment_pending", "BOOLEAN DEFAULT 0 NOT NULL");
+        ADDED_COLUMNS.put("host_id", "VARCHAR"); // P9
+        ADDED_COLUMNS.put("pickup_address", "VARCHAR"); // P9
+        ADDED_COLUMNS.put("expires_at", "DATETIME"); // P9
+        ADDED_COLUMNS.put("cancelled_by_host", "BOOLEAN DEFAULT 0 NOT NULL"); // P9
     }
 
     private final DataSource dataSource;

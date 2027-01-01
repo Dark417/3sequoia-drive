@@ -128,3 +128,32 @@ async def test_an_early_one_way_pick_up_waits_for_the_bookings_before_it(tmp_pat
         await session.commit()
     assert (await counter.pick_up(sessions, "SQ-ROUND", 100, 8, T0, fleet)).status == "ACTIVE"  # a round trip: not checked
     await engine.dispose()
+
+
+async def test_a_private_pick_up_point_is_no_drop_off(tmp_path, fleet_channel):
+    """PR #15 round 2 finding 1: a host's pick-up point (code "H-<id>") is not a branch, so no one-way rental ends there."""
+    import grpc
+
+    from fleet_service.models import Location
+    from sequoia_proto.fleet.v1 import fleet_pb2, fleet_pb2_grpc
+
+    engine = make_engine(f"sqlite+aiosqlite:///{(tmp_path / 'fleet.db').as_posix()}")
+    sf = make_session_factory(engine)
+    async with sf() as session:
+        place = Location(code="H-new", name="Plano", city="Plano", state="TX", airport_fee_cents=0)
+        session.add(place)
+        await session.flush()
+        place.code = f"H-{place.id}"
+        await session.commit()
+        private = place.id
+    with pytest.raises(UnknownDropoffError):
+        await one_way(sf, 0, 1, "r1", private)
+    async with sf() as session:
+        with pytest.raises(UnknownDropoffError):
+            await class_offer(session, 1, "MIDSIZE", T0, T0 + DAY, private)
+    stub = fleet_pb2_grpc.FleetServiceStub(fleet_channel)
+    with pytest.raises(grpc.aio.AioRpcError) as e:
+        await stub.GetLocation(fleet_pb2.GetLocationRequest(location_id=str(private)))
+    assert e.value.code() == grpc.StatusCode.NOT_FOUND
+    await stub.GetLocation(fleet_pb2.GetLocationRequest(location_id="2"))  # a branch is there
+    await engine.dispose()

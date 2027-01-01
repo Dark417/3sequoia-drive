@@ -19,6 +19,7 @@
 // reservation row, then ReleaseHold(old key), or ReleaseHold(new key) when the row did not change.
 // One-way holds (P7): a hold with a drop-off location counts as if it had no end_at, in every check for an overlap, until MoveVehicle.
 // Maintenance is a hold too (kind MAINTENANCE); ReleaseHold and ListReservationHolds never touch it.
+// P9: so is a day a host blocks (kind OWNER_BLOCK). GetClassOffer and CreateClassHold never pick a host vehicle.
 syntax = "proto3";
 
 package fleet.v1;
@@ -70,6 +71,12 @@ message GetVehicleResponse {
   // P7: where the vehicle is now, and the airport fee there.
   string location_id = 3;
   int32 airport_fee_cents = 4;
+  // P9: the host's user id; empty for a company vehicle.
+  string owner_id = 5;
+  // P9: false: a request waits for the host. Always true for a company vehicle.
+  bool instant_book = 6;
+  // P9: the host's pick-up address; empty for a company vehicle. booking shows it on confirmed reservations only.
+  string pickup_address = 7;
 }
 
 message CreateHoldRequest {

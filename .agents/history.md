@@ -9,6 +9,80 @@
 > - Next: <next task>
 
 
+## 2026-12-31 · Claude Code cloud session (Linux container, scheduled continue, 22:55) · claude/p9-f1-listings
+- Done: Fix #15 round 6 finding 1 (P1): `changeReservationDates` reads `instantBook` again once the replacement hold is written; `false` then answers `CANNOT_CHANGE`, releases the new hold and keeps the old one. Both stacks, red tests first (dedca62); phase P9 green on both stacks; PR #15 labelled `needs-review`.
+- Decisions: the second read sits in `replace_hold` as an optional check after the hold (`docs/decisions.md`).
+- Next: PR #15 review round 7 or merge after 60 minutes; merge this lane into `claude/p10-f1-reviews`, then `Fix #16` finding 1 there.
+
+## 2026-12-31 · Claude Code cloud session (Linux container, scheduled continue, 21:05) · claude/p9-f1-listings
+- Done: Fix #15 round 5 finding 1 (P1, card PR15-R5-1 = A): a host booking of an `instantBook=false` vehicle cannot change its dates (`CANNOT_CHANGE` from `quoteChange` and `changeReservationDates`), both stacks, red tests first; phase P9 green on both stacks; PR #15 labelled `needs-review`.
+- Decisions: the check reads the vehicle's offer as it is now, only for rows with a host (`docs/decisions.md`).
+- Next: review or the 60-minute merge of PR #15; the P10 lane (another session) merges this lane in.
+
+## 2026-12-30 · cloud session (scheduled continue, 06:55) · claude/p9-f1-listings
+- Done: merged claude/p7-f1-pricing (Fix #14 round 7) into the P9 lane, phase P9 green on both stacks; PR #15 round 5 P1 confirmed in the code, card PR15-R5-1 written in INBOX, report marked "needs the user".
+- Decisions: none (the round 5 fix is the user's call).
+- Next: user answers PR15-R5-1 and PR14-R2-2; PC review of PR #14.
+
+## 2026-12-30 04:40 · cloud session (scheduled continue) · Fix #15 round 4
+- Done: merged origin/claude/p7-f1-pricing (Fix #14 round 5) into the P9 lane; Fix #15 round 4 finding 1 (host answers read the clock after the write lock), both stacks, phase P9 green on both.
+- Decisions: python takes the lock with an unchanged write of the row; java reads the clock inside the IMMEDIATE transaction (`docs/decisions.md`).
+- Next: PC review of PR #14 and #15; then merge order #14, then #15 (base to main); P10 after the phase gate.
+
+## 2026-12-30 · Claude Code cloud session (Linux container, scheduled continue, 00:55) · claude/p9-f1-listings
+- Done: merged Fix #14 round 4 into this lane; Fix #15 round 2 findings 1 (P1, private pick-up point as a company drop-off) and 2 (P2, Admin updateVehicle on a host vehicle), both stacks, red tests first; phase P9 green on both stacks, parity.py OK
+- Decisions: see docs/decisions.md (2026-12-30, host pick-up points; company fleet vs host vehicles)
+- Next: PC review of PR #14 and PR #15; card PR14-R2-2 for the user; P10 after PR #14 merges
+
+## 2026-12-30 · Claude Code cloud session (Linux container, scheduled continue, 23:50) · claude/p9-f1-listings
+- Done: Fix #15 finding 1 (P1): a host booking reads the offer again after the hold, both stacks, red tests each; merged the P7 lane (Fix #14 round 3) in; phase P9 green on both stacks (java without the P3 burst test); PR #15 labelled needs-review.
+- Decisions: the hold is the booking's moment; re-read instead of an offer version in the proto (docs/decisions.md).
+- Next: PC review of PR #14 and #15; card PR14-R2-2.
+
+## 2026-12-26 · Claude Code cloud session (Linux container, scheduled continue, 18:55 run) · claude/p9-f1-listings
+- Done: P9-F7-T1 (WIP): 58 P9 steps in `scripts/probes/parity.py` (`host_steps`, expiresAt as a time placeholder, host and owner ids as user placeholders); both stacks answer alike (377 steps). Two steps first tested the wrong code (INVALID_OPTION, RENTAL_TOO_LONG) and were fixed so they hit NOT_FOR_HOST_VEHICLES and TOO_LATE_TO_REQUEST
+- Decisions: the host steps use days near today, because the contract refuses days more than 366 days ahead (card P9-D1 is open)
+- Next: answers to cards P9-D1, P9-D2, PR14-R2-1; every other task is blocked on them
+
+## 2026-12-25 · Claude Code cloud session (Linux container, scheduled continue, 11:55 run) · claude/p9-f1-listings
+- Done: P9-F2-T2 WIP: java blockDates / unblockDates like 2python (OWNER_BLOCK holds per day, DATES_BOOKED with extensions.dates, the contract's 366-day rule); fleet-service tests green, P9 api STACK=java 27/31 (red only on cards P9-D1 and P9-D2).
+- Decisions: none new (same hold key and checks as 2python).
+- Next: cards P9-D1, P9-D2, PR14-R2-1 (user); then the planner commits and ticks in Progress "Next".
+
+## 2026-12-25 · Claude Code cloud session (Linux container, scheduled continue, 08:55 run) · claude/p9-f1-listings
+- Done: WIP P9-F2-T1: python blockDates and unblockDates (OWNER_BLOCK holds, one key per vehicle and day, under BEGIN IMMEDIATE; DATES_BOOKED lists the booked days); P9 api 28 of 31
+- Decisions: implement the contract as it stands (366 days ahead) until card P9-D1 is answered; found that START in the locked P9 tests is 10:00Z while two calendar tests count from midnight (added to card P9-D1)
+- Next: wait for cards P9-D1, P9-D2, PR14-R2-1
+
+
+## 2026-12-25 · Claude Code cloud session (Linux container, scheduled continue, 06:55 run) · claude/p7-f1-pricing, claude/p9-f1-listings
+- Done: Fix #14 (6087191): two CI-only flaky unit tests named in PR #15 comments: `test_no_show.py` second markNoShows runs with the usual MARK_SECONDS; `BalancingTest` bad-URL test checks twice (cold JDK client vs the 1 s HEALTH_TIMEOUT). Merged the P7 lane into the P9 lane
+- Decisions: none (tests only; production timeouts unchanged)
+- Next: wait for cards P9-D1, P9-D2, PR14-R2-1 (all recommended A)
+
+## 2026-12-25 · Claude Code cloud session (Linux container, scheduled continue, 00:55 run) · claude/p9-f1-listings
+- Done: java P9 caught up with 2python: P9-F1-T2 listing (fleet host operations, H-<id> places, user displayName and phone over gRPC, booking host) as WIP, blocked on D1; P9-F3-T2 (class rates and class offers skip host vehicles, email private); P9-F5-T2 (host hands over, pickupAddress); P9-F4-T2 (PENDING requests, expiresAt, host rules, hostReservations); P9-F4-T4 (accept, decline, expiry job, host cancel) as WIP, blocked on D2. STACK=java P9 21 of 31 green (the rest = cards D1 and D2), acceptance P5 to P7 java green.
+- Decisions: java listing before P9-F1-T1 is ticked (docs/decisions.md); FleetClient treats a company vehicle as instant-book even when fleet leaves the flag unset.
+- Next: answers of P9-D1, P9-D2 and PR14-R2-1; then P9-F2-T1, P9-F2-T2, the ticks of F1-T1/T2 and F4-T3/T4, P9-F7-T1.
+
+## 2026-12-25 · Claude Code cloud session (Linux container, scheduled continue, 23:55 run) · claude/p9-f1-listings
+- Done: P9-F4-T1 (2python requests: PENDING with hold and authorization, expiresAt, OWN_VEHICLE, NOT_FOR_HOST_VEHICLES, TOO_LATE_TO_REQUEST, guest withdraws, hostReservations; orphans count PENDING as live); P9-F4-T3 code (accept, decline, host cancel, expiry in the every-minute job) as WIP, blocked; P9-F6-T1 (ui-web #/host) and P9-F6-T2 (owner filter, whose vehicle, waiting for the host, pick-up address). verify.py phase P7 green (with browser tests), the 4 P9 browser tests green.
+- Decisions: P9-F4-T3 before java P9-F4-T2; the expiry shares the no-show job (docs/decisions.md). Card P9-D2 for the user: the locked accept-against-cancel test depends on how close the two requests arrive (red in 2 of 4 runs; both outcomes legal).
+- Next: answers of P9-D1, P9-D2 and PR14-R2-1; then P9-F1-T1, P9-F2-T1, tick P9-F4-T3; java P9 from P9-F1-T2. Stopped: every remaining task is blocked or waits for a blocked one (java needs java listing, P9-F1-T2, which waits for P9-F1-T1).
+
+## 2026-12-24 · Claude Code cloud session (Linux container, scheduled continue, 22:55 run) · claude/p9-f1-listings
+- Done: P9-F1-T1 built in 2python (fleet host vehicles, user phone over gRPC and displayName, booking keeps the host), 6 of 7 listing tests green, committed as WIP and blocked; P9-F3-T1 (class rates and class offers skip host vehicles, User.email FORBIDDEN to others) and P9-F5-T1 (only the host hands over and takes back a host's vehicle; Reservation.pickupAddress) done, their tests green. verify.py phase P7 green (python) after each.
+- Decisions: host places as their own `H-<id>` locations (docs/decisions.md); card P9-D1 for the user: the contract's 366-day limit contradicts the locked tests' 2041 days.
+- Next: card P9-D1, then P9-F1-T1 and P9-F2-T1; else P9-F4-T1; java P9-F1-T2 after F1-T1.
+
+## 2026-12-24 · Claude Code cloud session (Linux container, scheduled continue, 19:55 run) · claude/p7-f1-pricing, claude/p9-f1-listings
+- Done: Fix #14 finding 1 (settle job rotates its start, both stacks, 0657f83); Fix #14 round 2 finding 2 (ui-web Reserve waits for a quote of the current choices, 5cf46cd); P9-F0-T1 written: contracts, 2python stubs, tests/acceptance/P9, testids (WIP 5f2366f, 6f4d823).
+- Decisions: settle job order; four P9 contract rows (docs/decisions.md).
+- Next: PR #14 round 2 finding 1 (another session's start mark 20:58); java phase P7 check for P9-F0-T1; then P9-F1-T1.
+## 2026-12-29 · Claude Code cloud session (Linux container, scheduled continue, manual fire 23:36) · claude/p9-f1-listings
+- Done: merged the P7 lane (Fix #14 finding 1). Cards P9-D1/D2 = A built: blockDates takes any day from today on, at most 366 days a call, both stacks; ticked P9-F1-T1/T2, P9-F2-T1/T2, P9-F4-T3/T4. P9-F7-T1: parity OK, accept_vs_decline probe green on both stacks. P9 READY (self-check); PR #15 needs-review.
+- Decisions: the 366-day limit counts distinct days (docs/decisions.md).
+- Next: PC review of PR #14 and #15; P10 after PR #14 merges (phase gate).
 ## 2026-12-30 · cloud session (scheduled continue, 06:52) · claude/p7-f1-pricing + claude/p9-f1-listings
 - Done: Fix #14 round 7 finding 1 (the hourly authorization clean-up keeps its page across rounds), both stacks, red tests first, phase P7 green on both.
 - Decisions: see docs/decisions.md (PR #14 round 7); PR #15 round 5 P1 confirmed in the code and carded (PR15-R5-1), not fixed: a product choice.
@@ -42,7 +116,8 @@
 ## 2026-12-24 · Claude Code cloud session (Linux container, scheduled continue, 20:55) · claude/p7-f1-pricing
 - Done: Codex PR #14 round 2: finding 1 (P1, an early one-way pick-up strands another booking) confirmed on both stacks and turned into card PR14-R2-1. Finding 2 fixed here too, with a red e2e test and verify.py plus phase P7 green, but a parallel session pushed the same fix first (5cf46cd); this copy was dropped.
 - Decisions: finding 1 changes the contract (pickUp gets a refusal it does not have): card PR14-R2-1 for the user.
-- Next: PR14-R2-1 once answered; P9-F0-T1 on claude/p9-f1-listings.
+- Done (claude/p9-f1-listings): merged the P7 lane in; warmed Gradle through Maven Central 429s; `STACK=java verify.py phase P7` green on the 3rd try (the P3 burst test is CPU-bound; every other step green in each run), so P9-F0-T1 ticked (task board 120/147).
+- Next: card PR14-R2-1 once answered; P9-F1-T1 (2python listing) on claude/p9-f1-listings.
 
 ## 2026-12-24 · Claude Code cloud session (Linux container, scheduled continue, evening) · claude/p7-f1-pricing
 - Done: Codex PR #14 finding 1 (P1) confirmed with red tests on both stacks and fixed (Fix #14: finding 1): the pending job's rounds rotate their start, so reservations behind calls that keep timing out are settled too. verify.py green on both stacks; PR #14 needs-review again.
@@ -52,6 +127,7 @@
 ## 2026-12-24 · Claude Code cloud session (Linux container, scheduled continue) · claude/p7-f1-pricing
 - Done: card PR13-4 = A on both stacks (Fix #13: finding 4, dbc9302: a retried CreateClassHold answers its first rate and fee, two new nullable columns); P7-F2-T1, P7-F2-T2 and P7-F7-T1 ticked after verify.py phase P7 on both stacks, parity.py and the crash probe on both stacks. P7 is complete; PR #14 labelled needs-review.
 - Decisions: PR13-4 = A (user), in docs/decisions.md.
+- Also: opened the stacked lane claude/p9-f1-listings, draft PR #15 (base claude/p7-f1-pricing); P9-F0-T1 not started (run limit).
 - Next: merge PR #14 (reviewed, or 60 minutes without a review), then P9-F0-T1.
 
 ## 2026-12-16 · Claude Code cloud session (Linux container, scheduled continue, run 12) · claude/p7-f1-pricing

@@ -1,4 +1,4 @@
-// East-west contract of user-service (P5). booking-service is the only caller.
+// East-west contract of user-service (P5). booking-service is the caller; from P9 fleet-service too (listMyVehicle).
 // Source of truth for 1java and 2python. Change this file first.
 //
 // Errors use gRPC status codes:
@@ -31,4 +31,6 @@ message Customer {
   string email = 2;
   // YYYY-MM-DD; empty when no expiry date is on file.
   string license_expires_on = 3;
+  // P9: the profile's phone number; empty while no profile is saved.
+  string phone = 4;
 }

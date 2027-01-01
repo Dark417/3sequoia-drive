@@ -25,10 +25,12 @@ interface Trip {
   pickupLocation: Place | null; // null, like the next one: booked before P7
   dropoffLocation: Place | null;
   vehicle: { make: string; model: string; year: number; location: { code: string; name: string } };
+  pickupAddress: string | null; // P9: a host's vehicle, while CONFIRMED to COMPLETED
 }
 
 const TRIPS = `query Trips { reservations { id confirmationCode status pickupAt returnAt totalCents lateFeeCents finalTotalCents bookedClass
-  ${LINE_ITEMS} pickupLocation { id code name } dropoffLocation { id code name } vehicle { make model year location { code name } } } ${RENTAL_OPTIONS} }`;
+  ${LINE_ITEMS} pickupLocation { id code name } dropoffLocation { id code name } vehicle { make model year location { code name } } pickupAddress } ${RENTAL_OPTIONS} }`;
+const ADDRESS_SHOWN = ['CONFIRMED', 'ACTIVE', 'COMPLETED']; // booking.graphqls: a host's address only in these states (PR #15 round 3)
 const CANCEL = `mutation Cancel($c: String!) { cancelReservation(confirmationCode: $c) { id status } }`;
 
 export default function TripsPage() {
@@ -64,7 +66,7 @@ export default function TripsPage() {
     });
     try {
       const d = await gql<{ cancelReservation: { status: string } }>(CANCEL, { c: code });
-      setTrips((ts) => ts && ts.map((t) => (t.confirmationCode === code ? { ...t, status: d.cancelReservation.status } : t)));
+      setTrips((ts) => ts && ts.map((t) => (t.confirmationCode === code ? { ...t, status: d.cancelReservation.status, pickupAddress: null } : t)));
     } catch (e) {
       const text = failureText(e, cancelErrorText((e as ApiError).code));
       setFailed((f) => new Map(f).set(code, text));
@@ -89,6 +91,7 @@ export default function TripsPage() {
               <p className="meta" data-testid="trip-dropoff">{`Drop-off: ${formatLocation(t.dropoffLocation)}`}</p>
             )}
             <p className="meta" data-testid="trip-dates">{formatRange(t.pickupAt, t.returnAt)}</p>
+            {t.pickupAddress && ADDRESS_SHOWN.includes(t.status) && <p className="meta">Pick-up at <span data-testid="trip-address">{t.pickupAddress}</span></p>}
             <button type="button" className="more" data-testid="trip-details" aria-expanded={open === t.id} onClick={() => setOpen(open === t.id ? null : t.id)}>
               {open === t.id ? 'Hide price and payment' : 'Price and payment'}
             </button>
@@ -114,7 +117,7 @@ export default function TripsPage() {
                 {changing === t.id ? 'Keep these dates' : 'Change dates'}
               </button>
             )}
-            {t.status === 'CONFIRMED' && canCancel(t.pickupAt, now) && failed.get(t.confirmationCode) !== cancelErrorText('CANNOT_CANCEL') && (
+            {(t.status === 'CONFIRMED' || t.status === 'PENDING') && canCancel(t.pickupAt, now) && failed.get(t.confirmationCode) !== cancelErrorText('CANNOT_CANCEL') && (
               <button type="button" className="secondary" data-testid="cancel-button" disabled={busy === t.confirmationCode} onClick={() => cancel(t.confirmationCode)}>
                 Cancel
               </button>

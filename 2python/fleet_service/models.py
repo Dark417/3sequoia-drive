@@ -35,6 +35,10 @@ class Vehicle(Base):
     daily_rate_cents: Mapped[int]
     location_id: Mapped[int] = mapped_column(ForeignKey("locations.id"))
     retired_at: Mapped[datetime | None] = mapped_column(UtcDateTime)  # P6; null: in use
+    # P9: a host's vehicle. owner_id is the host's user id; null: a company vehicle. Its location is its own (code H-<id>).
+    owner_id: Mapped[str | None]
+    instant_book: Mapped[bool] = mapped_column(server_default=text("1"), default=True)  # always true for a company vehicle
+    pickup_address: Mapped[str | None]  # card D1: never on the Location; booking shows it on confirmed reservations only
 
     location: Mapped[Location] = relationship()
 
