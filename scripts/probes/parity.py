@@ -513,7 +513,7 @@ def review_steps() -> list[tuple[str, dict]]:
         ("review no such reservation", gql(submit, {"c": "SQ-NOPE00", "s": 5}, "b")),
         ("review 0 stars", gql(submit, {"c": "@code30", "s": 0}, "b")), ("review 6 stars", gql(submit, {"c": "@code30", "s": 6}, "b")),
         ("review text too long", gql(submit, {"c": "@code30", "s": 5, "t": "x" * 5000}, "b")),
-        ("review text of spaces", gql(submit, {"c": "@code30", "s": 5, "t": "   "}, "b")),
+        ("review with a control character", gql(submit, {"c": "@code30", "s": 5, "t": "a\u0007b"}, "b")),
         ("review by the guest", gql(submit, {"c": "@code30", "s": 5, "t": "  Clean car, easy pick-up.  "}, "b")),
         ("review by the guest again", gql(submit, {"c": "@code30", "s": 1}, "b")),
         ("one review: the guest's view", gql(view, {"c": "@code30"}, "b")),

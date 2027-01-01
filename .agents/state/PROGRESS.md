@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-31 21:56 · WIP P10-F6-T1: parity 417 steps, 0 different; ledger check green on both stacks · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: in progress P10-F6-T1 (phase exit). Steps: [x] P10 steps in `scripts/probes/parity.py` (39 steps, answers read once on 2python: every success path and error code is reached) [x] ledger check with 1000 random amounts, both stacks green [x] `parity.py`: 417 steps, 0 different, 0 not run [ ] `verify.py phase P10` with the browser on both stacks (running) [ ] tick the task, PR #16 `needs-review`
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: this commit · `python scripts/probes/parity.py` → PARITY OK (417 steps); 2python `test_ledger.py` 17 passed; 1java `:payment-service:test` green. Full phase check: running
+- Review: n.a.
+- Next: `python scripts/verify.py phase P10` and `STACK=java python scripts/verify.py phase P10` (with the browser); green on both: set P10-F6-T1 passes, run `python3 scripts/task-board.py`, label PR #16 `needs-review` with the time in its body
+- Blocked: none
+- Watch out: another cloud session works on `claude/p9-f1-listings` (Fix #15 round 5 finding 1): merge that lane in when it lands, do not fix it here. After switching branches run `python scripts/gen_proto.py` again (payment.proto differs between P9 and P10). Gradle in the cloud: Maven answers 429 often; warm with `./gradlew assemble testClasses --max-workers=1` in a retry loop before `STACK=java` checks
+- For the user: none
+
 ## 2026-12-31 21:52 · WIP P10-F6-T1: parity P10 steps and the ledger check written · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
 - Goal: P10 reviews, ratings and host earnings on both stacks
 - Status: in progress P10-F6-T1 (phase exit). Steps: [x] P10 steps in `scripts/probes/parity.py` (`review_steps`: 39 steps; written, first run going) [x] ledger check with 1000 random amounts written on both stacks (`test_earning_plus_fee_is_the_base_for_1000_random_amounts` green; `earningPlusFeeIsTheBaseFor1000RandomAmounts` not run yet) [ ] `parity.py` zero differences [ ] docs [ ] `verify.py phase P10` with the browser on both stacks [ ] PR #16 `needs-review`
