@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2027-01-01 01:00 · Start mark: P8-F1-T3 (and a correction of the entry below) · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
+- Status: in progress P8-F1-T3 (implementer). **Correction**: the entry below is headed 01:55 and says "2-hour run limit"; the clock was misjudged, it was written at 00:57 (06:57 UTC), 48 minutes into the run, and the entries of this session headed 00:52, 00:55 and 01:22 were written at about 00:30, 00:31 and 00:40. Their content stands; the run goes on. Done so far: P8-F0-T1 (1f8c898), P8-F1-T1 (bbce262), P8-F1-T2 (9f3202a). Steps of T3: [ ] `asyncpg` engines for user, fleet, booking, payment; SQLite-only hooks only on SQLite · [ ] no `create_all` on Postgres, a clear error when the tables are missing · [ ] seed on Postgres, identity sequences set after it · [ ] check: `DB=postgres ... verify.py phase P3 --api-only`, the P8 table and booking tests
+- Branch: claude/p8-f1-postgres (stacked on claude/p10-f1-reviews) · PR: #17 (draft, base claude/p10-f1-reviews) · Base: main@aef0d4a
+- Verified: 9f3202a · `python -m pytest 2python/tests/unit -q` → green (668) · `python scripts/verify.py phase P10 --api-only` without `DB` → green (implementer) · `DB=postgres python scripts/verify.py phase P8 --api-only` → red as expected (services not on Postgres yet)
+- Review: n.a. (lane not done)
+- Next: P8-F1-T3, then P8-F1-T7 (RedisCounterStore in 2python), then P8-F1-T4 (hard)
+- Blocked: P8-F1-T10: card P8-L1 (user). P8-F3, P8-F4: not approved
+- Watch out: this lane is taken by this session until a handoff entry follows. PR #16 (P10) got `needs-fixes` at 00:30 (2 P2) and another session took it at 00:58: when it is merged, merge `origin/main` into this lane and change the base of PR #17 to `main`
+- For the user: card P8-L1 (inbox 2027-01-01 00:50): may `conftest.set_time` get a Postgres branch (A, recommended, add-only)? Taken by default (rows in `docs/decisions.md`): the `DB=postgres` conventions, `order_id` generated with a partial constraint, column types, `dev.py` databases
+
 ## 2027-01-01 01:55 · Handoff: P8-F0-T1, P8-F1-T1, P8-F1-T2 done · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2; implementers claude-sonnet-5-6)
 - Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
 - Status: handoff at the 2-hour run limit; nothing in progress. Done: P8-F0-T1 (1f8c898: 15 tasks, conventions in `docs/Tasks.md` 13.1, 12 locked tests in `tests/acceptance/P8`), P8-F1-T1 (bbce262: Flyway migrations of the four databases, `scripts/migrate.py`, `2python/tests/db`), P8-F1-T2 (9f3202a: `DB=postgres` in `dev.py`, `verify.py`, the probes through `scripts/probes/stored.py`, `infra/local/compose.yaml`). Not started: P8-F1-T3 to T10, P8-F2
