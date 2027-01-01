@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2027-01-01 00:55 · Start mark: P8-F1-T1 · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
+- Status: in progress P8-F1-T1 (implementer). Steps: [ ] `infra/db/migrations/<user|fleet|booking|payment>/V1__init.sql` from today's SQLite tables · [ ] Flyway module in `1java` · [ ] `scripts/migrate.py` · [ ] a test that compares the SQLite and the Postgres columns · [ ] check: migrate twice, the P8 constraint tests against the migrated fleet database
+- Branch: claude/p8-f1-postgres (stacked on claude/p10-f1-reviews) · PR: #17 (draft, base claude/p10-f1-reviews) · Base: main@aef0d4a
+- Verified: 1f8c898 · `python -m pytest tests/acceptance/P8 -q` → red by design (12 of 12) · `verify.py` not run
+- Review: n.a.
+- Next: P8-F1-T1 migrations and `scripts/migrate.py`, then P8-F1-T2 (`DB=postgres` in dev.py, verify.py, probes)
+- Blocked: P8-F1-T10: card P8-L1 (user). P8-F3, P8-F4: not approved
+- Watch out: this lane is taken by this session until a handoff entry follows. Cloud container: Postgres does not run as root (`runuser -u postgres -- /usr/lib/postgresql/16/bin/initdb ...`, see the entry below); Gradle: `--max-workers=1`, retry after a 429 from Maven Central
+- For the user: card P8-L1 (inbox 2027-01-01 00:50): may `conftest.set_time` get a Postgres branch (A, recommended, add-only)?
+
 ## 2027-01-01 00:52 · P8-F0-T1 · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
 - Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
 - Status: done P8-F0-T1 (planner). 15 tasks in `docs/Tasks.md` section 13 and `tasks.json` (P8-F1-T1 to T10, P8-F2-T1 to T4); the conventions in 13.1 (`DB=postgres`, `PG_URL`, `REDIS_URL`, a generated `order_id`, the partial exclusion constraint); locked tests `tests/acceptance/P8/test_postgres_redis_api.py` (12, new file only); cards D1 to D8 = recommended; inbox entries of 2027-01-01 00:10 and 2026-12-31 22:17 closed; card P8-L1 opened. No implementation code
