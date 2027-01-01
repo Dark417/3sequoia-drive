@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-31 21:50 · P10-F6-T1: in progress · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: in progress P10-F6-T1 (phase exit). Steps: [ ] P10 steps in `scripts/probes/parity.py` (reviews, hide, ratings, guest rating, earnings) [ ] ledger check: 1000 random amounts, earning + fee = base, both stacks [ ] `parity.py` zero differences [ ] docs (Roadmap progress, README/AGENTS if commands change) [ ] `verify.py phase P10` with the browser on both stacks [ ] PR #16 `needs-review`
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: ca5c0c3 · `python scripts/verify.py phase P10 --api-only` green on both stacks (before this task)
+- Review: n.a.
+- Next: P10-F6-T1, the first open step
+- Blocked: none
+- Watch out: another cloud session works on `claude/p9-f1-listings` (Fix #15 round 5 finding 1): merge that lane in when it lands, do not fix it here. After switching branches run `python scripts/gen_proto.py` again (payment.proto differs between P9 and P10). Gradle in the cloud: Maven answers 429 often; warm with `./gradlew assemble testClasses --max-workers=1` in a retry loop before `STACK=java` checks
+- For the user: none
+
 ## 2026-12-31 21:50 · Fix #14: ListEntries pages, both stacks · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
 - Goal: P10 reviews, ratings and host earnings on both stacks
 - Status: Fix #14 ListEntries pages done (card PR14-R8-1 = A; review of merged PR #14, finding 1 marked fixed in the report; inbox 2026-12-30 14:10 closed). Before it in this run: P10-L1 (911abe2) and P10-F1-T1 to P10-F3-T2 ticked. Left on this lane: P10-F6-T1 (phase exit)
