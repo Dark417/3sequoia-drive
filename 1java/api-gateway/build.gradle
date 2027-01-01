@@ -5,4 +5,12 @@ dependencies {
     implementation libs.jjwt.api
     runtimeOnly libs.jjwt.impl
     runtimeOnly libs.jjwt.jackson
+    // P8: the counters in Redis (GATEWAY_RL_STORE=redis).
+    implementation libs.spring.data.redis
+    implementation libs.lettuce.core
+}
+
+// The Lua script is the shared file itself, put on the classpath at build time (2python keeps a byte-for-byte copy).
+processResources {
+    from('../../infra/redis/record_and_allow.lua')
 }

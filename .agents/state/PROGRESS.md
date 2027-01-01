@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2027-01-01 03:58 · WIP P8-F1-T8 (api-gateway counts in Redis, contract green) · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
+- Status: in progress P8-F1-T8; the lane is taken since 03:50 (09:50 UTC), this run ends by 04:55 (10:55 UTC). Steps: [x] dependency `spring-data-redis` + `lettuce-core` in `api-gateway` (versions from the Spring Boot BOM) · [x] `api-gateway/RedisCounterStore` runs `infra/redis/record_and_allow.lua` (put on the classpath by `processResources`), fails open with the rules of `LocalCacheClient`; `GATEWAY_RL_STORE=redis` needs `REDIS_URL` · [x] `CounterStoreContractTest$Redis` (runs only with `REDIS_URL`): 6 of 6 against a real Redis; a Redis that does not answer: allowed, cool-down · [ ] user-service: `LoginCounter` on Redis when `REDIS_URL` is set (as `2python/user_service/main.py`) · [ ] `STACK=java DB=postgres`: P3 folder and the P8 folder (no `GATEWAY_RL_STORE=local_cache` any more) · [ ] `./gradlew test`, `STACK=java python scripts/verify.py --api-only` on SQLite
+- Branch: claude/p8-f1-postgres (stacked on claude/p10-f1-reviews) · PR: #17 (draft, base claude/p10-f1-reviews) · Base: main@aef0d4a
+- Verified: this commit · `REDIS_URL=redis://localhost:6379/15 ./gradlew :api-gateway:test --tests '*CounterStoreContractTest*' --tests '*GatewayConfigTest*'` → green (22) · not run: the other Java tests, any stack
+- Review: n.a. (lane not done)
+- Next: P8-F1-T8: user-service (`UserConfig.loginCounter`: `REDIS_URL` first, then `LOCAL_CACHE_URL`; the store for it goes in `common`, as `LocalCacheClient` has a copy there), then the stack checks
+- Blocked: P8-F1-T10: card P8-L1 (user). P8-F3, P8-F4: not approved
+- Watch out: after #16 merges: merge `origin/main` into this lane (never rebase), change the base of PR #17 to `main`. On Postgres `verify.py phase P<n>` stops at the P5 folder (card P8-L1). A cold container: `gen_proto.py` before `pip install -e 2python`, Gradle in a retry loop (Maven 429), a scratch `redis-server` and Postgres started outside the repo. Spring Boot's Redis auto-configuration now sees Redis classes in `api-gateway`; it makes a connection factory that never connects (not checked further)
+- For the user: card P8-L1 (inbox 2027-01-01 00:50): may `conftest.set_time` get a Postgres branch (A, recommended, add-only)? Only the F1 exit (P8-F1-T10) waits for it
+
 ## 2027-01-01 03:50 · Start mark P8-F1-T8: 1java, RedisCounterStore · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
 - Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
 - Status: in progress P8-F1-T8; the lane is taken since 03:50 (09:50 UTC), this run ends by 04:55 (10:55 UTC). This session did Fix #16 round 3 on the P10 lane first (PR #16 is `needs-review` again, head cb74756, CI green); this lane does not have those two UI fixes yet. Steps: [ ] read `2python/sequoia_common/ratelimit.py` (`RedisCounterStore`) and how the gateway and user-service choose it · [ ] dependency `spring-data-redis` (approved, inbox 2027-01-01 00:10) in `api-gateway` and `user-service` · [ ] `RedisCounterStore` with `infra/redis/record_and_allow.lua`, fail open as 2python · [ ] `CounterStoreContractTest` against a real Redis · [ ] `STACK=java DB=postgres`: P3 folder and the Redis tests of the P8 folder

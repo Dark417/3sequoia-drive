@@ -39,6 +39,8 @@ spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-star
 flyway-core = { module = "org.flywaydb:flyway-core" }
 flyway-database-postgresql = { module = "org.flywaydb:flyway-database-postgresql" }
 postgresql = { module = "org.postgresql:postgresql" }
+spring-data-redis = { module = "org.springframework.data:spring-data-redis" }
+lettuce-core = { module = "io.lettuce:lettuce-core" }  # the client spring-data-redis drives
 
 [plugins]
 spring-boot = { id = "org.springframework.boot", version.ref = "springBoot" }
