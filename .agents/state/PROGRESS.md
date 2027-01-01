@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-31 21:34 · Fix #14 ListEntries pages: in progress · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: in progress Fix #14: ListEntries pages (card PR14-R8-1 = A; review of merged PR #14, finding 1). Steps: [ ] `payment.proto`: `page_token`, `next_page_token` (add-only) [ ] 2python red test, ledger page, booking reads every page [ ] 1java the same [ ] report marked, inbox 2026-12-30 14:10 closed [ ] phase P10 --api-only on both stacks
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: 4277199 · nothing new run yet (start mark); before it: phase P10 --api-only green on both stacks
+- Review: n.a.
+- Next: Fix #14: ListEntries pages, the first open step; then P10-F6-T1
+- Blocked: none
+- Watch out: another cloud session works on `claude/p9-f1-listings` (Fix #15 round 5 finding 1): merge that lane in when it lands, do not fix it here. After switching branches run `python scripts/gen_proto.py` again (payment.proto differs between P9 and P10). Gradle in the cloud: Maven answers 429 often; warm with `./gradlew assemble testClasses --max-workers=1` in a retry loop before `STACK=java` checks
+- For the user: none
+
 ## 2026-12-31 21:33 · P10-L1: the hold ends at the return, both stacks · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
 - Goal: P10 reviews, ratings and host earnings on both stacks
 - Status: P10-L1 done (card = A): `returnVehicle` releases the fleet hold at once; a one-way hold goes after `MoveVehicle`. The six review and rating tasks (P10-F1-T1 to F3-T2) have green checks now and are ticked in the next commits
