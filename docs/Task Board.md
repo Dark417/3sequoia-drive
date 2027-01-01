@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 152 / 162**
+**Done 153 / 162**
 
 - [x] **P0** (4/4)
   - [x] `P0-1` Harness: scripts/verify.py, scripts/dev.py, 2python project, fleet-service with /healthz
@@ -163,14 +163,14 @@
     - [x] `P7-F6-T2` ui-web: test card at booking, payment steps in My trips
   - [x] **P7-F7** (1/1)
     - [x] `P7-F7-T1` Phase exit: parity P7 steps, crash probe, ledger invariants, docs
-- [ ] **P8** (5/15)
+- [ ] **P8** (6/15)
   - [x] **P8-F0** (1/1)
     - [x] `P8-F0-T1` Planner: P8-F1 and P8-F2 tasks, locked P8 tests
-  - [ ] **P8-F1** (4/10)
+  - [ ] **P8-F1** (5/10)
     - [x] `P8-F1-T1` Migrations (Flyway) for the four databases, and `scripts/migrate.py`
     - [x] `P8-F1-T2` `DB=postgres` in dev.py, verify.py and the probes
     - [x] `P8-F1-T3` 2python: the four services start and answer on Postgres
-    - [ ] `P8-F1-T4` 2python: no double booking on Postgres, under concurrency
+    - [x] `P8-F1-T4` 2python: no double booking on Postgres, under concurrency
     - [ ] `P8-F1-T5` 1java: the four services start and answer on Postgres
     - [ ] `P8-F1-T6` 1java: no double booking on Postgres, under concurrency
     - [x] `P8-F1-T7` 2python: RedisCounterStore, one Lua script

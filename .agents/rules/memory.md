@@ -47,7 +47,7 @@
 - A cold cloud container: run `scripts/gen_proto.py` before `pip install -e 2python` (else `sequoia_proto` is not found), and warm Gradle with `--max-workers=1`, again after a 429 from Maven Central.
 - Probes that kill a service must time it right after a restart: a cold JVM takes ten times longer.
 - Scratch Postgres in the cloud container does not run as root: `runuser -u postgres -- /usr/lib/postgresql/16/bin/initdb -D /var/lib/postgresql/<dir> -U postgres --auth=trust`, then `pg_ctl -D <dir> -o "-p 5433 -k /tmp" -w start` the same way; keep the data folder under `/var/lib/postgresql/`.
-- A cold cloud container may also lack `graphql-gateway/node_modules`: `cd graphql-gateway && npm ci`.
+- A cold cloud container may also lack `graphql-gateway/node_modules` and `ui-web/node_modules` (the stack waits for Vite): `npm ci` in each; start a scratch `redis-server` outside the repo (it writes `dump.rdb`).
 
 ## Commands That Work
 
