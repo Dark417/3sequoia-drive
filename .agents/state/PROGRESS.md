@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2027-01-01 01:26 · Start mark: P8-F1-T4 · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
+- Status: in progress P8-F1-T4 (implementer-hard; this run has about 35 minutes left, so a WIP commit is likely). P8-F1-T7 is done and checked again by the orchestrator (0d85470: `DB=postgres python scripts/verify.py phase P3 --api-only` with Redis → green; P8 folder 12 of 12 by the implementer). Steps of T4: [ ] the list of every place that counted on SQLite's single writer, in the task's notes · [ ] fleet `holds.py` (class hold takes the next vehicle, same-key retry, two changes of one order, owner block against a booking, blocked twice) and `catalogue.py` · [ ] payment `ledger.py` (one key twenty times, capture against void) · [ ] booking `counter.py`, `pending.py`, `changes.py`, `no_show.py`, `orphans.py`, `reviews.py` · [ ] the five probes on Postgres, 3 runs each
+- Branch: claude/p8-f1-postgres (stacked on claude/p10-f1-reviews) · PR: #17 (draft, base claude/p10-f1-reviews) · Base: main@aef0d4a
+- Verified: 0d85470 · `DB=postgres python scripts/verify.py phase P3 --api-only` → green (unit 672, db 13, e2e 48, P0 16, P1 31, P2 56, P3 27)
+- Review: n.a. (lane not done)
+- Next: P8-F1-T4, first step fleet `holds.py`
+- Blocked: P8-F1-T10: card P8-L1 (user). P8-F3, P8-F4: not approved
+- Watch out: this lane is taken by this session until a handoff entry follows. `verify.py phase P<n>` stops at the first red folder, so on Postgres it stops at P5 (card P8-L1): run later folders by hand against a `DB=postgres python scripts/dev.py` stack (fixed databases `sequoia_dev_*`). `STACK=java DB=postgres` needs `GATEWAY_RL_STORE=local_cache` until P8-F1-T8
+- For the user: card P8-L1 (inbox 2027-01-01 00:50): may `conftest.set_time` get a Postgres branch (A, recommended, add-only)? 15 locked tests cannot pass on Postgres without it
+
 ## 2027-01-01 01:23 · P8-F1-T7 · Claude Code cloud session (implementer subagent, Linux container, claude-sonnet-5-6)
 - Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
 - Status: done P8-F1-T7: `2python` counts rate limits in Redis (`GATEWAY_RL_STORE=redis` + `REDIS_URL`; `user-service` logins too), one Lua script in `infra/redis/`. Contract tests pass against a real Redis; P3 and P8 folders green on Postgres + Redis. Not run: browser tests, `STACK=java`, `parity.py`, the probes, a live stack with Redis stopped
