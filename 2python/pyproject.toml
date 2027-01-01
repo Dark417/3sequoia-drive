@@ -12,6 +12,7 @@ dependencies = [
     "strawberry-graphql>=0.220",
     "sqlalchemy[asyncio]>=2.0",
     "aiosqlite>=0.19",
+    "asyncpg>=0.29",
     "grpcio>=1.60",
     "grpcio-tools>=1.60",
     "protobuf>=4.25",

@@ -2283,9 +2283,9 @@
       ],
       "spec": "docs/Tasks.md#p8-f1-t1",
       "check": "对一个空的 Postgres 跑两次 `python scripts/migrate.py`（第二次什么都不做）；P8 的三条约束测试和“时间列”测试对迁移出来的库通过；一条测试比较 SQLite 和 Postgres 两边的表和列",
-      "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved. Done 2027-01-01: infra/db/migrations/<user|fleet|booking|payment>/V1__init.sql; 1java/migrate (Flyway 11.7.2 and postgresql 42.7.11 from the Boot BOM); scripts/migrate.py (migrate(service, url)); 2python/tests/db/test_migrations.py (asyncpg added to 2python dependencies). Booleans are Postgres boolean: SQLAlchemy Mapped[bool] (asyncpg) and Hibernate boolean both bind a real boolean, so no converter. Autoincrement ids and the columns that point at them are bigint identity (Java Long); other integers are integer, ids of another service stay varchar. Checked on a scratch Postgres 16: migrate twice per database (1 then 0 applied); the 4 locked tests database_itself/one_order/one_way/time_columns green after loading the fleet seed (they read min(id) FROM vehicles); column test 4/4; one-off: types, nullability, indexes and foreign keys equal SQLAlchemy's except bigint for those ids, and python init_db changes nothing on a migrated database. For the next tasks: (1) the seed writes locations and vehicles with explicit ids, which leaves their identity sequences at 1, so the next insert without an id collides (T3, T5); (2) create_all on an empty Postgres fails on Vehicle.instant_book server_default text('1') (never runs on a migrated one); (3) expected, not tried: Java's UtcDateTimeText binds a String, which Postgres refuses for a timestamp column (T5). Not run: Windows (gradlew.bat)."
     },
     {
       "id": "P8-F1-T2",

@@ -1,0 +1,14 @@
+// Not a service: runs Flyway over the SQL of one service (scripts/migrate.py). Versions: the Spring Boot BOM.
+plugins {
+    id 'application'
+}
+
+dependencies {
+    implementation libs.flyway.core
+    runtimeOnly libs.flyway.database.postgresql
+    runtimeOnly libs.postgresql
+}
+
+application {
+    mainClass = 'com.sequoiadrive.migrate.Migrate'
+}

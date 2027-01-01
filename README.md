@@ -32,6 +32,7 @@ One shared contract and instruction tree drives two sibling backend stacks and o
   infra/
     aws/               Terraform for dev (VPC, ECS+ALB, Aurora PG, Redis)
     gcp/               backup cloud placeholder and service mapping
+    db/migrations/     Postgres tables (Flyway), one folder per service, shared by both stacks (`scripts/migrate.py`)
   1java/               Java 21 + Spring Boot 3 + Netflix DGS + JPA + gRPC (:8080)
   2python/             Python 3.11 + FastAPI + Strawberry + SQLAlchemy + gRPC (:9080)
   graphql-gateway/    Hive Gateway (Node) composing the subgraph contracts (:9081, replica :9085, behind api-gateway :9080)
@@ -88,5 +89,6 @@ Pick: Run `2python` for rapid iteration on systems algorithms, or `1java` to com
 | Phase check | `python scripts/verify.py phase P0` |
 | Run `1java` (`local`) | `STACK=java python scripts/dev.py` (the page talks to the Java `api-gateway` on `:8080`); every check above takes `STACK=java` |
 | Compare the two stacks | `python scripts/probes/parity.py` |
+| Make or update one service's Postgres tables (P8) | `python scripts/migrate.py <user\|fleet\|booking\|payment> postgresql://user:password@host:port/database` (Flyway, JDK 21; a second run changes nothing). Column check against SQLite: `python -m pytest 2python/tests/db -q` (`PG_URL`, a role with CREATEDB) |
 | Try the counter as Staff | register an account in the app, stop the stack, then `SEED_STAFF_EMAIL=<that email> python scripts/dev.py`, log in again and open Counter (PowerShell: `$env:SEED_STAFF_EMAIL="<that email>"` first) |
 | Manage the fleet as Admin | the same with `SEED_ADMIN_EMAIL=<that email>`, then open Fleet (vehicles, locations, class rates, maintenance) |

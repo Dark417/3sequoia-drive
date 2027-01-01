@@ -81,6 +81,7 @@ These apply to every task. The detail is in `.agents/rules/ai-coding.md`.
 | Format-check Terraform | `terraform -chdir=infra/aws fmt -check -recursive` |
 | Validate Terraform | `terraform -chdir=infra/aws validate` |
 | Build & test `1java` | `cd 1java && ./gradlew test` (`gradlew.bat` on Windows) |
+| Make or update one service's Postgres tables (P8) | `python scripts/migrate.py <user\|fleet\|booking\|payment> postgresql://user:password@host:port/database` (Flyway, JDK 21; a second run changes nothing). Column check against SQLite: `python -m pytest 2python/tests/db -q` (`PG_URL`, a role with CREATEDB) |
 | Compare the two stacks | `python scripts/probes/parity.py` (starts each stack in turn; exit 0 = same answers) |
 | Two Staff, one pick-up | `python scripts/probes/concurrent_pickup.py` (starts its own stack; exit 0 = exactly one won every time) |
 | Twenty customers, one class | `python scripts/probes/concurrent_class.py` (starts its own stack; exit 0 = exactly as many booked as vehicles were free) |

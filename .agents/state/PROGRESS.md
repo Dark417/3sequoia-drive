@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2027-01-01 00:37 · P8-F1-T1 · Claude Code cloud session (implementer subagent, Linux container, claude-sonnet-5-6)
+- Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
+- Status: done P8-F1-T1. `infra/db/migrations/<user|fleet|booking|payment>/V1__init.sql`, Flyway module `1java/migrate`, `scripts/migrate.py`, `2python/tests/db/test_migrations.py` (`asyncpg` added to `2python`). No service uses Postgres yet
+- Branch: claude/p8-f1-postgres (stacked on claude/p10-f1-reviews) · PR: #17 (draft, base claude/p10-f1-reviews) · Base: main@aef0d4a
+- Verified: this commit's tree · `python scripts/verify.py logic` → green (660 unit, 45 UI) · `cd 1java && ./gradlew test` → green · `python -m pytest 2python/tests/db -q` → 4 passed · the 4 locked tests `-k "database_itself or one_order or one_way or time_columns"` → passed (fleet seed loaded) · `migrate.py` twice on four databases → 1 then 0 applied. Not run: `verify.py` (live stack), Windows
+- Review: n.a.
+- Next: P8-F1-T2 `DB=postgres` in dev.py, verify.py and the probes
+- Blocked: P8-F1-T10: card P8-L1 (user). P8-F3, P8-F4: not approved
+- Watch out: the fleet seed writes explicit ids, so on Postgres the `locations` and `vehicles` identity sequences stay at 1 and the next insert collides (T3, T5). `create_all` on an empty Postgres fails on `instant_book DEFAULT 1` (migrate first). Java's `UtcDateTimeText` binds a String: expect Postgres to refuse it (T5, not tried). The scratch Postgres on 5433 died at 00:21 ("Permission denied" on its data folder in the session scratchpad); its folder is untouched. Cold Gradle: several 429s, retry
+- For the user: card P8-L1 (inbox 2027-01-01 00:50): may `conftest.set_time` get a Postgres branch (A, recommended, add-only)?
+
 ## 2027-01-01 00:55 · Start mark: P8-F1-T1 · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
 - Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
 - Status: in progress P8-F1-T1 (implementer). Steps: [ ] `infra/db/migrations/<user|fleet|booking|payment>/V1__init.sql` from today's SQLite tables · [ ] Flyway module in `1java` · [ ] `scripts/migrate.py` · [ ] a test that compares the SQLite and the Postgres columns · [ ] check: migrate twice, the P8 constraint tests against the migrated fleet database
