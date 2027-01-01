@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-31 21:05 · P10-L1: in progress · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: in progress P10-L1 (card = A: at the return, booking ends the fleet hold at the return time). Steps: [ ] read how `returnVehicle` keeps the hold (PR14-R2-1) on both stacks [ ] red unit test 2python [ ] fix 2python [ ] the same on 1java [ ] P7 `test_six_returns_at_the_same_time_move_the_vehicle_once` and P10 review tests green on both stacks [ ] decisions row, tasks F1 to F3 unblocked
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: f2666b1 · nothing run yet (start mark)
+- Review: n.a.
+- Next: P10-L1, the first open step above; then P10-F1-T1/T2, F2-T1/T2, F3-T1/T2, `Fix #14: ListEntries pages`, P10-F6-T1
+- Blocked: none
+- Watch out: another cloud session works on `claude/p9-f1-listings` (Fix #15 round 5 finding 1, start mark 38b2ae3): merge that lane in when it lands, do not fix it here. Gradle in the cloud: retry on Maven 429
+- For the user: none
+
 ## 2026-12-31 21:15 · Planner commit: cards P10-L1, P10-L2, PR14-R8-1 = A; locked P10 test edited · Claude planning chat (cloud container, linked to the PC)
 - Goal: P10 reviews, ratings and host earnings on both stacks
 - Status: the user answered every card; the surrogate case of `tests/acceptance/P10/test_reviews_api.py` is its own test now and sends bytes. No service code changed
