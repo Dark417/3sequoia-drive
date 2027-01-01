@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-31 23:24 · Fix #16 finding 1: in progress · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: in progress Fix #16 finding 1 (P2: the review form's `maxLength={1000}` counts UTF-16 units; the contract counts code points after dropping spaces at both ends). The P9 lane is merged in (a8ea3cb: Fix #15 round 6 finding 1). Steps: [ ] red vitest (`reviewTextFits`: 1000 emoji fit, 1001 do not, spaces at the ends do not count) · [ ] `Reviews.tsx`: no native limit, the form checks by the contract's rule and shows the `INVALID_REVIEW` text · [ ] phase P10 check on both stacks (the merge brought booking code) · [ ] report marked, PR #16 `needs-review`
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, needs-fixes, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: bf7c790 (before the merge a8ea3cb) · `python scripts/verify.py phase P10` → green on both stacks; nothing run on this lane yet in this session
+- Review: needs-fixes (1 P2)
+- Next: Fix #16 finding 1 as above
+- Blocked: a new phase: waits for card N1 (user)
+- Watch out: after switching branches run `python scripts/gen_proto.py` again (payment.proto differs between P9 and P10). Gradle in the cloud: warm with `./gradlew assemble testClasses bootJar --max-workers=1` in a retry loop (Maven 429)
+- For the user: cards N1 to N3 in `docs/proposals/After P10 Plan.md` (inbox): what comes after P10; recommended N1 = A, N2 = A (new dependencies need your yes), N3 = A
+
 ## 2026-12-31 22:17 · Handoff: P10 done, PR #16 needs-review, After P10 Plan written · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
 - Goal: P10 reviews, ratings and host earnings on both stacks
 - Status: every task of the board is done (147 / 147). This run: P10-L1 (911abe2), P10-F1-T1 to F3-T2 ticked, `Fix #14: ListEntries pages` (ca5c0c3), the P9 lane merged in (576caad), P10-F6-T1 (bf7c790), and the proposal `docs/proposals/After P10 Plan.md` (docs only, this commit). No task is left that a session may start without the user
