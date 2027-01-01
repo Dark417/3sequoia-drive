@@ -3,6 +3,16 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2027-01-01 10:12 · from cloud session (P8-F1-T9, for the user) · open
+
+**Card P8-L2: what the CI job on Postgres and Redis runs until card P8-L1 is answered.** P8-F1-T9 names `DB=postgres python scripts/verify.py phase P10 --api-only`. On Postgres that command stops at the P5 folder: 15 locked tests of P5, P6, P7, P9 and P10 need `conftest.set_time` (card P8-L1, below).
+
+- A (recommended, **taken by default**): the job runs `phase P3` now (P0 to P3 are green on Postgres on both stacks); P8-F1-T10 moves it to `phase P10` once P8-L1 is answered. Cost: until then CI does not run P5 to P10 on Postgres; the cloud sessions ran those folders by hand.
+- B: no CI job on Postgres until P8-L1 is answered.
+- C: the job as written, red on every pull request until then.
+
+Answer here only to change it, e.g. `P8-L2 = B`.
+
 ## 2027-01-01 00:50 · from cloud session (P8-F0-T1, for the user) · open
 
 **Card P8-L1: the locked helper `set_time` on Postgres.** `tests/acceptance/conftest.py` moves a reservation's time by writing booking's SQLite file. Five locked test files use it (P5, P6, P7, P9, P10); on Postgres they cannot pass.

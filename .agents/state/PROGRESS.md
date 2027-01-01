@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2027-01-01 04:16 · Start mark P8-F1-T9: CI on Postgres and Redis · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
+- Status: in progress P8-F1-T9; the lane is taken by this run until 04:55 (10:55 UTC) at the latest. Steps: [ ] card P8-L2 in the inbox and `docs/decisions.md`: the task's command `DB=postgres python scripts/verify.py phase P10 --api-only` stops at the P5 folder until card P8-L1 is answered, so the new job runs `phase P3` now (A, recommended, taken) and moves to `phase P10` with P8-F1-T10 · [ ] `.github/workflows/verify.yml`: a job `postgres` (ubuntu, both stacks, service containers `postgres:16` and `redis:7`); the `logic` job unchanged · [ ] the new job green on PR #17 (`gh api repos/Dark417/3sequoia-drive/commits/<sha>/check-runs`)
+- Branch: claude/p8-f1-postgres (stacked on claude/p10-f1-reviews) · PR: #17 (draft, base claude/p10-f1-reviews) · Base: main@aef0d4a
+- Verified: d56aab0 (P8-F1-T8; no code changed since) · `cd 1java && REDIS_URL=redis://localhost:6379/15 ./gradlew test` → green (1739) · `STACK=java DB=postgres python scripts/verify.py phase P3 --api-only` → green · `STACK=java python scripts/verify.py --api-only` → green
+- Review: n.a. (lane not done)
+- Next: P8-F1-T9: the steps above; a run cut off here: read the check runs of the newest commit; the job red: read its log, fix the workflow, never a test. Then P8-F2-T1 to T4
+- Blocked: P8-F1-T10: card P8-L1 (user). P8-F3, P8-F4: not approved
+- Watch out: PR #16 (P10) is `needs-review` again (Fix #16 round 3, CI green); this lane does not have those two UI fixes. After #16 merges: merge `origin/main` into this lane (never rebase), change the base of PR #17 to `main`. The P3 burst test may be red on a slow CI machine (`memory.md`): write the numbers down, do not change the test. Container notes: the entry of 04:14
+- For the user: (1) card P8-L1 (inbox 2027-01-01 00:50): may `conftest.set_time` get a Postgres branch (A, recommended)? (2) card P8-L2 (inbox, this run): CI on Postgres runs phases P0 to P3 until P8-L1 is answered; taken by default, reversible
+
 ## 2027-01-01 04:14 · P8-F1-T8 done: 1java counts in Redis · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
 - Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
 - Status: done P8-F1-T8 (this commit; the api-gateway half is in the WIP commit before it): `RedisCounterStore` (api-gateway, `GATEWAY_RL_STORE=redis`) and `RedisLoginCounter` (user-service, whenever `REDIS_URL` is set) run `infra/redis/record_and_allow.lua` through `spring-data-redis`; both fail open. `STACK=java DB=postgres` no longer needs `GATEWAY_RL_STORE=local_cache`. Done on this lane: P8-F0-T1, P8-F1-T1 to T8 (9 of 15). Left: P8-F1-T9, P8-F2-T1 to T4; P8-F1-T10 blocked. The lane is taken by this run until 04:55 (10:55 UTC) at the latest
