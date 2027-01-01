@@ -2436,9 +2436,9 @@
       ],
       "spec": "docs/Tasks.md#p8-f2-t1",
       "check": "CI 里构建每个镜像、起容器、`/healthz` 是 200、容器里的用户不是 root",
-      "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved. DONE 2027-01-01: one `2python/Dockerfile` (`--build-arg SERVICE=<package>`, `python:3.12-slim`, user 10001, `PORT` default 8080, `GRPC_HOST=0.0.0.0`), `.dockerignore`, `scripts/image_check.py python`, CI job `images (python)`. Check: CI on 02d790e, `images (python)` green: five images built, each `/healthz` 200, uid 10001, no `.data`, no JWT_SECRET. First run (fa50133) red on api-gateway only: the check gave it no counter store (now `GATEWAY_RL_STORE=in_process`). The containers of the check use SQLite in `/tmp`; gRPC between containers is first exercised in P8-F2-T4. `--no-proxy-headers` for all five (dev.py: api-gateway only; for the others it changes nothing, uvicorn trusts forwarded headers from 127.0.0.1 only). The image holds all five packages; the build argument only picks the module."
     },
     {
       "id": "P8-F2-T2",
