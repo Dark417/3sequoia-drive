@@ -4,6 +4,7 @@ import com.sequoiadrive.common.DateTimes;
 import com.sequoiadrive.payment.v1.AuthorizeRequest;
 import com.sequoiadrive.payment.v1.CaptureRequest;
 import com.sequoiadrive.payment.v1.ListEntriesRequest;
+import com.sequoiadrive.payment.v1.ListEntriesResponse;
 import com.sequoiadrive.payment.v1.ListHostEarningsRequest;
 import com.sequoiadrive.payment.v1.ListHostEarningsResponse;
 import com.sequoiadrive.payment.v1.ListOpenAuthorizationsRequest;
@@ -19,6 +20,7 @@ import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
@@ -99,10 +101,18 @@ public class PaymentClient implements DisposableBean {
         ask("Void", timeout, s -> s.void_(request));
     }
 
+    /** Every page (card PR14-R8-1); the time limit is for all of them together. */
     public List<Entry> entries(String reservationId) {
-        ListEntriesRequest request = ListEntriesRequest.newBuilder().setReservationId(reservationId).build();
-        return ask("ListEntries", TIMEOUT, s -> s.listEntries(request)).getEntriesList().stream()
-                .map(e -> new Entry(e.getKind().name(), e.getAmountCents(), DateTimes.parse(e.getCreatedAt()))).toList();
+        long stopAt = System.nanoTime() + TIMEOUT.toNanos();
+        List<Entry> found = new ArrayList<>();
+        String page = "";
+        do {
+            ListEntriesRequest request = ListEntriesRequest.newBuilder().setReservationId(reservationId).setPageToken(page).build();
+            ListEntriesResponse r = ask("ListEntries", Duration.ofNanos(stopAt - System.nanoTime()), s -> s.listEntries(request));
+            r.getEntriesList().forEach(e -> found.add(new Entry(e.getKind().name(), e.getAmountCents(), DateTimes.parse(e.getCreatedAt()))));
+            page = r.getNextPageToken();
+        } while (!page.isEmpty());
+        return found;
     }
 
     /** What to pass as {@code page} for the next ones is {@code next}, "" after the last. */

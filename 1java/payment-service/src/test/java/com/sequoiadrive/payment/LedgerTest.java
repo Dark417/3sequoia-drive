@@ -280,6 +280,33 @@ class LedgerTest {
     }
 
     @Test
+    void theEntriesOfAReservationComeInPages() {
+        // Review of merged PR #14, finding 1 (card PR14-R8-1 = A): nothing is cut off after the first page. 2python: test_ledger.py
+        Ledger.perPage = 2;
+        try {
+            for (int n = 0; n < 5; n++) {
+                bank.authorize(auth("k" + n));
+            }
+            bank.void_(voidOf("nothing", "r")); // amount 0: left out, and it fills no page
+            List<String> found = new ArrayList<>();
+            String page = "";
+            int pages = 0;
+            do {
+                var r = bank.listEntries(ListEntriesRequest.newBuilder().setReservationId("r").setPageToken(page).build());
+                assertTrue(r.getEntriesCount() <= 2);
+                r.getEntriesList().forEach(e -> found.add(e.getKey()));
+                page = r.getNextPageToken();
+                pages++;
+            } while (!page.isEmpty());
+            assertEquals(List.of("k0", "k1", "k2", "k3", "k4"), found);
+            assertEquals(3, pages);
+            refused(Status.Code.INVALID_ARGUMENT, () -> bank.listEntries(ListEntriesRequest.newBuilder().setReservationId("r").setPageToken("x").build()));
+        } finally {
+            Ledger.perPage = 500;
+        }
+    }
+
+    @Test
     void openAuthorizationsPageAndAge() {
         Ledger.perPage = 2;
         try {

@@ -43,6 +43,7 @@ final class FakePayments extends PaymentServiceGrpc.PaymentServiceImplBase {
     final Set<String> slow = new HashSet<>(); // authorization keys whose Void waits 50 ms and then times out
     final Set<String> lost = new HashSet<>();
     final List<String> pages = new ArrayList<>(); // the page token of every ListOpenAuthorizations, in order
+    int entriesPerPage = 500; // ListEntries; smaller in a test
     private final Server server;
 
     FakePayments() {
@@ -68,6 +69,7 @@ final class FakePayments extends PaymentServiceGrpc.PaymentServiceImplBase {
         lost.clear();
         slow.clear();
         pages.clear();
+        entriesPerPage = 500;
     }
 
     /** "AUTHORIZE 100, VOID 100" of all rows, in order. */
@@ -158,9 +160,13 @@ final class FakePayments extends PaymentServiceGrpc.PaymentServiceImplBase {
 
     @Override
     public void listEntries(ListEntriesRequest r, StreamObserver<ListEntriesResponse> response) {
-        answer("ListEntries", response, () -> ListEntriesResponse.newBuilder().addAllEntries(rows.stream()
-                .filter(e -> e.reservationId.equals(r.getReservationId())).map(e -> LedgerEntry.newBuilder().setKey(e.key).setKind(e.kind)
-                        .setAmountCents(e.cents).setCreatedAt("2030-01-01T00:00:00Z").build()).toList()).build());
+        answer("ListEntries", response, () -> {
+            List<LedgerEntry> all = rows.stream().filter(e -> e.reservationId.equals(r.getReservationId())).map(e -> LedgerEntry.newBuilder()
+                    .setKey(e.key).setKind(e.kind).setAmountCents(e.cents).setCreatedAt("2030-01-01T00:00:00Z").build()).toList();
+            int from = r.getPageToken().isEmpty() ? 0 : Integer.parseInt(r.getPageToken()); // a page token is an index
+            int to = Math.min(all.size(), from + entriesPerPage);
+            return ListEntriesResponse.newBuilder().addAllEntries(all.subList(from, to)).setNextPageToken(to < all.size() ? String.valueOf(to) : "").build();
+        });
     }
 
     /** One key per page; every authorization counts as old (payment's own tests check the age). */

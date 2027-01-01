@@ -210,6 +210,18 @@ class PaymentsTest {
     }
 
     @Test
+    void aLongPaymentHistoryIsShownWhole() {
+        // Review of merged PR #14, finding 1 (card PR14-R8-1 = A): booking reads every page of ListEntries. 2python: test_booking_payments.py
+        Reservation booked = book(null);
+        assertNull(codeOf(CHANGE, Map.of("c", booked.getConfirmationCode()))); // AUTHORIZE, then VOID of the one before
+        BANK.entriesPerPage = 2;
+        ExecutionResult r = execute("{ reservations { payments { kind } } }", Map.of());
+        assertTrue(r.getErrors().isEmpty(), r.getErrors().toString());
+        Map<String, List<Map<String, List<Map<String, Object>>>>> data = r.getData();
+        assertEquals(List.of("AUTHORIZED", "AUTHORIZED", "VOIDED"), data.get("reservations").get(0).get("payments").stream().map(p -> p.get("kind")).toList());
+    }
+
+    @Test
     void aReservationFromBeforeP7IsChargedAtTheReturnAndNothingElse() {
         Reservation booked = book(null);
         BANK.reset();

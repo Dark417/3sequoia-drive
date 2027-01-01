@@ -59,8 +59,6 @@ public class Ledger {
     /** {@code next}: {@code after} of the next page, null on the last. */
     record Page(List<LedgerEntry> rows, Long next) {}
 
-    static final int ENTRIES_AT_MOST = 500;
-
     @PersistenceContext
     private EntityManager em;
     static int perPage = 500; // smaller in a test
@@ -213,10 +211,13 @@ public class Ledger {
         em.persist(new LedgerEntry(authorizationKey + ":void", reservationId, "VOID", amountOf(authorized), authorizationKey, now));
     }
 
+    /** The rows of one reservation, one page in the order they were written (card PR14-R8-1). */
     @Transactional(readOnly = true)
-    public List<LedgerEntry> entries(String reservationId) {
-        return em.createQuery("select e from LedgerEntry e where e.reservationId = :r and e.amountCents > 0 order by e.id", LedgerEntry.class)
-                .setParameter("r", reservationId).setMaxResults(ENTRIES_AT_MOST).getResultList();
+    public Page entries(String reservationId, long after) {
+        List<LedgerEntry> rows = em.createQuery(
+                        "select e from LedgerEntry e where e.reservationId = :r and e.amountCents > 0 and e.id > :after order by e.id", LedgerEntry.class)
+                .setParameter("r", reservationId).setParameter("after", after).setMaxResults(perPage).getResultList();
+        return new Page(rows, rows.size() == perPage ? rows.get(rows.size() - 1).getId() : null);
     }
 
     /** Open authorizations created before that time, one page in the order they were written. */

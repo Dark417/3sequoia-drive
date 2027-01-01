@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-31 21:38 · WIP Fix #14 ListEntries pages: both stacks written, unit tests green · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: in progress Fix #14: ListEntries pages (card PR14-R8-1 = A). Steps: [x] `payment.proto` (add-only) [x] 2python [x] 1java (`Ledger.entries` pages, `PaymentGrpcService.listEntries`, `PaymentClient.entries` reads every page, `FakePayments` pages; tests `theEntriesOfAReservationComeInPages`, `aLongPaymentHistoryIsShownWhole`) [ ] report marked, inbox 2026-12-30 14:10 closed [ ] phase P10 --api-only on both stacks (running)
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: this commit · 2python unit 656 passed; 1java `:payment-service:test :booking-service:test` green. Phase checks: running
+- Review: n.a.
+- Next: wait for `python scripts/verify.py phase P10 --api-only` on both stacks, mark the report `reports/review/Codex Review PR14 2026-12-30 Merged.md`, close the inbox entry; then P10-F6-T1
+- Blocked: none
+- Watch out: another cloud session works on `claude/p9-f1-listings` (Fix #15 round 5 finding 1): merge that lane in when it lands, do not fix it here. After switching branches run `python scripts/gen_proto.py` again (payment.proto differs between P9 and P10). Gradle in the cloud: Maven answers 429 often; warm with `./gradlew assemble testClasses --max-workers=1` in a retry loop before `STACK=java` checks
+- For the user: none
+
 ## 2026-12-31 21:36 · WIP Fix #14 ListEntries pages: proto and 2python done · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
 - Goal: P10 reviews, ratings and host earnings on both stacks
 - Status: in progress Fix #14: ListEntries pages (card PR14-R8-1 = A). Steps: [x] `payment.proto`: `page_token`, `next_page_token` (add-only) [x] 2python: red tests (`test_the_entries_of_a_reservation_come_in_pages`, `test_a_long_payment_history_is_shown_whole`), `ledger.entries` pages, `PaymentClient.entries` reads every page within one timeout [ ] 1java the same (`Ledger.entries`, `PaymentGrpcService.listEntries`, `PaymentClient.entries`, `FakePayments`) [ ] report marked, inbox 2026-12-30 14:10 closed [ ] phase P10 --api-only on both stacks

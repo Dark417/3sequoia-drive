@@ -159,8 +159,13 @@ class PaymentGrpcService extends PaymentServiceGrpc.PaymentServiceImplBase {
     public void listEntries(ListEntriesRequest request, StreamObserver<ListEntriesResponse> response) {
         answer(response, () -> {
             key("reservation_id", request.getReservationId());
-            ListEntriesResponse.Builder list = ListEntriesResponse.newBuilder();
-            for (LedgerEntry e : ledger.entries(request.getReservationId())) {
+            OptionalLong after = Ids.parse(request.getPageToken().isEmpty() ? "0" : request.getPageToken());
+            if (after.isEmpty()) {
+                throw new IllegalArgumentException("malformed page_token '" + request.getPageToken() + "'");
+            }
+            Ledger.Page page = ledger.entries(request.getReservationId(), after.getAsLong());
+            ListEntriesResponse.Builder list = ListEntriesResponse.newBuilder().setNextPageToken(page.next() == null ? "" : Ids.format(page.next()));
+            for (LedgerEntry e : page.rows()) {
                 list.addEntriesBuilder().setKey(e.getKey()).setKind(EntryKind.valueOf(e.getKind())).setAmountCents(e.getAmountCents())
                         .setCreatedAt(DateTimes.format(e.getCreatedAt()));
             }
