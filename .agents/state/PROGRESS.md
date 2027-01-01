@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2027-01-01 03:50 · Start mark P8-F1-T8: 1java, RedisCounterStore · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
+- Status: in progress P8-F1-T8; the lane is taken since 03:50 (09:50 UTC), this run ends by 04:55 (10:55 UTC). This session did Fix #16 round 3 on the P10 lane first (PR #16 is `needs-review` again, head cb74756, CI green); this lane does not have those two UI fixes yet. Steps: [ ] read `2python/sequoia_common/ratelimit.py` (`RedisCounterStore`) and how the gateway and user-service choose it · [ ] dependency `spring-data-redis` (approved, inbox 2027-01-01 00:10) in `api-gateway` and `user-service` · [ ] `RedisCounterStore` with `infra/redis/record_and_allow.lua`, fail open as 2python · [ ] `CounterStoreContractTest` against a real Redis · [ ] `STACK=java DB=postgres`: P3 folder and the Redis tests of the P8 folder
+- Branch: claude/p8-f1-postgres (stacked on claude/p10-f1-reviews) · PR: #17 (draft, base claude/p10-f1-reviews) · Base: main@aef0d4a
+- Verified: 2625d9e (no code changed since; the checks of the entry of 03:44 hold) · nothing run in this session on this lane yet
+- Review: n.a. (lane not done)
+- Next: P8-F1-T8: the steps above; then P8-F1-T9 (CI), P8-F2-T1 to T4
+- Blocked: P8-F1-T10: card P8-L1 (user). P8-F3, P8-F4: not approved
+- Watch out: after #16 merges: merge `origin/main` into this lane (never rebase), change the base of PR #17 to `main`. `STACK=java DB=postgres` needs `GATEWAY_RL_STORE=local_cache` until this task is done. On Postgres `verify.py phase P<n>` stops at the P5 folder (card P8-L1). A cold container: `gen_proto.py` before `pip install -e 2python`, Gradle in a retry loop (Maven 429), a scratch `redis-server` and Postgres started outside the repo
+- For the user: card P8-L1 (inbox 2027-01-01 00:50): may `conftest.set_time` get a Postgres branch (A, recommended, add-only)? Only the F1 exit (P8-F1-T10) waits for it
+
 ## 2027-01-01 03:44 · Handoff: P8-F1-T4, T5, T6 done; next P8-F1-T8 · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
 - Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
 - Status: handoff at the 2-hour run limit (run 01:55 to 03:45, 07:55 to 09:45 UTC); the lane is free. Done in this run: P8-F1-T4 (abba650; slices 8a0f804, 5f31346, da395f7), P8-F1-T5 (1d9f228), P8-F1-T6 (2625d9e; code in ecf2e76). Done on this lane: P8-F0-T1, P8-F1-T1 to T7 (8 of 15). Left: P8-F1-T8, T9, P8-F2-T1 to T4; P8-F1-T10 blocked
