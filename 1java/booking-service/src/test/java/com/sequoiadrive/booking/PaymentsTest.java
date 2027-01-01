@@ -285,7 +285,8 @@ class PaymentsTest {
         FLEET.fail.clear();
         assertEquals(1, pending.settleAll(Pending.ROUND_TIME));
         assertEquals(List.of(booked.getHold()), FLEET.moved);
-        assertEquals(1, orphans.release(Orphans.ROUND_TIME));
+        assertTrue(FLEET.released.contains(booked.getHold()), "card P10-L1: the hold goes with the move");
+        assertEquals(0, orphans.release(Orphans.ROUND_TIME));
     }
 
     @Test

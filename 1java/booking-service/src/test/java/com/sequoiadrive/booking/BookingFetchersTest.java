@@ -624,6 +624,17 @@ class BookingFetchersTest {
     }
 
     @Test
+    void aReturnedVehicleCanBeBookedAgainAtOnce() {
+        // Card P10-L1 = A: the hold ends at the return, not at the old returnAt (three days later here). 2python: test_booking_counter.py
+        String c = (String) create("1", P, R).get("confirmationCode");
+        data(staff(PICK_UP, reading(c, 1, 1)), "pickUp");
+        assertEquals("VEHICLE_UNAVAILABLE", codeOf(CREATE, vars("v", "1", "p", "2030-06-02T10:00:00Z", "r", R)));
+        clock.now = Instant.parse("2030-06-01T12:00:00Z");
+        data(staff(RETURN, reading(c, 1, 1)), "returnVehicle");
+        assertFalse(c.equals(create("1", "2030-06-02T10:00:00Z", R).get("confirmationCode")));
+    }
+
+    @Test
     void theFeeIsCountedInTheWholeSecondsThatAreShown() {
         String c = (String) create("1", P, R).get("confirmationCode");
         data(staff(PICK_UP, reading(c, 1, 1)), "pickUp");

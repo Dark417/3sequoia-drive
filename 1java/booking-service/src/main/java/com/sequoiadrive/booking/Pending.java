@@ -33,6 +33,7 @@ public class Pending implements SmartLifecycle {
     private final JdbcTemplate jdbc;
     private final FleetClient fleet;
     private final PaymentClient payments;
+    private final Undo undo;
     private final long everySeconds;
     private volatile ScheduledExecutorService job;
     /**
@@ -41,11 +42,13 @@ public class Pending implements SmartLifecycle {
      */
     private volatile String after = "";
 
-    Pending(Reservations reservations, JdbcTemplate jdbc, FleetClient fleet, PaymentClient payments, @Value("${pending.every-seconds}") long everySeconds) {
+    Pending(Reservations reservations, JdbcTemplate jdbc, FleetClient fleet, PaymentClient payments, Undo undo,
+            @Value("${pending.every-seconds}") long everySeconds) {
         this.reservations = reservations;
         this.jdbc = jdbc;
         this.fleet = fleet;
         this.payments = payments;
+        this.undo = undo;
         this.everySeconds = everySeconds;
     }
 
@@ -59,18 +62,19 @@ public class Pending implements SmartLifecycle {
         return row;
     }
 
-    /** A one-way rental is back: the vehicle belongs to the drop-off location. */
+    /** A one-way rental is back: the vehicle belongs to the drop-off location, and is free again. */
     private boolean move(Reservation row) {
         if (!row.isMovePending()) {
             return false;
         }
         try {
             fleet.moveVehicle(row.getHold(), CALL_TIMEOUT);
-            return true;
         } catch (FleetClient.FleetException e) {
             log.warn("MoveVehicle failed for reservation {}; next try within a minute", row.getId(), e);
             return false;
         }
+        undo.release(row.getHold()); // card P10-L1: fleet knows where the vehicle is, so the hold ends with the return
+        return true;
     }
 
     /**

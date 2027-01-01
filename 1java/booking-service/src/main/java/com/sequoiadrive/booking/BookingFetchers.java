@@ -609,7 +609,11 @@ public class BookingFetchers {
     public Reservation returnVehicle(@InputArgument("confirmationCode") String confirmationCode, @InputArgument("odometer") int odometer,
             @InputArgument("fuel") int fuel, DgsDataFetchingEnvironment dfe) {
         handsOver(confirmationCode, dfe);
-        return pending.settle(counter.returnVehicle(confirmationCode, odometer, fuel, Pricing.wholeSeconds(clock.instant())));
+        Reservation row = counter.returnVehicle(confirmationCode, odometer, fuel, Pricing.wholeSeconds(clock.instant()));
+        if (!row.isMovePending()) { // card P10-L1: the vehicle is back, so its hold ends now, not at returnAt; one-way: after the move (Pending)
+            undo.release(row.getHold());
+        }
+        return pending.settle(row);
     }
 
     /** pickUp and returnVehicle (P9, card D5): on a host's vehicle the host only, whatever the role; else {@link #staffOnly}. */

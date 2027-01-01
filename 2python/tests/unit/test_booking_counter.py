@@ -42,6 +42,16 @@ async def test_pick_up_then_return_late(ctx, staff, code):  # noqa: F811
                     "lateFeeCents": fee, "finalTotalCents": booked["totalCents"] + fee}
 
 
+async def test_a_returned_vehicle_can_be_booked_again_at_once(ctx, staff, code):  # noqa: F811
+    """Card P10-L1 = A: the hold ends at the return, not at the old returnAt (three days later here)."""
+    await run(staff, PICK_UP, c=code, o=1, f=1)
+    assert await error_of(as_customer(ctx, BOB), CREATE, v="1", p="2030-06-02T10:00:00Z", r=R) == "VEHICLE_UNAVAILABLE"
+    ctx["clock"].now = parse_datetime("2030-06-01T12:00:00Z")
+    await run(staff, RETURN, c=code, o=1, f=1)
+    again = (await run(as_customer(ctx, BOB), CREATE, v="1", p="2030-06-02T10:00:00Z", r=R))["createReservation"]
+    assert again["confirmationCode"] != code
+
+
 async def test_the_fee_is_counted_in_the_whole_seconds_that_are_shown(ctx, staff, code):  # noqa: F811
     await run(staff, PICK_UP, c=code, o=1, f=1)
     ctx["clock"].now = parse_datetime(R) + timedelta(minutes=29, microseconds=999_999)

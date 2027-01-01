@@ -11,6 +11,7 @@ from sqlalchemy import or_, select, update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from booking_service.changes import release
 from booking_service.db import commit_by
 from booking_service.fleet_client import FleetClient, FleetError
 from booking_service.models import Reservation
@@ -33,15 +34,16 @@ async def settle(sessions: async_sessionmaker[AsyncSession], fleet: FleetClient,
 
 
 async def _move(fleet: FleetClient, row: Reservation) -> bool:
-    """A one-way rental is back: the vehicle belongs to the drop-off location."""
+    """A one-way rental is back: the vehicle belongs to the drop-off location, and is free again."""
     if not row.move_pending:
         return False
     try:
         await fleet.move_vehicle(row.hold, CALL_SECONDS)
-        return True
     except FleetError:
         log.warning("MoveVehicle failed for reservation %s; next try within a minute", row.id, exc_info=True)
         return False
+    await release(fleet, row.hold)  # card P10-L1: fleet knows where the vehicle is, so the hold ends with the return
+    return True
 
 
 async def _pay(payments: PaymentClient, row: Reservation) -> bool:

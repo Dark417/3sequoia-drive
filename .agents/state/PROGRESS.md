@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-31 21:20 · WIP P10-L1: 2python done, 1java written · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: in progress P10-L1 (card = A). Steps: [x] read the return path [x] red unit tests 2python (`test_a_returned_vehicle_can_be_booked_again_at_once`, `test_a_move_that_got_lost...`) [x] fix 2python: `returnVehicle` releases the hold of a round trip at once (`schema.py`), a one-way hold goes after `MoveVehicle` (`pending.py`) [x] 1java written the same way (`BookingFetchers.java`, `Pending.java`) with its two tests [ ] 1java tests run (Maven answers 429, retrying) [ ] `STACK=java` phase P10 [ ] decisions row, tasks F1 to F3 unblocked
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: this commit · 2python unit 654 passed; `python scripts/verify.py phase P10 --api-only` → green (P0 to P10, P10: 22 passed). 1java: not run yet
+- Review: n.a.
+- Next: `cd 1java && ./gradlew :booking-service:test --max-workers=1` (retry on 429), then `STACK=java python scripts/verify.py phase P10 --api-only`; then finish P10-L1 (decisions, tasks.json, task board)
+- Blocked: none
+- Watch out: another cloud session works on `claude/p9-f1-listings` (Fix #15 round 5 finding 1): merge that lane in when it lands. After switching branches run `python scripts/gen_proto.py` again (payment.proto differs between P9 and P10)
+- For the user: none
+
 ## 2026-12-31 21:05 · P10-L1: in progress · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
 - Goal: P10 reviews, ratings and host earnings on both stacks
 - Status: in progress P10-L1 (card = A: at the return, booking ends the fleet hold at the return time). Steps: [ ] read how `returnVehicle` keeps the hold (PR14-R2-1) on both stacks [ ] red unit test 2python [ ] fix 2python [ ] the same on 1java [ ] P7 `test_six_returns_at_the_same_time_move_the_vehicle_once` and P10 review tests green on both stacks [ ] decisions row, tasks F1 to F3 unblocked

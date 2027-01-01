@@ -818,7 +818,10 @@ class Mutation:
         sessions, fleet = info.context["session_factory"], info.context["fleet"]
 
         async def back() -> models.Reservation:
-            return await pending.settle(sessions, fleet, info.context["payments"], await counter.return_vehicle(sessions, confirmation_code, odometer, fuel, now))
+            row = await counter.return_vehicle(sessions, confirmation_code, odometer, fuel, now)
+            if not row.move_pending:  # card P10-L1: the vehicle is back, so its hold ends now, not at returnAt; one-way: after the move (pending.py)
+                await changes.release(fleet, row.hold)
+            return await pending.settle(sessions, fleet, info.context["payments"], row)
 
         return await _at_the_counter(confirmation_code, back())
 
