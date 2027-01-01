@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2027-01-01 00:10 · Planner commit: new lane P8-F1, Postgres and Redis · Claude planning chat (cloud container, linked to the PC)
+- Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
+- Status: approved by the user with its dependencies; tasks not written yet; no code changed
+- Branch: claude/p8-f1-postgres (stacked on claude/p10-f1-reviews) · PR: see GitHub (draft, base claude/p10-f1-reviews) · Base: main@aef0d4a
+- Verified: docs only, nothing run
+- Review: n.a.
+- Next: the open inbox entry of 2027-01-01 00:10: write the tasks and the locked P8 tests, then P8-F1
+- Blocked: P8-F3, P8-F4: not approved
+- Watch out: PR #15 merged at aef0d4a; PR #16 is based on `main` now and waits for its review
+- For the user: none
+
 ## 2026-12-31 23:38 · Handoff: Fix #16 finding 1 done, PR #15 and PR #16 needs-review · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
 - Goal: P10 reviews, ratings and host earnings on both stacks
 - Status: done Fix #16 finding 1 (P2): `Reviews.tsx` has no native `maxLength`; `reviewTextFits` (`format.ts`) checks 1000 code points, spaces (U+0020) at both ends not counted, before the call, and the form shows the `INVALID_REVIEW` text. The P9 lane is merged in (a8ea3cb), with Fix #15 round 6 finding 1 (P1, done by this session on `claude/p9-f1-listings`: dedca62, 55991f5). Both reports marked; both inbox entries of 2026-12-31 22:40 closed. Every task of the board is done; no task is left that a session may start without the user
