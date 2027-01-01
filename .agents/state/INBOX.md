@@ -26,7 +26,7 @@ Status 2026-12-30 15:00 (cloud): confirmed in the code, both stacks (`ledger.py:
 | C | Leave it; say "at most 500" in the `Reservation.payments` description | a contract comment change; the history stays incomplete in the rare case |
 
 Answer here (e.g. `PR14-R8-1 = A`).
-## 2026-12-30 10:05 · from cloud session (P10-F1-T1, for the user) · open
+## 2026-12-30 10:05 · from cloud session (P10-F1-T1, for the user) · done (P10-L1; P10-L2 in f2666b1)
 
 P10-F1-T1 (2python submitReview, hideReview, myReview, reviews) is written and committed as WIP. 7 of the F1 tests pass; the others are red for three reasons, two of which only the user can settle (they touch locked tests or a dependency):
 

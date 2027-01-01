@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-31 21:33 · P10-L1: the hold ends at the return, both stacks · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: P10-L1 done (card = A): `returnVehicle` releases the fleet hold at once; a one-way hold goes after `MoveVehicle`. The six review and rating tasks (P10-F1-T1 to F3-T2) have green checks now and are ticked in the next commits
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: this commit · `python scripts/verify.py phase P10 --api-only` → green on `STACK=python` and `STACK=java` (P0 to P10; P10: 22 passed, P7: 57 passed); 2python unit 654 passed; 1java `:booking-service:test` green. Browser tests not run
+- Review: n.a.
+- Next: tick P10-F1-T1 to P10-F3-T2; then `Fix #14: ListEntries pages` (card PR14-R8-1 = A) on both stacks; then P10-F6-T1
+- Blocked: none
+- Watch out: another cloud session works on `claude/p9-f1-listings` (Fix #15 round 5 finding 1): merge that lane in when it lands, do not fix it here. After switching branches run `python scripts/gen_proto.py` again (payment.proto differs between P9 and P10). Gradle in the cloud: Maven answers 429 often; warm with `./gradlew assemble testClasses --max-workers=1` in a retry loop before `STACK=java` checks
+- For the user: none
+
 ## 2026-12-31 21:20 · WIP P10-L1: 2python done, 1java written · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
 - Goal: P10 reviews, ratings and host earnings on both stacks
 - Status: in progress P10-L1 (card = A). Steps: [x] read the return path [x] red unit tests 2python (`test_a_returned_vehicle_can_be_booked_again_at_once`, `test_a_move_that_got_lost...`) [x] fix 2python: `returnVehicle` releases the hold of a round trip at once (`schema.py`), a one-way hold goes after `MoveVehicle` (`pending.py`) [x] 1java written the same way (`BookingFetchers.java`, `Pending.java`) with its two tests [ ] 1java tests run (Maven answers 429, retrying) [ ] `STACK=java` phase P10 [ ] decisions row, tasks F1 to F3 unblocked
