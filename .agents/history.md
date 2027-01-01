@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2026-12-31 · cloud session (scheduled continue, 21:04) · claude/p10-f1-reviews
+- Done: P10-L1 (the return releases the fleet hold; a one-way hold after `MoveVehicle`; both stacks), so P10-F1-T1 to P10-F3-T2 pass and are ticked; `Fix #14: ListEntries pages` (card PR14-R8-1 = A: add-only paging in `payment.proto`, booking reads every page; report marked fixed); the P9 lane with its Fix #15 merged in; P10-F6-T1 (39 P10 steps in `parity.py`, ledger check with 1000 random amounts, phase P10 green on both stacks with the browser). P10: READY (self-check). PR #16 labelled `needs-review`.
+- Decisions: see docs/decisions.md (P10 returns, the how).
+- Next: PC review of PR #15 (round 6) and PR #16; merge #15, then #16 (base to `main`), tag `p9-done` and `p10-done` (PC); the proposal for what comes after P10 (`docs/proposals/`, no code).
+
 ## 2026-12-30 · cloud session (scheduled continue, 14:55) · claude/p10-f1-reviews
 - Done: INBOX 14:10 (Codex review of merged PR #14): finding 1 (payment history capped at 500) confirmed on both stacks; marked `needs the user` in the report; card PR14-R8-1 written. No code changed: every remaining task is blocked on a card.
 - Decisions: none (card PR14-R8-1 is the user's).

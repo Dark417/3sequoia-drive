@@ -2255,9 +2255,9 @@
       ],
       "spec": "docs/Tasks.md#p10-f6-t1",
       "check": "verify.py phase P10 两个 stack；parity.py",
-      "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges. 2026-12-31 22:25 (cloud): done on 576caad plus this commit. `python scripts/verify.py phase P10` green on STACK=python and STACK=java, with the browser (P10 api 22, P10 browser 1, P9 browser 4 on each). `scripts/probes/parity.py`: 417 steps (39 new in review_steps: reviews from both sides, every error code of submitReview and hideReview, ratings, pages, the guest rating, a second booking of the same days after the return, host earnings), 0 different, 0 not run; the answers of the 39 steps were read once on 2python. Ledger: 1000 random bases through Capture and read back with ListHostEarnings in two pages, earning + fee = base, fee = round half up of 20 % (test_ledger.py, LedgerTest.java; the python test takes about 20 s). One SQL for the ratings of a search page was already checked in P10-F2-T1 / T2. Docs: no command changed, so README and AGENTS stay. Self-check only: READY (self-check), the PC review decides."
     }
   ]
 }

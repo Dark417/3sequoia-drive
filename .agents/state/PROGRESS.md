@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-31 22:16 · P10-F6-T1: phase exit, P10 READY (self-check) · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: P10-F6-T1 done; every P10 task passes. In this run: P10-L1 (911abe2), P10-F1-T1 to F3-T2 ticked, `Fix #14: ListEntries pages` (ca5c0c3), `claude/p9-f1-listings` with Fix #15 round 5 merged in (576caad), P10 steps in `parity.py` and the ledger check with 1000 random amounts. P10: READY (self-check); PR #16 gets `needs-review` with this commit
+- Branch: claude/p10-f1-reviews · PR: #16 (needs-review, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: 576caad plus this commit (docs and the tick only after it) · `python scripts/verify.py phase P10` → green on `STACK=python` and `STACK=java`, with the browser; `python scripts/probes/parity.py` → PARITY OK (417 steps, 0 different, 0 not run); 2python unit 659 passed; 1java payment and booking tests green
+- Review: needs-review (PR #16; READY (self-check))
+- Next: (1) PR #15 is `needs-review` since 2027-01-01 03:53 UTC: `reviewed`, or 60 minutes without a review and green, then merge it (`gh api -X PUT repos/Dark417/3sequoia-drive/pulls/15/merge -f merge_method=merge`), label `review-pending` if unreviewed, merge `origin/main` into this lane and change the base of PR #16 to `main`. (2) The same for PR #16. (3) Last open line of inbox 2026-12-31 21:15: one proposal in `docs/proposals/` for what comes after P10 (P8 cloud is not approved), with cards, no code
+- Blocked: none
+- Watch out: another cloud session works on `claude/p9-f1-listings` (Fix #15 round 5 finding 1): merge that lane in when it lands, do not fix it here. After switching branches run `python scripts/gen_proto.py` again (payment.proto differs between P9 and P10). Gradle in the cloud: Maven answers 429 often; warm with `./gradlew assemble testClasses --max-workers=1` in a retry loop before `STACK=java` checks
+- For the user: P10 is built and green on both stacks; nothing to decide now. After the merges the PC (or the planning chat) must push the tags `p9-done` and `p10-done`: a cloud session cannot push tags
+
 ## 2026-12-31 21:56 · WIP P10-F6-T1: parity 417 steps, 0 different; ledger check green on both stacks · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
 - Goal: P10 reviews, ratings and host earnings on both stacks
 - Status: in progress P10-F6-T1 (phase exit). Steps: [x] P10 steps in `scripts/probes/parity.py` (39 steps, answers read once on 2python: every success path and error code is reached) [x] ledger check with 1000 random amounts, both stacks green [x] `parity.py`: 417 steps, 0 different, 0 not run [ ] `verify.py phase P10` with the browser on both stacks (running) [ ] tick the task, PR #16 `needs-review`

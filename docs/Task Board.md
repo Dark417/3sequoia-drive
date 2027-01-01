@@ -3,7 +3,7 @@
 > Every task, ticked when its check passes. Generated from `.agents/state/tasks.json` by `scripts/task-board.py`; do not edit by hand.
 > Specs: `docs/Tasks.md`. Levels: Phase > Feature > Task (older phases have no feature level).
 
-**Done 146 / 147**
+**Done 147 / 147**
 
 - [x] **P0** (4/4)
   - [x] `P0-1` Harness: scripts/verify.py, scripts/dev.py, 2python project, fleet-service with /healthz
@@ -188,7 +188,7 @@
     - [x] `P9-F6-T2` ui-web: guest side (whose vehicle, waiting for the host)
   - [x] **P9-F7** (1/1)
     - [x] `P9-F7-T1` Phase exit: parity P9 steps, accept against cancel probe, docs
-- [ ] **P10** (11/12)
+- [x] **P10** (12/12)
   - [x] **P10-F0** (1/1)
     - [x] `P10-F0-T1` Planner: contracts (booking, payment.proto), locked tests/acceptance/P10, testids
   - [x] **P10-F1** (2/2)
@@ -206,5 +206,5 @@
   - [x] **P10-F5** (2/2)
     - [x] `P10-F5-T1` ui-web: reviews and ratings
     - [x] `P10-F5-T2` ui-web: earnings page
-  - [ ] **P10-F6** (0/1)
-    - [ ] `P10-F6-T1` Phase exit: parity P10 steps, ledger invariant, docs
+  - [x] **P10-F6** (1/1)
+    - [x] `P10-F6-T1` Phase exit: parity P10 steps, ledger invariant, docs
