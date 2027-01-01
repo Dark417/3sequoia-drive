@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2027-01-01 · Claude Code cloud session (Linux container, scheduled continue, 00:09) · claude/p8-f1-postgres
+- Done: P8-F0-T1 (planner: 15 tasks for P8-F1 and P8-F2, conventions in `docs/Tasks.md` 13.1, 12 locked tests in `tests/acceptance/P8`, the three constraint tests tried on a scratch Postgres 16); P8-F1-T1 (Flyway migrations for user, fleet, booking, payment; `scripts/migrate.py`; a column comparison with SQLite); P8-F1-T2 (`DB=postgres` in `dev.py`, `verify.py` and the probes; `infra/local/compose.yaml`). Inbox entries of 2027-01-01 00:10 and 2026-12-31 22:17 closed.
+- Decisions: see docs/decisions.md (P8 conventions, `order_id` generated, partial constraint, column types, `dev.py` databases). Card P8-L1 waits for the user.
+- Next: P8-F1-T3 (2python on Postgres), then T4 (concurrency, hard); PR #16 may be merged on green from 06:38 UTC by a session on its lane.
+
 ## 2026-12-31 · Claude Code cloud session (Linux container, scheduled continue, 22:55) · claude/p10-f1-reviews
 - Done: merged `claude/p9-f1-listings` in (a8ea3cb: Fix #15 round 6 finding 1, done by this session on that lane); Fix #16 finding 1 (P2): the review form counts code points as the contract does (`reviewTextFits`), no native `maxLength`; phase P10 green on both stacks; PR #16 labelled `needs-review`.
 - Decisions: the form checks before the call and shows the `INVALID_REVIEW` text; the API stays the judge.
