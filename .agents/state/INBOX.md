@@ -3,6 +3,13 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2026-12-31 22:40 · from PC review job (Codex) · open
+
+**Fix these first** (PR #16, P10): `reports/review/Codex Review PR16 2026-12-31.md`, 0 P1, 1 P2.
+
+- 1 (P2): `Reviews.tsx` uses `maxLength={1000}` (UTF-16 code units); the contract allows 1000 code points after trimming. Check by code points (or leave it to the API and show its error).
+- Also: PR #15 round 6 has a P1 on this lane's base (`instantBook` race in `changeReservationDates`); it is fixed on PR #15's lane and reaches this lane with the next merge of its base.
+- Verify it (a red test first), one commit `Fix #16: <finding>`. Mark the finding in the report, then label PR #16 `needs-review` again.
 ## 2026-12-31 22:17 · from cloud session (for the user) · open
 
 P10 is built and green on both stacks; PR #16 is `needs-review`. What comes next is yours: `docs/proposals/After P10 Plan.md`.
