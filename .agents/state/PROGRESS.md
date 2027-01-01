@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2027-01-01 02:58 · Start mark: Fix #16 round 3 (2 findings) · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: in progress Fix #16 round 3 (`reports/review/Codex Review PR16 2027-01-01 Round 3.md`, 1 P1, 1 P2); this lane is taken since 02:58 (08:58 UTC), this run ends by 04:55 (10:55 UTC). Steps: [ ] reproduce both with booking-service stopped (what the gateway answers) · [ ] finding 1 (P1): `BrowsePage` keeps `data.vehicles` when only `rating` / `reviewCount` fail; a red test first; commit `Fix #16: round 3 finding 1` · [ ] finding 2 (P2): `DetailPage` opens when the review fields fail; a red test first; commit `Fix #16: round 3 finding 2` · [ ] `verify.py phase P10` on both stacks · [ ] report marked, inbox entry of 2027-01-01 08:45 closed, PR #16 `needs-review`
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, needs-fixes, base main) · Base: main@aef0d4a
+- Verified: 0149c2f (nothing changed in code since) · `UI_PORT=5174 python scripts/verify.py phase P10` → green on both stacks (the run of 01:52); nothing run in this session yet
+- Review: needs-fixes (round 3, PC, Codex: 1 P1, 1 P2)
+- Next: Fix #16 round 3 finding 1: stop booking-service on a local stack, look at the answer of the `Vehicles` query through the gateway, then the red test and the fix in `ui-web/src/graphql.ts` / `BrowsePage.tsx`
+- Blocked: none on this lane (the tag `p10-done` needs the PC)
+- Watch out: the P8 lane (`claude/p8-f1-postgres`, PR #17) is taken by another session until about 09:55 UTC and is stacked on this lane. `STACK=java verify.py phase P10` takes 9 to 11 minutes in the cloud container: run it in the background
+- For the user: nothing new to decide
+
 ## 2027-01-01 01:52 · Handoff: Fix #16 round 2 done (both findings), PR #16 needs-review · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
 - Goal: P10 reviews, ratings and host earnings on both stacks
 - Status: done Fix #16 round 2 (`reports/review/Codex Review PR16 2027-01-01.md`, 2 P2, both fixed and marked): the reviews of a list of reservations are one query, shared by `myReview` and `reviews`; Python 377072f (`reviews.of_reservations`, loader `_reservation_reviews`), Java 0149c2f (`Reviews.ofReservations`, `ReviewsLoader`). Inbox entry of 2027-01-01 00:30 closed. Every task of this lane's board is done
