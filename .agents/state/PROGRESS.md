@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2027-01-01 04:20 · WIP P8-F1-T9 (job written, waiting for its first run) · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
+- Status: in progress P8-F1-T9; the lane is taken by this run until 04:55 (10:55 UTC) at the latest. Steps: [x] card P8-L2 (inbox, `docs/decisions.md`): `phase P3` until P8-L1 is answered (A, taken) · [x] `.github/workflows/verify.yml`: job `postgres` = "postgres + redis (python)" and "(java)", ubuntu, service containers `postgres:16` and `redis:7` as `infra/local/compose.yaml`, JDK 21 on both stacks (Flyway), `python scripts/verify.py phase P3 --api-only` with `DB=postgres`; the `logic` job unchanged · [ ] both new check runs green on PR #17 (not seen yet: this commit starts their first run)
+- Branch: claude/p8-f1-postgres (stacked on claude/p10-f1-reviews) · PR: #17 (draft, base claude/p10-f1-reviews) · Base: main@aef0d4a
+- Verified: d56aab0 for the code (P8-F1-T8: `./gradlew test` with Redis green, `STACK=java DB=postgres verify.py phase P3 --api-only` green, SQLite green) · the workflow of this commit: parsed as YAML only, not run yet
+- Review: n.a. (lane not done)
+- Next: P8-F1-T9: `gh api repos/Dark417/3sequoia-drive/commits/<newest sha>/check-runs`; both "postgres + redis" runs green: set `passes` in `tasks.json`, `python3 scripts/task-board.py`, the task commit. Red: read the job log, fix the workflow (never a test; the P3 burst test on a slow machine: write the numbers down). Then P8-F2-T1 to T4
+- Blocked: P8-F1-T10: card P8-L1 (user). P8-F3, P8-F4: not approved
+- Watch out: PR #16 (P10) is `needs-review` again (Fix #16 round 3, CI green); this lane does not have those two UI fixes. After #16 merges: merge `origin/main` into this lane (never rebase), change the base of PR #17 to `main`. Container notes: the entry of 04:14
+- For the user: (1) card P8-L1 (inbox 2027-01-01 00:50): may `conftest.set_time` get a Postgres branch (A, recommended)? (2) card P8-L2 (inbox 2027-01-01 10:12): CI on Postgres runs phases P0 to P3 until P8-L1 is answered; taken by default, reversible
+
 ## 2027-01-01 04:16 · Start mark P8-F1-T9: CI on Postgres and Redis · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
 - Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
 - Status: in progress P8-F1-T9; the lane is taken by this run until 04:55 (10:55 UTC) at the latest. Steps: [ ] card P8-L2 in the inbox and `docs/decisions.md`: the task's command `DB=postgres python scripts/verify.py phase P10 --api-only` stops at the P5 folder until card P8-L1 is answered, so the new job runs `phase P3` now (A, recommended, taken) and moves to `phase P10` with P8-F1-T10 · [ ] `.github/workflows/verify.yml`: a job `postgres` (ubuntu, both stacks, service containers `postgres:16` and `redis:7`); the `logic` job unchanged · [ ] the new job green on PR #17 (`gh api repos/Dark417/3sequoia-drive/commits/<sha>/check-runs`)
