@@ -3,11 +3,11 @@ import pathlib
 import sqlite3
 import time
 
-from sqlalchemy import event
+from sqlalchemy import ColumnElement, event, func, select
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 
-from booking_service.models import Base
+from booking_service.models import Base, Reservation
 from sequoia_common.db_columns import add_missing_columns, add_missing_indexes, require_tables
 from sequoia_common.sqlite_commit import drop_connection_on_failed_commit
 
@@ -48,6 +48,15 @@ async def commit_by(session: AsyncSession, stop_at: float, nothing: str) -> None
         if getattr(e.orig, "sqlite_errorcode", None) != sqlite3.SQLITE_BUSY:
             raise
         raise TimeoutError(f"the database was busy for too long; nothing is {nothing}") from e
+
+
+async def lock_vehicle(session: AsyncSession, reservation: ColumnElement[bool], vehicle_id: str | None = None) -> None:
+    """[SWITCH: HAND_OVER_LOCK] Before an UPDATE of this reservation whose conditions read the other reservations of the vehicle
+    (`vehicle_id`, or the one it has). local SQLite: nothing to do, one writer at a time. dev Postgres (P8): such UPDATEs of one
+    vehicle queue on an advisory lock. Always the reservation's row first, then the vehicle: two callers never deadlock."""
+    if session.get_bind().dialect.name == "postgresql":
+        assigned = await session.scalar(select(Reservation.vehicle_id).where(reservation).with_for_update())
+        await session.execute(select(func.pg_advisory_xact_lock(func.hashtextextended(vehicle_id or assigned, 0))))
 
 
 def make_session_factory(engine: AsyncEngine) -> async_sessionmaker[AsyncSession]:

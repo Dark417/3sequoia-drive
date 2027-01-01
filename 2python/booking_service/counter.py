@@ -9,6 +9,7 @@ from sqlalchemy import ColumnElement, exists, false, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import aliased
 
+from booking_service import db
 from booking_service.changes import replace_hold
 from booking_service.fleet_client import FleetClient, HoldNotAllowedError, VehicleNotFoundError, VehicleUnavailableError
 from booking_service.models import Reservation
@@ -131,6 +132,8 @@ async def _read(sessions: async_sessionmaker[AsyncSession], code: str, status: s
 
 async def _change(sessions: async_sessionmaker[AsyncSession], code: str, from_status: str, *only_if: ColumnElement[bool], **values) -> Reservation:
     async with sessions() as session:
+        if only_if:
+            await db.lock_vehicle(session, has_code(code))
         row = await session.scalar(
             update(Reservation).where(has_code(code), Reservation.status == from_status, *only_if)
             .values(**values).returning(Reservation))

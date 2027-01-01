@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2027-01-01 01:42 · WIP P8-F1-T4 (slice 1 handed over) · Claude Code cloud session (implementer-hard subagent, Linux container, claude-opus-5-6)
+- Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
+- Status: in progress P8-F1-T4. Steps: [x] fleet `holds.py` (row lock on the vehicle) · [x] payment `ledger.py` (advisory lock per key) · [x] booking `counter.py` and the hand-over in `changes.py` (advisory lock per vehicle) · [ ] fleet `catalogue.py` · [ ] booking `pending.py`, `no_show.py`, `orphans.py`, `reviews.py`, `commit_by` and lock timeouts · [ ] the five probes on Postgres, 3 runs each. The list of places is in the task's notes
+- Branch: claude/p8-f1-postgres (stacked on claude/p10-f1-reviews) · PR: #17 (draft, base claude/p10-f1-reviews) · Base: main@aef0d4a
+- Verified: this commit's tree · `python -m pytest 2python/tests/unit -q` → green (672) · `python scripts/verify.py logic` → green · on a `DB=postgres` stack: P6 `test_two_reservations_of_one_vehicle_handed_over_at_the_same_time_one_wins` → green (4 runs; red before), P5 `test_concurrent_pick_ups_only_one_wins` → green (3 runs on a fresh stack), P6 `test_two_staff_swap_to_the_same_vehicle_and_one_gets_it` → green; whole folders: P1 31 and P8 12 green; P5 30 green 8 red, P6 73 green 2 red, P7 55 green 2 red, P9 30 green 1 red, all 13 red ones in `conftest.set_time` (card P8-L1) · at 8a0f804: `2python/tests/db/test_locks_postgres.py` → green (2) · not run: the probes, P2, P3, P10 folders, e2e, `phase` checks
+- Review: n.a. (lane not done)
+- Next: P8-F1-T4, fleet `catalogue.py` line 29: `begin_write` on the vehicle it changes (retire or move against a booking), with a test in `test_locks_postgres.py`; then the booking files of the next step
+- Blocked: P8-F1-T10: card P8-L1 (user). P8-F3, P8-F4: not approved
+- Watch out: run P1 and P5 on a fresh Postgres stack; after P6 or P7 on the same stack they fail on leftover vehicles, not on locks. `verify.py phase P<n>` stops at P5 on Postgres (card P8-L1): run later folders by hand with seeded Staff and Admin accounts. `STACK=java DB=postgres` needs `GATEWAY_RL_STORE=local_cache` until P8-F1-T8
+- For the user: card P8-L1 (inbox 2027-01-01 00:50): may `conftest.set_time` get a Postgres branch (A, recommended, add-only)?
+
 ## 2027-01-01 01:32 · WIP P8-F1-T4 · Claude Code cloud session (implementer-hard subagent, Linux container, claude-opus-5-6)
 - Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
 - Status: in progress P8-F1-T4. Steps: [x] fleet `holds.py` (row lock on the vehicle) · [x] payment `ledger.py` (advisory lock per key) · [ ] fleet `catalogue.py` · [ ] booking `counter.py`, `changes.py` · [ ] booking `pending.py`, `no_show.py`, `orphans.py`, `reviews.py`, `commit_by` and lock timeouts · [ ] the five probes on Postgres, 3 runs each. The list of places is in the task's notes
