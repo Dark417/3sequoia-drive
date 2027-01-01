@@ -143,9 +143,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [python]
+        group: [python, java]
     steps:
       - uses: actions/checkout@v4
+
+      # 1java/Dockerfile copies the boot jars: image_check.py builds them first.
+      - uses: actions/setup-java@v4
+        if: matrix.group == 'java'
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
 
       - name: image_check.py
         run: python3 scripts/image_check.py ${{ matrix.group }}

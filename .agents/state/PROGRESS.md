@@ -15,6 +15,18 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2027-01-01 05:30 · WIP P8-F2-T2 (image, check and CI written; waiting for CI) · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P8-F2: one image per service, built and probed in CI; no cloud, no cost
+- Status: in progress P8-F2-T2 (run started 10:55 UTC; this lane is taken). Written: `1java/Dockerfile` (the boot jar in `eclipse-temurin:21-jre`, user 10001), `.dockerignore` lets `1java/*/build/libs/*.jar` through, `GRPC_HOST` in `common/LoopbackGrpcServer.java` with `LoopbackGrpcServerTest`, group `java` in `scripts/image_check.py` (runs `gradlew bootJar` first), `java` in the matrix of the CI job `images`, `AGENTS.md` section 4, README, one row in `docs/decisions.md`. Done in this run: PR #16 merged (3b2c0f9, `review-pending`), P8-F2-T1 (c8ac209)
+- Steps of P8-F2-T2: [x] `GRPC_HOST` in `LoopbackGrpcServer.java`, unit test · [x] `1java/Dockerfile`, `.dockerignore` · [x] group `java` in `image_check.py`, CI matrix · [x] docs, decisions · [ ] green on PR #17 · [ ] tasks.json, task board, commit
+- Branch: claude/p8-f1-postgres · PR: #17 (draft, base main) · Base: main@3b2c0f9
+- Verified: this commit's tree · `cd 1java && ./gradlew :common:test --tests '*LoopbackGrpcServerTest' bootJar` → green (3) · the five boot jars started outside Docker in the container's way (`GRPC_HOST=0.0.0.0`, SQLite in a scratch folder, `--server.port`) → `/healthz` 200 for the five, the three gRPC servers log `listening on 0.0.0.0` · not run: the whole `./gradlew test`, `verify.py`, `scripts/image_check.py java` (no Docker daemon here; CI runs all three)
+- Review: n.a. (lane not done). PR #16: review pending (inbox 2027-01-01 10:57)
+- Next: read the check runs of this commit: `images (java)` and the rest green → finish P8-F2-T2 (`passes: true`, `python3 scripts/task-board.py`); red → fix from the job's log. Then P8-F2-T3
+- Blocked: P8-F1-T10: card P8-L1 (user). P8-F3, P8-F4: not approved
+- Watch out: no Docker daemon in the cloud container. Gradle: every new configuration may hit Maven 429 again (`:common:test` needed 2 more tries after a green `assemble`). The clock times in the headings 05:12 to 05:50 below run about 35 minutes ahead
+- For the user: (1) card P8-L1 (inbox 2027-01-01 00:50) still waits: may `conftest.set_time` get a Postgres branch (A, recommended)? (2) PR #16 is merged unreviewed: the PC reviews it (`review-pending`) and pushes the tag `p10-done` at 3b2c0f9. (3) Taken by default, reversible: card P8-L2 = A; the Dockerfiles on `python:3.12-slim` and `eclipse-temurin:21-jre`; `GRPC_HOST`
+
 ## 2027-01-01 05:13 · in progress P8-F2-T2 (start mark) · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
 - Goal: P8-F2: one image per service, built and probed in CI; no cloud, no cost
 - Status: in progress P8-F2-T2 (run started 10:55 UTC; this lane is taken). Correction: the clock times in the headings of the three entries below (05:12, 05:28, 05:50) run about 35 minutes ahead; P8-F2-T1 was committed at 11:11 UTC (c8ac209), and "11:40 UTC" in its Watch out line was about 11:05. Done in this run: PR #16 merged (3b2c0f9, `review-pending`), P8-F2-T1 (c8ac209). Done on this lane: P8-F0-T1, P8-F1-T1 to T9, P8-F2-T1 (11 of 15). Left: P8-F2-T2 to T4; P8-F1-T10 blocked

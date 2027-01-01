@@ -17,6 +17,7 @@
 .venv
 **/.gradle
 **/build
+!1java/*/build/libs/*.jar
 **/dist
 2python/sequoia_proto
 2python/tests

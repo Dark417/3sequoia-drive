@@ -4,6 +4,7 @@ Checks per image: `/healthz` answers 200, the process is not root, the image hol
 Needs a Docker daemon (GitHub Actions, or the PC); nothing is pushed. Exit 0 = every image passed.
 """
 import json
+import os
 import secrets
 import subprocess
 import sys
@@ -22,8 +23,16 @@ PYTHON = [
     ("booking-service", "booking_service", {"BOOKING_DB_URL": "sqlite+aiosqlite:////tmp/booking.db"}),
     ("payment-service", "payment_service", {"PAYMENT_DB_URL": "sqlite+aiosqlite:////tmp/payment.db"}),
 ]
+JAVA = [  # the same settings as 2python; the database URLs are JDBC URLs
+    ("api-gateway", PYTHON[0][2]),
+    ("user-service", {"USER_DB_URL": "jdbc:sqlite:/tmp/user.db"}),
+    ("fleet-service", {"FLEET_DB_URL": "jdbc:sqlite:/tmp/fleet.db"}),
+    ("booking-service", {"BOOKING_DB_URL": "jdbc:sqlite:/tmp/booking.db"}),
+    ("payment-service", {"PAYMENT_DB_URL": "jdbc:sqlite:/tmp/payment.db"}),
+]
 GROUPS = {
     "python": [(f"sequoia-python-{name}", "2python/Dockerfile", {"SERVICE": package}, env) for name, package, env in PYTHON],
+    "java": [(f"sequoia-java-{name}", "1java/Dockerfile", {"SERVICE": name}, env) for name, env in JAVA],
 }
 PORT = 8080  # inside the container; the host port is picked by Docker
 
@@ -83,6 +92,11 @@ def main() -> int:
     if group not in GROUPS:
         print(f"usage: python scripts/image_check.py <{' | '.join(GROUPS)}>")
         return 2
+    if group == "java":  # 1java/Dockerfile copies the boot jars (as scripts/dev.py builds them)
+        wrapper = REPO / "1java" / ("gradlew.bat" if os.name == "nt" else "gradlew")
+        if subprocess.run([str(wrapper), "bootJar", "-q"], cwd=REPO / "1java").returncode != 0:
+            print("gradlew bootJar failed")
+            return 1
     failed = []
     for image, dockerfile, build_args, env in GROUPS[group]:
         try:
