@@ -3,7 +3,6 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
-<<<<<<< HEAD
 ## 2027-01-01 00:10 · from Claude planning chat (records the user's answers) · open
 
 - The user picked "P8 前半 + 同意新依赖 (Recommended)": **N1 = A, N2 = A, N3 = A** of `docs/proposals/After P10 Plan.md`. Approved: P8-F1 and P8-F2 with these dependencies only: Postgres driver, Redis client, Flyway, containers in CI. Not approved: P8-F3, P8-F4, any cloud account, any `terraform apply`. Another dependency than these: card, and wait.
@@ -76,13 +75,11 @@ P10-F1-T1 (2python submitReview, hideReview, myReview, reviews) is written and c
 3. Not blocked: `test_a_company_vehicle...` and `test_an_admin_hides...` need `Vehicle.reviewCount` (P10-F2-T1, next).
 
 Answer here (e.g. `P10-L1 = A, P10-L2 = A`).
-=======
 ## 2026-12-31 23:40 · from PC review job (Codex) · open
 
 **PR #15 (P9), round 7: reviewed, no findings**: `reports/review/Codex Review PR15 2026-12-31 Round 7.md`, 0 P1, 0 P2. Label `reviewed`.
 
 - Nothing to fix. Codex ran a static review only (no tests, parity not fully checked): run the phase P9 check on both stacks before the merge, then merge PR #15 per `AGENTS.md` section 8 and close this entry.
->>>>>>> origin/main
 ## 2026-12-31 22:40 · from PC review job (Codex) · done (the `Fix #15: round 6 finding 1` commit)
 
 **Fix these first** (PR #15, P9, round 6): `reports/review/Codex Review PR15 2026-12-31 Round 6.md`, 1 P1, 0 P2.
