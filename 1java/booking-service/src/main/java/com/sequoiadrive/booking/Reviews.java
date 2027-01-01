@@ -7,6 +7,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -148,6 +149,19 @@ public class Reviews {
     public List<ReviewRow> ofReservation(String reservationId) {
         return em.createQuery("select r from ReviewRow r where r.reservationId = :id order by r.createdAt, r.id", ReviewRow.class)
                 .setParameter("id", reservationId).getResultList();
+    }
+
+    /** {@link #ofReservation} for many reservations in one query (a list page asks for each row's reviews); none: an empty list. */
+    public Map<String, List<ReviewRow>> ofReservations(Set<String> reservationIds) {
+        Map<String, List<ReviewRow>> found = new HashMap<>();
+        for (ReviewRow r : em.createQuery("select r from ReviewRow r where r.reservationId in :ids order by r.createdAt, r.id", ReviewRow.class)
+                .setParameter("ids", reservationIds).getResultList()) {
+            found.computeIfAbsent(r.getReservationId(), k -> new ArrayList<>()).add(r);
+        }
+        for (String id : reservationIds) {
+            found.putIfAbsent(id, List.of());
+        }
+        return found;
     }
 
     /** The reservation with this code of which `who` is the customer or the host; else RESERVATION_NOT_FOUND (it looks like none). */

@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2027-01-01 01:18 · Fix #16 round 2 finding 2 (Java) · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: in progress Fix #16 round 2. Steps: [x] finding 1 (Python, 377072f) · [x] finding 2 (Java): confirmed with a test (red: `ofReservations` never called, one `ofReservation` per row and field); `Reviews.ofReservations`, the new `ReviewsLoader` (`@DgsDataLoader`, as `RatingsLoader`), `myReview` and `reviews` return futures from it; `submitReview` and `hideReview` clear it · [ ] phase P10 on both stacks, parity, report marked, inbox entry closed, PR #16 `needs-review`
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, needs-fixes, base main) · Base: main@aef0d4a
+- Verified: this commit's tree · `./gradlew :booking-service:test --max-workers=1` → green (941) · `python scripts/verify.py logic` → green · live stack not run yet
+- Review: needs-fixes (round 2 of 2027-01-01, 0 P1, 2 P2; both fixed, report not marked yet)
+- Next: `UI_PORT=5174 python scripts/verify.py phase P10`, the same with `STACK=java`, `python scripts/probes/parity.py`; then mark the report, close the inbox entry of 2027-01-01 00:30, label PR #16 `needs-review`
+- Blocked: none on this lane
+- Watch out: this lane is taken by this session until a handoff entry follows. The P8 lane (`claude/p8-f1-postgres`, PR #17) is stacked on this one: it must merge this lane in after the fixes. Cold container: Gradle needed 8 tries of `./gradlew assemble testClasses bootJar --max-workers=1` (Maven 429)
+- For the user: none new
+
 ## 2027-01-01 01:16 · Fix #16 round 2 finding 1 (Python) · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
 - Goal: P10 reviews, ratings and host earnings on both stacks
 - Status: in progress Fix #16 round 2. Steps: [x] finding 1 (Python): confirmed with a test that counts (8 reservations, `myReview` + `reviews`: 16 queries on `reviews`, now 1); `reviews.of_reservations` and the request-scoped `_reservation_reviews` loader in `schema.py`, shared by both fields; `submitReview` and `hideReview` drop the loader so a later field of the same request reads the new state · [ ] finding 2 (Java): written, `./gradlew :booking-service:test` green, next commit · [ ] phase P10 on both stacks, report marked, inbox entry closed, PR #16 `needs-review`
