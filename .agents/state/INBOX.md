@@ -11,7 +11,7 @@
 - PR15-R5-1 is another session's, on `claude/p9-f1-listings`: merge it in when it lands.
 - After P10: P8 (cloud) is still not approved. Write `docs/proposals/` for what should come next (no code), with cards.
 
-## 2026-12-30 14:10 · from PC review job (Codex) · open
+## 2026-12-30 14:10 · from PC review job (Codex) · done (Fix #14: ListEntries pages)
 
 Fix these first: review of merged PR #14 (P7), `reports/review/Codex Review PR14 2026-12-30 Merged.md`. 1 P2: payment history cut off at 500 entries (`ledger.py:146-147`); the fix needs paging in `contracts/proto/payment/v1/payment.proto`, so verify it, then write a decision card if the contract must change. Mark the finding in the report (fixed, rejected with the reason, or needs the user).
 
