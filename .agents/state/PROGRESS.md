@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2027-01-01 02:51 · in progress P8-F1-T6 (start mark) · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
+- Status: in progress P8-F1-T6 (1java: no double booking on Postgres under concurrency); the lane is taken since 01:57 (07:57 UTC), this run ends by 03:55 (09:55 UTC). Done on this lane: P8-F0-T1, P8-F1-T1, T2, T3, T4, T5, T7. Steps: [ ] fleet `Holds.java` and `Catalogue.java`: the vehicle's row lock first, class holds all vehicles of the class, rates the location's row · [ ] payment `Ledger.java`: an advisory lock per base key · [ ] booking `Counter`/`Changes`: the reservation's row, then an advisory lock on the vehicle · [ ] `lock_timeout` 5 s and a larger pool on Postgres (`PostgresSwitch`) · [ ] the red concurrency tests of P6, P7, P9 (notes of P8-F1-T5) · [ ] the five probes with `STACK=java DB=postgres`, 3 runs each
+- Branch: claude/p8-f1-postgres (stacked on claude/p10-f1-reviews) · PR: #17 (draft, base claude/p10-f1-reviews) · Base: main@aef0d4a
+- Verified: the P8-F1-T5 commit · `STACK=java DB=postgres GATEWAY_RL_STORE=local_cache python scripts/verify.py phase P3 --api-only` → green · `STACK=java python scripts/verify.py --api-only` → green · nothing run for T6 yet
+- Review: n.a. (lane not done)
+- Next: P8-F1-T6 the steps above; then T8, T9, P8-F2
+- Blocked: P8-F1-T10: card P8-L1 (user). P8-F3, P8-F4: not approved
+- Watch out: PR #16 (P10) is `needs-fixes` since about 08:27 UTC (PC review round 3): the first thing for the next free session. After #16 merges: merge `origin/main` into this lane (never rebase), change the base of PR #17 to `main`. `STACK=java DB=postgres` needs `GATEWAY_RL_STORE=local_cache` until P8-F1-T8. On Postgres `verify.py phase P<n>` stops at the P5 folder (card P8-L1)
+- For the user: card P8-L1 (inbox 2027-01-01 00:50): may `conftest.set_time` get a Postgres branch (A, recommended, add-only)? Only the F1 exit (P8-F1-T10) waits for it
+
 ## 2027-01-01 02:55 · P8-F1-T5 done · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
 - Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
 - Status: done P8-F1-T5 (this commit): the four `1java` services start and answer on Postgres; the database URL chooses (`common/PostgresSwitch`, `common/SqlErrors`). Done on this lane: P8-F0-T1, P8-F1-T1, T2, T3, T4, T5, T7 (7 of 15). The lane is taken by this session until its handoff entry
