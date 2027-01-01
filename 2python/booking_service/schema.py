@@ -596,6 +596,9 @@ async def _changeable(info: Info, confirmation_code: str, pickup_at: datetime, r
         raise business_error("RESERVATION_NOT_FOUND", f"no reservation '{confirmation_code}'")
     if row.status != ReservationStatus.CONFIRMED.value or info.context["clock"]() >= row.pickup_at:
         raise _cannot_change()
+    # P9, PR #15 round 5 (card PR15-R5-1 = A): the host approves every booking of this vehicle and has not seen the new dates
+    if row.host_id and not (await _vehicle_offer(info, row.vehicle_id)).instant_book:
+        raise _cannot_change()
     return row, pickup_at, return_at
 
 

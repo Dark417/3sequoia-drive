@@ -1052,4 +1052,33 @@ class BookingFetchersTest {
         assertTrue(((List<Map<String, Object>>) ((Map<String, Object>) result.getData()).get("reservations")).stream()
                 .allMatch(r -> r.get("customerRating") == null), "not for the customer");
     }
+
+    // --- review PR #15 round 5 (2026-12-29), finding 1: card PR15-R5-1 = A ---
+
+    static final String QUOTE_CHANGE = "query($c: String!) { quoteChange(confirmationCode: $c, pickupAt: \"2030-06-11T10:00:00Z\","
+            + " returnAt: \"2030-06-12T10:00:00Z\") { totalCents } }";
+
+    @Test
+    void aBookingTheHostMustApproveCannotMoveToDatesTheHostNeverSaw() {
+        FLEET.hostInstantBook.add(true);
+        String code = (String) create("1", P, R).get("confirmationCode");
+        FLEET.hostInstantBook.clear();
+        FLEET.hostInstantBook.add(false); // the same as a request the host accepted: CONFIRMED, and the host approves every booking
+        assertEquals("CANNOT_CHANGE", codeOf(QUOTE_CHANGE, vars("c", code)));
+        assertEquals("CANNOT_CHANGE", codeOf(CHANGE_DATES, vars("c", code)));
+        assertEquals("2030-06-01 10:00:00.000000", jdbc.queryForObject("select pickup_at from reservations", String.class));
+        FLEET.hostInstantBook.clear();
+        FLEET.hostInstantBook.add(true);
+        run(QUOTE_CHANGE, vars("c", code));
+        run(CHANGE_DATES, vars("c", code));
+        assertEquals("2030-06-11 10:00:00.000000", jdbc.queryForObject("select pickup_at from reservations", String.class));
+    }
+
+    @Test
+    void aChangeOfACompanyBookingDoesNotAskWhoOwnsTheVehicle() {
+        String code = (String) create("1", P, R).get("confirmationCode");
+        int calls = FLEET.calls;
+        run(QUOTE_CHANGE, vars("c", code));
+        assertEquals(calls, FLEET.calls);
+    }
 }

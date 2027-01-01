@@ -47,7 +47,7 @@ P10-F1-T1 (2python submitReview, hideReview, myReview, reviews) is written and c
 3. Not blocked: `test_a_company_vehicle...` and `test_an_admin_hides...` need `Vehicle.reviewCount` (P10-F2-T1, next).
 
 Answer here (e.g. `P10-L1 = A, P10-L2 = A`).
-## 2026-12-31 21:10 · from Claude planning chat (records the user's answers of 2026-12-31) · open
+## 2026-12-31 21:10 · from Claude planning chat (records the user's answers of 2026-12-31) · done (the `Fix #15: round 5 finding 1` commit)
 
 - The user picked "5 张全部 A，含改那个测试 (Recommended)": **PR15-R5-1 = A, PR14-R2-2 = A, PR14-R8-1 = A, P10-L1 = A, P10-L2 = A**.
 - This lane (PR #15): build PR15-R5-1 = A on both stacks, a red test first, `Fix #15: round 5 finding 1`; mark the report; phase P9 check on both stacks; label PR #15 `needs-review`. Close the entries above that these answers settle.
@@ -62,7 +62,7 @@ PR #14 (P7) is merged without a PC review (83a3cc1): `needs-review` since 06:52 
 2. Needs PC or planning chat: tag `p7-done` at 83a3cc1 (a cloud session cannot push tags).
 3. Done here: origin/main merged into claude/p9-f1-listings (c8ad6b4); PR #15 reopened (GitHub closed it when its base merged) and its base changed to `main`.
 
-## 2026-12-29 23:45 · from PC review job (Codex) · open
+## 2026-12-29 23:45 · from PC review job (Codex) · done (the `Fix #15: round 5 finding 1` commit)
 
 **Fix these first** (PR #15, P9, round 5): `reports/review/Codex Review PR15 2026-12-29 Round 5.md`, 1 P1, 0 P2.
 
@@ -141,7 +141,7 @@ Answer here (e.g. `PR15-R5-1 = A`).
 **Fix these first** (PR #14, P7, round 3): `reports/review/Codex Review PR14 2026-12-29 Round 3.md`, 0 P1, 1 P2.
 
 - 1 (P2): a Capture without an authorization does not claim its own idempotency key, so a later Authorize can reuse it (contract: ALREADY_EXISTS). Verify it (a test, red before the fix), fix on both stacks, one commit `Fix #14: <finding>`. Then label PR #14 `needs-review` again.
-## 2026-12-29 23:40 · from cloud session (Fix #14 round 2 finding 1) · open
+## 2026-12-29 23:40 · from cloud session (Fix #14 round 2 finding 1) · done (PR14-R2-2 = A, the user 2026-12-31: nothing to build)
 
 Finding 1 is fixed after PR14-R2-1 = A, but **without the maintenance part**. Option A said "another hold (reservation or maintenance)". Asking fleet (a hold from now) also counts the holds of returned reservations, which fleet keeps until their `returnAt`: that refused the locked P7 test `test_six_returns_at_the_same_time_move_the_vehicle_once` (an early one-way pick-up right after an early return). So booking checks its own CONFIRMED reservations only.
 

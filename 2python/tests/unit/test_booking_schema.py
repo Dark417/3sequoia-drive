@@ -572,3 +572,33 @@ async def test_a_request_that_became_too_late_while_the_hold_was_written_holds_n
     assert len(ctx["fleet"].released) == 1
     monkeypatch.setattr(ctx["fleet"], "get_vehicle", ask)
     assert (await run(ctx, CREATE, v="1", p=soon, r=back))["createReservation"]["status"] == "CONFIRMED", "the vehicle is free again"
+
+
+# --- review PR #15 round 5 (2026-12-29), finding 1: card PR15-R5-1 = A ----------------------------------
+
+QUOTE_CHANGE = "query($c: String!, $p: DateTime!, $r: DateTime!) { quoteChange(confirmationCode: $c, pickupAt: $p, returnAt: $r) { totalCents } }"
+
+
+async def test_a_booking_the_host_must_approve_cannot_move_to_dates_the_host_never_saw(ctx, monkeypatch):
+    ask, instant_book = ctx["fleet"].get_vehicle, [True]
+
+    async def of_a_host(*args):
+        return (await ask(*args))._replace(owner_id="9", instant_book=instant_book[0])
+
+    monkeypatch.setattr(ctx["fleet"], "get_vehicle", of_a_host)
+    code = (await run(ctx, CREATE, v="1", p=P, r=R))["createReservation"]["confirmationCode"]
+    instant_book[0] = False  # the same as a request the host accepted: CONFIRMED, and the host approves every booking
+    assert await error_of(ctx, QUOTE_CHANGE, c=code, **LATER) == "CANNOT_CHANGE"
+    assert await error_of(ctx, CHANGE_DATES, c=code, **LATER) == "CANNOT_CHANGE"
+    assert await stored_pickup(ctx, code) == P
+    instant_book[0] = True
+    assert (await run(ctx, QUOTE_CHANGE, c=code, **LATER))["quoteChange"]["totalCents"] > 0
+    await run(ctx, CHANGE_DATES, c=code, **LATER)
+    assert await stored_pickup(ctx, code) == LATER["p"]
+
+
+async def test_a_change_of_a_company_booking_does_not_ask_who_owns_the_vehicle(ctx):
+    code = (await run(ctx, CREATE, v="1", p=P, r=R))["createReservation"]["confirmationCode"]
+    calls = ctx["fleet"].calls
+    await run(ctx, QUOTE_CHANGE, c=code, **LATER)
+    assert ctx["fleet"].calls == calls

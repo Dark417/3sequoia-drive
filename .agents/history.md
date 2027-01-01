@@ -33,6 +33,10 @@
 - Done: PR #14 (P7) merged on green after 60 min without a review (review-pending); P9 lane on main, PR #15 reopened and based on main; new lane claude/p10-f1-reviews (PR #16, stacked on P9): P10-F0-T1 contracts, 2python stubs, locked tests/acceptance/P10, testids, verify.py browser filter. Python phase P9 green; java phase P9 stopped at the known P3 burst flake.
 - Decisions: see docs/decisions.md (P10 contract details, share base, ledger rows, verify.py filter).
 - Next: java phase P9 rerun, then P10-F0-T1 passes; user answers PR15-R5-1, PR14-R2-2 and checks the P10 contract.
+## 2026-12-31 · Claude Code cloud session (Linux container, scheduled continue, 21:05) · claude/p9-f1-listings
+- Done: Fix #15 round 5 finding 1 (P1, card PR15-R5-1 = A): a host booking of an `instantBook=false` vehicle cannot change its dates (`CANNOT_CHANGE` from `quoteChange` and `changeReservationDates`), both stacks, red tests first; phase P9 green on both stacks; PR #15 labelled `needs-review`.
+- Decisions: the check reads the vehicle's offer as it is now, only for rows with a host (`docs/decisions.md`).
+- Next: review or the 60-minute merge of PR #15; the P10 lane (another session) merges this lane in.
 
 ## 2026-12-30 · cloud session (scheduled continue, 06:55) · claude/p9-f1-listings
 - Done: merged claude/p7-f1-pricing (Fix #14 round 7) into the P9 lane, phase P9 green on both stacks; PR #15 round 5 P1 confirmed in the code, card PR15-R5-1 written in INBOX, report marked "needs the user".

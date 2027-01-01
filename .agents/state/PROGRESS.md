@@ -411,6 +411,50 @@
 - Blocked: Fix #15 round 5 (card PR15-R5-1); tag p7-done (cloud cannot push tags)
 - Watch out: booking's `Vehicle` stub is `resolvable: false`; to contribute rating fields it must become resolvable in both stacks; cold container: gen_proto before pip install, Maven 429 loops
 - For the user: cards PR15-R5-1 (recommended A) and PR14-R2-2 (recommended A) in `.agents/state/INBOX.md`; tag `p7-done` at 83a3cc1
+## 2026-12-31 21:58 · Handoff: PR #15 needs-review since 03:53 UTC; the P10 lane is another session's · Claude Code cloud session (Linux container, scheduled continue)
+- Goal: P9 host listings to `main`
+- Status: Fix #15 round 5 finding 1 is done (27fa76b; the code is in the WIP commit 36bedf8; the entry below names it 2ba29ab, which is wrong). PR #15 labelled `needs-review`, the time is in its body. This run stops: every P9 task is done, and `claude/p10-f1-reviews` has a session in progress (P10-F6-T1, start mark 21:50)
+- Branch: claude/p9-f1-listings · PR: #15 (draft, needs-review) · Base: main@83a3cc1
+- Verified: 36bedf8's tree (later commits: docs only) · `UI_PORT=5174 python scripts/verify.py phase P9` → green (python) · `STACK=java UI_PORT=5174 python scripts/verify.py phase P9` → green · CI for 27fa76b was still running at the handoff
+- Review: needs-review (since 2027-01-01 03:53 UTC)
+- Next: PR #15: label `reviewed`, or no review by 04:53 UTC and CI green → merge it (`gh api -X PUT .../pulls/15/merge -f merge_method=merge`), label `review-pending`; then PR #16: merge `origin/main` in, base to `main`
+- Blocked: none
+- Watch out: Maven Central 429 for about 25 minutes in a cold container: loop `./gradlew testClasses bootJar --max-workers=1`. The P10 lane has not merged 27fa76b yet
+- For the user: none
+
+## 2026-12-31 21:52 · Fix #15 round 5 finding 1: done, PR #15 needs-review · Claude Code cloud session (Linux container, scheduled continue)
+- Goal: P9 host listings to `main`
+- Status: done Fix #15 round 5 finding 1 (card PR15-R5-1 = A): `quoteChange` and `changeReservationDates` answer `CANNOT_CHANGE` for a host booking whose vehicle is `instantBook=false`, both stacks. Report marked fixed; inbox entries of 2026-12-31 21:10, 2026-12-29 23:45 and 23:40 closed
+- Branch: claude/p9-f1-listings · PR: #15 (draft, needs-review) · Base: main@83a3cc1
+- Verified: 2ba29ab's tree (the WIP commit; this commit adds docs only) · red before the fix on both stacks · `UI_PORT=5174 python scripts/verify.py phase P9` → green (python) · `STACK=java UI_PORT=5174 python scripts/verify.py phase P9` → green
+- Review: needs-review (round 6 to come; PC review of PR #14 round 8 still pending)
+- Next: PR #15: `reviewed`, or `needs-review` older than 60 minutes with no review → merge (AGENTS.md section 8), tag `p9-done` (PC or planning chat), then PR #16: merge `origin/main` in, base to `main`. The lane `claude/p10-f1-reviews` should merge this lane in first
+- Blocked: none
+- Watch out: Maven Central answered 429 for about 25 minutes in this cold container; `./gradlew testClasses bootJar --max-workers=1` in a loop got through one artifact at a time. Another session works on `claude/p10-f1-reviews` (commits at 21:50): do not work there at the same time
+- For the user: none
+
+## 2026-12-31 21:35 · WIP Fix #15 round 5 finding 1: built on both stacks, phase check running · Claude Code cloud session (Linux container, scheduled continue)
+- Goal: P9 host listings to `main`
+- Status: in progress Fix #15 round 5 finding 1 (card PR15-R5-1 = A). Steps: [x] red test 2python [x] fix 2python `_changeable` [x] red test 1java [x] fix 1java `changeable` [x] report, decisions, inbox [ ] phase P9 on both stacks [ ] label PR #15 `needs-review`
+- Branch: claude/p9-f1-listings · PR: #15 (draft, needs-fixes) · Base: main@83a3cc1
+- Verified: this commit · red before the fix on both stacks · `pytest 2python/tests/unit` → 628 passed · `./gradlew :booking-service:test` → green · phase P9 not run yet
+- Review: needs-fixes (round 5, 1 P1: fixed, not yet re-reviewed)
+- Next: `UI_PORT=5174 python scripts/verify.py phase P9` and `STACK=java ...`; green: commit `Fix #15: round 5 finding 1`, label PR #15 `needs-review`, merge this lane into `claude/p10-f1-reviews`
+- Blocked: none
+- Watch out: Maven 429 in a cold container: four tries 45 s apart were needed. The check asks fleet (GetVehicle) only for rows with a host
+- For the user: none
+
+## 2026-12-31 21:20 · Fix #15 round 5 finding 1: start mark · Claude Code cloud session (Linux container, scheduled continue)
+- Goal: P9 host listings to `main`
+- Status: in progress Fix #15 round 5 finding 1 (card PR15-R5-1 = A). Steps: [ ] red test 2python (quoteChange and changeReservationDates on a host vehicle with instantBook=false answer CANNOT_CHANGE) [ ] fix 2python `_changeable` [ ] red test 1java [ ] fix 1java `changeable` [ ] report, decisions, inbox [ ] phase P9 on both stacks [ ] label PR #15 `needs-review`
+- Branch: claude/p9-f1-listings · PR: #15 (draft, needs-fixes) · Base: main@83a3cc1
+- Verified: 0e3a9cf · nothing run yet
+- Review: needs-fixes (round 5, 1 P1)
+- Next: Fix #15 round 5 finding 1, the first open step above
+- Blocked: none
+- Watch out: cold container: `pip install grpcio-tools`, `scripts/gen_proto.py` before `pip install -e 2python`; Maven 429: retry. The lane `claude/p10-f1-reviews` (PR #16) is stacked on this one: merge this lane into it after the fix
+- For the user: none
+
 ## 2026-12-31 21:10 · Planner commit: the user's answers, cards take the recommended option by default · Claude planning chat (cloud container, linked to the PC)
 - Goal: P9 host listings to `main`
 - Status: answers and the new rule written down (docs only); no service code changed

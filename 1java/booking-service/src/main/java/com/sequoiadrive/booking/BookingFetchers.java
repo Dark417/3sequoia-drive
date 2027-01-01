@@ -281,6 +281,10 @@ public class BookingFetchers {
         if (!row.canChange(clock.instant())) {
             throw cannotChange();
         }
+        // P9, PR #15 round 5 (card PR15-R5-1 = A): the host approves every booking of this vehicle and has not seen the new dates
+        if (row.getHostId() != null && !vehicleOffer(row.getVehicleId(), after(FleetClient.TIMEOUT)).instantBook()) {
+            throw cannotChange();
+        }
         return row;
     }
 
