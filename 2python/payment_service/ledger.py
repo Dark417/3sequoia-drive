@@ -4,6 +4,7 @@ Every call is one BEGIN IMMEDIATE transaction: it reads what is there and writes
 the same time the second sees the first one's rows.
 """
 from contextlib import asynccontextmanager
+from dataclasses import dataclass
 from datetime import datetime
 
 from sqlalchemy import exists, or_, select
@@ -13,7 +14,7 @@ from sqlalchemy.orm import aliased
 from payment_service.models import LedgerEntry
 from sequoia_common.sqlite_tx import IMMEDIATE
 
-ENTRIES_AT_MOST = PER_PAGE = 500
+PER_PAGE = 500
 ENDS = ("CAPTURE", "VOID")
 
 
@@ -46,11 +47,11 @@ async def _charged_under(session: AsyncSession, key: str) -> bool:
     return await _row(session, f"{key}:charge") is not None
 
 
-DERIVED = {":charge": "CHARGE", ":void": "VOID"}
+DERIVED = {":charge": "CHARGE", ":void": "VOID", ":host": "HOST_EARNING", ":fee": "PLATFORM_FEE"}
 
 
 async def _clashes(session: AsyncSession, key: str) -> bool:
-    """A caller key and a derived key ("<key>:charge", "<key>:void") are never the same row, in either order (PR #14 round 4)."""
+    """A caller key and a derived key ("<key>:charge", "<key>:void", P10 "<key>:host", "<key>:fee") are never the same row, in either order (PR #14 round 4)."""
     for suffix, kind in DERIVED.items():
         row = await _row(session, key + suffix)
         if row is not None and (row.kind != kind or kind == "VOID" and row.authorization_key != key):
@@ -89,18 +90,34 @@ async def authorize(sessions: async_sessionmaker[AsyncSession], key: str, reserv
         return True
 
 
+@dataclass(frozen=True)
+class Captured:
+    captured_cents: int
+    charged_cents: int  # beyond the authorization
+    platform_fee_cents: int = 0  # P10, cards D2, D3: only when the vehicle has a host
+    host_earning_cents: int = 0
+
+
+def platform_fee(share_base_cents: int, fee_percent: int) -> int:
+    """Card D2: rounded half up; the host's earning is what is left (share base - fee)."""
+    return (share_base_cents * fee_percent + 50) // 100
+
+
 async def capture(sessions: async_sessionmaker[AsyncSession], key: str, reservation_id: str, authorization_key: str | None, amount_cents: int,
-                  now: datetime) -> tuple[int, int]:
-    """(captured, charged on top)."""
-    charge_key = f"{key}:charge"
+                  now: datetime, host_id: str | None = None, share_base_cents: int = 0, fee_percent: int = 0) -> Captured:
+    """CAPTURE and CHARGE, and with a host's share base above 0 its HOST_EARNING and PLATFORM_FEE, all in one transaction."""
+    charge_key, host_key, fee_key = f"{key}:charge", f"{key}:host", f"{key}:fee"
     async with _writing(sessions) as session:
-        rows = (await session.scalars(select(LedgerEntry).where(LedgerEntry.key.in_((key, charge_key))))).all()
+        rows = (await session.scalars(select(LedgerEntry).where(LedgerEntry.key.in_((key, charge_key, host_key, fee_key))))).all()
         if rows:
             done = {r.kind: r.amount_cents for r in rows}
-            if (sum(done.values()) != amount_cents or any((r.key, r.kind) not in ((key, "CAPTURE"), (charge_key, "CHARGE")) for r in rows)
-                    or any((r.reservation_id, r.authorization_key) != (reservation_id, authorization_key) for r in rows)):
+            share = (done.get("HOST_EARNING", 0) + done.get("PLATFORM_FEE", 0), next((r.host_id for r in rows if r.host_id), None))
+            expected = {(key, "CAPTURE"), (charge_key, "CHARGE"), (host_key, "HOST_EARNING"), (fee_key, "PLATFORM_FEE")}
+            if (done.get("CAPTURE", 0) + done.get("CHARGE", 0) != amount_cents or any((r.key, r.kind) not in expected for r in rows)
+                    or any((r.reservation_id, r.authorization_key) != (reservation_id, authorization_key) for r in rows)
+                    or share != ((share_base_cents, host_id) if share_base_cents > 0 else (0, None))):
                 raise KeyReusedError(key)
-            return done.get("CAPTURE", 0), done.get("CHARGE", 0)
+            return Captured(done.get("CAPTURE", 0), done.get("CHARGE", 0), done.get("PLATFORM_FEE", 0), done.get("HOST_EARNING", 0))
         if await _clashes(session, key) or await _end_of(session, key) is not None:  # a Void closed the key before (PR #14 round 5)
             raise KeyReusedError(key)
         captured = 0
@@ -119,7 +136,17 @@ async def capture(sessions: async_sessionmaker[AsyncSession], key: str, reservat
                 raise KeyReusedError(key)
             session.add(LedgerEntry(key=charge_key, reservation_id=reservation_id, kind="CHARGE", amount_cents=amount_cents - captured,
                                     authorization_key=authorization_key, created_at=now))
-        return captured, amount_cents - captured
+            await session.flush()
+        fee = earning = 0
+        if share_base_cents > 0:
+            if await _used(session, host_key) or await _used(session, fee_key):
+                raise KeyReusedError(key)
+            fee = platform_fee(share_base_cents, fee_percent)
+            earning = share_base_cents - fee
+            for k, kind, cents in ((fee_key, "PLATFORM_FEE", fee), (host_key, "HOST_EARNING", earning)):
+                session.add(LedgerEntry(key=k, reservation_id=reservation_id, kind=kind, amount_cents=cents, authorization_key=authorization_key,
+                                        created_at=now, host_id=host_id))
+        return Captured(captured, amount_cents - captured, fee, earning)
 
 
 async def void(sessions: async_sessionmaker[AsyncSession], authorization_key: str, reservation_id: str, now: datetime) -> None:
@@ -141,10 +168,12 @@ async def void(sessions: async_sessionmaker[AsyncSession], authorization_key: st
                                 amount_cents=authorized.amount_cents if authorized else 0, authorization_key=authorization_key, created_at=now))
 
 
-async def entries(sessions: async_sessionmaker[AsyncSession], reservation_id: str) -> list[LedgerEntry]:
+async def entries(sessions: async_sessionmaker[AsyncSession], reservation_id: str, after: int = 0) -> tuple[list[LedgerEntry], int | None]:
+    """One page in the order they were written, and `after` of the next page (None: last)."""
     async with sessions() as session:
-        return list(await session.scalars(select(LedgerEntry).where(
-            LedgerEntry.reservation_id == reservation_id, LedgerEntry.amount_cents > 0).order_by(LedgerEntry.id).limit(ENTRIES_AT_MOST)))
+        rows = list(await session.scalars(select(LedgerEntry).where(
+            LedgerEntry.reservation_id == reservation_id, LedgerEntry.amount_cents > 0, LedgerEntry.id > after).order_by(LedgerEntry.id).limit(PER_PAGE)))
+    return rows, rows[-1].id if len(rows) == PER_PAGE else None
 
 
 async def open_authorizations(sessions: async_sessionmaker[AsyncSession], created_before: datetime, after: int) -> tuple[list[LedgerEntry], int | None]:
@@ -156,3 +185,24 @@ async def open_authorizations(sessions: async_sessionmaker[AsyncSession], create
             ~exists().where(end.authorization_key == LedgerEntry.key, or_(end.kind == "CAPTURE", end.kind == "VOID")),
         ).order_by(LedgerEntry.id).limit(PER_PAGE)))
     return rows, rows[-1].id if len(rows) == PER_PAGE else None
+
+
+@dataclass(frozen=True)
+class HostEarning:
+    reservation_id: str
+    platform_fee_cents: int
+    host_earning_cents: int
+    created_at: datetime
+
+
+async def host_earnings(sessions: async_sessionmaker[AsyncSession], host_id: str, before: int | None) -> tuple[list[HostEarning], int | None]:
+    """P10: one page of a host's captures, newest first, and `before` of the next page (None: last). Two queries a page."""
+    async with sessions() as session:
+        stmt = select(LedgerEntry).where(LedgerEntry.host_id == host_id, LedgerEntry.kind == "HOST_EARNING")
+        if before is not None:
+            stmt = stmt.where(LedgerEntry.id < before)
+        earned = list(await session.scalars(stmt.order_by(LedgerEntry.id.desc()).limit(PER_PAGE)))
+        fee_keys = [e.key.removesuffix(":host") + ":fee" for e in earned]
+        fees = {r.key: r.amount_cents for r in await session.scalars(select(LedgerEntry).where(LedgerEntry.key.in_(fee_keys)))} if earned else {}
+    page = [HostEarning(e.reservation_id, fees[k], e.amount_cents, e.created_at) for e, k in zip(earned, fee_keys)]
+    return page, earned[-1].id if len(earned) == PER_PAGE else None

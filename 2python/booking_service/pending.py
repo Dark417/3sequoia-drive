@@ -11,6 +11,7 @@ from sqlalchemy import or_, select, update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from booking_service.changes import release
 from booking_service.db import commit_by
 from booking_service.fleet_client import FleetClient, FleetError
 from booking_service.models import Reservation
@@ -33,15 +34,16 @@ async def settle(sessions: async_sessionmaker[AsyncSession], fleet: FleetClient,
 
 
 async def _move(fleet: FleetClient, row: Reservation) -> bool:
-    """A one-way rental is back: the vehicle belongs to the drop-off location."""
+    """A one-way rental is back: the vehicle belongs to the drop-off location, and is free again."""
     if not row.move_pending:
         return False
     try:
         await fleet.move_vehicle(row.hold, CALL_SECONDS)
-        return True
     except FleetError:
         log.warning("MoveVehicle failed for reservation %s; next try within a minute", row.id, exc_info=True)
         return False
+    await release(fleet, row.hold)  # card P10-L1: fleet knows where the vehicle is, so the hold ends with the return
+    return True
 
 
 async def _pay(payments: PaymentClient, row: Reservation) -> bool:
@@ -50,7 +52,8 @@ async def _pay(payments: PaymentClient, row: Reservation) -> bool:
         return False
     try:
         if row.status == "COMPLETED":
-            await payments.capture(f"{row.id}:capture", row.id, row.authorization_key or "", row.final_total_cents, CALL_SECONDS)
+            await payments.capture(f"{row.id}:capture", row.id, row.authorization_key or "", row.final_total_cents, CALL_SECONDS,
+                                   *host_share(row))
         else:
             await payments.void(row.authorization_key, row.id, CALL_SECONDS)
         return True
@@ -59,6 +62,14 @@ async def _pay(payments: PaymentClient, row: Reservation) -> bool:
         log.log(logging.WARNING if isinstance(e, PaymentUnreachableError) else logging.ERROR,
                 "the payment of reservation %s (%s) is not settled; next try within a minute", row.id, row.status, exc_info=True)
         return False
+
+
+def host_share(row: Reservation) -> tuple[str, int]:
+    """P10, card D3: the host and the share base, the rent before tax plus the late fee; ("", 0) for a company vehicle. The same
+    numbers on every try, so a capture made again is the same capture."""
+    if row.host_id is None:
+        return "", 0
+    return row.host_id, row.subtotal_cents + (row.late_fee_cents or 0)
 
 
 async def _note(sessions: async_sessionmaker[AsyncSession], row: Reservation, done: dict[str, bool]) -> Reservation:

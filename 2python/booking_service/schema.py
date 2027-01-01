@@ -15,18 +15,19 @@ from graphql import GraphQLError
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import make_transient
+from strawberry.dataloader import DataLoader
 from strawberry.federation.schema_directives import Key
 from strawberry.schema.config import StrawberryConfig
 from strawberry.types import Info
 
-from booking_service import changes, counter, models, no_show, pending, pricing
+from booking_service import changes, counter, models, no_show, pending, pricing, reviews
 from booking_service.db import commit_by
 from booking_service.fleet_client import (TIMEOUT_SECONDS, ClassUnavailableError, FleetError, FleetUnreachableError, LocationNotFoundError, Offer,
                                           VehicleNotFoundError, VehicleUnavailableError)
 from booking_service.payment_client import DeclinedError, PaymentError, PaymentUnreachableError
 from booking_service.user_client import UserServiceError, UserServiceUnreachableError
 from sequoia_common.gql import Schema, business_error
-from sequoia_common.ids import is_unicode
+from sequoia_common.ids import is_unicode, parse_id
 from sequoia_common.scalars import SCALAR_MAP, DateTime
 
 log = logging.getLogger(__name__)
@@ -98,9 +99,96 @@ class VehicleClass(enum.Enum):
     TRUCK = "TRUCK"
 
 
-@strawberry.federation.type(keys=[Key(fields="id", resolvable=False)], description="Owned by the fleet subgraph; booking only references it by id.")
+@strawberry.enum(description="P10")
+class ReviewRole(enum.Enum):
+    CUSTOMER = "CUSTOMER"
+    HOST = "HOST"
+
+
+@strawberry.type(description="P10")
+class Review:
+    id: strawberry.ID
+    author_role: ReviewRole = strawberry.field(description="Who wrote it: the customer or the host of the reservation.")
+    author: "User" = strawberry.field(description="Only displayName is public.")
+    stars: int
+    text: str | None = strawberry.field(description="Null when the author wrote no text.")
+    created_at: DateTime
+    public: bool = strawberry.field(description=(
+        "True when both sides have written theirs, or 14 days after returnedAt; false while it waits. A hidden review is never public."))
+
+    @classmethod
+    def from_model(cls, m: models.Review, public: bool) -> Self:
+        return cls(id=strawberry.ID(str(m.id)), author_role=ReviewRole(m.author_role), author=User(id=strawberry.ID(m.author_id)), stars=m.stars,
+                   text=m.text, created_at=m.created_at, public=public)
+
+
+@strawberry.type(description="P10: one returned reservation of the host's, as the ledger fixed it at the return.")
+class HostEarning:
+    reservation: "Reservation"
+    returned_at: DateTime
+    base_cents: int = strawberry.field(description="subtotalCents + lateFeeCents of the reservation (card D3).")
+    platform_fee_cents: int
+    earning_cents: int = strawberry.field(description="baseCents - platformFeeCents.")
+
+
+@strawberry.federation.type(keys=["id"], description=(
+    "Owned by the fleet subgraph. P10: booking adds the ratings; the gateway asks for many vehicles in one request, and booking answers\n"
+    "them with one query. All three fields are null when booking cannot answer: the search still works without ratings."))
 class Vehicle:
     id: strawberry.ID
+
+    @strawberry.field(description=(
+        "P10: the average stars of the public customer reviews, rounded half up to one decimal; null when there are none (the UI shows New)."))
+    async def rating(self, info: Info) -> float | None:
+        return (await _ratings(info).load(self.id)).rating
+
+    @strawberry.field(description="P10: the number of public customer reviews.")
+    async def review_count(self, info: Info) -> int | None:
+        return (await _ratings(info).load(self.id)).count
+
+    @strawberry.field(description=(
+        "P10: the public customer reviews, newest first (by createdAt, then id); first is 1 to 50 (default 10), after is the id of the last\n"
+        "review of the page before (unknown: an empty list)."))
+    async def reviews(self, info: Info, first: int | None = None, after: strawberry.ID | None = None) -> list[Review] | None:
+        first = 10 if first is None else first
+        if not 1 <= first <= 50:
+            raise business_error("BAD_USER_INPUT", "first is 1 to 50")
+        after_id = None if after is None else parse_id(after)
+        if after is not None and after_id is None:
+            return []
+        async with info.context["session_factory"]() as session:
+            rows = await reviews.of_vehicle(session, self.id, info.context["clock"](), first, after_id)
+        return [Review.from_model(r, True) for r in rows]
+
+    @classmethod
+    def resolve_reference(cls, id: strawberry.ID) -> "Vehicle":
+        return cls(id=id)
+
+
+def _ratings(info: Info) -> DataLoader[str, reviews.Rating]:
+    return _loader(info, "ratings_loader", reviews.ratings)
+
+
+def _reservation_reviews(info: Info) -> DataLoader[str, list[models.Review]]:
+    """One loader per request, shared by `myReview` and `reviews`: the reviews of a page of reservations are one query."""
+    loader = info.context.get("reviews_loader")
+    if loader is None:
+        async def load(keys: list[str]) -> list[list[models.Review]]:
+            async with info.context["session_factory"]() as session:
+                return await reviews.of_reservations(session, keys)
+        loader = info.context["reviews_loader"] = DataLoader(load_fn=load)
+    return loader
+
+
+def _loader(info: Info, name: str, query: Callable[..., Awaitable[list[reviews.Rating]]]) -> DataLoader[str, reviews.Rating]:
+    """One loader per request: the gateway's many Vehicle representations, or a host's many reservations, become one GROUP BY (card D6)."""
+    loader = info.context.get(name)
+    if loader is None:
+        async def load(keys: list[str]) -> list[reviews.Rating]:
+            async with info.context["session_factory"]() as session:
+                return await query(session, keys, info.context["clock"]())
+        loader = info.context[name] = DataLoader(load_fn=load)
+    return loader
 
 
 @strawberry.federation.type(keys=[Key(fields="id", resolvable=False)], description="P7. Owned by the fleet subgraph; booking only references it by id.")
@@ -260,6 +348,30 @@ class Reservation:
         "P9: until when the host can accept a request; null when the reservation did not wait for the host."))
     cancelled_by_host: bool = strawberry.field(default=False, description="P9: true when the host cancelled it (hostCancelReservation).")
     address: strawberry.Private[str | None] = None
+    @strawberry.field(description=(
+        "P10: the customer's average stars from hosts' public reviews, one decimal; for the host of this reservation only (null for anyone\n"
+        "else), and null when the customer has no public review yet."))
+    async def customer_rating(self, info: Info) -> float | None:
+        if self.host is None or info.context.get("customer_id") != self.host.id:
+            return None
+        return (await _loader(info, "customer_ratings_loader", reviews.customer_ratings).load(self.customer.id)).rating
+
+    @strawberry.field(description="P10: the signed-in user's own review of this reservation, public or not; null when they have not written one.")
+    async def my_review(self, info: Info) -> Review | None:
+        viewer = info.context.get("customer_id")
+        role = ReviewRole.CUSTOMER if viewer == self.customer.id else ReviewRole.HOST if self.host and viewer == self.host.id else None
+        both = await self._reviews(info)
+        return next((r for r in both if r.author_role == role), None)
+
+    @strawberry.field(description="P10: the public reviews of this reservation (both sides), oldest first.")
+    async def reviews(self, info: Info) -> list[Review]:
+        return [r for r in await self._reviews(info) if r.public]
+
+    async def _reviews(self, info: Info) -> list[Review]:
+        rows = await _reservation_reviews(info).load(self.id)
+        now = info.context["clock"]()
+        host_id = self.host.id if self.host else None
+        return [Review.from_model(r, reviews.is_public(r, rows, host_id, self.returned_at, now)) for r in rows]
 
     @strawberry.field(description=(
         "P9: the host's pick-up address, for the customer and the host of this reservation, and only while it is CONFIRMED, ACTIVE or\n"
@@ -276,7 +388,8 @@ class Reservation:
     ))
     async def payments(self, info: Info) -> list[Payment] | None:
         try:
-            return [Payment(kind=PAYMENT_KINDS[e.kind], amount_cents=e.amount_cents, at=e.at) for e in await info.context["payments"].entries(self.id)]
+            return [Payment(kind=PAYMENT_KINDS[e.kind], amount_cents=e.amount_cents, at=e.at) for e in await info.context["payments"].entries(self.id)
+                    if e.kind in PAYMENT_KINDS]  # P10: never the host's share (HOST_EARNING, PLATFORM_FEE)
         except PaymentError:
             log.warning("ListEntries failed for reservation %s", self.id, exc_info=True)
             return None
@@ -726,7 +839,10 @@ class Mutation:
         sessions, fleet = info.context["session_factory"], info.context["fleet"]
 
         async def back() -> models.Reservation:
-            return await pending.settle(sessions, fleet, info.context["payments"], await counter.return_vehicle(sessions, confirmation_code, odometer, fuel, now))
+            row = await counter.return_vehicle(sessions, confirmation_code, odometer, fuel, now)
+            if not row.move_pending:  # card P10-L1: the vehicle is back, so its hold ends now, not at returnAt; one-way: after the move (pending.py)
+                await changes.release(fleet, row.hold)
+            return await pending.settle(sessions, fleet, info.context["payments"], row)
 
         return await _at_the_counter(confirmation_code, back())
 
@@ -851,6 +967,28 @@ class HostQuery(Query):
     async def host_reservations(self, info: Info) -> list[Reservation]:
         return await _list(info, models.Reservation.host_id == signed_in(info))
 
+    @strawberry.field(description="P10: the signed-in user's earnings as a host, one row per returned reservation of their vehicles, newest return first.")
+    async def host_earnings(self, info: Info) -> list[HostEarning]:
+        host_id = signed_in(info)
+        shares, page = [], ""
+        try:
+            while True:  # the ledger's pages, newest capture first
+                found, page = await info.context["payments"].host_earnings(host_id, page)
+                shares += found
+                if not page:
+                    break
+        except PaymentError as e:  # no code, as when fleet is down: the earnings are only in the ledger
+            raise GraphQLError(f"payment-service could not list the earnings: {e}") from None
+        if not shares:
+            return []
+        stmt = select(models.Reservation).where(models.Reservation.id.in_({s.reservation_id for s in shares}), models.Reservation.host_id == host_id)
+        async with info.context["session_factory"]() as session:
+            rows = {r.id: r for r in (await session.scalars(stmt)).all()}
+        earned = [HostEarning(reservation=Reservation.from_model(rows[s.reservation_id]), returned_at=rows[s.reservation_id].returned_at,
+                              base_cents=s.platform_fee_cents + s.host_earning_cents, platform_fee_cents=s.platform_fee_cents,
+                              earning_cents=s.host_earning_cents) for s in shares if s.reservation_id in rows]
+        return sorted(earned, key=lambda e: (e.returned_at, e.reservation.id), reverse=True)
+
 
 @strawberry.type(name="Mutation")
 class HostMutation(Mutation):
@@ -881,4 +1019,50 @@ class HostMutation(Mutation):
         return await _let_go(info, row)
 
 
-schema = Schema(query=HostQuery, mutation=HostMutation, config=StrawberryConfig(scalar_map=SCALAR_MAP))
+@strawberry.type(name="Mutation")
+class ReviewMutation(HostMutation):
+    @strawberry.mutation(description=(
+        "P10: the customer (about the vehicle and its host) or the host (about the customer) of a COMPLETED reservation, within 14 days of\n"
+        "returnedAt (card D5). Once per side; it cannot be changed (card D4); of two at the same time exactly one is saved."))
+    async def submit_review(self, info: Info, confirmation_code: str, stars: int, text: str | None = None) -> Review:
+        who = signed_in(info)
+        try:
+            text = reviews.clean_text(stars, text)
+        except reviews.InvalidReviewError:
+            raise business_error("INVALID_REVIEW", "stars are 1 to 5; the text is at most 1000 characters, without control characters") from None
+        async with info.context["session_factory"]() as session:
+            row = await session.scalar(select(models.Reservation).where(
+                counter.has_code(confirmation_code), (models.Reservation.customer_id == who) | (models.Reservation.host_id == who)))
+            if row is None:
+                raise business_error("RESERVATION_NOT_FOUND", f"no reservation '{confirmation_code}'")
+            now = info.context["clock"]()
+            if row.status != ReservationStatus.COMPLETED.value or reviews.window_closed(row.returned_at, now):
+                raise business_error("CANNOT_REVIEW", "only a completed trip, within 14 days of the return, can be reviewed")
+            role = ReviewRole.CUSTOMER if row.customer_id == who else ReviewRole.HOST
+            review = models.Review(reservation_id=row.id, author_role=role.value, author_id=who, stars=stars, text=text, created_at=now)
+            session.add(review)
+            try:
+                await session.commit()  # the unique constraint decides between two at once
+            except IntegrityError:
+                raise business_error("ALREADY_REVIEWED", "this side has reviewed this reservation already") from None
+            both = await reviews.of_reservation(session, row.id)
+        info.context.pop("reviews_loader", None)  # a later field of this request reads the new review
+        return Review.from_model(review, reviews.is_public(review, both, row.host_id, row.returned_at, now))
+
+    @strawberry.mutation(description="P10, ADMIN only (card D4): the review is never public again and no average counts it. Hiding it again changes nothing.")
+    async def hide_review(self, info: Info, review_id: strawberry.ID) -> Review:
+        signed_in(info)
+        if not info.context.get("is_admin"):
+            raise business_error("FORBIDDEN", "only an admin can hide a review")
+        review_id = parse_id(review_id)
+        async with info.context["session_factory"]() as session:
+            review = None if review_id is None else await session.get(models.Review, review_id)
+            if review is None:
+                raise business_error("REVIEW_NOT_FOUND", "no such review")
+            review.hidden = True
+            await session.commit()
+        info.context.pop("reviews_loader", None)
+        return Review.from_model(review, public=False)
+
+
+schema = Schema(query=HostQuery, mutation=ReviewMutation, types=[Vehicle], config=StrawberryConfig(scalar_map=SCALAR_MAP))

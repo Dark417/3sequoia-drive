@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { counterErrorText, formatMoney, formatRange, formatStatus } from './format';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { counterErrorText, formatGuestRating, formatMoney, formatRange, formatStatus } from './format';
+import TripReviews, { TRIP_REVIEW_FIELDS, type ReviewShown } from './Reviews';
 import { ApiError, failureText, gql } from './graphql';
 
 interface MyVehicle {
@@ -19,14 +20,18 @@ interface Request {
   odometerOut: number | null;
   customer: { displayName: string | null };
   vehicle: { id: string; make: string; model: string; year: number };
+  customerRating?: number | null; // P10: hosts' public reviews of this guest
+  returnedAt?: string | null;
+  myReview?: { id: string; public: boolean } | null;
+  reviews?: ReviewShown[];
 }
 
 const MINE = '{ myVehicles { id make model year retiredAt } }';
 const LIST = 'mutation List($i: HostVehicleInput!) { listMyVehicle(input: $i) { id } }';
 const RETIRE = 'mutation Retire($v: ID!) { retireMyVehicle(id: $v) { id retiredAt } }';
 // What booking-service owns comes back from the mutations; the guest and the vehicle stay as they were read.
-const OWN = 'id confirmationCode status pickupAt returnAt totalCents odometerOut';
-const REQUESTS = `{ hostReservations { ${OWN} customer { displayName } vehicle { id make model year } } }`;
+const OWN = 'id confirmationCode status pickupAt returnAt totalCents odometerOut returnedAt';
+const REQUESTS = `{ hostReservations { ${OWN} customer { displayName } vehicle { id make model year } customerRating ${TRIP_REVIEW_FIELDS} } }`;
 const ACCEPT = `mutation Accept($c: String!) { acceptReservation(confirmationCode: $c) { ${OWN} } }`;
 const DECLINE = `mutation Decline($c: String!) { declineReservation(confirmationCode: $c) { ${OWN} } }`;
 const PICK_UP = `mutation PickUp($c: String!, $o: Int!, $f: Int!) { pickUp(confirmationCode: $c, odometer: $o, fuel: $f) { ${OWN} } }`;
@@ -47,8 +52,13 @@ export default function HostPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // A read that a later read or change overtook is dropped: the page's two first reads (StrictMode) once came back after a pick-up
+  // and showed the reservation as Confirmed again (P10, the list reads reviews and is slower).
+  const reads = useRef(0);
   const load = useCallback(async () => {
+    const mine = ++reads.current;
     const [v, r] = await Promise.all([gql<{ myVehicles: MyVehicle[] }>(MINE), gql<{ hostReservations: Request[] }>(REQUESTS)]);
+    if (mine !== reads.current) return;
     setVehicles(v.myVehicles);
     setRequests(r.hostReservations);
   }, []);
@@ -96,6 +106,7 @@ export default function HostPage() {
   function answer(row: Request, query: string, operation: string, variables: Record<string, unknown> = {}) {
     void change(async () => {
       const d = await gql<Record<string, Partial<Request>>>(query, { c: row.confirmationCode, ...variables });
+      reads.current++; // a read still on its way is older than this answer
       setRequests((rs) => rs.map((r) => (r.id === row.id ? { ...r, ...d[operation] } : r)));
     });
   }
@@ -103,6 +114,7 @@ export default function HostPage() {
   function retire(v: MyVehicle) {
     void change(async () => {
       const d = await gql<{ retireMyVehicle: { retiredAt: string } }>(RETIRE, { v: v.id });
+      reads.current++;
       setVehicles((vs) => vs.map((x) => (x.id === v.id ? { ...x, retiredAt: d.retireMyVehicle.retiredAt } : x)));
     });
   }
@@ -160,7 +172,7 @@ export default function HostPage() {
       {error && <p className="notice error" data-testid="host-request-error" role="alert">{error}</p>}
       <ul className="trips">
         {requests.map((r) => (
-          <RequestRow key={r.id} row={r} busy={busy} onAnswer={answer} onInvalid={setError} />
+          <RequestRow key={r.id} row={r} busy={busy} onAnswer={answer} onInvalid={setError} onReviewed={() => load().catch(() => undefined)} />
         ))}
       </ul>
     </>
@@ -172,9 +184,11 @@ interface RowProps {
   busy: boolean;
   onAnswer: (row: Request, query: string, operation: string, variables?: Record<string, unknown>) => void;
   onInvalid: (text: string) => void;
+  onReviewed: () => void;
 }
 
-function RequestRow({ row, busy, onAnswer, onInvalid }: RowProps) {
+function RequestRow({ row, busy, onAnswer, onInvalid, onReviewed }: RowProps) {
+  const [now] = useState(() => new Date());
   const [odometer, setOdometer] = useState('');
   const [fuel, setFuel] = useState(''); // no default: a reading nobody took must not be saved
   const handOver = row.status === 'CONFIRMED' ? 'pickUp' : row.status === 'ACTIVE' ? 'returnVehicle' : null;
@@ -199,7 +213,10 @@ function RequestRow({ row, busy, onAnswer, onInvalid }: RowProps) {
         <strong>{row.confirmationCode}</strong>
         <h3>{vehicleName(row.vehicle)}</h3>
         <p className="meta">{formatRange(row.pickupAt, row.returnAt)}</p>
-        <p className="meta">Guest <span data-testid="host-request-guest">{row.customer.displayName}</span></p>
+        <p className="meta">Guest <span data-testid="host-request-guest">{row.customer.displayName}</span>
+          {' · '}<span data-testid="guest-rating">{formatGuestRating(row.customerRating)}</span></p>
+        <TripReviews code={row.confirmationCode} status={row.status} returnedAt={row.returnedAt ?? null} mine={row.myReview ?? null}
+          reviews={row.reviews ?? []} now={now} onSaved={onReviewed} />
       </div>
       <div className="trip-side">
         <span className="badge" data-testid="host-request-status">{formatStatus(row.status)}</span>

@@ -175,3 +175,39 @@ export function cancelErrorText(code: string | undefined): string {
     ? 'This trip has already started and can no longer be cancelled.'
     : 'Could not cancel this trip.';
 }
+
+/** P10: a vehicle's rating, `4.0 (1)`; `New` when it has no public review (docs/Tasks.md 12.1). */
+export function formatRating(rating: number | null | undefined, count: number | null | undefined): string {
+  return rating == null || !count ? 'New' : `${rating.toFixed(1)} (${count})`;
+}
+
+/** P10: a guest's rating for the host, `4.0`; `New` when there is none yet. */
+export function formatGuestRating(rating: number | null | undefined): string {
+  return rating == null ? 'New' : rating.toFixed(1);
+}
+
+const REVIEW_DAYS_MS = 14 * 86_400_000; // card D5: a review can be written for 14 days after the return
+
+/** P10: whether the form shows: the trip is back, this side has not written, and it is not 14 days yet. */
+export function canReview(status: string, returnedAt: string | null, written: boolean, now: Date): boolean {
+  return status === 'COMPLETED' && !written && returnedAt !== null && now.getTime() < Date.parse(returnedAt) + REVIEW_DAYS_MS;
+}
+
+/** P10, PR #16 finding 1: the contract's limit of a review text: 1000 Unicode code points, spaces (U+0020) at both ends not counted. */
+export function reviewTextFits(text: string): boolean {
+  return [...text.replace(/^ +| +$/g, '')].length <= 1000;
+}
+
+const MONTH = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' });
+
+/** P10: the month of an instant in the viewer's time zone, `December 2026`. */
+export function monthOf(iso: string): string {
+  return MONTH.format(new Date(iso));
+}
+
+/** P10: the sum per month, in the order the months first appear (the earnings come newest first). */
+export function monthSums(rows: { at: string; cents: number }[]): { month: string; cents: number }[] {
+  const sums = new Map<string, number>();
+  for (const r of rows) sums.set(monthOf(r.at), (sums.get(monthOf(r.at)) ?? 0) + r.cents);
+  return [...sums].map(([month, cents]) => ({ month, cents }));
+}

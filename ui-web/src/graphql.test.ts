@@ -40,3 +40,25 @@ describe('gql and rate limits', () => {
     expect(failureText(new Error('network'), 'fallback')).toBe('fallback');
   });
 });
+
+describe('gql and fields a page can do without', () => {
+  const down = (field: string) => ({ message: 'Unexpected error.', path: ['vehicles', field], extensions: { code: 'INTERNAL_SERVER_ERROR' } });
+  const vehicles = [{ id: '1', rating: null, reviewCount: null }];
+  it('keeps the data when only those fields failed', async () => {
+    answer(200, { data: { vehicles }, errors: [down('rating'), down('reviewCount')] });
+    expect(await gql('{ x }', undefined, ['rating', 'reviewCount'])).toEqual({ vehicles });
+  });
+  it('fails as before when they are not named', async () => {
+    answer(200, { data: { vehicles }, errors: [down('rating')] });
+    expect((await failure()).code).toBe('INTERNAL_SERVER_ERROR');
+  });
+  it('fails on another field, on an error without a path and without data', async () => {
+    const failed = async () => gql('{ x }', undefined, ['rating']).then(() => null, (e: ApiError) => e.code);
+    answer(200, { data: { vehicles }, errors: [down('rating'), down('make')] });
+    expect(await failed()).toBe('INTERNAL_SERVER_ERROR');
+    answer(200, { data: { vehicles }, errors: [down('rating'), { message: 'x', extensions: { code: 'FORBIDDEN' } }] });
+    expect(await failed()).toBe('FORBIDDEN');
+    answer(200, { data: null, errors: [down('rating')] });
+    expect(await failed()).toBe('INTERNAL_SERVER_ERROR');
+  });
+});

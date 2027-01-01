@@ -9,6 +9,8 @@ import com.sequoiadrive.payment.v1.CaptureResponse;
 import com.sequoiadrive.payment.v1.EntryKind;
 import com.sequoiadrive.payment.v1.ListEntriesRequest;
 import com.sequoiadrive.payment.v1.ListEntriesResponse;
+import com.sequoiadrive.payment.v1.ListHostEarningsRequest;
+import com.sequoiadrive.payment.v1.ListHostEarningsResponse;
 import com.sequoiadrive.payment.v1.ListOpenAuthorizationsRequest;
 import com.sequoiadrive.payment.v1.ListOpenAuthorizationsResponse;
 import com.sequoiadrive.payment.v1.OpenAuthorization;
@@ -35,11 +37,23 @@ class PaymentGrpcService extends PaymentServiceGrpc.PaymentServiceImplBase {
     private final Ledger ledger;
     private final Clock clock;
     private final Duration timeoutCard;
+    private final int feePercent;
 
-    PaymentGrpcService(Ledger ledger, Clock clock, @Value("${payment.timeout-card}") Duration timeoutCard) {
+    PaymentGrpcService(Ledger ledger, Clock clock, @Value("${payment.timeout-card}") Duration timeoutCard,
+            @Value("${payment.platform-fee-percent}") String feePercent) {
         this.ledger = ledger;
         this.clock = clock;
         this.timeoutCard = timeoutCard;
+        this.feePercent = feePercentFrom(feePercent);
+    }
+
+    /** PLATFORM_FEE_PERCENT: a whole number 0 to 100, default 20 (card D2); anything else refuses to start. */
+    static int feePercentFrom(String text) {
+        String t = text == null || text.isBlank() ? "20" : text.strip();
+        if (!t.matches("0*[0-9]{1,3}") || Integer.parseInt(t) > 100) {
+            throw new IllegalStateException("PLATFORM_FEE_PERCENT must be a whole number from 0 to 100, not '" + t + "'");
+        }
+        return Integer.parseInt(t);
     }
 
     private Instant now() {
@@ -116,9 +130,18 @@ class PaymentGrpcService extends PaymentServiceGrpc.PaymentServiceImplBase {
             if (!request.getAuthorizationKey().isEmpty()) {
                 key("authorization_key", request.getAuthorizationKey());
             }
+            if (!request.getHostId().isEmpty()) {
+                key("host_id", request.getHostId());
+            }
+            int base = request.getShareBaseCents();
+            if (base < 0 || base > request.getAmountCents() || base > 0 && request.getHostId().isEmpty()) {
+                throw new IllegalArgumentException("share_base_cents is 0 to amount_cents, and above 0 only with host_id");
+            }
             Ledger.Taken taken = ledger.capture(request.getIdempotencyKey(), request.getReservationId(),
-                    request.getAuthorizationKey().isEmpty() ? null : request.getAuthorizationKey(), request.getAmountCents(), now());
-            return CaptureResponse.newBuilder().setCapturedCents(taken.capturedCents()).setChargedCents(taken.chargedCents()).build();
+                    request.getAuthorizationKey().isEmpty() ? null : request.getAuthorizationKey(), request.getAmountCents(), now(),
+                    request.getHostId().isEmpty() ? null : request.getHostId(), base, feePercent);
+            return CaptureResponse.newBuilder().setCapturedCents(taken.capturedCents()).setChargedCents(taken.chargedCents())
+                    .setPlatformFeeCents(taken.platformFeeCents()).setHostEarningCents(taken.hostEarningCents()).build();
         });
     }
 
@@ -136,10 +159,38 @@ class PaymentGrpcService extends PaymentServiceGrpc.PaymentServiceImplBase {
     public void listEntries(ListEntriesRequest request, StreamObserver<ListEntriesResponse> response) {
         answer(response, () -> {
             key("reservation_id", request.getReservationId());
-            ListEntriesResponse.Builder list = ListEntriesResponse.newBuilder();
-            for (LedgerEntry e : ledger.entries(request.getReservationId())) {
+            OptionalLong after = Ids.parse(request.getPageToken().isEmpty() ? "0" : request.getPageToken());
+            if (after.isEmpty()) {
+                throw new IllegalArgumentException("malformed page_token '" + request.getPageToken() + "'");
+            }
+            Ledger.Page page = ledger.entries(request.getReservationId(), after.getAsLong());
+            ListEntriesResponse.Builder list = ListEntriesResponse.newBuilder().setNextPageToken(page.next() == null ? "" : Ids.format(page.next()));
+            for (LedgerEntry e : page.rows()) {
                 list.addEntriesBuilder().setKey(e.getKey()).setKind(EntryKind.valueOf(e.getKind())).setAmountCents(e.getAmountCents())
                         .setCreatedAt(DateTimes.format(e.getCreatedAt()));
+            }
+            return list.build();
+        });
+    }
+
+    @Override
+    public void listHostEarnings(ListHostEarningsRequest request, StreamObserver<ListHostEarningsResponse> response) {
+        answer(response, () -> {
+            key("host_id", request.getHostId());
+            Long before = null;
+            if (!request.getPageToken().isEmpty()) {
+                OptionalLong token = Ids.parse(request.getPageToken());
+                if (token.isEmpty()) {
+                    throw new IllegalArgumentException("malformed page_token '" + request.getPageToken() + "'");
+                }
+                before = token.getAsLong();
+            }
+            Ledger.HostPage page = ledger.hostEarnings(request.getHostId(), before);
+            ListHostEarningsResponse.Builder list = ListHostEarningsResponse.newBuilder()
+                    .setNextPageToken(page.next() == null ? "" : Ids.format(page.next()));
+            for (Ledger.HostEarning e : page.rows()) {
+                list.addEntriesBuilder().setReservationId(e.reservationId()).setPlatformFeeCents(e.platformFeeCents())
+                        .setHostEarningCents(e.hostEarningCents()).setCreatedAt(DateTimes.format(e.createdAt()));
             }
             return list.build();
         });

@@ -15,6 +15,534 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2027-01-01 03:52 · Handoff: Fix #16 round 3 done (both findings), PR #16 needs-review · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: done Fix #16 round 3 (`reports/review/Codex Review PR16 2027-01-01 Round 3.md`, 1 P1, 1 P2, both fixed and marked): `gql(query, variables, optional)` in `ui-web/src/graphql.ts` keeps the data when only the named fields of booking failed; `BrowsePage` (83a266e) and `DetailPage` (5afa951) name them. UI only, no contract and no backend change. Inbox entry of 2027-01-01 08:45 closed. Every task of this lane's board is done
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, needs-review, base main) · Base: main@aef0d4a
+- Verified: 5afa951 (this commit adds docs only) · `cd ui-web && npx tsc --noEmit && npx vitest run` → green (48) · `UI_PORT=5174 python scripts/verify.py phase P10` → green (python) · `STACK=java UI_PORT=5174 python scripts/verify.py phase P10` → green · `python scripts/probes/parity.py` not run (no backend change since its last green run at 0149c2f)
+- Review: needs-review (PR #16 since this commit, round 4 to come; READY (self-check))
+- Next: PR #16: label `reviewed`, or `needs-review` for 60 minutes with no review and CI green → make it ready (`POST .../pulls/16/ccr/ready_for_review`), merge (`gh api -X PUT repos/Dark417/3sequoia-drive/pulls/16/merge -f merge_method=merge`; unreviewed: label `review-pending`). Then on the P8 lane: merge `origin/main` in (never rebase), change the base of PR #17 to `main`. `needs-fixes`: fix first
+- Blocked: none on this lane (the tag `p10-done` needs the PC)
+- Watch out: this lane is free again. The P8 lane (`claude/p8-f1-postgres`, PR #17) is stacked on this one and does not have these two fixes yet. `scripts/dev.py` does not stop its other servers when one of them was killed: stop them by pid before `verify.py`. `STACK=java verify.py phase P10` took about 12 minutes here: run it in the background. Cold container: `gen_proto.py` before `pip install -e 2python`; Gradle needed 8 tries (Maven 429)
+- For the user: nothing new to decide. The PC must push the tag `p10-done` after PR #16 merges
+
+## 2027-01-01 03:32 · Fix #16 round 3 finding 2 (P2) · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: in progress Fix #16 round 3; this lane is taken since 02:58 (08:58 UTC), this run ends by 04:55 (10:55 UTC). Steps: [x] reproduced both with booking-service stopped · [x] finding 1 (P1): 83a266e, `gql(query, variables, optional)` · [x] finding 2 (P2, this commit): `DetailPage` passes `rating`, `reviewCount` and `reviews` as optional, with and without dates; a quote that fails is still an error. Red first: the browser test "PR #16 round 3, finding 2" · [x] `verify.py phase P10` on python · [ ] the same with `STACK=java` (running) · [ ] inbox entry of 2027-01-01 08:45 closed, PR #16 `needs-review`. Correction of the entry of 03:12: its `npx vitest run` was red, 47 of 48. The new unit test used the code `UNAUTHENTICATED`, which makes `gql()` touch `window` (not there under vitest); it uses `FORBIDDEN` now, fixed in this commit. The code of 83a266e was right
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, needs-fixes, base main) · Base: main@aef0d4a
+- Verified: this commit's tree · `cd ui-web && npx tsc --noEmit && npx vitest run` → green (48) · `UI_PORT=5174 python scripts/verify.py phase P10` → green (python; e2e and acceptance P0 to P10, api and browser) · `STACK=java` not finished yet
+- Review: needs-fixes (round 3: both findings fixed and marked; the label changes when java is green)
+- Next: read the result of `STACK=java UI_PORT=5174 python scripts/verify.py phase P10`; green: close the inbox entry of 2027-01-01 08:45, label PR #16 `needs-review` with the time in its body, hand off
+- Blocked: none on this lane (the tag `p10-done` needs the PC)
+- Watch out: the P8 lane (`claude/p8-f1-postgres`, PR #17) is taken by another session until about 09:55 UTC and is stacked on this lane. `scripts/dev.py` does not stop its other servers when one of them was killed: stop them by pid before `verify.py`. Cold container: Gradle needed 8 tries again (Maven 429)
+- For the user: nothing new to decide
+
+## 2027-01-01 03:12 · Fix #16 round 3 finding 1 (P1) · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: in progress Fix #16 round 3; this lane is taken since 02:58 (08:58 UTC), this run ends by 04:55 (10:55 UTC). Steps: [x] reproduced both with booking-service stopped: the gateway answers HTTP 200 with the fleet data, `null` in `rating` / `reviewCount` / `reviews`, and one error for each with the path `["vehicles", "rating"]` (no index) · [x] finding 1 (P1, this commit): `gql(query, variables, optional)` in `ui-web/src/graphql.ts` (add-only third parameter) drops an error whose path goes through an optional field when the data is there; `BrowsePage` names `rating` and `reviewCount`. Red first: 2 of 3 new unit tests in `graphql.test.ts`, the new browser test in `tests/e2e/ui-errors.spec.ts` · [ ] finding 2 (P2): `DetailPage` (its red browser test is written, not in this commit) · [ ] `verify.py` and `verify.py phase P10` on both stacks · [ ] report marked (finding 1 is marked here), inbox entry of 2027-01-01 08:45 closed, PR #16 `needs-review`
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, needs-fixes, base main) · Base: main@aef0d4a
+- Verified: this commit · `cd ui-web && npx tsc --noEmit && npx vitest run` → green · `UI_PORT=5174 npx playwright test tests/e2e/ui-errors.spec.ts -g "PR #16 round 3"` → green (2, on a python stack with booking-service really stopped) · not run yet: `python scripts/verify.py`, phase P10
+- Review: needs-fixes (round 3, PC, Codex: 1 P1 fixed here, 1 P2 open)
+- Next: Fix #16 round 3 finding 2: `DetailPage.tsx` passes `['rating', 'reviewCount', 'reviews']` to both detail queries; its test: "PR #16 round 3, finding 2" in `tests/e2e/ui-errors.spec.ts`
+- Blocked: none on this lane (the tag `p10-done` needs the PC)
+- Watch out: the P8 lane (`claude/p8-f1-postgres`, PR #17) is taken by another session until about 09:55 UTC and is stacked on this lane. `STACK=java verify.py phase P10` takes 9 to 11 minutes in the cloud container: run it in the background
+- For the user: nothing new to decide
+
+## 2027-01-01 02:58 · Start mark: Fix #16 round 3 (2 findings) · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: in progress Fix #16 round 3 (`reports/review/Codex Review PR16 2027-01-01 Round 3.md`, 1 P1, 1 P2); this lane is taken since 02:58 (08:58 UTC), this run ends by 04:55 (10:55 UTC). Steps: [ ] reproduce both with booking-service stopped (what the gateway answers) · [ ] finding 1 (P1): `BrowsePage` keeps `data.vehicles` when only `rating` / `reviewCount` fail; a red test first; commit `Fix #16: round 3 finding 1` · [ ] finding 2 (P2): `DetailPage` opens when the review fields fail; a red test first; commit `Fix #16: round 3 finding 2` · [ ] `verify.py phase P10` on both stacks · [ ] report marked, inbox entry of 2027-01-01 08:45 closed, PR #16 `needs-review`
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, needs-fixes, base main) · Base: main@aef0d4a
+- Verified: 0149c2f (nothing changed in code since) · `UI_PORT=5174 python scripts/verify.py phase P10` → green on both stacks (the run of 01:52); nothing run in this session yet
+- Review: needs-fixes (round 3, PC, Codex: 1 P1, 1 P2)
+- Next: Fix #16 round 3 finding 1: stop booking-service on a local stack, look at the answer of the `Vehicles` query through the gateway, then the red test and the fix in `ui-web/src/graphql.ts` / `BrowsePage.tsx`
+- Blocked: none on this lane (the tag `p10-done` needs the PC)
+- Watch out: the P8 lane (`claude/p8-f1-postgres`, PR #17) is taken by another session until about 09:55 UTC and is stacked on this lane. `STACK=java verify.py phase P10` takes 9 to 11 minutes in the cloud container: run it in the background
+- For the user: nothing new to decide
+
+## 2027-01-01 01:52 · Handoff: Fix #16 round 2 done (both findings), PR #16 needs-review · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: done Fix #16 round 2 (`reports/review/Codex Review PR16 2027-01-01.md`, 2 P2, both fixed and marked): the reviews of a list of reservations are one query, shared by `myReview` and `reviews`; Python 377072f (`reviews.of_reservations`, loader `_reservation_reviews`), Java 0149c2f (`Reviews.ofReservations`, `ReviewsLoader`). Inbox entry of 2027-01-01 00:30 closed. Every task of this lane's board is done
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, needs-review, base main) · Base: main@aef0d4a
+- Verified: 0149c2f (this commit adds docs only) · `UI_PORT=5174 python scripts/verify.py phase P10` → green (python) · `STACK=java UI_PORT=5174 python scripts/verify.py phase P10` → green · `python scripts/probes/parity.py` → green (417 steps, 0 different) · `./gradlew :booking-service:test` → green (941)
+- Review: needs-review (PR #16 since this commit, round 3 to come; READY (self-check))
+- Next: PR #16: label `reviewed`, or `needs-review` for 60 minutes with no review and CI green → make it ready (`POST .../pulls/16/ccr/ready_for_review`), merge (`gh api -X PUT repos/Dark417/3sequoia-drive/pulls/16/merge -f merge_method=merge`; unreviewed: label `review-pending`). Then on the P8 lane: merge `origin/main` in (never rebase), change the base of PR #17 to `main`. `needs-fixes`: fix first
+- Blocked: none on this lane (the tag `p10-done` needs the PC)
+- Watch out: this lane is free again. The P8 lane (`claude/p8-f1-postgres`, PR #17) is stacked on this one and does not have these two fixes yet. `STACK=java verify.py phase P10` takes 9 to 11 minutes in the cloud container: run it in the background, a 10-minute tool limit killed it once at its last step. Cold container: Gradle needed 8 tries (Maven 429)
+- For the user: nothing new to decide. The PC must push the tag `p10-done` after PR #16 merges
+
+## 2027-01-01 01:18 · Fix #16 round 2 finding 2 (Java) · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: in progress Fix #16 round 2. Steps: [x] finding 1 (Python, 377072f) · [x] finding 2 (Java): confirmed with a test (red: `ofReservations` never called, one `ofReservation` per row and field); `Reviews.ofReservations`, the new `ReviewsLoader` (`@DgsDataLoader`, as `RatingsLoader`), `myReview` and `reviews` return futures from it; `submitReview` and `hideReview` clear it · [ ] phase P10 on both stacks, parity, report marked, inbox entry closed, PR #16 `needs-review`
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, needs-fixes, base main) · Base: main@aef0d4a
+- Verified: this commit's tree · `./gradlew :booking-service:test --max-workers=1` → green (941) · `python scripts/verify.py logic` → green · live stack not run yet
+- Review: needs-fixes (round 2 of 2027-01-01, 0 P1, 2 P2; both fixed, report not marked yet)
+- Next: `UI_PORT=5174 python scripts/verify.py phase P10`, the same with `STACK=java`, `python scripts/probes/parity.py`; then mark the report, close the inbox entry of 2027-01-01 00:30, label PR #16 `needs-review`
+- Blocked: none on this lane
+- Watch out: this lane is taken by this session until a handoff entry follows. The P8 lane (`claude/p8-f1-postgres`, PR #17) is stacked on this one: it must merge this lane in after the fixes. Cold container: Gradle needed 8 tries of `./gradlew assemble testClasses bootJar --max-workers=1` (Maven 429)
+- For the user: none new
+
+## 2027-01-01 01:16 · Fix #16 round 2 finding 1 (Python) · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: in progress Fix #16 round 2. Steps: [x] finding 1 (Python): confirmed with a test that counts (8 reservations, `myReview` + `reviews`: 16 queries on `reviews`, now 1); `reviews.of_reservations` and the request-scoped `_reservation_reviews` loader in `schema.py`, shared by both fields; `submitReview` and `hideReview` drop the loader so a later field of the same request reads the new state · [ ] finding 2 (Java): written, `./gradlew :booking-service:test` green, next commit · [ ] phase P10 on both stacks, report marked, inbox entry closed, PR #16 `needs-review`
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, needs-fixes, base main) · Base: main@aef0d4a
+- Verified: this commit's tree without the Java files · `python scripts/verify.py logic` → green (unit 661 passed) · live stack not run yet
+- Review: needs-fixes (round 2 of 2027-01-01, 0 P1, 2 P2)
+- Next: commit finding 2 (Java, in the working tree of this session), then `verify.py phase P10` on both stacks
+- Blocked: none on this lane
+- Watch out: this lane is taken by this session until a handoff entry follows. The P8 lane (`claude/p8-f1-postgres`, PR #17) is stacked on this one: it must merge this lane in after the fixes. Cold container: Gradle needed 8 tries of `./gradlew assemble testClasses bootJar --max-workers=1` (Maven 429)
+- For the user: none new
+
+## 2027-01-01 00:58 · Start mark: Fix #16 round 2 findings 1 and 2 · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: in progress Fix #16 round 2 (`reports/review/Codex Review PR16 2027-01-01.md`, 2 P2). Steps: [ ] finding 1 (Python): a test that counts the review queries of a list, then one request-scoped loader by reservation id shared by `myReview` and `reviews` · [ ] finding 2 (Java): the same with a loader like `RatingsLoader` · [ ] phase P10 on both stacks, report marked, inbox entry closed, PR #16 `needs-review`
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, needs-fixes, base main) · Base: main@aef0d4a
+- Verified: 9ebad81 · not run in this session yet
+- Review: needs-fixes (round 2 of 2027-01-01, 0 P1, 2 P2)
+- Next: Fix #16 round 2 finding 1, then finding 2
+- Blocked: none on this lane
+- Watch out: this lane is taken by this session until a handoff entry follows. The P8 lane (`claude/p8-f1-postgres`, PR #17) is stacked on this one and taken by another session: it must merge this lane in after the fixes. After switching branches run `python scripts/gen_proto.py` again
+- For the user: none new (cards N1 to N3 and P8-L1 are in the inbox of their lanes)
+
+## 2026-12-31 23:38 · Handoff: Fix #16 finding 1 done, PR #15 and PR #16 needs-review · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: done Fix #16 finding 1 (P2): `Reviews.tsx` has no native `maxLength`; `reviewTextFits` (`format.ts`) checks 1000 code points, spaces (U+0020) at both ends not counted, before the call, and the form shows the `INVALID_REVIEW` text. The P9 lane is merged in (a8ea3cb), with Fix #15 round 6 finding 1 (P1, done by this session on `claude/p9-f1-listings`: dedca62, 55991f5). Both reports marked; both inbox entries of 2026-12-31 22:40 closed. Every task of the board is done; no task is left that a session may start without the user
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, needs-review, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: this commit's tree · red vitest before the fix · `UI_PORT=5174 python scripts/verify.py phase P10` → green (python) · `STACK=java UI_PORT=5174 python scripts/verify.py phase P10` → green · `scripts/probes/parity.py` not run in this session
+- Review: needs-review (PR #15 since 2027-01-01 05:25 UTC, round 7 to come; PR #16 since this commit; READY (self-check))
+- Next: (1) PR #15: label `reviewed`, or `needs-review` for 60 minutes with no review and CI green → merge (`gh api -X PUT repos/Dark417/3sequoia-drive/pulls/15/merge -f merge_method=merge`; unreviewed: label `review-pending`), merge `origin/main` into this lane, change the base of PR #16 to `main`. (2) The same for PR #16. (3) `needs-fixes` on either: fix first. Nothing else: do not start a new phase before the user answers card N1
+- Blocked: a new phase: waits for card N1 (user)
+- Watch out: after switching branches run `python scripts/gen_proto.py` again (payment.proto differs between P9 and P10). Cold container: `gen_proto.py` before `pip install -e "2python[dev]"`; Gradle: `./gradlew assemble testClasses bootJar --max-workers=1` in a retry loop (Maven 429)
+- For the user: cards N1 to N3 in `docs/proposals/After P10 Plan.md` (inbox): what comes after P10; recommended N1 = A (the free half of P8: Postgres + Redis, images), N2 = A (its new dependencies need your yes), N3 = A. The PC must push the tags `p9-done` and `p10-done` after the merges
+
+## 2026-12-31 23:24 · Fix #16 finding 1: in progress · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: in progress Fix #16 finding 1 (P2: the review form's `maxLength={1000}` counts UTF-16 units; the contract counts code points after dropping spaces at both ends). The P9 lane is merged in (a8ea3cb: Fix #15 round 6 finding 1). Steps: [ ] red vitest (`reviewTextFits`: 1000 emoji fit, 1001 do not, spaces at the ends do not count) · [ ] `Reviews.tsx`: no native limit, the form checks by the contract's rule and shows the `INVALID_REVIEW` text · [ ] phase P10 check on both stacks (the merge brought booking code) · [ ] report marked, PR #16 `needs-review`
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, needs-fixes, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: bf7c790 (before the merge a8ea3cb) · `python scripts/verify.py phase P10` → green on both stacks; nothing run on this lane yet in this session
+- Review: needs-fixes (1 P2)
+- Next: Fix #16 finding 1 as above
+- Blocked: a new phase: waits for card N1 (user)
+- Watch out: after switching branches run `python scripts/gen_proto.py` again (payment.proto differs between P9 and P10). Gradle in the cloud: warm with `./gradlew assemble testClasses bootJar --max-workers=1` in a retry loop (Maven 429)
+- For the user: cards N1 to N3 in `docs/proposals/After P10 Plan.md` (inbox): what comes after P10; recommended N1 = A, N2 = A (new dependencies need your yes), N3 = A
+
+## 2026-12-31 22:17 · Handoff: P10 done, PR #16 needs-review, After P10 Plan written · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: every task of the board is done (147 / 147). This run: P10-L1 (911abe2), P10-F1-T1 to F3-T2 ticked, `Fix #14: ListEntries pages` (ca5c0c3), the P9 lane merged in (576caad), P10-F6-T1 (bf7c790), and the proposal `docs/proposals/After P10 Plan.md` (docs only, this commit). No task is left that a session may start without the user
+- Branch: claude/p10-f1-reviews · PR: #16 (needs-review, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: bf7c790 (this commit adds docs only) · `python scripts/verify.py phase P10` → green on `STACK=python` and `STACK=java`, with the browser; `python scripts/probes/parity.py` → PARITY OK (417 steps). GitHub CI on bf7c790: still running when this was written
+- Review: needs-review (PR #16; READY (self-check))
+- Next: (1) PR #15 is `needs-review` since 2027-01-01 03:53 UTC: when it is `reviewed`, or after 60 minutes without a review and with green CI, merge it (`gh api -X PUT repos/Dark417/3sequoia-drive/pulls/15/merge -f merge_method=merge`; unreviewed: label `review-pending`), merge `origin/main` into this lane, change the base of PR #16 to `main`. (2) The same for PR #16 (`needs-review` since 2027-01-01 04:16 UTC). (3) `needs-fixes` on either: fix first. Nothing else: do not start a new phase before the user answers card N1
+- Blocked: a new phase: waits for card N1 (user)
+- Watch out: another cloud session works on `claude/p9-f1-listings` (Fix #15 round 5 finding 1): merge that lane in when it lands, do not fix it here. After switching branches run `python scripts/gen_proto.py` again (payment.proto differs between P9 and P10). Gradle in the cloud: Maven answers 429 often; warm with `./gradlew assemble testClasses --max-workers=1` in a retry loop before `STACK=java` checks
+- For the user: cards N1 to N3 in `docs/proposals/After P10 Plan.md` (inbox, top entry): what comes after P10; recommended N1 = A (the free half of P8: Postgres + Redis, images), N2 = A (its new dependencies need your yes), N3 = A. The PC must push the tags `p9-done` and `p10-done` after the merges
+
+## 2026-12-31 22:16 · P10-F6-T1: phase exit, P10 READY (self-check) · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: P10-F6-T1 done; every P10 task passes. In this run: P10-L1 (911abe2), P10-F1-T1 to F3-T2 ticked, `Fix #14: ListEntries pages` (ca5c0c3), `claude/p9-f1-listings` with Fix #15 round 5 merged in (576caad), P10 steps in `parity.py` and the ledger check with 1000 random amounts. P10: READY (self-check); PR #16 gets `needs-review` with this commit
+- Branch: claude/p10-f1-reviews · PR: #16 (needs-review, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: 576caad plus this commit (docs and the tick only after it) · `python scripts/verify.py phase P10` → green on `STACK=python` and `STACK=java`, with the browser; `python scripts/probes/parity.py` → PARITY OK (417 steps, 0 different, 0 not run); 2python unit 659 passed; 1java payment and booking tests green
+- Review: needs-review (PR #16; READY (self-check))
+- Next: (1) PR #15 is `needs-review` since 2027-01-01 03:53 UTC: `reviewed`, or 60 minutes without a review and green, then merge it (`gh api -X PUT repos/Dark417/3sequoia-drive/pulls/15/merge -f merge_method=merge`), label `review-pending` if unreviewed, merge `origin/main` into this lane and change the base of PR #16 to `main`. (2) The same for PR #16. (3) Last open line of inbox 2026-12-31 21:15: one proposal in `docs/proposals/` for what comes after P10 (P8 cloud is not approved), with cards, no code
+- Blocked: none
+- Watch out: another cloud session works on `claude/p9-f1-listings` (Fix #15 round 5 finding 1): merge that lane in when it lands, do not fix it here. After switching branches run `python scripts/gen_proto.py` again (payment.proto differs between P9 and P10). Gradle in the cloud: Maven answers 429 often; warm with `./gradlew assemble testClasses --max-workers=1` in a retry loop before `STACK=java` checks
+- For the user: P10 is built and green on both stacks; nothing to decide now. After the merges the PC (or the planning chat) must push the tags `p9-done` and `p10-done`: a cloud session cannot push tags
+
+## 2026-12-31 21:56 · WIP P10-F6-T1: parity 417 steps, 0 different; ledger check green on both stacks · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: in progress P10-F6-T1 (phase exit). Steps: [x] P10 steps in `scripts/probes/parity.py` (39 steps, answers read once on 2python: every success path and error code is reached) [x] ledger check with 1000 random amounts, both stacks green [x] `parity.py`: 417 steps, 0 different, 0 not run [ ] `verify.py phase P10` with the browser on both stacks (running) [ ] tick the task, PR #16 `needs-review`
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: this commit · `python scripts/probes/parity.py` → PARITY OK (417 steps); 2python `test_ledger.py` 17 passed; 1java `:payment-service:test` green. Full phase check: running
+- Review: n.a.
+- Next: `python scripts/verify.py phase P10` and `STACK=java python scripts/verify.py phase P10` (with the browser); green on both: set P10-F6-T1 passes, run `python3 scripts/task-board.py`, label PR #16 `needs-review` with the time in its body
+- Blocked: none
+- Watch out: another cloud session works on `claude/p9-f1-listings` (Fix #15 round 5 finding 1): merge that lane in when it lands, do not fix it here. After switching branches run `python scripts/gen_proto.py` again (payment.proto differs between P9 and P10). Gradle in the cloud: Maven answers 429 often; warm with `./gradlew assemble testClasses --max-workers=1` in a retry loop before `STACK=java` checks
+- For the user: none
+
+## 2026-12-31 21:52 · WIP P10-F6-T1: parity P10 steps and the ledger check written · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: in progress P10-F6-T1 (phase exit). Steps: [x] P10 steps in `scripts/probes/parity.py` (`review_steps`: 39 steps; written, first run going) [x] ledger check with 1000 random amounts written on both stacks (`test_earning_plus_fee_is_the_base_for_1000_random_amounts` green; `earningPlusFeeIsTheBaseFor1000RandomAmounts` not run yet) [ ] `parity.py` zero differences [ ] docs [ ] `verify.py phase P10` with the browser on both stacks [ ] PR #16 `needs-review`
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: this commit · 2python `tests/unit/test_ledger.py` 17 passed; nothing else run on this commit
+- Review: n.a.
+- Next: read the result of `python scripts/probes/parity.py` and fix what differs; `cd 1java && ./gradlew :payment-service:test --max-workers=1`; then docs and the full phase check
+- Blocked: none
+- Watch out: another cloud session works on `claude/p9-f1-listings` (Fix #15 round 5 finding 1): merge that lane in when it lands, do not fix it here. After switching branches run `python scripts/gen_proto.py` again (payment.proto differs between P9 and P10). Gradle in the cloud: Maven answers 429 often; warm with `./gradlew assemble testClasses --max-workers=1` in a retry loop before `STACK=java` checks
+- For the user: none
+
+## 2026-12-31 21:50 · P10-F6-T1: in progress · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: in progress P10-F6-T1 (phase exit). Steps: [ ] P10 steps in `scripts/probes/parity.py` (reviews, hide, ratings, guest rating, earnings) [ ] ledger check: 1000 random amounts, earning + fee = base, both stacks [ ] `parity.py` zero differences [ ] docs (Roadmap progress, README/AGENTS if commands change) [ ] `verify.py phase P10` with the browser on both stacks [ ] PR #16 `needs-review`
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: ca5c0c3 · `python scripts/verify.py phase P10 --api-only` green on both stacks (before this task)
+- Review: n.a.
+- Next: P10-F6-T1, the first open step
+- Blocked: none
+- Watch out: another cloud session works on `claude/p9-f1-listings` (Fix #15 round 5 finding 1): merge that lane in when it lands, do not fix it here. After switching branches run `python scripts/gen_proto.py` again (payment.proto differs between P9 and P10). Gradle in the cloud: Maven answers 429 often; warm with `./gradlew assemble testClasses --max-workers=1` in a retry loop before `STACK=java` checks
+- For the user: none
+
+## 2026-12-31 21:50 · Fix #14: ListEntries pages, both stacks · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: Fix #14 ListEntries pages done (card PR14-R8-1 = A; review of merged PR #14, finding 1 marked fixed in the report; inbox 2026-12-30 14:10 closed). Before it in this run: P10-L1 (911abe2) and P10-F1-T1 to P10-F3-T2 ticked. Left on this lane: P10-F6-T1 (phase exit)
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: this commit · `python scripts/verify.py phase P10 --api-only` → green on `STACK=python` and `STACK=java` (P0 to P10); 2python unit 656 passed; 1java payment and booking tests green. Browser tests not run in this run
+- Review: n.a.
+- Next: P10-F6-T1: P10 steps in `scripts/probes/parity.py` (reviews, ratings, earnings; zero differences), the ledger check with 1000 random amounts (earning + fee = base) on both stacks, docs; then `verify.py phase P10` with the browser on both stacks and `needs-review` on PR #16. Merge `claude/p9-f1-listings` in first when its Fix #15 has landed
+- Blocked: none
+- Watch out: another cloud session works on `claude/p9-f1-listings` (Fix #15 round 5 finding 1): merge that lane in when it lands, do not fix it here. After switching branches run `python scripts/gen_proto.py` again (payment.proto differs between P9 and P10). Gradle in the cloud: Maven answers 429 often; warm with `./gradlew assemble testClasses --max-workers=1` in a retry loop before `STACK=java` checks
+- For the user: none
+
+## 2026-12-31 21:38 · WIP Fix #14 ListEntries pages: both stacks written, unit tests green · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: in progress Fix #14: ListEntries pages (card PR14-R8-1 = A). Steps: [x] `payment.proto` (add-only) [x] 2python [x] 1java (`Ledger.entries` pages, `PaymentGrpcService.listEntries`, `PaymentClient.entries` reads every page, `FakePayments` pages; tests `theEntriesOfAReservationComeInPages`, `aLongPaymentHistoryIsShownWhole`) [ ] report marked, inbox 2026-12-30 14:10 closed [ ] phase P10 --api-only on both stacks (running)
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: this commit · 2python unit 656 passed; 1java `:payment-service:test :booking-service:test` green. Phase checks: running
+- Review: n.a.
+- Next: wait for `python scripts/verify.py phase P10 --api-only` on both stacks, mark the report `reports/review/Codex Review PR14 2026-12-30 Merged.md`, close the inbox entry; then P10-F6-T1
+- Blocked: none
+- Watch out: another cloud session works on `claude/p9-f1-listings` (Fix #15 round 5 finding 1): merge that lane in when it lands, do not fix it here. After switching branches run `python scripts/gen_proto.py` again (payment.proto differs between P9 and P10). Gradle in the cloud: Maven answers 429 often; warm with `./gradlew assemble testClasses --max-workers=1` in a retry loop before `STACK=java` checks
+- For the user: none
+
+## 2026-12-31 21:36 · WIP Fix #14 ListEntries pages: proto and 2python done · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: in progress Fix #14: ListEntries pages (card PR14-R8-1 = A). Steps: [x] `payment.proto`: `page_token`, `next_page_token` (add-only) [x] 2python: red tests (`test_the_entries_of_a_reservation_come_in_pages`, `test_a_long_payment_history_is_shown_whole`), `ledger.entries` pages, `PaymentClient.entries` reads every page within one timeout [ ] 1java the same (`Ledger.entries`, `PaymentGrpcService.listEntries`, `PaymentClient.entries`, `FakePayments`) [ ] report marked, inbox 2026-12-30 14:10 closed [ ] phase P10 --api-only on both stacks
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: this commit · 2python unit 656 passed; 1java does not page yet (it still answers the first 500, which the new proto allows)
+- Review: n.a.
+- Next: 1java half of Fix #14: ListEntries pages; then the report and both phase checks; then P10-F6-T1
+- Blocked: none
+- Watch out: another cloud session works on `claude/p9-f1-listings` (Fix #15 round 5 finding 1): merge that lane in when it lands, do not fix it here. After switching branches run `python scripts/gen_proto.py` again (payment.proto differs between P9 and P10). Gradle in the cloud: Maven answers 429 often; warm with `./gradlew assemble testClasses --max-workers=1` in a retry loop before `STACK=java` checks
+- For the user: none
+
+## 2026-12-31 21:34 · Fix #14 ListEntries pages: in progress · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: in progress Fix #14: ListEntries pages (card PR14-R8-1 = A; review of merged PR #14, finding 1). Steps: [ ] `payment.proto`: `page_token`, `next_page_token` (add-only) [ ] 2python red test, ledger page, booking reads every page [ ] 1java the same [ ] report marked, inbox 2026-12-30 14:10 closed [ ] phase P10 --api-only on both stacks
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: 4277199 · nothing new run yet (start mark); before it: phase P10 --api-only green on both stacks
+- Review: n.a.
+- Next: Fix #14: ListEntries pages, the first open step; then P10-F6-T1
+- Blocked: none
+- Watch out: another cloud session works on `claude/p9-f1-listings` (Fix #15 round 5 finding 1): merge that lane in when it lands, do not fix it here. After switching branches run `python scripts/gen_proto.py` again (payment.proto differs between P9 and P10). Gradle in the cloud: Maven answers 429 often; warm with `./gradlew assemble testClasses --max-workers=1` in a retry loop before `STACK=java` checks
+- For the user: none
+
+## 2026-12-31 21:33 · P10-L1: the hold ends at the return, both stacks · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: P10-L1 done (card = A): `returnVehicle` releases the fleet hold at once; a one-way hold goes after `MoveVehicle`. The six review and rating tasks (P10-F1-T1 to F3-T2) have green checks now and are ticked in the next commits
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: this commit · `python scripts/verify.py phase P10 --api-only` → green on `STACK=python` and `STACK=java` (P0 to P10; P10: 22 passed, P7: 57 passed); 2python unit 654 passed; 1java `:booking-service:test` green. Browser tests not run
+- Review: n.a.
+- Next: tick P10-F1-T1 to P10-F3-T2; then `Fix #14: ListEntries pages` (card PR14-R8-1 = A) on both stacks; then P10-F6-T1
+- Blocked: none
+- Watch out: another cloud session works on `claude/p9-f1-listings` (Fix #15 round 5 finding 1): merge that lane in when it lands, do not fix it here. After switching branches run `python scripts/gen_proto.py` again (payment.proto differs between P9 and P10). Gradle in the cloud: Maven answers 429 often; warm with `./gradlew assemble testClasses --max-workers=1` in a retry loop before `STACK=java` checks
+- For the user: none
+
+## 2026-12-31 21:20 · WIP P10-L1: 2python done, 1java written · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: in progress P10-L1 (card = A). Steps: [x] read the return path [x] red unit tests 2python (`test_a_returned_vehicle_can_be_booked_again_at_once`, `test_a_move_that_got_lost...`) [x] fix 2python: `returnVehicle` releases the hold of a round trip at once (`schema.py`), a one-way hold goes after `MoveVehicle` (`pending.py`) [x] 1java written the same way (`BookingFetchers.java`, `Pending.java`) with its two tests [ ] 1java tests run (Maven answers 429, retrying) [ ] `STACK=java` phase P10 [ ] decisions row, tasks F1 to F3 unblocked
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: this commit · 2python unit 654 passed; `python scripts/verify.py phase P10 --api-only` → green (P0 to P10, P10: 22 passed). 1java: not run yet
+- Review: n.a.
+- Next: `cd 1java && ./gradlew :booking-service:test --max-workers=1` (retry on 429), then `STACK=java python scripts/verify.py phase P10 --api-only`; then finish P10-L1 (decisions, tasks.json, task board)
+- Blocked: none
+- Watch out: another cloud session works on `claude/p9-f1-listings` (Fix #15 round 5 finding 1): merge that lane in when it lands. After switching branches run `python scripts/gen_proto.py` again (payment.proto differs between P9 and P10)
+- For the user: none
+
+## 2026-12-31 21:05 · P10-L1: in progress · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: in progress P10-L1 (card = A: at the return, booking ends the fleet hold at the return time). Steps: [ ] read how `returnVehicle` keeps the hold (PR14-R2-1) on both stacks [ ] red unit test 2python [ ] fix 2python [ ] the same on 1java [ ] P7 `test_six_returns_at_the_same_time_move_the_vehicle_once` and P10 review tests green on both stacks [ ] decisions row, tasks F1 to F3 unblocked
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: f2666b1 · nothing run yet (start mark)
+- Review: n.a.
+- Next: P10-L1, the first open step above; then P10-F1-T1/T2, F2-T1/T2, F3-T1/T2, `Fix #14: ListEntries pages`, P10-F6-T1
+- Blocked: none
+- Watch out: another cloud session works on `claude/p9-f1-listings` (Fix #15 round 5 finding 1, start mark 38b2ae3): merge that lane in when it lands, do not fix it here. Gradle in the cloud: retry on Maven 429
+- For the user: none
+
+## 2026-12-31 21:15 · Planner commit: cards P10-L1, P10-L2, PR14-R8-1 = A; locked P10 test edited · Claude planning chat (cloud container, linked to the PC)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: the user answered every card; the surrogate case of `tests/acceptance/P10/test_reviews_api.py` is its own test now and sends bytes. No service code changed
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: the test file compiles; not run (needs P10-L1 and the live stack)
+- Review: n.a.
+- Next: the open inbox entry of 2026-12-31 21:15, first P10-L1 on both stacks
+- Blocked: none
+- Watch out: Gradle in the cloud: retry on Maven 429; run one P10 test file with a scratch script that uses verify.fresh_databases, start_stack, seed_staff, seed_admin
+- For the user: none
+
+## 2026-12-30 15:00 · Handoff: review of merged PR #14 verified (card PR14-R8-1); every task waits on the user · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): reviews, ratings, earnings on both stacks; first the PC review of merged PR #14
+- Status: session handed off. This session: INBOX 2026-12-30 14:10 (Codex review of merged PR #14, 1 P2) verified in the code on both stacks; the fix needs an add-only field in `payment.proto`, so decision card PR14-R8-1 is written and the finding marked `needs the user`. No code changed
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: ad09e3a · `STACK=java UI_PORT=5174 python scripts/verify.py` → green (no code since) · P10 API tests: java and python 16 of 22, the same 6 red (cards P10-L1, P10-L2)
+- Review: n.a. (P10 lane); PR #14 reviewed after the merge (1 P2, card PR14-R8-1); PR #15 needs-fixes
+- Next: after the user answers in INBOX: P10-L1 (end the hold at the return, both stacks) and P10-L2, then P10-F1-T1/T2, F2-T1/T2, F3-T1/T2 pass on both stacks; PR14-R8-1 = A: `Fix #14: ListEntries pages` on both stacks; PR15-R5-1 = A: Fix #15 round 5, label PR #15 needs-review; then P10-F6-T1 (phase exit)
+- Blocked: P10-F1-T1, F1-T2 (cards P10-L1, P10-L2); P10-F2-T1, F2-T2, F3-T1, F3-T2 (card P10-L1); P10-F6-T1 (depends on all); Fix #14 finding 1 (card PR14-R8-1); Fix #15 round 5 (card PR15-R5-1); tag p7-done (cloud cannot push tags)
+- Watch out: Gradle in the cloud: retry on Maven 429; run one P10 test file with a scratch script that uses verify.fresh_databases, start_stack, seed_staff, seed_admin
+- For the user: answer cards P10-L1 (holds back F1 to F3 on both stacks), P10-L2, PR14-R8-1, PR15-R5-1, PR14-R2-2 in INBOX (all recommended A); tag `p7-done` at 83a3cc1
+
+## 2026-12-30 13:45 · Handoff: java twins level with 2python; every P10 task waits on the user · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): reviews, ratings, earnings on both stacks
+- Status: session handed off. This session: P10-F1-T2, F2-T2, F3-T2 written (WIP, blocked like their 2python twins); every P10 task left is blocked or depends on a blocked one
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: ad09e3a · `STACK=java UI_PORT=5174 python scripts/verify.py` → green · java `tests/acceptance/P9` API and browser, `tests/acceptance/P10/` browser → green · P10 API tests: java and python 16 of 22, the same 6 red (cards P10-L1, P10-L2)
+- Review: n.a. (P10 lane); PR #14 review-pending; PR #15 needs-fixes
+- Next: after the user answers INBOX 2026-12-30 10:05: P10-L1 (end the hold at the return, both stacks) and P10-L2, then P10-F1-T1/T2, F2-T1/T2, F3-T1/T2 pass on both stacks; then P10-F6-T1 (phase exit). PR15-R5-1 answered: Fix #15 round 5, label PR #15 needs-review
+- Blocked: P10-F1-T1, F1-T2 (cards P10-L1, P10-L2); P10-F2-T1, F2-T2, F3-T1, F3-T2 (card P10-L1); P10-F6-T1 (depends on all); Fix #15 round 5 (card PR15-R5-1); tag p7-done (cloud cannot push tags)
+- Watch out: Gradle in the cloud: retry on Maven 429; run one P10 test file with a scratch script that uses verify.fresh_databases, start_stack, seed_staff, seed_admin
+- For the user: answer card P10-L1 (it holds back F1, F2, F3 on both stacks; recommended A), and P10-L2, PR15-R5-1, PR14-R2-2 (all recommended A) in INBOX; tag `p7-done` at 83a3cc1
+
+## 2026-12-30 13:20 · WIP P10-F3-T2: 1java guest rating for the host (red only where 2python is) · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): P10-F3-T2 1java Reservation.customerRating
+- Status: WIP P10-F3-T2 (blocked like F3-T1). Steps: [x] `Reviews.customerRatings` (one GROUP BY, the role as a parameter) [x] `RatingsLoader.Customers` and the fetcher (host of the reservation only) [x] unit test in BookingFetchersTest [x] P10 API tests `STACK=java`: 16 of 22, the same 16 as 2python. The java twins F1-T2, F2-T2, F3-T2 are now level with 2python
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: this commit · `./gradlew :booking-service:test` → green (78 in BookingFetchersTest) · P10 API tests: java and python 16 pass / the same 6 red (cards P10-L1, P10-L2)
+- Review: n.a. (P10 lane); PR #14 review-pending; PR #15 needs-fixes
+- Next: regression check `STACK=java UI_PORT=5174 python scripts/verify.py` and the P10 browser test on java; then every P10 task waits on the user (cards P10-L1, P10-L2); after the answers: P10-L1 in both stacks, then F1 to F3 pass on both, then P10-F6-T1
+- Blocked: P10-F1-T1, F1-T2 (cards P10-L1, P10-L2); P10-F2-T1, F2-T2, P10-F3-T1, F3-T2 (card P10-L1); P10-F6-T1 (depends on all); Fix #15 round 5 (card PR15-R5-1); tag p7-done (cloud cannot push tags)
+- Watch out: Gradle in the cloud: retry on Maven 429; run one P10 test file with a scratch script that uses verify.fresh_databases, start_stack, seed_staff, seed_admin
+- For the user: answer card P10-L1 (recommended A), and P10-L2, PR15-R5-1, PR14-R2-2 (all recommended A) in INBOX; tag `p7-done` at 83a3cc1
+
+## 2026-12-30 13:05 · WIP P10-F2-T2: 1java Vehicle rating, reviewCount, reviews (red only where 2python is) · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): P10-F2-T2 1java ratings on Vehicle
+- Status: WIP P10-F2-T2 (blocked like F2-T1). Steps: [x] `Reviews.ratings` one GROUP BY, `ofVehicle` pages [x] `RatingsLoader` and the Vehicle fetchers [x] unit tests in BookingFetchersTest (one ratings call for 20 vehicles, half-up average, pages) [x] P10 API tests `STACK=java`: 16 of 22, the same 16 as 2python
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: this commit · `./gradlew :booking-service:test` → green · P10 API tests: java 16 pass / 6 red, python 16 / 6, the same six (cards P10-L1, P10-L2; java's guest rating test also needs P10-F3-T2)
+- Review: n.a. (P10 lane); PR #14 review-pending; PR #15 needs-fixes
+- Next: P10-F3-T2 (1java Reservation.customerRating for the host of the reservation, one GROUP BY), the twin of 2python's WIP F3-T1
+- Blocked: P10-F1-T1, F1-T2 (cards P10-L1, P10-L2); P10-F2-T1, F2-T2, P10-F3-T1 (card P10-L1); P10-F6-T1 (depends on all); Fix #15 round 5 (card PR15-R5-1); tag p7-done (cloud cannot push tags)
+- Watch out: Gradle in the cloud: retry on Maven 429; run one P10 test file with a scratch script that uses verify.fresh_databases, start_stack, seed_staff, seed_admin
+- For the user: answer card P10-L1 (recommended A), and P10-L2, PR15-R5-1, PR14-R2-2 (all recommended A) in INBOX; tag `p7-done` at 83a3cc1
+
+## 2026-12-30 12:45 · WIP P10-F1-T2: 1java reviews (red only where 2python is) · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): P10-F1-T2 1java submitReview, hideReview, myReview, reviews
+- Status: WIP P10-F1-T2 (blocked like F1-T1). Steps: [x] table `reviews` in schema.sql [x] `ReviewRow`, `Reviews.java` [x] submitReview, hideReview, Reservation.myReview / reviews [x] `ReviewsTest` (2python's vectors) [x] P10 API tests `STACK=java`: 11 of 22 pass, every F1 test that passes on 2python passes here
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: this commit · `./gradlew :booking-service:test` → green · P10 API tests: java 11 pass / 11 red, python 16 pass / 6 red (cards P10-L1, P10-L2); java's 5 more red need Vehicle rating fields (P10-F2-T2)
+- Review: n.a. (P10 lane); PR #14 review-pending; PR #15 needs-fixes
+- Next: P10-F2-T2 (1java Vehicle rating, reviewCount, reviews pages: one GROUP BY), the twin of 2python's WIP F2-T1
+- Blocked: P10-F1-T1, F1-T2 (cards P10-L1, P10-L2); P10-F2-T1, P10-F3-T1 (card P10-L1); P10-F6-T1 (depends on all); Fix #15 round 5 (card PR15-R5-1); tag p7-done (cloud cannot push tags)
+- Watch out: Gradle in the cloud: retry on Maven 429 (four 90 s waits this run); run one P10 test file with a scratch script that uses verify.fresh_databases, start_stack, seed_staff, seed_admin
+- For the user: answer card P10-L1 (recommended A), and P10-L2, PR15-R5-1, PR14-R2-2 (all recommended A) in INBOX; tag `p7-done` at 83a3cc1
+
+## 2026-12-30 12:20 · in progress P10-F1-T2 (WIP checkpoint) · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): P10-F1-T2 1java submitReview, hideReview, myReview, reviews (the twin of 2python P10-F1-T1; its code does not depend on cards P10-L1 / P10-L2, which only change returnVehicle or locked tests)
+- Status: in progress P10-F1-T2. Steps: [x] table `reviews` in schema.sql (same DDL as 2python) [x] `Reviews.java` (clean text, window, isPublic) [x] submitReview, hideReview, Reservation.myReview / reviews in BookingFetchers [x] unit test (written, not run) [ ] P10 F1 tests with `STACK=java`: the same 7 as 2python pass
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: not built yet: Gradle gets 429 from Maven Central in this cold container (retrying)
+- Review: n.a. (P10 lane); PR #14 review-pending; PR #15 needs-fixes
+- Next: P10-F1-T2 as above
+- Blocked: P10-F1-T1 (cards P10-L1, P10-L2); P10-F2-T1, P10-F3-T1 (card P10-L1); P10-F6-T1 (depends on all); Fix #15 round 5 (card PR15-R5-1); tag p7-done (cloud cannot push tags)
+- Watch out: Gradle in the cloud: retry on Maven 429; the check stays red on the same locked tests as 2python (cards P10-L1, P10-L2), so the task ends as WIP, not passes
+- For the user: answer card P10-L1 (recommended A), and P10-L2, PR15-R5-1, PR14-R2-2 (all recommended A) in INBOX 2026-12-30 10:05 and 2026-12-29 23:45 / 23:40; tag `p7-done` at 83a3cc1
+
+
+## 2026-12-30 12:05 · in progress P10-F1-T2 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): P10-F1-T2 1java submitReview, hideReview, myReview, reviews (the twin of 2python P10-F1-T1; its code does not depend on cards P10-L1 / P10-L2, which only change returnVehicle or locked tests)
+- Status: in progress P10-F1-T2. Steps: [ ] table `reviews` in schema.sql (same DDL as 2python) [ ] `Reviews.java` (clean text, window, isPublic) [ ] submitReview, hideReview, Reservation.myReview / reviews in BookingFetchers [ ] unit test [ ] P10 F1 tests with `STACK=java`: the same 7 as 2python pass
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: da98728 · `UI_PORT=5174 python scripts/verify.py phase P9` → green (python and java, previous session)
+- Review: n.a. (P10 lane); PR #14 review-pending; PR #15 needs-fixes
+- Next: P10-F1-T2 as above
+- Blocked: P10-F1-T1 (cards P10-L1, P10-L2); P10-F2-T1, P10-F3-T1 (card P10-L1); P10-F6-T1 (depends on all); Fix #15 round 5 (card PR15-R5-1); tag p7-done (cloud cannot push tags)
+- Watch out: Gradle in the cloud: retry on Maven 429; the check stays red on the same locked tests as 2python (cards P10-L1, P10-L2), so the task ends as WIP, not passes
+- For the user: answer card P10-L1 (recommended A), and P10-L2, PR15-R5-1, PR14-R2-2 (all recommended A) in INBOX 2026-12-30 10:05 and 2026-12-29 23:45 / 23:40; tag `p7-done` at 83a3cc1
+
+## 2026-12-30 12:25 · P10-F5-T2: ui-web earnings page (handoff: every other P10 task is blocked) · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): P10-F5-T2 ui-web earnings page
+- Status: done P10-F5-T2; session handed off. This session: P10-F4-T1, F4-T2, F5-T1, F5-T2 done; P10-F2-T1 and F3-T1 written, each red only on a locked test that books a just-returned vehicle again (card P10-L1)
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: this commit · `UI_PORT=5174 python scripts/verify.py phase P9` → green, browser included, python and `STACK=java` · P10 browser test → green (python) · P10 API tests (python) → 18 of 22 pass; red: 3 on card P10-L1, 1 on card P10-L2
+- Review: n.a. (P10 lane); PR #14 review-pending; PR #15 needs-fixes
+- Next: after the user answers INBOX 2026-12-30 10:05: do P10-L1 (end the hold at the return, both stacks) and P10-L2, then P10-F1-T1, F2-T1, F3-T1 pass; then the java twins P10-F1-T2, F2-T2, F3-T2; then P10-F6-T1 (phase exit)
+- Blocked: P10-F1-T1 (cards P10-L1, P10-L2); P10-F2-T1, P10-F3-T1 (card P10-L1); P10-F1-T2, F2-T2, F3-T2 (depend on them); P10-F6-T1 (depends on all); Fix #15 round 5 (card PR15-R5-1); tag p7-done (cloud cannot push tags)
+- Watch out: Gradle in the cloud: retry on Maven 429; 1java answers Vehicle rating fields null and Reservation.reviews [] until F1-T2 / F2-T2 (decision 2026-12-30)
+- For the user: answer card P10-L1 (it holds back F1, F2, F3; recommended A), and P10-L2, PR15-R5-1, PR14-R2-2 (all recommended A) in INBOX; tag `p7-done` at 83a3cc1
+
+## 2026-12-30 12:00 · in progress P10-F5-T2 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): P10-F5-T2 ui-web earnings page
+- Status: in progress P10-F5-T2. Steps: [ ] `EarningsPage.tsx` (rows newest first, base, fee, net; per-month sums; total) [ ] `nav-earnings` and `#/earnings` (signed in) [ ] unit test of the month sums [ ] P10 browser test, both stacks
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: 6b4125d · ui-web typecheck and vitest → green
+- Review: n.a. (P10 lane); PR #14 review-pending; PR #15 needs-fixes
+- Next: P10-F5-T2 as above; then hand off (every other P10 task is blocked or depends on a blocked one)
+- Blocked: P10-F1-T1 (cards P10-L1, P10-L2); P10-F2-T1, P10-F3-T1 (card P10-L1); P10-F1-T2, F2-T2, F3-T2 (depend on them); Fix #15 round 5 (card PR15-R5-1); tag p7-done
+- Watch out: Gradle in the cloud: retry on Maven 429
+- For the user: card P10-L1 holds back F1, F2 and F3 (recommended A); cards P10-L2, PR15-R5-1, PR14-R2-2 (all recommended A) in INBOX; tag `p7-done` at 83a3cc1
+
+## 2026-12-30 11:55 · P10-F5-T1: ui-web reviews and ratings · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): P10-F5-T1 ui-web reviews and ratings
+- Status: done P10-F5-T1. Steps: [x] `Reviews.tsx` (form, waiting text, public reviews) [x] Trips and Host pages (guest rating) [x] vehicle rating on cards and the detail page [x] unit tests of the formats [x] P10 browser test green up to the earnings part (P10-F5-T2)
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: this commit · `npm run typecheck` and `npx vitest run` (ui-web) → green, 43 tests · `tests/acceptance/P10/reviews.acceptance.spec.ts` (python stack) → every step before `nav-earnings` passes
+- Review: n.a. (P10 lane); PR #14 review-pending; PR #15 needs-fixes
+- Next: P10-F5-T2 (ui-web earnings page: `nav-earnings`, `#/earnings`, rows and total)
+- Blocked: P10-F1-T1 (cards P10-L1, P10-L2); P10-F2-T1, P10-F3-T1 (card P10-L1); P10-F1-T2, F2-T2, F3-T2 (depend on them); Fix #15 round 5 (card PR15-R5-1); tag p7-done
+- Watch out: Gradle in the cloud: retry on Maven 429
+- For the user: card P10-L1 holds back F1, F2 and F3 (recommended A); cards P10-L2, PR15-R5-1, PR14-R2-2 (all recommended A) in INBOX; tag `p7-done` at 83a3cc1
+
+## 2026-12-30 11:40 · in progress P10-F5-T1 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): P10-F5-T1 ui-web reviews and ratings
+- Status: in progress P10-F5-T1. Steps: [ ] `Reviews.tsx` (form, waiting text, public reviews) [ ] Trips and Host pages (guest rating) [ ] vehicle rating on cards and the detail page (`New` when none) [ ] unit test of the formats [ ] P10 browser test up to the earnings part (F5-T2)
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: 225920d · `STACK=java UI_PORT=5174 python scripts/verify.py` → green
+- Review: n.a. (P10 lane); PR #14 review-pending; PR #15 needs-fixes
+- Next: P10-F5-T1 as above; then P10-F5-T2 (earnings page)
+- Blocked: P10-F1-T1 (cards P10-L1, P10-L2); P10-F2-T1, P10-F3-T1 (card P10-L1); P10-F1-T2, F2-T2, F3-T2 (depend on them); Fix #15 round 5 (card PR15-R5-1); tag p7-done
+- Watch out: Gradle in the cloud: retry on Maven 429
+- For the user: card P10-L1 holds back F1, F2 and F3 (recommended A); cards P10-L2, PR15-R5-1, PR14-R2-2 (all recommended A) in INBOX; tag `p7-done` at 83a3cc1
+
+## 2026-12-30 11:35 · P10-F4-T2: 1java host earnings in the ledger · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): P10-F4-T2 1java host earnings, the same as 2python
+- Status: done P10-F4-T2. Steps: [x] payment-service `host_id` (schema.sql, PaymentStartup for an old ledger, index), Capture writes `:fee` and `:host`, replay and clash rules, ListHostEarnings, PLATFORM_FEE_PERCENT [x] booking: host share on capture, `hostEarnings`, payments hide the two kinds [x] LedgerTest +6 [x] F4 acceptance 4 of 4 with STACK=java
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: this commit · `STACK=java UI_PORT=5174 python scripts/verify.py` → green · `STACK=java ... verify.py phase P9 --api-only` → green · `./gradlew :payment-service:test` 19/19, `:booking-service:test` 927/927
+- Review: n.a. (P10 lane); PR #14 review-pending; PR #15 needs-fixes
+- Next: P10-F5-T1 (ui-web reviews and ratings; its browser tests may need trips on one vehicle = card P10-L1); the java twins of F1 to F3 wait on F1-T1
+- Blocked: P10-F1-T1 (cards P10-L1, P10-L2); P10-F2-T1, P10-F3-T1 (card P10-L1); P10-F1-T2, F2-T2, F3-T2 (depend on the python tasks); Fix #15 round 5 (card PR15-R5-1); tag p7-done (cloud cannot push tags)
+- Watch out: Gradle in the cloud: retry on Maven 429 (test and bootJar resolve more jars than compileJava); `PaymentStartup` makes the host index, not schema.sql
+- For the user: card P10-L1 holds back F1, F2 and F3 (recommended A); cards P10-L2, PR15-R5-1, PR14-R2-2 (all recommended A) in INBOX; tag `p7-done` at 83a3cc1
+
+## 2026-12-30 11:00 · in progress P10-F4-T2 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): P10-F4-T2 1java host earnings, the same as 2python
+- Status: in progress P10-F4-T2. Steps: [ ] payment-service: `host_id` column, Capture writes `:fee` and `:host`, replay and clash rules, ListHostEarnings, PLATFORM_FEE_PERCENT [ ] booking: host share on capture, `hostEarnings`, payments hide the two kinds [ ] Java unit tests [ ] F4 acceptance tests with STACK=java
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: 3e67670 · `UI_PORT=5174 python scripts/verify.py` → green (python)
+- Review: n.a. (P10 lane); PR #14 review-pending; PR #15 needs-fixes
+- Next: P10-F4-T2 as above; then P10-F5-T1 (ui-web reviews and ratings)
+- Blocked: P10-F1-T1 (cards P10-L1, P10-L2); P10-F2-T1, P10-F3-T1 (card P10-L1); Fix #15 round 5 (card PR15-R5-1); tag p7-done (cloud cannot push tags)
+- Watch out: cold container: warm Gradle with `--max-workers=1`, again after a 429 from Maven Central
+- For the user: card P10-L1 holds back F1, F2 and F3 (recommended A); cards P10-L2, PR15-R5-1, PR14-R2-2 (all recommended A) in INBOX; tag `p7-done` at 83a3cc1
+
+## 2026-12-30 10:55 · P10-F4-T1: 2python host earnings in the ledger · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): P10-F4-T1 2python host earnings in the ledger
+- Status: done P10-F4-T1. Steps: [x] payment-service `host_id` column, Capture writes `:fee` and `:host` in its transaction (PLATFORM_FEE_PERCENT, default 20), replay and key-clash rules, ListHostEarnings [x] booking sends host and share base, `hostEarnings`, payments hide the two rows [x] unit tests [x] F4 acceptance tests 4 of 4
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: this commit · `UI_PORT=5174 python scripts/verify.py` → green · `UI_PORT=5174 python scripts/verify.py phase P9 --api-only` → green · F4 tests of `tests/acceptance/P10/test_reviews_api.py` → 4 passed
+- Review: n.a. (P10 lane); PR #14 review-pending; PR #15 needs-fixes
+- Next: P10-F4-T2 (1java host earnings, the same); then P10-F5-T2 (ui-web earnings page); the java twins of F1 to F3 wait on F1-T1
+- Blocked: P10-F1-T1 (cards P10-L1, P10-L2); P10-F2-T1, P10-F3-T1 (card P10-L1); Fix #15 round 5 (card PR15-R5-1); tag p7-done (cloud cannot push tags)
+- Watch out: cold container: `scripts/gen_proto.py` before `pip install -e 2python`, and `cd ui-web && npm install`; Java: warm Gradle with `--max-workers=1`
+- For the user: card P10-L1 holds back F1, F2 and F3 (recommended A); cards P10-L2, PR15-R5-1, PR14-R2-2 (all recommended A) in INBOX; tag `p7-done` at 83a3cc1
+
+## 2026-12-30 10:30 · in progress P10-F4-T1 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): P10-F4-T1 2python host earnings in the ledger
+- Status: in progress P10-F4-T1. Steps: [ ] payment-service: `host_id` column, Capture writes `:host` and `:fee` in its transaction (PLATFORM_FEE_PERCENT, default 20), replay and key-clash rules, ListHostEarnings [ ] booking: Capture sends host_id and share base (subtotal + late fee), `hostEarnings`, payments hide the two rows [ ] unit tests [ ] F4 acceptance tests
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: b09046c · `python scripts/verify.py logic` → green · `verify.py --api-only` → green
+- Review: n.a. (P10 lane); PR #14 review-pending; PR #15 needs-fixes
+- Next: P10-F4-T1 as above; then P10-F1-T2 / F2-T2 / F3-T2 / F4-T2 (1java)
+- Blocked: P10-F1-T1 (cards P10-L1, P10-L2); P10-F2-T1, P10-F3-T1 (card P10-L1); Fix #15 round 5 (card PR15-R5-1); tag p7-done (cloud cannot push tags)
+- Watch out: cold container: `scripts/gen_proto.py` before `pip install -e 2python`, and `cd ui-web && npm install`
+- For the user: card P10-L1 holds back F1, F2 and F3 (recommended A); cards P10-L2, PR15-R5-1, PR14-R2-2 (all recommended A) in INBOX; tag `p7-done` at 83a3cc1
+
+## 2026-12-30 10:25 · WIP P10-F3-T1: 2python guest rating written; its test waits on card P10-L1 at the last step · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): P10-F3-T1 2python guest rating for the host who got the request
+- Status: blocked P10-F3-T1. Steps: [x] SQL public rule takes the side (`reviews._public_review`) [x] `Reservation.customerRating` for the host of this reservation only, one GROUP BY per request [x] unit test (6 host rows, 1 query) [ ] F3 acceptance test: green up to its last step, which books the just-returned vehicle again = card P10-L1
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: this commit · `python scripts/verify.py logic` → green · `UI_PORT=5174 python scripts/verify.py --api-only` → green · F3 test red at `booked(fresh, v)` (VEHICLE_UNAVAILABLE)
+- Review: n.a. (P10 lane); PR #14 review-pending; PR #15 needs-fixes
+- Next: P10-F4-T1 (2python host earnings in the ledger, tier hard)
+- Blocked: P10-F1-T1 (cards P10-L1, P10-L2); P10-F2-T1, P10-F3-T1 (card P10-L1); Fix #15 round 5 (card PR15-R5-1); tag p7-done (cloud cannot push tags)
+- Watch out: cold container: `scripts/gen_proto.py` before `pip install -e 2python`, and `cd ui-web && npm install`; rating loaders live in the request context
+- For the user: card P10-L1 now holds back F1, F2 and F3 (recommended A); cards P10-L2, PR15-R5-1, PR14-R2-2 (all recommended A) in INBOX; tag `p7-done` at 83a3cc1
+
+## 2026-12-30 10:15 · in progress P10-F3-T1 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): P10-F3-T1 2python guest rating for the host who got the request
+- Status: in progress P10-F3-T1. Steps: [ ] `reviews` SQL rule generalised to both sides [ ] `Reservation.customerRating` (host of this reservation only; one GROUP BY per request through a loader) [ ] unit test [ ] F3 acceptance test
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: 6895a8c · `python scripts/verify.py logic` → green · `verify.py phase P9 --api-only` → green
+- Review: n.a. (P10 lane); PR #14 review-pending; PR #15 needs-fixes
+- Next: P10-F3-T1 as above; then P10-F4-T1 (host earnings, tier hard)
+- Blocked: P10-F1-T1 (cards P10-L1, P10-L2); P10-F2-T1 (card P10-L1); Fix #15 round 5 (card PR15-R5-1); tag p7-done (cloud cannot push tags)
+- Watch out: cold container: `scripts/gen_proto.py` before `pip install -e 2python`, and `cd ui-web && npm install`
+- For the user: cards P10-L1, P10-L2, PR15-R5-1, PR14-R2-2 (all recommended A) in INBOX; tag `p7-done` at 83a3cc1
+
+## 2026-12-30 10:10 · WIP P10-F2-T1: 2python ratings on Vehicle written; one F2 test waits on card P10-L1 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): P10-F2-T1 2python ratings on Vehicle
+- Status: blocked P10-F2-T1. Steps: [x] `reviews.ratings()` one GROUP BY over public customer reviews [x] per-request DataLoader for `Vehicle.rating` / `reviewCount` [x] `Vehicle.reviews(first, after)` keyset pages [x] unit test counts 1 SELECT for 20 vehicles, pages on rows [ ] F2 acceptance: 3 of 4 pass; `test_reviews_come_newest_first_in_pages` needs three trips on one vehicle = card P10-L1
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: this commit · `python scripts/verify.py logic` → green · `UI_PORT=5174 python scripts/verify.py --api-only` → green · `UI_PORT=5174 python scripts/verify.py phase P9 --api-only` → green · `tests/acceptance/P10/test_reviews_api.py` → 13 passed, 9 red (all P10-L1, P10-L2, or F3/F4 not written yet)
+- Review: n.a. (P10 lane); PR #14 review-pending; PR #15 needs-fixes
+- Next: P10-F3-T1 (2python guest rating, `Reservation.customerRating`); after P10-L1 / P10-L2 are answered: do them, then P10-F1-T1 and P10-F2-T1 pass
+- Blocked: P10-F1-T1 (cards P10-L1, P10-L2); P10-F2-T1 (card P10-L1); Fix #15 round 5 (card PR15-R5-1); tag p7-done (cloud cannot push tags)
+- Watch out: cold container: `scripts/gen_proto.py` before `pip install -e 2python`, and `cd ui-web && npm install` or the stack waits 30 s for vite; the ratings loader lives in the request context: a test that reuses a context dict reuses its cached ratings
+- For the user: cards P10-L1, P10-L2, PR15-R5-1, PR14-R2-2 (all recommended A) in INBOX; tag `p7-done` at 83a3cc1
+
+## 2026-12-30 10:00 · in progress P10-F2-T1 · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): P10-F2-T1 2python ratings on Vehicle (one GROUP BY for many vehicles)
+- Status: in progress P10-F2-T1. Steps: [ ] `reviews.ratings()` one GROUP BY over public customer reviews [ ] a per-request DataLoader for `Vehicle.rating` / `reviewCount` [ ] `Vehicle.reviews(first, after)` pages [ ] unit test counts queries [ ] F2 tests of `tests/acceptance/P10/test_reviews_api.py`
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: not yet (start mark) · last: 6fd644a `python scripts/verify.py logic` → green
+- Review: n.a. (P10 lane); PR #14 review-pending; PR #15 needs-fixes
+- Next: P10-F2-T1 as above; then P10-F3-T1 (guest rating)
+- Blocked: P10-F1-T1 (cards P10-L1, P10-L2); Fix #15 round 5 (card PR15-R5-1); tag p7-done (cloud cannot push tags)
+- Watch out: cold container: `scripts/gen_proto.py` before `pip install -e 2python`
+- For the user: cards P10-L1, P10-L2, PR15-R5-1, PR14-R2-2 (all recommended A) in INBOX; tag `p7-done` at 83a3cc1
+
+## 2026-12-30 10:20 · WIP P10-F1-T1: 2python reviews written, blocked on cards P10-L1 and P10-L2 (handoff) · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): P10-F1-T1 2python submitReview, double blind
+- Status: blocked P10-F1-T1. Steps: [x] table `reviews` (unique per side), `booking_service/reviews.py` (text rule, `is_public`), `submitReview`, `hideReview` (ADMIN, `is_admin` in the context), `Reservation.myReview` / `reviews` [x] unit `2python/tests/unit/test_reviews.py` [x] F1 tests: 7 pass [ ] the rest: cards P10-L1 (second trip on a returned vehicle is VEHICLE_UNAVAILABLE) and P10-L2 (httpx 0.29 cannot send `\ud800`); company and hide tests need P10-F2-T1
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: this commit · `python scripts/verify.py logic` → green · `UI_PORT=5174 python scripts/verify.py phase P9` → green (python, 10:18) · F1 tests of `tests/acceptance/P10/test_reviews_api.py` → 7 passed, 5 red (reasons above)
+- Review: n.a. (P10 lane); PR #14 review-pending; PR #15 needs-fixes
+- Next: after the user answers P10-L1 / P10-L2 (INBOX 2026-12-30 10:05): do that, rerun the F1 tests, then P10-F1-T1 passes; then P10-F2-T1 (ratings, one GROUP BY) and P10-F1-T2 (java)
+- Blocked: P10-F1-T1 (cards P10-L1, P10-L2); Fix #15 round 5 (card PR15-R5-1); tag p7-done (cloud cannot push tags)
+- Watch out: to run only some P10 tests, start a fresh stack with staff and admin seeded the way `verify.py` does (`fresh_databases`, `start_stack`, `seed_staff`, `seed_admin`); cold container: warm Gradle with retries after Maven 429s before verify.py
+- For the user: cards P10-L1 (recommended A: end the hold at the return) and P10-L2 (recommended A: re-lock one test to send bytes) in INBOX 2026-12-30 10:05; cards PR15-R5-1 and PR14-R2-2 (both recommended A); tag `p7-done` at 83a3cc1
+
+## 2026-12-30 09:50 · P10-F0-T1: contracts, locked tests/acceptance/P10, testids · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): planner task P10-F0-T1 done
+- Status: done P10-F0-T1. Next in progress in this session: P10-F1-T1 (2python submitReview)
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: this commit · `UI_PORT=5174 python scripts/verify.py phase P9` → green (python, 08:44) · `STACK=java UI_PORT=5174 python scripts/verify.py phase P9` → green (09:45, the P3 burst test passed this time)
+- Review: n.a. (P10 lane); PR #14 review-pending; PR #15 needs-fixes
+- Next: P10-F1-T1 2python submitReview, double blind (check: the F1 tests of `tests/acceptance/P10/test_reviews_api.py`)
+- Blocked: Fix #15 round 5 (card PR15-R5-1); tag p7-done (cloud cannot push tags)
+- Watch out: cold container: gen_proto before pip install; warm Gradle (`build -x test`, then `testClasses`) with retries after Maven 429s before verify.py, else "java unit tests" fails at once; java: booking's Vehicle is a resolvable key with no entity fetcher yet (P10-F2-T2)
+- For the user: cards PR15-R5-1 (recommended A) and PR14-R2-2 (recommended A) in `.agents/state/INBOX.md`; tag `p7-done` at 83a3cc1; please check the P10 contract (decisions rows of 2026-12-30, PR #16) before P10-F1 builds on it
+
+## 2026-12-30 08:44 · WIP P10-F0-T1: UI spec, testids, verify.py filter (handoff, 2-hour limit) · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P10, lane claude/p10-f1-reviews (PR #16, draft, stacked on claude/p9-f1-listings): planner task P10-F0-T1
+- Status: in progress P10-F0-T1, all written, check not complete. Steps: [x] contracts booking.graphqls + payment.proto; supergraph composes [x] 2python stubs; served schema = contract [x] locked `tests/acceptance/P10/test_reviews_api.py` (22 tests) and `reviews.acceptance.spec.ts` (1 test), red by design; `set_time` may move `returned_at` [x] testids `docs/Tasks.md` 12.1; decisions rows [x] `scripts/verify.py`: the browser step gets `tests/acceptance/P<k>/` (with `P1` Playwright also ran P10) [ ] `STACK=java` phase P9 green (two runs red only on the known cloud flake `P3/test_edge_api.py::test_a_burst_over_the_limit...`, so P5 to P9 were not reached on java)
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: this commit · `UI_PORT=5174 python scripts/verify.py phase P9` → green (python) · `STACK=java UI_PORT=5174 python scripts/verify.py phase P9` → red at P3 burst test (CPU-bound in the cloud, memory.md), not run past it · `verify.py logic` green on both stacks (at the contract commit)
+- Review: n.a. (P10 lane); PR #14 review-pending; PR #15 needs-fixes
+- Next: rerun `STACK=java UI_PORT=5174 python scripts/verify.py phase P9` (on the PC if the burst test stays red here); if green: P10-F0-T1 `passes: true`, task board, commit `P10-F0-T1: contracts, locked tests/acceptance/P10, testids`; then P10-F1-T1 (2python submitReview)
+- Blocked: Fix #15 round 5 (card PR15-R5-1); tag p7-done (cloud cannot push tags)
+- Watch out: java: booking's Vehicle is now a resolvable key with no entity fetcher yet (P10-F2-T2 adds it); a contract change needs 2python stubs (P1 schema test); Tasks.md 12 still says "start P10 after P9 merges": superseded by the user's stacking rule (INBOX 2026-12-15 19:50); cold container: gen_proto before pip install, Maven 429 loops
+- For the user: cards PR15-R5-1 (recommended A) and PR14-R2-2 (recommended A) in `.agents/state/INBOX.md`; tag `p7-done` at 83a3cc1; please check the P10 contract (decisions rows of 2026-12-30, PR #16) before P10-F1 builds on it
+
+## 2026-12-30 08:07 · WIP P10-F0-T1: 2python stubs, locked API tests · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P10, lane claude/p10-f1-reviews stacked on claude/p9-f1-listings: planner task P10-F0-T1
+- Status: in progress P10-F0-T1. Steps: [x] contracts booking.graphqls + payment.proto; supergraph composes [x] 2python stubs (Review, ReviewRole, HostEarning, Vehicle with a resolvable key and null ratings, Reservation.myReview / reviews / customerRating, hostEarnings, submitReview / hideReview answering CANNOT_REVIEW / REVIEW_NOT_FOUND); served schema = contract (checked offline); 1java DGS loads the contract file itself [x] locked `tests/acceptance/P10/test_reviews_api.py` (22 tests, red by design), `set_time` may move `returned_at`; decisions rows [ ] Playwright spec `tests/acceptance/P10/reviews.acceptance.spec.ts` + testids in `docs/Tasks.md` [ ] phase P9 still green on both stacks (running)
+- Branch: claude/p10-f1-reviews · PR: none yet (to open, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: not yet (phase P9 python and java running) · first run before the stubs: P1 `test_booking_schema_matches_contract` red (python serves its schema from code), fixed by the stubs
+- Review: n.a. (P10 lane); PR #14 review-pending; PR #15 needs-fixes
+- Next: P10-F0-T1 last steps (UI spec, testids), then phase P9 green on both stacks, passes: true, task board, open the PR
+- Blocked: Fix #15 round 5 (card PR15-R5-1); tag p7-done (cloud cannot push tags)
+- Watch out: a contract change needs 2python stubs (P1 schema test compares the served schema); cold container: gen_proto before pip install, Maven 429 loops (also inside verify.py)
+- For the user: cards PR15-R5-1 (recommended A) and PR14-R2-2 (recommended A) in `.agents/state/INBOX.md`; tag `p7-done` at 83a3cc1
+
+## 2026-12-30 08:02 · WIP P10-F0-T1: contracts · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P10, lane claude/p10-f1-reviews stacked on claude/p9-f1-listings: planner task P10-F0-T1
+- Status: in progress P10-F0-T1. Steps: [x] contracts booking.graphqls (submitReview, hideReview, Review, myReview, reviews, customerRating, hostEarnings, Vehicle rating fields with a resolvable key) + payment.proto (CaptureRequest host_id / share_base_cents, HOST_EARNING / PLATFORM_FEE rows, ListHostEarnings); supergraph composes [ ] stubs so `verify.py logic` stays green on both stacks [ ] locked tests/acceptance/P10 + testids + decisions rows [ ] phase P9 still green on both stacks
+- Branch: claude/p10-f1-reviews · PR: none yet (to open, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: not run for this commit (contracts only) · base c8ad6b4: phase P9 green on both stacks
+- Review: n.a. (P10 lane); PR #14 review-pending; PR #15 needs-fixes
+- Next: P10-F0-T1 step 2, stubs (2python booking schema code-first; 1java DGS loads the contract file, needs a Vehicle entity fetcher)
+- Blocked: Fix #15 round 5 (card PR15-R5-1); tag p7-done (cloud cannot push tags)
+- Watch out: cold container: gen_proto before pip install, Maven 429 loops (also inside verify.py)
+- For the user: cards PR15-R5-1 (recommended A) and PR14-R2-2 (recommended A) in `.agents/state/INBOX.md`; tag `p7-done` at 83a3cc1
+
+## 2026-12-30 08:00 · Start mark: P10-F0-T1 (contracts first) · Claude Code cloud session (scheduled continue, Linux container)
+- Goal: P10, lane claude/p10-f1-reviews stacked on claude/p9-f1-listings (PR #15 waits for card PR15-R5-1): planner task P10-F0-T1, contracts first (booking.graphqls reviews, ratings and earnings; payment.proto host share), then locked tests/acceptance/P10 and testids
+- Status: in progress P10-F0-T1. Steps: [ ] contracts booking.graphqls + payment.proto (Plan section 4, cards D1-D6 = A) [ ] stubs so the supergraph composes and `verify.py logic` stays green [ ] locked tests/acceptance/P10 + testids [ ] phase P9 still green on both stacks
+- Branch: claude/p10-f1-reviews · PR: none yet (to open, base claude/p9-f1-listings) · Base: main@83a3cc1
+- Verified: c8ad6b4 (the base) · phase P9 green on both stacks at 6e39089 (same tree)
+- Review: n.a. (P10 lane); PR #14 review-pending; PR #15 needs-fixes
+- Next: P10-F0-T1 step 1
+- Blocked: Fix #15 round 5 (card PR15-R5-1); tag p7-done (cloud cannot push tags)
+- Watch out: booking's `Vehicle` stub is `resolvable: false`; to contribute rating fields it must become resolvable in both stacks; cold container: gen_proto before pip install, Maven 429 loops
+- For the user: cards PR15-R5-1 (recommended A) and PR14-R2-2 (recommended A) in `.agents/state/INBOX.md`; tag `p7-done` at 83a3cc1
 ## 2026-12-31 23:23 · Fix #15 round 6 finding 1: done, PR #15 needs-review · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
 - Goal: P9 host listings to `main`
 - Status: done Fix #15 round 6 finding 1 (P1): `changeReservationDates` reads `instantBook` again once the replacement hold is written (`changes.replace_hold(held=...)`, `Changes.replaceHold(..., Runnable held)`); `false` then: `CANNOT_CHANGE`, the new hold released, the old hold and dates kept. Both stacks; the code is in the WIP commit dedca62. Report marked fixed; the inbox entry of 2026-12-31 22:40 closed

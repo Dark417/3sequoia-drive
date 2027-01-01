@@ -1845,6 +1845,22 @@ P7 开始真的扣款，所以最好在 P7 的 F5 以前定。
 - **什么时候开工**：P9 合并后，从 `main` 开新 lane `claude/p10-f1-reviews`。在那之前不写 P10 代码。
 - **通用约定**：和 8.2 一样：接口和表只加不改；合同和验收测试只在 F0-T1 改；任何逐条处理的操作都有时间上限；每个实现任务还要 `verify.py phase P9` 仍然全过。
 
+### 12.1 界面的 `data-testid`（P10 新增，P10-F0-T1）
+
+锁定测试 `tests/acceptance/P10/reviews.acceptance.spec.ts` 用到的。
+
+| testid | 元素 | 文字格式 |
+|---|---|---|
+| `vehicle-rating` | 每张 `vehicle-card` 里，和详情页 | 有公开评价：`4.0 (1)`（一位小数，括号里是条数）；没有：`New` |
+| `review-stars` | `trip-row` 里（客人）和 `host-request` 里（车主），`COMPLETED`、还没写过、14 天内 | `<select>`，值 `1` 到 `5` |
+| `review-text`、`review-submit` | 同上 | 文本框；按钮 `Submit review`。成功后这三个不再显示 |
+| `review-waiting` | 同上，自己写了、还没公开时 | `Your review is shown once the other side writes theirs.` |
+| `review` | `trip-row`、`host-request` 和详情页里，每条公开评价一个 | 里面有 `review-stars-shown`（如 `★ 4`）、`review-text-shown`、`review-author`（displayName） |
+| `guest-rating` | `host-request` 里 | 客人的平均分 `4.0`；还没有：`New` |
+| `nav-earnings` | 页头，登录后才有 | 链接 `Earnings`，去 `#/earnings` |
+| `earning-row` | `#/earnings`，每个还车的订单一行，新的在前 | 文字里有确认号；里面有 `earning-base`、`earning-fee`、`earning-net`（`$80.06` 格式） |
+| `earning-total` | `#/earnings` | 所有行 `earning-net` 的合计，同格式 |
+
 ### P10-F0-T1
 
 **Planner: contracts (booking, payment.proto), locked tests/acceptance/P10, testids**（`tier: hard`）

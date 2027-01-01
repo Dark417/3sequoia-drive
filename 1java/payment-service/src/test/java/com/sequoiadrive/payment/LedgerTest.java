@@ -9,6 +9,8 @@ import com.sequoiadrive.payment.v1.AuthorizeRequest;
 import com.sequoiadrive.payment.v1.CaptureRequest;
 import com.sequoiadrive.payment.v1.CaptureResponse;
 import com.sequoiadrive.payment.v1.ListEntriesRequest;
+import com.sequoiadrive.payment.v1.ListHostEarningsRequest;
+import com.sequoiadrive.payment.v1.ListHostEarningsResponse;
 import com.sequoiadrive.payment.v1.ListOpenAuthorizationsRequest;
 import com.sequoiadrive.payment.v1.ListOpenAuthorizationsResponse;
 import com.sequoiadrive.payment.v1.PaymentServiceGrpc;
@@ -138,8 +140,9 @@ class LedgerTest {
         assertEquals(new TreeMap<>(Map.of(
                 "ledger_entries", "CREATE TABLE ledger_entries ( id INTEGER NOT NULL, entry_key VARCHAR NOT NULL, reservation_id VARCHAR NOT NULL,"
                         + " kind VARCHAR NOT NULL, amount_cents INTEGER NOT NULL, authorization_key VARCHAR, created_at DATETIME NOT NULL,"
-                        + " PRIMARY KEY (id), UNIQUE (entry_key) )",
+                        + " host_id VARCHAR, PRIMARY KEY (id), UNIQUE (entry_key) )",
                 "ix_ledger_entries_reservation_id", "CREATE INDEX ix_ledger_entries_reservation_id ON ledger_entries (reservation_id)",
+                "ix_ledger_entries_host_id", "CREATE INDEX ix_ledger_entries_host_id ON ledger_entries (host_id)",
                 "ux_ledger_entries_end", "CREATE UNIQUE INDEX ux_ledger_entries_end ON ledger_entries (authorization_key) WHERE kind IN ('CAPTURE', 'VOID')")),
                 got);
     }
@@ -277,6 +280,33 @@ class LedgerTest {
     }
 
     @Test
+    void theEntriesOfAReservationComeInPages() {
+        // Review of merged PR #14, finding 1 (card PR14-R8-1 = A): nothing is cut off after the first page. 2python: test_ledger.py
+        Ledger.perPage = 2;
+        try {
+            for (int n = 0; n < 5; n++) {
+                bank.authorize(auth("k" + n));
+            }
+            bank.void_(voidOf("nothing", "r")); // amount 0: left out, and it fills no page
+            List<String> found = new ArrayList<>();
+            String page = "";
+            int pages = 0;
+            do {
+                var r = bank.listEntries(ListEntriesRequest.newBuilder().setReservationId("r").setPageToken(page).build());
+                assertTrue(r.getEntriesCount() <= 2);
+                r.getEntriesList().forEach(e -> found.add(e.getKey()));
+                page = r.getNextPageToken();
+                pages++;
+            } while (!page.isEmpty());
+            assertEquals(List.of("k0", "k1", "k2", "k3", "k4"), found);
+            assertEquals(3, pages);
+            refused(Status.Code.INVALID_ARGUMENT, () -> bank.listEntries(ListEntriesRequest.newBuilder().setReservationId("r").setPageToken("x").build()));
+        } finally {
+            Ledger.perPage = 500;
+        }
+    }
+
+    @Test
     void openAuthorizationsPageAndAge() {
         Ledger.perPage = 2;
         try {
@@ -307,5 +337,126 @@ class LedgerTest {
             page = r.getNextPageToken();
         } while (!page.isEmpty());
         return found;
+    }
+
+    // --- P10-F4-T1/T2: the host's share, written with the capture (cards D2, D3); mirrors 2python/tests/unit/test_ledger.py ---------------
+
+    static CaptureRequest share(String key, String authorization, int cents, String host, int base, String reservation) {
+        return CaptureRequest.newBuilder().setIdempotencyKey(key).setReservationId(reservation).setAuthorizationKey(authorization)
+                .setAmountCents(cents).setHostId(host).setShareBaseCents(base).build();
+    }
+
+    @Test
+    void aCaptureWritesTheHostsShareInTheSameCall() {
+        bank.authorize(auth("a", TestCard.TEST_APPROVED, 10000, "r"));
+        CaptureResponse done = bank.capture(share("c", "a", 12000, "h1", 8006, "r"));
+        assertEquals(List.of(10000, 2000, 1601, 6405),
+                List.of(done.getCapturedCents(), done.getChargedCents(), done.getPlatformFeeCents(), done.getHostEarningCents()));
+        assertEquals(List.of("a AUTHORIZE 10000", "c CAPTURE 10000", "c:charge CHARGE 2000", "c:fee PLATFORM_FEE 1601", "c:host HOST_EARNING 6405"),
+                rows().stream().map(r -> r.substring(0, r.lastIndexOf(' '))).toList());
+        CaptureResponse again = bank.capture(share("c", "a", 12000, "h1", 8006, "r"));
+        assertEquals(List.of(1601, 6405), List.of(again.getPlatformFeeCents(), again.getHostEarningCents()), "a replay writes nothing");
+        assertEquals(5, rows().size());
+        refused(Status.Code.ALREADY_EXISTS, () -> bank.capture(share("c", "a", 12000, "h2", 8006, "r")));
+        refused(Status.Code.ALREADY_EXISTS, () -> bank.capture(share("c", "a", 12000, "h1", 8000, "r")));
+        refused(Status.Code.ALREADY_EXISTS, () -> bank.capture(share("c", "a", 12000, "", 0, "r")));
+    }
+
+    @Test
+    void noShareForACompanyVehicleAndTheSharesBounds() {
+        bank.authorize(auth("a"));
+        refused(Status.Code.INVALID_ARGUMENT, () -> bank.capture(share("c", "a", 100, "h1", 101, "r")));
+        refused(Status.Code.INVALID_ARGUMENT, () -> bank.capture(share("c", "a", 100, "h1", -1, "r")));
+        refused(Status.Code.INVALID_ARGUMENT, () -> bank.capture(share("c", "a", 100, "", 1, "r")));
+        CaptureResponse done = bank.capture(share("c", "a", 100, "h1", 0, "r"));
+        assertEquals(List.of(0, 0), List.of(done.getPlatformFeeCents(), done.getHostEarningCents()));
+        assertEquals(2, rows().size());
+        assertEquals(0, bank.listHostEarnings(ListHostEarningsRequest.newBuilder().setHostId("h1").build()).getEntriesCount());
+    }
+
+    @Test
+    void theFeeRoundsHalfUpAndTheEarningIsTheRest() {
+        assertEquals(List.of(1601, 0, 1, 0, 1), java.util.stream.Stream.of(8006, 2, 3, 0, 7).map(b -> Ledger.platformFee(b, 20)).toList());
+        assertEquals(List.of(0, 1, 2, 5), java.util.stream.Stream.of(0, 10, 30, 100).map(p -> Ledger.platformFee(5, p)).toList());
+        assertEquals(List.of(20, 20, 15, 0, 100, 12), java.util.stream.Stream.of("", " ", " 15 ", "0", "100", "012")
+                .map(PaymentGrpcService::feePercentFrom).toList());
+        for (String bad : List.of("-1", "101", "12.5", "x")) {
+            assertThrows(IllegalStateException.class, () -> PaymentGrpcService.feePercentFrom(bad));
+        }
+    }
+
+    @Test
+    void aDerivedShareKeyIsNeverACallersKey() {
+        bank.authorize(auth("a"));
+        bank.capture(share("c", "a", 100, "h1", 50, "r"));
+        refused(Status.Code.ALREADY_EXISTS, () -> bank.authorize(auth("c:host")));
+        refused(Status.Code.ALREADY_EXISTS, () -> bank.authorize(auth("c:fee")));
+        bank.authorize(auth("x:fee", TestCard.TEST_APPROVED, 100, "s"));
+        bank.authorize(auth("b", TestCard.TEST_APPROVED, 100, "s"));
+        refused(Status.Code.ALREADY_EXISTS, () -> bank.capture(share("x", "b", 100, "h1", 50, "s")));
+    }
+
+    @Test
+    void earningPlusFeeIsTheBaseFor1000RandomAmounts() {
+        // P10 exit (Plan section 7): through the ledger, and read back in pages. The seed is fixed, so a red run can be repeated.
+        java.util.Random random = new java.util.Random(10);
+        Map<String, Integer> bases = new TreeMap<>();
+        for (int n = 0; n < 1000; n++) {
+            int base = 1 + random.nextInt(2_000_000);
+            bases.put("r" + n, base);
+            CaptureResponse done = bank.capture(share("c" + n, "", base + 825, "h1", base, "r" + n));
+            assertEquals(base, done.getPlatformFeeCents() + done.getHostEarningCents());
+            assertEquals((int) (((long) base * 20 + 50) / 100), done.getPlatformFeeCents());
+            assertTrue(done.getHostEarningCents() >= 0);
+        }
+        Map<String, Integer> read = new TreeMap<>();
+        String page = "";
+        do {
+            ListHostEarningsResponse r = bank.listHostEarnings(ListHostEarningsRequest.newBuilder().setHostId("h1").setPageToken(page).build());
+            r.getEntriesList().forEach(e -> read.put(e.getReservationId(), e.getPlatformFeeCents() + e.getHostEarningCents()));
+            page = r.getNextPageToken();
+        } while (!page.isEmpty());
+        assertEquals(bases, read);
+    }
+
+    @Test
+    void hostEarningsNewestFirstInPages() {
+        Ledger.perPage = 2;
+        try {
+            for (int n = 0; n < 3; n++) {
+                bank.authorize(auth("a" + n, TestCard.TEST_APPROVED, 100, "r" + n));
+                now = now.plus(Duration.ofHours(1));
+                bank.capture(share("c" + n, "a" + n, 100, "h1", 10 * (n + 1), "r" + n));
+            }
+            bank.authorize(auth("z", TestCard.TEST_APPROVED, 100, "other"));
+            bank.capture(share("cz", "z", 100, "h9", 100, "other"));
+            ListHostEarningsResponse first = bank.listHostEarnings(ListHostEarningsRequest.newBuilder().setHostId("h1").build());
+            assertEquals(List.of("r2 6 24", "r1 4 16"), first.getEntriesList().stream()
+                    .map(e -> e.getReservationId() + " " + e.getPlatformFeeCents() + " " + e.getHostEarningCents()).toList());
+            assertEquals("2030-01-01T15:00:00Z", first.getEntries(0).getCreatedAt());
+            assertFalse(first.getNextPageToken().isEmpty());
+            ListHostEarningsResponse last = bank.listHostEarnings(ListHostEarningsRequest.newBuilder().setHostId("h1")
+                    .setPageToken(first.getNextPageToken()).build());
+            assertEquals(List.of("r0 2 8"), last.getEntriesList().stream()
+                    .map(e -> e.getReservationId() + " " + e.getPlatformFeeCents() + " " + e.getHostEarningCents()).toList());
+            assertTrue(last.getNextPageToken().isEmpty());
+            refused(Status.Code.INVALID_ARGUMENT, () -> bank.listHostEarnings(ListHostEarningsRequest.getDefaultInstance()));
+            refused(Status.Code.INVALID_ARGUMENT, () -> bank.listHostEarnings(ListHostEarningsRequest.newBuilder().setHostId("h1").setPageToken("x").build()));
+        } finally {
+            Ledger.perPage = 500;
+        }
+    }
+
+    @Test
+    void aLedgerFromP7GetsTheHostColumnAndKeepsItsRows(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) {
+        org.sqlite.SQLiteDataSource old = new org.sqlite.SQLiteDataSource();
+        old.setUrl("jdbc:sqlite:" + dir.resolve("old.db"));
+        JdbcTemplate db = new JdbcTemplate(old);
+        db.execute("CREATE TABLE ledger_entries (id INTEGER NOT NULL PRIMARY KEY, entry_key VARCHAR NOT NULL UNIQUE, reservation_id VARCHAR NOT NULL,"
+                + " kind VARCHAR NOT NULL, amount_cents INTEGER NOT NULL, authorization_key VARCHAR, created_at DATETIME NOT NULL)");
+        db.update("INSERT INTO ledger_entries VALUES (1, 'a', 'r', 'AUTHORIZE', 100, NULL, '2030-01-01 00:00:00.000000')");
+        new PaymentStartup(old).run();
+        new PaymentStartup(old).run(); // a second start changes nothing
+        assertEquals(Collections.singletonMap("host_id", null), db.queryForMap("SELECT host_id FROM ledger_entries"));
     }
 }

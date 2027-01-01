@@ -133,3 +133,12 @@ body { margin: 0; background: var(--bg); line-height: 1.4; }
 .trip-price { margin-top: 10px; font-size: 0.9rem; }
 .trip-price dl { gap: 2px 24px; margin: 0 0 10px; }
 .trip-price ul { margin: 4px 0 0; padding: 0; list-style: none; }
+
+/* P10: reviews on a trip, a host's reservation and the vehicle page; one column at 375 px */
+.trip-reviews { flex-basis: 100%; }
+.review-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-top: 8px; }
+.review-form textarea { min-width: 0; width: min(320px, 100%); }
+.reviews { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.review { padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.review p { margin: 4px 0 0; overflow-wrap: anywhere; }
+.stars { color: #b07800; font-weight: 600; }

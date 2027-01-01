@@ -6,7 +6,10 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.anySet;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.netflix.graphql.dgs.DgsQueryExecutor;
@@ -114,12 +117,14 @@ class BookingFetchersTest {
     @Autowired EntityManager em;
     @Autowired TransactionTemplate transaction;
     @MockitoSpyBean Reservations reservations;
+    @MockitoSpyBean Reviews reviews;
     @MockitoBean UserClient users; // every id is a customer without a licence, unless a test says otherwise
 
     @BeforeEach
     void clean() {
         FLEET.reset();
         BANK.reset();
+        jdbc.update("delete from reviews");
         jdbc.update("delete from reservation_line_items");
         jdbc.update("delete from reservations");
         clock.now = NOW;
@@ -619,6 +624,17 @@ class BookingFetchersTest {
     }
 
     @Test
+    void aReturnedVehicleCanBeBookedAgainAtOnce() {
+        // Card P10-L1 = A: the hold ends at the return, not at the old returnAt (three days later here). 2python: test_booking_counter.py
+        String c = (String) create("1", P, R).get("confirmationCode");
+        data(staff(PICK_UP, reading(c, 1, 1)), "pickUp");
+        assertEquals("VEHICLE_UNAVAILABLE", codeOf(CREATE, vars("v", "1", "p", "2030-06-02T10:00:00Z", "r", R)));
+        clock.now = Instant.parse("2030-06-01T12:00:00Z");
+        data(staff(RETURN, reading(c, 1, 1)), "returnVehicle");
+        assertFalse(c.equals(create("1", "2030-06-02T10:00:00Z", R).get("confirmationCode")));
+    }
+
+    @Test
     void theFeeIsCountedInTheWholeSecondsThatAreShown() {
         String c = (String) create("1", P, R).get("confirmationCode");
         data(staff(PICK_UP, reading(c, 1, 1)), "pickUp");
@@ -915,6 +931,151 @@ class BookingFetchersTest {
         assertTrue(FLEET.holds().isEmpty());
         FLEET.hostInstantBook.clear();
         assertEquals("CONFIRMED", create("1", soon, back).get("status"));
+    }
+
+    // --- P10-F2-T2: ratings on Vehicle, one GROUP BY for many vehicles (card D6); the rows of 2python's test_reviews.py ---------------
+
+    static final String RETURNED = "2026-12-01 12:00:00.000000";
+    static final Instant RETURNED_AT = Instant.parse("2026-12-01T12:00:00Z");
+    private int trips;
+
+    /** A COMPLETED reservation of `vehicleId`, returned at RETURNED, and its reviews: role, stars pairs; `hidden` hides the customer's. */
+    private void trip(String vehicleId, String hostId, boolean hidden, Object... rolesAndStars) {
+        tripOf("1", vehicleId, hostId, hidden, rolesAndStars);
+    }
+
+    private void tripOf(String customer, String vehicleId, String hostId, boolean hidden, Object... rolesAndStars) {
+        String id = "trip-" + (++trips);
+        jdbc.update("insert into reservations (id, confirmation_code, vehicle_id, customer_id, pickup_at, return_at, status, days,"
+                + " daily_rate_cents, subtotal_cents, tax_cents, total_cents, created_at, returned_at, host_id)"
+                + " values (?, ?, ?, ?, ?, ?, 'COMPLETED', 1, 1, 1, 0, 1, ?, ?, ?)", id, id, vehicleId, customer, RETURNED, RETURNED, RETURNED, RETURNED, hostId);
+        for (int k = 0; k < rolesAndStars.length; k += 2) {
+            String role = (String) rolesAndStars[k];
+            jdbc.update("insert into reviews (reservation_id, author_role, author_id, stars, created_at, hidden) values (?, ?, '1', ?, ?, ?)",
+                    id, role, rolesAndStars[k + 1], RETURNED, hidden && role.equals("CUSTOMER"));
+        }
+    }
+
+    static final String VEHICLE_RATINGS = "query($r: [_Any!]!) { _entities(representations: $r) { ... on Vehicle { id rating reviewCount } } }";
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void twentyVehiclesAreOneQueryAndOnlyPublicReviewsCount() {
+        trip("1", null, false, "CUSTOMER", 5); // company vehicle: public at once
+        trip("1", null, false, "CUSTOMER", 4);
+        trip("1", null, false, "CUSTOMER", 4); // 13 / 3 = 4.33 -> 4.3
+        trip("2", "7", false, "CUSTOMER", 2); // the host has not written: not public yet
+        trip("3", "7", false, "CUSTOMER", 3, "HOST", 5); // both wrote: public; the host's stars never count here
+        trip("3", "7", true, "CUSTOMER", 1, "HOST", 5);
+        trip("4", null, false, "CUSTOMER", 4);
+        trip("4", null, false, "CUSTOMER", 5); // 4.5 stays 4.5
+        clock.now = RETURNED_AT.plusSeconds(3600);
+        List<Map<String, Object>> reps = new java.util.ArrayList<>();
+        for (int n = 1; n <= 20; n++) {
+            reps.add(Map.of("__typename", "Vehicle", "id", String.valueOf(n)));
+        }
+        ExecutionResult result = executeAs(null, VEHICLE_RATINGS, Map.of("r", reps));
+        assertTrue(result.getErrors().isEmpty(), result.getErrors().toString());
+        Map<String, List<Object>> got = new HashMap<>();
+        for (Map<String, Object> v : (List<Map<String, Object>>) ((Map<String, Object>) result.getData()).get("_entities")) {
+            got.put((String) v.get("id"), Arrays.asList(v.get("rating"), v.get("reviewCount")));
+        }
+        verify(reviews, times(1)).ratings(anySet(), any());
+        assertEquals(List.of(Arrays.asList(4.3, 3), Arrays.asList(null, 0), Arrays.asList(3.0, 1), Arrays.asList(4.5, 2), Arrays.asList(null, 0)),
+                List.of(got.get("1"), got.get("2"), got.get("3"), got.get("4"), got.get("20")));
+        clock.now = RETURNED_AT.plus(Reviews.WINDOW);
+        result = executeAs(null, VEHICLE_RATINGS, Map.of("r", List.of(Map.of("__typename", "Vehicle", "id", "2"))));
+        assertEquals(List.of(Map.of("id", "2", "rating", 2.0, "reviewCount", 1)), ((Map<String, Object>) result.getData()).get("_entities"),
+                "14 days after the return a lone review is public");
+    }
+
+    @Test
+    void averageRoundsHalfUp() {
+        assertEquals(Arrays.asList(null, 4.5, 4.3, 4.7, 1.0), Arrays.asList(Reviews.average(0, 0), Reviews.average(9, 2), Reviews.average(13, 3),
+                Reviews.average(14, 3), Reviews.average(1, 1)));
+    }
+
+    static final String VEHICLE_PAGE = "query($r: [_Any!]!, $f: Int, $a: ID) { _entities(representations: $r) { ... on Vehicle { reviews(first: $f, after: $a) { id } } } }";
+
+    @SuppressWarnings("unchecked")
+    private Object page(Object first, Object after) {
+        Map<String, Object> v = new HashMap<>();
+        v.put("r", List.of(Map.of("__typename", "Vehicle", "id", "5")));
+        v.put("f", first);
+        v.put("a", after);
+        ExecutionResult result = executeAs(null, VEHICLE_PAGE, v);
+        if (!result.getErrors().isEmpty()) {
+            return result.getErrors().get(0).getExtensions().get("code");
+        }
+        List<Map<String, Object>> vehicles = (List<Map<String, Object>>) ((Map<String, Object>) result.getData()).get("_entities");
+        return ((List<Map<String, Object>>) vehicles.get(0).get("reviews")).stream().map(r -> r.get("id")).toList();
+    }
+
+    /** The P10 acceptance test of this needs three trips on one vehicle (card P10-L1); the same check here, on rows. */
+    @Test
+    void reviewsComeNewestFirstInPages() {
+        for (int k = 0; k < 3; k++) {
+            trip("5", null, false, "CUSTOMER", 5);
+        }
+        trip("5", "7", false, "CUSTOMER", 1); // not public: never on a page
+        clock.now = RETURNED_AT;
+        List<String> newest = jdbc.queryForList("select id from reviews where stars = 5 order by id desc", Long.class).stream().map(String::valueOf).toList();
+        assertEquals(newest, page(null, null)); // same createdAt: the higher id is newer
+        assertEquals(newest.subList(0, 2), page(2, null));
+        assertEquals(newest.subList(2, 3), page(2, newest.get(1)));
+        assertEquals(List.of(), page(null, "999999"));
+        assertEquals(List.of(), page(null, "x"));
+        assertEquals("BAD_USER_INPUT", page(0, null));
+        assertEquals("BAD_USER_INPUT", page(51, null));
+    }
+
+    /** P10-F3-T2: hosts' public reviews of a customer, seen by the host of the reservation only; 6 rows, one GROUP BY. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void theGuestRatingIsTheHostsOnlyAndOneQuery() {
+        tripOf("21", "1", "7", false, "CUSTOMER", 5, "HOST", 3);
+        tripOf("21", "2", "8", false, "CUSTOMER", 5, "HOST", 4); // another host's review counts too: 3.5
+        tripOf("21", "3", "8", false, "HOST", 1); // the customer has not written: not public yet
+        tripOf("21", "4", "7", false, "CUSTOMER", 2); // the customer's own stars never count here
+        for (int n = 0; n < 4; n++) {
+            tripOf(String.valueOf(30 + n), String.valueOf(10 + n), "7", false); // new customers: null
+        }
+        clock.now = RETURNED_AT.plusSeconds(3600);
+        ExecutionResult result = executeAs("7", "{ hostReservations { customer { id } customerRating } }", Map.of());
+        assertTrue(result.getErrors().isEmpty(), result.getErrors().toString());
+        List<String> got = ((List<Map<String, Object>>) ((Map<String, Object>) result.getData()).get("hostReservations")).stream()
+                .map(r -> ((Map<String, Object>) r.get("customer")).get("id") + "=" + r.get("customerRating")).sorted().toList();
+        assertEquals(List.of("21=3.5", "21=3.5", "30=null", "31=null", "32=null", "33=null"), got);
+        verify(reviews, times(1)).customerRatings(anySet(), any());
+        result = executeAs("21", "{ reservations { customerRating } }", Map.of());
+        assertTrue(result.getErrors().isEmpty(), result.getErrors().toString());
+        assertTrue(((List<Map<String, Object>>) ((Map<String, Object>) result.getData()).get("reservations")).stream()
+                .allMatch(r -> r.get("customerRating") == null), "not for the customer");
+    }
+
+    /** Fix #16 round 2 finding 2: `myReview` and `reviews` of every reservation of a list share one query. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void theReviewsOfAListOfReservationsAreOneQuery() {
+        tripOf("21", "1", "7", false, "CUSTOMER", 5, "HOST", 3); // both wrote: both public
+        tripOf("22", "2", "7", false, "HOST", 4); // the host's own, not public yet
+        tripOf("23", "3", "7", false, "CUSTOMER", 2); // the customer's, not public yet: the host sees none
+        for (int n = 0; n < 5; n++) {
+            tripOf(String.valueOf(30 + n), String.valueOf(10 + n), "7", false); // no review
+        }
+        clock.now = RETURNED_AT.plusSeconds(3600);
+        ExecutionResult result = executeAs("7", "{ hostReservations { customer { id } myReview { stars } reviews { authorRole stars } } }", Map.of());
+        assertTrue(result.getErrors().isEmpty(), result.getErrors().toString());
+        Map<String, String> got = new HashMap<>();
+        for (Map<String, Object> r : (List<Map<String, Object>>) ((Map<String, Object>) result.getData()).get("hostReservations")) {
+            got.put((String) ((Map<String, Object>) r.get("customer")).get("id"), r.get("myReview") + " " + r.get("reviews"));
+        }
+        assertEquals("{stars=3} [{authorRole=CUSTOMER, stars=5}, {authorRole=HOST, stars=3}]", got.get("21"));
+        assertEquals("{stars=4} []", got.get("22"));
+        assertEquals("null []", got.get("23"));
+        assertEquals("null []", got.get("30"));
+        verify(reviews, times(1)).ofReservations(anySet());
+        verify(reviews, times(0)).ofReservation(any());
     }
 
     // --- review PR #15 round 5 (2026-12-29), finding 1: card PR15-R5-1 = A ---

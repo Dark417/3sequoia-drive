@@ -4,6 +4,9 @@ import com.sequoiadrive.common.DateTimes;
 import com.sequoiadrive.payment.v1.AuthorizeRequest;
 import com.sequoiadrive.payment.v1.CaptureRequest;
 import com.sequoiadrive.payment.v1.ListEntriesRequest;
+import com.sequoiadrive.payment.v1.ListEntriesResponse;
+import com.sequoiadrive.payment.v1.ListHostEarningsRequest;
+import com.sequoiadrive.payment.v1.ListHostEarningsResponse;
 import com.sequoiadrive.payment.v1.ListOpenAuthorizationsRequest;
 import com.sequoiadrive.payment.v1.ListOpenAuthorizationsResponse;
 import com.sequoiadrive.payment.v1.OpenAuthorization;
@@ -17,6 +20,7 @@ import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
@@ -66,11 +70,30 @@ public class PaymentClient implements DisposableBean {
         }
     }
 
-    /** @param authorizationKey null: the reservation has none, all of it is charged */
-    public void capture(String key, String reservationId, String authorizationKey, long amountCents) {
+    /**
+     * @param authorizationKey null: the reservation has none, all of it is charged
+     * @param hostId P10: with {@code shareBaseCents} (card D3), payment-service writes the host's share with the capture; null and 0 for a
+     *     company vehicle
+     */
+    public void capture(String key, String reservationId, String authorizationKey, long amountCents, String hostId, long shareBaseCents) {
         CaptureRequest request = CaptureRequest.newBuilder().setIdempotencyKey(key).setReservationId(reservationId)
-                .setAuthorizationKey(authorizationKey == null ? "" : authorizationKey).setAmountCents(Math.toIntExact(amountCents)).build();
+                .setAuthorizationKey(authorizationKey == null ? "" : authorizationKey).setAmountCents(Math.toIntExact(amountCents))
+                .setHostId(hostId == null ? "" : hostId).setShareBaseCents(Math.toIntExact(shareBaseCents)).build();
         ask("Capture", TIMEOUT, s -> s.capture(request));
+    }
+
+    /** P10: one capture's share of a host. */
+    public record HostShare(String reservationId, long platformFeeCents, long hostEarningCents) {}
+
+    /** P10: the next page is {@code next}, "" after the last. */
+    public record HostPage(List<HostShare> shares, String next) {}
+
+    /** P10: one page of the host's shares, newest first; the first page is "". */
+    public HostPage hostEarnings(String hostId, String page) {
+        ListHostEarningsRequest request = ListHostEarningsRequest.newBuilder().setHostId(hostId).setPageToken(page).build();
+        ListHostEarningsResponse r = ask("ListHostEarnings", TIMEOUT, s -> s.listHostEarnings(request));
+        return new HostPage(r.getEntriesList().stream().map(e -> new HostShare(e.getReservationId(), e.getPlatformFeeCents(), e.getHostEarningCents()))
+                .toList(), r.getNextPageToken());
     }
 
     public void voidAuthorization(String authorizationKey, String reservationId, Duration timeout) {
@@ -78,10 +101,18 @@ public class PaymentClient implements DisposableBean {
         ask("Void", timeout, s -> s.void_(request));
     }
 
+    /** Every page (card PR14-R8-1); the time limit is for all of them together. */
     public List<Entry> entries(String reservationId) {
-        ListEntriesRequest request = ListEntriesRequest.newBuilder().setReservationId(reservationId).build();
-        return ask("ListEntries", TIMEOUT, s -> s.listEntries(request)).getEntriesList().stream()
-                .map(e -> new Entry(e.getKind().name(), e.getAmountCents(), DateTimes.parse(e.getCreatedAt()))).toList();
+        long stopAt = System.nanoTime() + TIMEOUT.toNanos();
+        List<Entry> found = new ArrayList<>();
+        String page = "";
+        do {
+            ListEntriesRequest request = ListEntriesRequest.newBuilder().setReservationId(reservationId).setPageToken(page).build();
+            ListEntriesResponse r = ask("ListEntries", Duration.ofNanos(stopAt - System.nanoTime()), s -> s.listEntries(request));
+            r.getEntriesList().forEach(e -> found.add(new Entry(e.getKind().name(), e.getAmountCents(), DateTimes.parse(e.getCreatedAt()))));
+            page = r.getNextPageToken();
+        } while (!page.isEmpty());
+        return found;
     }
 
     /** What to pass as {@code page} for the next ones is {@code next}, "" after the last. */

@@ -10,6 +10,7 @@ import com.netflix.graphql.dgs.InputArgument;
 import com.netflix.graphql.dgs.context.DgsContext;
 import com.sequoiadrive.common.Bearer;
 import com.sequoiadrive.common.BusinessException;
+import com.sequoiadrive.common.Ids;
 import com.sequoiadrive.common.Tokens;
 import com.sequoiadrive.common.UncodedException;
 import io.grpc.Deadline;
@@ -22,6 +23,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -46,12 +48,13 @@ public class BookingFetchers {
     private final UserClient users;
     private final PaymentClient payments;
     private final Pending pending;
+    private final Reviews reviews;
     private final Undo undo;
     private final Clock clock;
     private final Tokens tokens;
 
     BookingFetchers(Reservations reservations, Counter counter, Changes changes, NoShows noShows, FleetClient fleet, UserClient users,
-            PaymentClient payments, Pending pending, Undo undo, Clock clock, Tokens tokens) {
+            PaymentClient payments, Pending pending, Reviews reviews, Undo undo, Clock clock, Tokens tokens) {
         this.reservations = reservations;
         this.counter = counter;
         this.changes = changes;
@@ -60,6 +63,7 @@ public class BookingFetchers {
         this.users = users;
         this.payments = payments;
         this.pending = pending;
+        this.reviews = reviews;
         this.undo = undo;
         this.clock = clock;
         this.tokens = tokens;
@@ -551,6 +555,37 @@ public class BookingFetchers {
         return reservations.listForHost(signedIn(dfe));
     }
 
+    /** GraphQL type {@code HostEarning} (P10): one returned reservation of the host's, as the ledger fixed it at the return. */
+    public record HostEarning(Reservation reservation, Instant returnedAt, long baseCents, long platformFeeCents, long earningCents) {}
+
+    /** P10: every page of the ledger, newest capture first; the rows of reservations of this host only, newest return first. */
+    @DgsQuery
+    public List<HostEarning> hostEarnings(DgsDataFetchingEnvironment dfe) {
+        String hostId = signedIn(dfe);
+        List<PaymentClient.HostShare> shares = new java.util.ArrayList<>();
+        try {
+            String page = "";
+            do {
+                PaymentClient.HostPage found = payments.hostEarnings(hostId, page);
+                shares.addAll(found.shares());
+                page = found.next();
+            } while (!page.isEmpty());
+        } catch (PaymentClient.PaymentException e) { // no code, as when fleet is down: the earnings are only in the ledger
+            throw new UncodedException("payment-service could not list the earnings: " + e.getMessage(), e);
+        }
+        if (shares.isEmpty()) {
+            return List.of();
+        }
+        Map<String, Reservation> rows = new HashMap<>();
+        for (Reservation r : reservations.forHost(shares.stream().map(PaymentClient.HostShare::reservationId).collect(java.util.stream.Collectors.toSet()), hostId)) {
+            rows.put(r.getId(), r);
+        }
+        return shares.stream().filter(s -> rows.containsKey(s.reservationId())).map(s -> {
+            Reservation r = rows.get(s.reservationId());
+            return new HostEarning(r, r.getReturnedAt(), s.platformFeeCents() + s.hostEarningCents(), s.platformFeeCents(), s.hostEarningCents());
+        }).sorted(java.util.Comparator.comparing(HostEarning::returnedAt).thenComparing(e -> e.reservation().getId()).reversed()).toList();
+    }
+
     @DgsQuery
     public List<Reservation> staffReservations(@InputArgument("confirmationCode") String confirmationCode,
             @InputArgument("email") String email, DgsDataFetchingEnvironment dfe) {
@@ -585,7 +620,11 @@ public class BookingFetchers {
     public Reservation returnVehicle(@InputArgument("confirmationCode") String confirmationCode, @InputArgument("odometer") int odometer,
             @InputArgument("fuel") int fuel, DgsDataFetchingEnvironment dfe) {
         handsOver(confirmationCode, dfe);
-        return pending.settle(counter.returnVehicle(confirmationCode, odometer, fuel, Pricing.wholeSeconds(clock.instant())));
+        Reservation row = counter.returnVehicle(confirmationCode, odometer, fuel, Pricing.wholeSeconds(clock.instant()));
+        if (!row.isMovePending()) { // card P10-L1: the vehicle is back, so its hold ends now, not at returnAt; one-way: after the move (Pending)
+            undo.release(row.getHold());
+        }
+        return pending.settle(row);
     }
 
     /** pickUp and returnVehicle (P9, card D5): on a host's vehicle the host only, whatever the role; else {@link #staffOnly}. */
@@ -603,6 +642,95 @@ public class BookingFetchers {
     public int markNoShows(DgsDataFetchingEnvironment dfe) {
         staffOnly(dfe);
         return noShows.mark();
+    }
+
+    /** GraphQL type {@code Review} (P10); {@code public} is served by {@link #reviewPublic}, as Java has no such accessor name. */
+    public record Review(String id, String authorRole, Map<String, String> author, int stars, String text, Instant createdAt, boolean isPublic) {
+        static Review of(ReviewRow r, boolean isPublic) {
+            return new Review(Ids.format(r.getId()), r.getAuthorRole(), Map.of("id", r.getAuthorId()), r.getStars(), r.getText(), r.getCreatedAt(), isPublic);
+        }
+    }
+
+    @DgsData(parentType = "Review", field = "public")
+    public boolean reviewPublic(DgsDataFetchingEnvironment env) {
+        Review r = env.getSource();
+        return r.isPublic();
+    }
+
+    /**
+     * P10: the customer (about the vehicle and its host) or the host (about the customer) of a COMPLETED reservation, within 14 days of
+     * returnedAt (card D5). Once per side, never changed (card D4). The role comes from the row: customer first, else host.
+     */
+    @DgsMutation
+    public Review submitReview(@InputArgument("confirmationCode") String confirmationCode, @InputArgument("stars") int stars,
+            @InputArgument("text") String text, DgsDataFetchingEnvironment dfe) {
+        String who = signedIn(dfe);
+        String clean;
+        try {
+            clean = Reviews.cleanText(stars, text);
+        } catch (IllegalArgumentException e) {
+            throw new BusinessException("INVALID_REVIEW", "stars are 1 to 5; the text is at most 1000 characters, without control characters");
+        }
+        Reservation row = reviews.reviewable(confirmationCode, who);
+        Instant now = clock.instant();
+        if (row.getStatus() != ReservationStatus.COMPLETED || Reviews.windowClosed(row.getReturnedAt(), now)) {
+            throw new BusinessException("CANNOT_REVIEW", "only a completed trip, within 14 days of the return, can be reviewed");
+        }
+        String role = who.equals(row.getCustomerId()) ? "CUSTOMER" : "HOST";
+        ReviewRow saved = reviews.add(new ReviewRow(row.getId(), role, who, stars, clean, now));
+        dfe.getDataLoader(ReviewsLoader.NAME).clearAll(); // a later field of this request reads the new review
+        return Review.of(saved, Reviews.isPublic(saved, reviews.ofReservation(row.getId()), row.getHostId(), row.getReturnedAt(), now));
+    }
+
+    /** P10, ADMIN only (card D4): the review is never public again and no average counts it. */
+    @DgsMutation
+    public Review hideReview(@InputArgument("reviewId") String reviewId, DgsDataFetchingEnvironment dfe) {
+        Tokens.Identity who = identity(dfe);
+        if (who == null) {
+            throw unauthenticated();
+        }
+        if (!who.isAdmin()) {
+            throw new BusinessException("FORBIDDEN", "only an admin can hide a review");
+        }
+        ReviewRow hidden = reviews.hide(reviewId);
+        dfe.getDataLoader(ReviewsLoader.NAME).clearAll();
+        return Review.of(hidden, false);
+    }
+
+    /** Both sides' reviews of this reservation, each with whether it is public now. At most two rows per reservation. */
+    private CompletableFuture<List<Review>> reviewsOf(DgsDataFetchingEnvironment env) {
+        Reservation r = env.getSource();
+        Instant now = clock.instant();
+        return env.<String, List<ReviewRow>>getDataLoader(ReviewsLoader.NAME).load(r.getId()).thenApply(rows -> rows.stream()
+                .map(x -> Review.of(x, Reviews.isPublic(x, rows, r.getHostId(), r.getReturnedAt(), now))).toList());
+    }
+
+    /** P10: the signed-in user's own review of this reservation, public or not; null when they have not written one. */
+    @DgsData(parentType = "Reservation", field = "myReview")
+    public CompletableFuture<Review> reservationMyReview(DgsDataFetchingEnvironment env) {
+        Reservation r = env.getSource();
+        String viewer = customer(env);
+        String role = viewer == null ? null : viewer.equals(r.getCustomerId()) ? "CUSTOMER" : viewer.equals(r.getHostId()) ? "HOST" : null;
+        if (role == null) {
+            return CompletableFuture.completedFuture(null);
+        }
+        return reviewsOf(env).thenApply(both -> both.stream().filter(x -> x.authorRole().equals(role)).findFirst().orElse(null));
+    }
+
+    /** P10-F3: the customer's average stars from hosts' public reviews; for the host of this reservation only, else null. */
+    @DgsData(parentType = "Reservation", field = "customerRating")
+    public java.util.concurrent.CompletableFuture<Double> reservationCustomerRating(DgsDataFetchingEnvironment env) {
+        Reservation r = env.getSource();
+        if (r.getHostId() == null || !r.getHostId().equals(customer(env))) {
+            return java.util.concurrent.CompletableFuture.completedFuture(null);
+        }
+        return env.<String, Reviews.Rating>getDataLoader(RatingsLoader.Customers.NAME).load(r.getCustomerId()).thenApply(Reviews.Rating::rating);
+    }
+
+    /** P10: the public reviews of this reservation (both sides), oldest first. */
+    @DgsData(parentType = "Reservation", field = "reviews")
+    public CompletableFuture<List<Review>> reservationReviews(DgsDataFetchingEnvironment env) {
+        return reviewsOf(env).thenApply(both -> both.stream().filter(Review::isPublic).toList());
     }
 
     @DgsData(parentType = "Reservation", field = "vehicle")
@@ -637,7 +765,8 @@ public class BookingFetchers {
     public List<Payment> reservationPayments(DgsDataFetchingEnvironment env) {
         Reservation r = env.getSource();
         try {
-            return payments.entries(r.getId()).stream().map(e -> new Payment(PAYMENT_KINDS.get(e.kind()), e.amountCents(), e.at())).toList();
+            return payments.entries(r.getId()).stream().filter(e -> PAYMENT_KINDS.containsKey(e.kind())) // P10: never HOST_EARNING, PLATFORM_FEE
+                    .map(e -> new Payment(PAYMENT_KINDS.get(e.kind()), e.amountCents(), e.at())).toList();
         } catch (PaymentClient.PaymentException e) {
             log.warn("ListEntries failed for reservation {}", r.getId(), e);
             return null;
@@ -673,6 +802,49 @@ public class BookingFetchers {
     }
 
     // _entities: an unknown id, another customer's, or nobody signed in gives null for that representation, not an error.
+    /** P10: the Vehicle fields booking adds (rating, reviewCount, reviews); the first two of many vehicles in one GROUP BY (card D6). */
+    @DgsEntityFetcher(name = "Vehicle")
+    public Vehicle vehicleEntity(Map<String, Object> representation) {
+        return new Vehicle((String) representation.get("id"));
+    }
+
+    /** GraphQL type {@code Vehicle} as booking extends it (P10); its simple name is how DGS tells the entity's type. */
+    public record Vehicle(String id) {}
+
+    private static java.util.concurrent.CompletableFuture<Reviews.Rating> rating(DgsDataFetchingEnvironment env) {
+        Vehicle v = env.getSource();
+        return env.<String, Reviews.Rating>getDataLoader(RatingsLoader.NAME).load(v.id());
+    }
+
+    @DgsData(parentType = "Vehicle", field = "rating")
+    public java.util.concurrent.CompletableFuture<Double> vehicleRating(DgsDataFetchingEnvironment env) {
+        return rating(env).thenApply(Reviews.Rating::rating);
+    }
+
+    @DgsData(parentType = "Vehicle", field = "reviewCount")
+    public java.util.concurrent.CompletableFuture<Integer> vehicleReviewCount(DgsDataFetchingEnvironment env) {
+        return rating(env).thenApply(Reviews.Rating::count);
+    }
+
+    /** P10: the public customer reviews, newest first; first is 1 to 50 (default 10); after an unknown or non-canonical id: none. */
+    @DgsData(parentType = "Vehicle", field = "reviews")
+    public List<Review> vehicleReviews(@InputArgument("first") Integer first, @InputArgument("after") String after, DgsDataFetchingEnvironment env) {
+        int size = first == null ? 10 : first;
+        if (size < 1 || size > 50) {
+            throw new BusinessException("BAD_USER_INPUT", "first is 1 to 50");
+        }
+        Long afterId = null;
+        if (after != null) {
+            var parsed = Ids.parse(after);
+            if (parsed.isEmpty()) {
+                return List.of();
+            }
+            afterId = parsed.getAsLong();
+        }
+        Vehicle v = env.getSource();
+        return reviews.ofVehicle(v.id(), clock.instant(), size, afterId).stream().map(r -> Review.of(r, true)).toList();
+    }
+
     @DgsEntityFetcher(name = "Reservation")
     public Reservation reservationEntity(Map<String, Object> representation, DgsDataFetchingEnvironment dfe) {
         String customerId = customer(dfe);

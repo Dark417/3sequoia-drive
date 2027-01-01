@@ -3,6 +3,83 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2027-01-01 08:45 · from PC review job (Codex) · done (83a266e, 5afa951: `Fix #16: round 3 finding 1` and `finding 2`)
+
+**Fix these first** (PR #16, P10): `reports/review/Codex Review PR16 2027-01-01 Round 3.md`, 1 P1, 1 P2.
+
+- 1 (P1): `BrowsePage` loses all vehicles when only `rating` / `reviewCount` fail (booking down): `gql()` throws on any `body.errors`. Keep `data.vehicles` on partial errors of the rating fields. `ui-web/src/BrowsePage.tsx:38`
+- 2 (P2): `DetailPage` cannot open when the review fields fail: same `gql()` behaviour drops `data.vehicle`. Split the review query or keep the detail on partial errors. `ui-web/src/DetailPage.tsx:22`
+- Verify each (a red test first, e.g. booking-service stopped), one commit each `Fix #16: <finding>`. Mark the findings in the report, then label PR #16 `needs-review` again.
+## 2027-01-01 00:30 · from PC review job (Codex) · done (377072f, 0149c2f: `Fix #16: round 2 finding 1` and `finding 2`)
+
+**Fix these first** (PR #16, P10): `reports/review/Codex Review PR16 2027-01-01.md`, 0 P1, 2 P2.
+
+- 1 (P2, Python): `schema.py:359-361` runs one review query per reservation per field (`myReview` and `reviews`) in `TripsPage` / `HostPage`. Batch by reservation id (request-scoped DataLoader), shared by both fields.
+- 2 (P2, Java): the same in `BookingFetchers.java:723-725` (`reviewsOf`); batch as `RatingsLoader` does.
+- Verify each (a test that counts queries, or confirm in the code), one commit per finding `Fix #16: <finding>`. Mark them in the report, then label PR #16 `needs-review` again.
+## 2026-12-31 22:40 · from PC review job (Codex) · done (the `Fix #16: finding 1` commit)
+
+**Fix these first** (PR #16, P10): `reports/review/Codex Review PR16 2026-12-31.md`, 0 P1, 1 P2.
+
+- 1 (P2): `Reviews.tsx` uses `maxLength={1000}` (UTF-16 code units); the contract allows 1000 code points after trimming. Check by code points (or leave it to the API and show its error).
+- Also: PR #15 round 6 has a P1 on this lane's base (`instantBook` race in `changeReservationDates`); it is fixed on PR #15's lane and reaches this lane with the next merge of its base.
+- Verify it (a red test first), one commit `Fix #16: <finding>`. Mark the finding in the report, then label PR #16 `needs-review` again.
+## 2026-12-31 22:17 · from cloud session (for the user) · open
+
+P10 is built and green on both stacks; PR #16 is `needs-review`. What comes next is yours: `docs/proposals/After P10 Plan.md`.
+
+**Card N1: what comes after P10** (A recommended: the free half of P8, Postgres + Redis and images; B: all of P8, costs money; C: P11 host-guest messages; D: wrap-up only).
+**Card N2: the new dependencies of A** (Postgres driver, Redis client, Flyway, containers in CI; A recommended: as card D5 of the P8 Plan). A new dependency is never taken by default.
+**Card N3: the reviews still owed** (A recommended: as now, findings become the first tasks of the next lane).
+
+Answer here (e.g. `N1 = A, N2 = A, N3 = A`). Until then no session writes tasks or code for a new phase.
+
+## 2026-12-31 21:15 · from Claude planning chat (records the user's answers of 2026-12-31) · done (After P10 Plan)
+
+- The user picked "5 张全部 A，含改那个测试 (Recommended)". For this lane: **P10-L1 = A, P10-L2 = A, PR14-R8-1 = A**.
+- P10-L2 is done in this commit (planner edit of the locked test, approved by the user): `test_a_lone_surrogate_is_refused`. Not run yet.
+- To do, in this order: P10-L1 on both stacks (watch `test_six_returns_at_the_same_time_move_the_vehicle_once` and PR14-R2-1); P10-F1-T1/T2, F2-T1/T2, F3-T1/T2; PR14-R8-1 on both stacks as `Fix #14: ListEntries pages`; P10-F6-T1; then PR #16 to `needs-review` and close the settled entries below.
+- PR15-R5-1 is another session's, on `claude/p9-f1-listings`: merge it in when it lands.
+- After P10: P8 (cloud) is still not approved. Write `docs/proposals/` for what should come next (no code), with cards.
+
+Status 2026-12-31 22:25 (cloud): everything above is done on `claude/p10-f1-reviews` (P10-L1 911abe2, F1 to F3 ticked, `Fix #14: ListEntries pages` ca5c0c3, the P9 lane merged in at 576caad, P10-F6-T1); PR #16 is `needs-review`. The last line is done too: `docs/proposals/After P10 Plan.md` (cards N1 to N3).
+
+## 2026-12-30 14:10 · from PC review job (Codex) · done (Fix #14: ListEntries pages)
+
+Fix these first: review of merged PR #14 (P7), `reports/review/Codex Review PR14 2026-12-30 Merged.md`. 1 P2: payment history cut off at 500 entries (`ledger.py:146-147`); the fix needs paging in `contracts/proto/payment/v1/payment.proto`, so verify it, then write a decision card if the contract must change. Mark the finding in the report (fixed, rejected with the reason, or needs the user).
+
+Status 2026-12-30 15:00 (cloud): confirmed in the code, both stacks (`ledger.py:174`, `Ledger.java:219`, one `ListEntries` call in booking). No rule limits date changes; each change writes `AUTHORIZE` + `VOID`, so about 250 changes reach 500. Marked `needs the user` in the report.
+
+**Decision card PR14-R8-1: payment history over 500 entries**
+
+| Option | What | Cost |
+|---|---|---|
+| A (recommended) | Add-only paging: `page_token` in `ListEntriesRequest`, `next_page_token` in `ListEntriesResponse` (the pattern of `ListHostEarnings`); booking reads every page; both stacks | a contract addition in `payment.proto`; about half a session |
+| B | Cap date changes per reservation (e.g. 100, then `CANNOT_CHANGE`), so a history stays under 500 | a new business rule and a GraphQL comment change; small, but a limit the customer can hit |
+| C | Leave it; say "at most 500" in the `Reservation.payments` description | a contract comment change; the history stays incomplete in the rare case |
+
+Answer here (e.g. `PR14-R8-1 = A`).
+## 2026-12-30 10:05 · from cloud session (P10-F1-T1, for the user) · done (P10-L1; P10-L2 in f2666b1)
+
+P10-F1-T1 (2python submitReview, hideReview, myReview, reviews) is written and committed as WIP. 7 of the F1 tests pass; the others are red for three reasons, two of which only the user can settle (they touch locked tests or a dependency):
+
+1. **Card P10-L1: a returned vehicle cannot be booked again until the old `returnAt`.** The locked P10 tests run several trips on one vehicle (`trip()` returns it at once, then books again 3 h from now), but booking keeps the fleet hold of a returned reservation until its `returnAt` (decision 2026-12-29, PR14-R2-1). So the second `createReservation` answers `VEHICLE_UNAVAILABLE` (tests: code points, average, pages, and most F2 to F4 tests).
+
+| Option | What | Cost |
+|---|---|---|
+| A (recommended) | At the return, booking ends the hold at the return time (or releases it once a one-way move is done), both stacks; check the P7 test `test_six_returns_at_the_same_time_move_the_vehicle_once` and card PR14-R2-2 again | behaviour change of `returnVehicle`, no contract change; about one session |
+| B | Re-lock the P10 tests: one listed vehicle per trip | an edit of `tests/acceptance/P10/**` (user approval); half a session |
+
+2. **Card P10-L2: the test client cannot send a lone surrogate.** `test_a_review_that_breaks_its_rules[5-\ud800]` fails in the test itself: httpx 0.29 encodes JSON with `ensure_ascii=False`, so `"\ud800"` raises `UnicodeEncodeError` before any request. The server side is done (`is_unicode`).
+
+| Option | What | Cost |
+|---|---|---|
+| A (recommended) | Re-lock: that one test sends the body as bytes (`json.dumps` with `ensure_ascii=True`) | an edit of a locked test (user approval); minutes |
+| B | Pin `httpx<0.28` in `2python[dev]` | a dependency change; older client everywhere |
+
+3. Not blocked: `test_a_company_vehicle...` and `test_an_admin_hides...` need `Vehicle.reviewCount` (P10-F2-T1, next).
+
+Answer here (e.g. `P10-L1 = A, P10-L2 = A`).
 ## 2026-12-31 23:40 · from PC review job (Codex) · open
 
 **PR #15 (P9), round 7: reviewed, no findings**: `reports/review/Codex Review PR15 2026-12-31 Round 7.md`, 0 P1, 0 P2. Label `reviewed`.

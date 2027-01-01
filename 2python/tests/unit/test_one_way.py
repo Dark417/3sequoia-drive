@@ -90,7 +90,8 @@ async def test_a_move_that_got_lost_is_made_by_the_job_and_its_hold_is_no_orphan
     fleet.down = False
     assert await pending.settle_all(sessions, fleet, payments) == 1 and await pending.settle_all(sessions, fleet, payments) == 0
     assert (await fleet.get_vehicle("1")).location_id == "2"
-    assert await release_orphans(sessions, fleet, datetime.now(timezone.utc) + DAY) == 1
+    assert await release_orphans(sessions, fleet, datetime.now(timezone.utc) + DAY) == 0  # card P10-L1: the hold went with the move
+    await fleet.create_hold("1", T0, T0 + DAY, "r2", location_id="2")  # free again at once, where it is now
     await engine.dispose()
 
 

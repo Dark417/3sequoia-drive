@@ -9,6 +9,50 @@
 > - Next: <next task>
 
 
+## 2027-01-01 · Claude Code cloud session (Linux container, scheduled continue, 02:55) · claude/p10-f1-reviews
+- Done: Fix #16 round 3, both findings (the UI dropped fleet's data when booking could not answer the rating fields): 83a266e (`gql()` takes the fields a page can do without; `BrowsePage`), 5afa951 (`DetailPage`). Reproduced first with booking-service stopped; red tests first (unit and browser). Phase P10 green on both stacks; report marked, inbox entry closed, PR #16 labelled `needs-review`.
+- Decisions: the optional fields are named by the page, per query (row in `docs/decisions.md`).
+- Next: PC review of PR #16 round 4, then the merge by `AGENTS.md` section 8; then the P8 lane merges `origin/main` in and PR #17 gets the base `main`.
+
+## 2027-01-01 · Claude Code cloud session (Linux container, scheduled continue, 00:55) · claude/p10-f1-reviews
+- Done: Fix #16 round 2, both P2 findings (one review query per reservation per field): Python 377072f (`reviews.of_reservations`, loader `_reservation_reviews`), Java 0149c2f (`Reviews.ofReservations`, `ReviewsLoader`); a counting test first on each stack (16 queries, now 1). Phase P10 green on both stacks, parity 417 steps with 0 different; report marked, inbox entry closed, PR #16 labelled `needs-review`.
+- Decisions: the loader's cache is dropped by `submitReview` and `hideReview` (row in `docs/decisions.md`).
+- Next: PR #16: `reviewed`, or 60 minutes of `needs-review` with no review and CI green → merge, label `review-pending`; then the P8 lane merges `origin/main` in and PR #17 gets base `main`.
+
+## 2026-12-31 · Claude Code cloud session (Linux container, scheduled continue, 22:55) · claude/p10-f1-reviews
+- Done: merged `claude/p9-f1-listings` in (a8ea3cb: Fix #15 round 6 finding 1, done by this session on that lane); Fix #16 finding 1 (P2): the review form counts code points as the contract does (`reviewTextFits`), no native `maxLength`; phase P10 green on both stacks; PR #16 labelled `needs-review`.
+- Decisions: the form checks before the call and shows the `INVALID_REVIEW` text; the API stays the judge.
+- Next: merge PR #15, then PR #16 (reviewed, or 60 minutes without a review and green CI); cards N1 to N3 are the user's.
+
+## 2026-12-31 · cloud session (scheduled continue, 21:04) · claude/p10-f1-reviews
+- Done: P10-L1 (the return releases the fleet hold; a one-way hold after `MoveVehicle`; both stacks), so P10-F1-T1 to P10-F3-T2 pass and are ticked; `Fix #14: ListEntries pages` (card PR14-R8-1 = A: add-only paging in `payment.proto`, booking reads every page; report marked fixed); the P9 lane with its Fix #15 merged in; P10-F6-T1 (39 P10 steps in `parity.py`, ledger check with 1000 random amounts, phase P10 green on both stacks with the browser). P10: READY (self-check). PR #16 labelled `needs-review`. Proposal `docs/proposals/After P10 Plan.md` (cards N1 to N3; no code).
+- Decisions: see docs/decisions.md (P10 returns, the how).
+- Next: PC review of PR #15 (round 6) and PR #16; merge #15, then #16 (base to `main`), tag `p9-done` and `p10-done` (PC); the user answers cards N1 to N3.
+
+## 2026-12-30 · cloud session (scheduled continue, 14:55) · claude/p10-f1-reviews
+- Done: INBOX 14:10 (Codex review of merged PR #14): finding 1 (payment history capped at 500) confirmed on both stacks; marked `needs the user` in the report; card PR14-R8-1 written. No code changed: every remaining task is blocked on a card.
+- Decisions: none (card PR14-R8-1 is the user's).
+- Next: user answers P10-L1, P10-L2, PR14-R8-1, PR15-R5-1, PR14-R2-2; then P10-L1 in both stacks, F1 to F3 pass, Fix #14 paging, Fix #15 round 5, P10-F6-T1.
+
+## 2026-12-30 · cloud session (scheduled continue, 11:55) · claude/p10-f1-reviews
+- Done: java twins P10-F1-T2 (reviews), F2-T2 (Vehicle ratings, one GROUP BY via a DGS DataLoader, pages), F3-T2 (guest rating) written as WIP; P10 API tests on java now match python (16 of 22, the same 6 red on cards P10-L1, P10-L2). `STACK=java verify.py` green; java P9 API + browser and P10 browser green.
+- Decisions: see docs/decisions.md (P10 reviews in 1java, P10 ratings in 1java).
+- Next: user answers P10-L1, P10-L2, PR15-R5-1, PR14-R2-2; then P10-L1 in both stacks, F1 to F3 pass on both, P10-F6-T1 phase exit.
+
+## 2026-12-30 · cloud session (scheduled continue, 09:55) · claude/p10-f1-reviews
+- Done: P10-F4-T1 and F4-T2 (HOST_EARNING and PLATFORM_FEE written with the capture, ListHostEarnings, hostEarnings; both stacks), P10-F5-T1 and F5-T2 (ui-web reviews, ratings, earnings page); P10-F2-T1 and F3-T1 written (WIP, blocked on card P10-L1). Phase P9 green on both stacks with the new pages.
+- Decisions: see docs/decisions.md (ratings loader, guest rating, ledger host_id, java placeholders until F1-T2 / F2-T2).
+- Next: user answers P10-L1 (holds back F1 to F3), P10-L2, PR15-R5-1, PR14-R2-2; then P10-L1 work, F1-T1 / F2-T1 / F3-T1 pass, java twins, phase exit.
+
+## 2026-12-30 · cloud session (scheduled continue, 08:55) · claude/p10-f1-reviews
+- Done: P10-F0-T1 passes (java phase P9 green after warming Gradle); P10-F1-T1 2python reviews written (WIP), 7 F1 tests green, phase P9 still green on python.
+- Decisions: see docs/decisions.md (P10 reviews in 2python); cards P10-L1 and P10-L2 in INBOX for the user.
+- Next: user answers P10-L1, P10-L2, PR15-R5-1, PR14-R2-2; then P10-F1-T1 done, P10-F2-T1, P10-F1-T2.
+
+## 2026-12-30 · cloud session (scheduled continue, 06:55) · claude/p10-f1-reviews
+- Done: PR #14 (P7) merged on green after 60 min without a review (review-pending); P9 lane on main, PR #15 reopened and based on main; new lane claude/p10-f1-reviews (PR #16, stacked on P9): P10-F0-T1 contracts, 2python stubs, locked tests/acceptance/P10, testids, verify.py browser filter. Python phase P9 green; java phase P9 stopped at the known P3 burst flake.
+- Decisions: see docs/decisions.md (P10 contract details, share base, ledger rows, verify.py filter).
+- Next: java phase P9 rerun, then P10-F0-T1 passes; user answers PR15-R5-1, PR14-R2-2 and checks the P10 contract.
 ## 2026-12-31 · Claude Code cloud session (Linux container, scheduled continue, 22:55) · claude/p9-f1-listings
 - Done: Fix #15 round 6 finding 1 (P1): `changeReservationDates` reads `instantBook` again once the replacement hold is written; `false` then answers `CANNOT_CHANGE`, releases the new hold and keeps the old one. Both stacks, red tests first (dedca62); phase P9 green on both stacks; PR #15 labelled `needs-review`.
 - Decisions: the second read sits in `replace_hold` as an optional check after the hold (`docs/decisions.md`).

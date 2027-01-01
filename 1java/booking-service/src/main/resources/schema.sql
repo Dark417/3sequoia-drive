@@ -53,3 +53,20 @@ CREATE TABLE IF NOT EXISTS reservation_line_items (
 CREATE INDEX IF NOT EXISTS ix_reservations_customer_id ON reservations (customer_id);
 -- The no-show job's query.
 CREATE INDEX IF NOT EXISTS ix_reservations_status_pickup_at ON reservations (status, pickup_at);
+
+-- P10: reviews (2python models.Review). One per side of a reservation: the unique constraint decides between two at once.
+CREATE TABLE IF NOT EXISTS reviews (
+	id INTEGER NOT NULL, 
+	reservation_id VARCHAR NOT NULL, 
+	author_role VARCHAR NOT NULL, 
+	author_id VARCHAR NOT NULL, 
+	stars INTEGER NOT NULL, 
+	text VARCHAR, 
+	created_at DATETIME NOT NULL, 
+	hidden BOOLEAN DEFAULT 0 NOT NULL, 
+	PRIMARY KEY (id), 
+	UNIQUE (reservation_id, author_role), 
+	FOREIGN KEY(reservation_id) REFERENCES reservations (id)
+);
+
+CREATE INDEX IF NOT EXISTS ix_reviews_reservation_id ON reviews (reservation_id);

@@ -61,7 +61,8 @@ def get_context(request: Request) -> dict:
     # None for a missing, malformed, expired or forged token (Design Doc 4.8). customer_id is the token's sub.
     who = verify_identity(bearer(request.headers.get("authorization")), s.secret, s.clock())
     return {"session_factory": s.session_factory, "fleet": s.fleet, "users": s.users, "payments": s.payments, "clock": s.clock, "no_show_grace": s.no_show_grace,
-            "customer_id": who.sub if who else None, "is_staff": who is not None and who.is_staff}
+            "customer_id": who.sub if who else None, "is_staff": who is not None and who.is_staff,
+            "is_admin": who is not None and who.is_admin}
 
 
 app.include_router(GraphQLRouter(schema, context_getter=get_context, graphql_ide=None), prefix="/graphql")

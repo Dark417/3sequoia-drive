@@ -233,6 +233,16 @@ async def test_the_next_round_goes_on_where_the_last_one_stopped(ctx, bank, monk
     assert len(await open_keys(bank)) == 2 and place.token == "", "after the end: the start again"
 
 
+async def test_a_long_payment_history_is_shown_whole(ctx, bank, monkeypatch):  # noqa: F811
+    """Review of merged PR #14, finding 1 (card PR14-R8-1 = A): booking reads every page of ListEntries."""
+    from payment_service import ledger
+    monkeypatch.setattr(ledger, "PER_PAGE", 2)
+    row = await book(ctx)
+    for last in (5, 6):  # each change: AUTHORIZE, then VOID of the one before
+        await run(ctx, CHANGE, c=row.confirmation_code, p=P, r=f"2030-06-0{last}T10:00:00Z")
+    assert [kind for kind, _ in (await shown(ctx))[2]] == ["AUTHORIZED", "AUTHORIZED", "VOIDED", "AUTHORIZED", "VOIDED"]
+
+
 async def test_an_unexpected_answer_is_no_business_error(ctx, bank):  # noqa: F811
     async def broken(*_):
         raise PaymentError("Authorize failed: INTERNAL")

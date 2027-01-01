@@ -3,7 +3,10 @@ package com.sequoiadrive.payment;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,12 +38,26 @@ public class Ledger {
         }
     }
 
-    record Taken(int capturedCents, int chargedCents) {}
+    /** P10: platformFeeCents and hostEarningCents are 0 without a host's share (cards D2, D3). */
+    record Taken(int capturedCents, int chargedCents, int platformFeeCents, int hostEarningCents) {
+        Taken(int capturedCents, int chargedCents) {
+            this(capturedCents, chargedCents, 0, 0);
+        }
+    }
+
+    /** P10: one capture's share of a host. */
+    record HostEarning(String reservationId, int platformFeeCents, int hostEarningCents, Instant createdAt) {}
+
+    /** P10: {@code next} is {@code before} of the next page, null on the last. */
+    record HostPage(List<HostEarning> rows, Long next) {}
+
+    /** Card D2: rounded half up; the host's earning is what is left (share base - fee). */
+    static int platformFee(int shareBaseCents, int feePercent) {
+        return (int) (((long) shareBaseCents * feePercent + 50) / 100);
+    }
 
     /** {@code next}: {@code after} of the next page, null on the last. */
     record Page(List<LedgerEntry> rows, Long next) {}
-
-    static final int ENTRIES_AT_MOST = 500;
 
     @PersistenceContext
     private EntityManager em;
@@ -75,13 +92,30 @@ public class Ledger {
     /** {@code authorizationKey} null: the reservation has none. */
     @Transactional
     public Taken capture(String key, String reservationId, String authorizationKey, int amountCents, Instant now) {
-        String chargeKey = key + ":charge";
+        return capture(key, reservationId, authorizationKey, amountCents, now, null, 0, 0);
+    }
+
+    /**
+     * CAPTURE and CHARGE, and with a host's share base above 0 its PLATFORM_FEE and HOST_EARNING, all in one transaction (P10). {@code hostId}
+     * null: a company vehicle.
+     */
+    @Transactional
+    public Taken capture(String key, String reservationId, String authorizationKey, int amountCents, Instant now, String hostId, int shareBaseCents,
+            int feePercent) {
+        String chargeKey = key + ":charge", hostKey = key + ":host", feeKey = key + ":fee";
         LedgerEntry capture = row(key);
         LedgerEntry charge = row(chargeKey);
-        if (capture != null || charge != null) {
-            Taken done = new Taken(amountOf(capture), amountOf(charge));
+        LedgerEntry host = row(hostKey);
+        LedgerEntry fee = row(feeKey);
+        if (capture != null || charge != null || host != null || fee != null) {
+            Taken done = new Taken(amountOf(capture), amountOf(charge), amountOf(fee), amountOf(host));
+            String doneHost = host != null ? host.getHostId() : fee != null ? fee.getHostId() : null;
+            boolean sameShare = shareBaseCents > 0
+                    ? done.platformFeeCents + done.hostEarningCents == shareBaseCents && hostId.equals(doneHost) && host != null && fee != null
+                    : host == null && fee == null;
             if (!isOf(capture, "CAPTURE", reservationId, authorizationKey) || !isOf(charge, "CHARGE", reservationId, authorizationKey)
-                    || done.capturedCents + done.chargedCents != amountCents) {
+                    || !isOf(host, "HOST_EARNING", reservationId, authorizationKey) || !isOf(fee, "PLATFORM_FEE", reservationId, authorizationKey)
+                    || done.capturedCents + done.chargedCents != amountCents || !sameShare) {
                 throw new KeyReusedException(key);
             }
             return done;
@@ -107,7 +141,17 @@ public class Ledger {
             }
             em.persist(new LedgerEntry(chargeKey, reservationId, "CHARGE", amountCents - captured, authorizationKey, now));
         }
-        return new Taken(captured, amountCents - captured);
+        int platformFee = 0, earning = 0;
+        if (shareBaseCents > 0) {
+            if (used(hostKey) || used(feeKey)) {
+                throw new KeyReusedException(key);
+            }
+            platformFee = platformFee(shareBaseCents, feePercent);
+            earning = shareBaseCents - platformFee;
+            em.persist(new LedgerEntry(feeKey, reservationId, "PLATFORM_FEE", platformFee, authorizationKey, now, hostId));
+            em.persist(new LedgerEntry(hostKey, reservationId, "HOST_EARNING", earning, authorizationKey, now, hostId));
+        }
+        return new Taken(captured, amountCents - captured, platformFee, earning);
     }
 
     /** A Capture without an authorization writes only "<key>:charge", and its key is used all the same (PR #14 round 3). */
@@ -120,7 +164,7 @@ public class Ledger {
         return row(key) != null || chargedUnder(key) || endOf(key) != null;
     }
 
-    /** A caller key and a derived key ("<key>:charge", "<key>:void") are never the same row, in either order (PR #14 round 4). */
+    /** A caller key and a derived key ("<key>:charge", "<key>:void", P10 "<key>:host", "<key>:fee") are never the same row, in either order (PR #14 round 4). */
     private boolean clashes(String key) {
         for (String[] derived : DERIVED) {
             String suffix = derived[0], kind = derived[1];
@@ -135,7 +179,7 @@ public class Ledger {
         return false;
     }
 
-    private static final String[][] DERIVED = {{":charge", "CHARGE"}, {":void", "VOID"}};
+    private static final String[][] DERIVED = {{":charge", "CHARGE"}, {":void", "VOID"}, {":host", "HOST_EARNING"}, {":fee", "PLATFORM_FEE"}};
 
     private static int amountOf(LedgerEntry row) {
         return row == null ? 0 : row.getAmountCents();
@@ -167,10 +211,13 @@ public class Ledger {
         em.persist(new LedgerEntry(authorizationKey + ":void", reservationId, "VOID", amountOf(authorized), authorizationKey, now));
     }
 
+    /** The rows of one reservation, one page in the order they were written (card PR14-R8-1). */
     @Transactional(readOnly = true)
-    public List<LedgerEntry> entries(String reservationId) {
-        return em.createQuery("select e from LedgerEntry e where e.reservationId = :r and e.amountCents > 0 order by e.id", LedgerEntry.class)
-                .setParameter("r", reservationId).setMaxResults(ENTRIES_AT_MOST).getResultList();
+    public Page entries(String reservationId, long after) {
+        List<LedgerEntry> rows = em.createQuery(
+                        "select e from LedgerEntry e where e.reservationId = :r and e.amountCents > 0 and e.id > :after order by e.id", LedgerEntry.class)
+                .setParameter("r", reservationId).setParameter("after", after).setMaxResults(perPage).getResultList();
+        return new Page(rows, rows.size() == perPage ? rows.get(rows.size() - 1).getId() : null);
     }
 
     /** Open authorizations created before that time, one page in the order they were written. */
@@ -181,6 +228,29 @@ public class Ledger {
                         + " and e.kind in ('CAPTURE', 'VOID')) order by a.id", LedgerEntry.class)
                 .setParameter("after", after).setParameter("before", createdBefore).setMaxResults(perPage).getResultList();
         return new Page(rows, rows.size() == perPage ? rows.get(rows.size() - 1).getId() : null);
+    }
+
+    /** P10: one page of a host's captures, newest first. Two queries a page. */
+    @Transactional(readOnly = true)
+    public HostPage hostEarnings(String hostId, Long before) {
+        var query = em.createQuery("select e from LedgerEntry e where e.hostId = :h and e.kind = 'HOST_EARNING'"
+                + (before == null ? "" : " and e.id < :before") + " order by e.id desc", LedgerEntry.class).setParameter("h", hostId);
+        if (before != null) {
+            query.setParameter("before", before);
+        }
+        List<LedgerEntry> earned = query.setMaxResults(perPage).getResultList();
+        List<String> feeKeys = earned.stream().map(e -> e.getKey().substring(0, e.getKey().length() - ":host".length()) + ":fee").toList();
+        Map<String, Integer> fees = new HashMap<>();
+        if (!earned.isEmpty()) {
+            em.createQuery("select e from LedgerEntry e where e.key in :k", LedgerEntry.class).setParameter("k", feeKeys).getResultList()
+                    .forEach(f -> fees.put(f.getKey(), f.getAmountCents()));
+        }
+        List<HostEarning> rows = new ArrayList<>();
+        for (int i = 0; i < earned.size(); i++) {
+            LedgerEntry e = earned.get(i);
+            rows.add(new HostEarning(e.getReservationId(), fees.get(feeKeys.get(i)), e.getAmountCents(), e.getCreatedAt()));
+        }
+        return new HostPage(rows, earned.size() == perPage ? earned.get(earned.size() - 1).getId() : null);
     }
 
     private LedgerEntry row(String key) {

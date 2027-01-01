@@ -80,7 +80,7 @@ public class Reservations {
     }
 
     /** Hibernate's SQLite dialect does not translate a unique violation, so look for SQLite's own result code. */
-    private static boolean isConstraintViolation(Throwable e) {
+    static boolean isConstraintViolation(Throwable e) {
         for (; e != null; e = e.getCause()) {
             if (e instanceof SQLiteException s && s.getResultCode().name().startsWith("SQLITE_CONSTRAINT")) {
                 return true;
@@ -106,6 +106,12 @@ public class Reservations {
     public List<Reservation> listForHost(String hostId) {
         return em.createQuery("select r from Reservation r where r.hostId = :h order by r.createdAt desc, r.id", Reservation.class)
                 .setParameter("h", hostId).getResultList();
+    }
+
+    /** P10: those of these reservations (by id) that are on this host's vehicles. */
+    public List<Reservation> forHost(Set<String> ids, String hostId) {
+        return em.createQuery("select r from Reservation r where r.id in :ids and r.hostId = :h", Reservation.class)
+                .setParameter("ids", ids).setParameter("h", hostId).getResultList();
     }
 
     /** The customer's reservations, newest first (by createdAt, then id). */

@@ -140,7 +140,7 @@ def main(argv: list[str]) -> None:
                 for k in range(last + 1):
                     pytest(f"acceptance P{k} api", f"tests/acceptance/P{k}")
                     if playwright:
-                        step(f"acceptance P{k} browser", npx_playwright(f"tests/acceptance/P{k}"))
+                        step(f"acceptance P{k} browser", npx_playwright(f"tests/acceptance/P{k}/"))
                 if last >= 3:
                     print("== upstream failover", flush=True)
                     problems = failover.run(stack)

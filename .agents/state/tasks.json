@@ -2081,9 +2081,9 @@
       ],
       "spec": "docs/Tasks.md#p10-f0-t1",
       "check": "verify.py logic；verify.py phase P9 仍然全过",
-      "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges. Done 2026-12-30: verify.py logic green on both stacks; verify.py phase P9 green on python (08:44) and on java (09:45, cloud, burst test passed this time; the first java run needed Gradle warmed after Maven 429s)."
     },
     {
       "id": "P10-F1-T1",
@@ -2096,9 +2096,9 @@
       ],
       "spec": "docs/Tasks.md#p10-f1-t1",
       "check": "P10 的评价测试",
-      "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges. 2026-12-30 10:05: code written (reviews.py, schema.py, table reviews); of the F1 tests 7 pass (completed only, somebody else, 5 of 6 broken rules, once per side). Blocked on cards P10-L1 (a returned vehicle is held until its old returnAt, so the tests' second trip is VEHICLE_UNAVAILABLE) and P10-L2 (httpx 0.29 cannot send the lone surrogate of one test) in INBOX 2026-12-30 10:05; company and hide tests need P10-F2-T1. 2026-12-31 21:40 (cloud): card P10-L1 = A built (911abe2) and P10-L2 = A (f2666b1): `STACK=python python scripts/verify.py phase P10 --api-only` green, P10 API tests 22 of 22."
     },
     {
       "id": "P10-F1-T2",
@@ -2111,9 +2111,9 @@
       ],
       "spec": "docs/Tasks.md#p10-f1-t2",
       "check": "同 F1-T1，STACK=java",
-      "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges. 2026-12-30 (cloud, with P10-F5-T2): 1java answers Vehicle entities (record Vehicle, rating/reviewCount/reviews null, which the contract allows when booking cannot answer) and Reservation.reviews = [] so the P10 pages work on the java stack; this task fills them. 2026-12-30 12:45 (cloud): code written (ReviewRow, Reviews.java, table reviews in schema.sql, submitReview, hideReview, Reservation.myReview / reviews in BookingFetchers; ReviewsTest with 2python's vectors). P10 API tests with STACK=java: the same F1 tests pass as on 2python (somebody else, 5 of 6 broken rules, once per side); red like 2python on cards P10-L1 (completed only, code points, average, pages, guest rating) and P10-L2 (lone surrogate); the public, 14 days, New, company and hide tests also need Vehicle rating / reviewCount / reviews (P10-F2-T2). 2026-12-31 21:40 (cloud): card P10-L1 = A built (911abe2) and P10-L2 = A (f2666b1): `STACK=java python scripts/verify.py phase P10 --api-only` green, P10 API tests 22 of 22."
     },
     {
       "id": "P10-F2-T1",
@@ -2126,9 +2126,9 @@
       ],
       "spec": "docs/Tasks.md#p10-f2-t1",
       "check": "P10 的评分测试；单元测试数查询次数",
-      "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges. 2026-12-30 (cloud): written (reviews.ratings one GROUP BY via a per-request DataLoader; Vehicle.reviews keyset pages). Unit: test_reviews.py counts 1 SELECT for 20 vehicles, pages checked on rows. F2 acceptance: 3 of 4 pass (new-not-zero, company public at once, admin hides); test_reviews_come_newest_first_in_pages is red on its 2nd createReservation of the same vehicle (VEHICLE_UNAVAILABLE) = card P10-L1. verify.py --api-only green, phase P9 --api-only green. Passes once P10-L1 is answered and done. 2026-12-31 21:40 (cloud): card P10-L1 = A built (911abe2) and P10-L2 = A (f2666b1): `STACK=python python scripts/verify.py phase P10 --api-only` green, P10 API tests 22 of 22."
     },
     {
       "id": "P10-F2-T2",
@@ -2141,9 +2141,9 @@
       ],
       "spec": "docs/Tasks.md#p10-f2-t2",
       "check": "同 F2-T1，STACK=java",
-      "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges. 2026-12-30 (cloud, with P10-F5-T2): 1java answers Vehicle entities (record Vehicle, rating/reviewCount/reviews null, which the contract allows when booking cannot answer) and Reservation.reviews = [] so the P10 pages work on the java stack; this task fills them. 2026-12-30 13:05 (cloud): code written: Reviews.ratings (one GROUP BY, the public rule as a JPQL clause next to isPublic), Reviews.ofVehicle (pages), RatingsLoader (@DgsDataLoader, one per request), Vehicle rating / reviewCount / reviews fetchers. Unit: BookingFetchersTest twentyVehiclesAreOneQuery... (Reviews.ratings called once for 20 representations), averageRoundsHalfUp, reviewsComeNewestFirstInPages. P10 API tests STACK=java: 16 of 22 pass, the same 16 as 2python; red only on cards P10-L1 and P10-L2 (and the guest rating test, P10-F3-T2). 2026-12-31 21:40 (cloud): card P10-L1 = A built (911abe2) and P10-L2 = A (f2666b1): `STACK=java python scripts/verify.py phase P10 --api-only` green, P10 API tests 22 of 22."
     },
     {
       "id": "P10-F3-T1",
@@ -2156,9 +2156,9 @@
       ],
       "spec": "docs/Tasks.md#p10-f3-t1",
       "check": "P10 的对应测试",
-      "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges. 2026-12-30 (cloud): written (Reservation.customerRating: hosts' public reviews of the customer, any host; for the host of this reservation only; one GROUP BY per request via a loader, reviews.customer_ratings). Unit: test_reviews.py, 6 host rows -> 1 query on reviews. Acceptance test_only_the_host_who_got_the_request_sees_the_guest_rating: every assert passes up to its last step, a new booking of the just-returned vehicle (VEHICLE_UNAVAILABLE) = card P10-L1. verify.py --api-only green. 2026-12-31 21:40 (cloud): card P10-L1 = A built (911abe2) and P10-L2 = A (f2666b1): `STACK=python python scripts/verify.py phase P10 --api-only` green, P10 API tests 22 of 22."
     },
     {
       "id": "P10-F3-T2",
@@ -2171,9 +2171,9 @@
       ],
       "spec": "docs/Tasks.md#p10-f3-t2",
       "check": "同 F3-T1，STACK=java",
-      "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges. 2026-12-30 13:20 (cloud): code written: Reviews.customerRatings (the GROUP BY of ratings with the role as a parameter, as 2python's _ratings_by), RatingsLoader.Customers, Reservation.customerRating for the host of the reservation only. Unit: BookingFetchersTest theGuestRatingIsTheHostsOnlyAndOneQuery. P10 API tests STACK=java: 16 of 22, the same 16 as 2python; the guest rating test now stops where 2python's does (card P10-L1, the second booking). 2026-12-31 21:40 (cloud): card P10-L1 = A built (911abe2) and P10-L2 = A (f2666b1): `STACK=java python scripts/verify.py phase P10 --api-only` green, P10 API tests 22 of 22."
     },
     {
       "id": "P10-F4-T1",
@@ -2186,9 +2186,9 @@
       ],
       "spec": "docs/Tasks.md#p10-f4-t1",
       "check": "P10 的收入测试；账本不变量",
-      "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges. 2026-12-30 (cloud): done. payment-service: ledger_entries.host_id (added to old tables by add_missing_columns), Capture writes <key>:fee then <key>:host in its BEGIN IMMEDIATE transaction when share_base_cents > 0 (fee = (base*pct+50)//100, earning = base - fee), a replay must match host and base or ALREADY_EXISTS, :host/:fee join DERIVED so a caller never uses them; ListHostEarnings pages by id, newest first, two queries a page; PLATFORM_FEE_PERCENT (default 20). booking: pending.host_share sends host_id and subtotal + late fee on every capture try; hostEarnings reads every page, joins its own reservations of this host, newest return first; Reservation.payments drops the two kinds. Checks: unit test_ledger.py (+6), test_payment_base.py (+1 old-table test); 4 of 4 F4 acceptance tests; verify.py green; phase P9 --api-only green."
     },
     {
       "id": "P10-F4-T2",
@@ -2201,9 +2201,9 @@
       ],
       "spec": "docs/Tasks.md#p10-f4-t2",
       "check": "同 F4-T1，STACK=java",
-      "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges. 2026-12-30 (cloud): done, same rules as 2python. payment-service: schema.sql host_id (fresh ledgers), PaymentStartup adds it to an old ledger and makes ix_ledger_entries_host_id (schema.sql cannot: on an old table the column is not there yet); Ledger.capture 8-argument form writes :fee then :host; DERIVED has :host and :fee; hostEarnings two queries a page; payment.platform-fee-percent=${PLATFORM_FEE_PERCENT:20}, PaymentGrpcService.feePercentFrom refuses to start outside 0..100. booking: Pending.shareBase, PaymentClient.hostEarnings, BookingFetchers.hostEarnings (UncodedException when payment is down), payments drop the two kinds. Checks: LedgerTest 19/19 (+6, schema test has the new column and index), booking-service test 927/927, STACK=java F4 acceptance 4/4, STACK=java verify.py green, STACK=java phase P9 --api-only green. Gradle needed several tries after Maven 429s."
     },
     {
       "id": "P10-F5-T1",
@@ -2216,9 +2216,9 @@
       ],
       "spec": "docs/Tasks.md#p10-f5-t1",
       "check": "P10 的浏览器测试",
-      "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges. 2026-12-30 (cloud): done. Reviews.tsx (TripReviews: form while COMPLETED, unwritten and within 14 days; waiting text; public reviews; ReviewList), on My trips, on Host reservations (guest-rating, `New` without one) and on the vehicle page; vehicle-rating on cards and the detail page (`4.0 (1)` / `New`); format.ts formatRating, formatGuestRating, canReview with unit tests. Check: the P10 browser test passes every step up to `nav-earnings` (P10-F5-T2's part); ui typecheck and vitest 43/43 green."
     },
     {
       "id": "P10-F5-T2",
@@ -2231,9 +2231,9 @@
       ],
       "spec": "docs/Tasks.md#p10-f5-t2",
       "check": "P10 的浏览器测试",
-      "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges. 2026-12-30 (cloud): done. EarningsPage.tsx (#/earnings, nav-earnings when signed in; rows newest first with base, fee, net; a sum per month, format.monthSums; earning-total). The P10 browser test passes on the python stack (java: waits on P10-F1-T2). Also in this commit: TripsPage reads the P10 fields as optional (mocked e2e answers leave them out), HostPage drops a list read that a later read or change overtook (StrictMode's double first read came back after a pick-up once). Checks: verify.py phase P9 green on both stacks, browser tests included; ui vitest 44/44."
     },
     {
       "id": "P10-F6-T1",
@@ -2255,9 +2255,9 @@
       ],
       "spec": "docs/Tasks.md#p10-f6-t1",
       "check": "verify.py phase P10 两个 stack；parity.py",
-      "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges. 2026-12-31 22:25 (cloud): done on 576caad plus this commit. `python scripts/verify.py phase P10` green on STACK=python and STACK=java, with the browser (P10 api 22, P10 browser 1, P9 browser 4 on each). `scripts/probes/parity.py`: 417 steps (39 new in review_steps: reviews from both sides, every error code of submitReview and hideReview, ratings, pages, the guest rating, a second booking of the same days after the return, host earnings), 0 different, 0 not run; the answers of the 39 steps were read once on 2python. Ledger: 1000 random bases through Capture and read back with ListHostEarnings in two pages, earning + fee = base, fee = round half up of 20 % (test_ledger.py, LedgerTest.java; the python test takes about 20 s). One SQL for the ratings of a search page was already checked in P10-F2-T1 / T2. Docs: no command changed, so README and AGENTS stay. Self-check only: READY (self-check), the PC review decides."
     }
   ]
 }
