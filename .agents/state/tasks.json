@@ -2390,9 +2390,9 @@
       ],
       "spec": "docs/Tasks.md#p8-f1-t8",
       "check": "Java 的契约测试对真的 Redis 通过；`STACK=java DB=postgres` 下 P3 目录和 P8 的 Redis 测试绿",
-      "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved. DONE 2027-01-01. api-gateway `RedisCounterStore` (GATEWAY_RL_STORE=redis, needs REDIS_URL) and user-service `RedisLoginCounter` (REDIS_URL first, then LOCAL_CACHE_URL), both on spring-data-redis + lettuce-core (versions from the Spring Boot BOM), the script from infra/redis by processResources; keys `rl:<key>`, time = Redis TIME, a test clock only in tests. Fail open as LocalCacheClient (5 s cool-down, one probe, 10 in flight, ERROR at most every 10 s). CHECK (Redis 7 and Postgres 16 in the container): `REDIS_URL=... ./gradlew test` 1739 tests, 0 failed, 7 skipped (CounterStoreContractTest$Redis 6 of 6, LoginCounterTest 6 of 6); `STACK=java DB=postgres python scripts/verify.py phase P3 --api-only` VERIFY OK with the default GATEWAY_RL_STORE=redis (e2e 48, P0 16, P1 31, P2 56, P3 27); P8 folder against a `STACK=java DB=postgres` dev.py stack 12 of 12 (was 11); Redis held `rl:ip:*` and, after one login, `rl:login:*` with a TTL of 60 s; `STACK=java python scripts/verify.py --api-only` on SQLite VERIFY OK. Not run: browser tests, parity.py, the probes, a live stack with Redis stopped (only the unit tests with a closed port), many connections against Redis. Open: the fail-open logic now exists four times in 1java (two LocalCacheClient, two Redis classes); Lettuce reconnects by itself and may send again a command that was written when the connection broke (2python: no retry), so one request could be counted twice after a broken connection; Spring Boot's Redis auto-configuration now finds Redis classes in both services; what it creates there was not looked at (both start and pass their tests with and without Redis)."
     },
     {
       "id": "P8-F1-T9",

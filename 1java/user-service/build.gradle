@@ -10,6 +10,9 @@ dependencies {
     implementation libs.jjwt.api
     runtimeOnly libs.jjwt.impl
     runtimeOnly libs.jjwt.jackson
+    // P8: login attempts counted in Redis (REDIS_URL).
+    implementation libs.spring.data.redis
+    implementation libs.lettuce.core
     testImplementation testFixtures(project(':common'))
 }
 
@@ -20,4 +23,5 @@ processResources {
         into 'schema'
     }
     from('../api-gateway/src/main/resources/policies.json')
+    from('../../infra/redis/record_and_allow.lua') // the shared script itself (P8)
 }

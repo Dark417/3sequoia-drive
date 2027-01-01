@@ -33,10 +33,15 @@ class UserConfig {
         return new Tokens(env.getProperty("JWT_SECRET"));
     }
 
-    /** local-cache when LOCAL_CACHE_URL is set (fails open), else counters in this process. */
+    /** Redis when REDIS_URL is set, else local-cache when LOCAL_CACHE_URL is set (both fail open), else counters in this process. */
     @Bean
     LoginCounter loginCounter(Environment env) throws IOException {
         List<LoginCounter.Rule> rules = loginRules(env.getProperty("GATEWAY_RL_POLICY_FILE", ""));
+        // [SWITCH: RATE_LIMIT_STORE] REDIS_URL, then LOCAL_CACHE_URL (as 2python's user_service)
+        String redisUrl = env.getProperty("REDIS_URL", "").strip();
+        if (!redisUrl.isEmpty()) {
+            return new RedisLoginCounter(redisUrl, rules);
+        }
         String url = env.getProperty("LOCAL_CACHE_URL", "").strip();
         if (!url.isEmpty()) {
             return new LoginCounter.LocalCache(new LocalCacheClient(url), rules);
