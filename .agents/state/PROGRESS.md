@@ -15,6 +15,18 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2027-01-01 05:13 · in progress P8-F2-T2 (start mark) · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P8-F2: one image per service, built and probed in CI; no cloud, no cost
+- Status: in progress P8-F2-T2 (run started 10:55 UTC; this lane is taken). Correction: the clock times in the headings of the three entries below (05:12, 05:28, 05:50) run about 35 minutes ahead; P8-F2-T1 was committed at 11:11 UTC (c8ac209), and "11:40 UTC" in its Watch out line was about 11:05. Done in this run: PR #16 merged (3b2c0f9, `review-pending`), P8-F2-T1 (c8ac209). Done on this lane: P8-F0-T1, P8-F1-T1 to T9, P8-F2-T1 (11 of 15). Left: P8-F2-T2 to T4; P8-F1-T10 blocked
+- Steps of P8-F2-T2: [ ] `GRPC_HOST` in `common/LoopbackGrpcServer.java`, unit test · [ ] `1java/Dockerfile` (boot jar in `eclipse-temurin:21-jre`, user 10001), `.dockerignore` lets the jars through · [ ] group `java` in `scripts/image_check.py`, `java` in the matrix of the CI job `images` · [ ] green on PR #17 · [ ] docs, decisions, task board, commit
+- Branch: claude/p8-f1-postgres · PR: #17 (draft, base main) · Base: main@3b2c0f9
+- Verified: 02d790e (the commits since add docs only) · CI on 02d790e, 7 of 7 green (`images (python)`, both `postgres + redis`, the four `logic` runs) · nothing of P8-F2-T2 run yet
+- Review: n.a. (lane not done). PR #16: review pending (inbox 2027-01-01 10:57)
+- Next: P8-F2-T2 as in the steps above, then P8-F2-T3 (graphql-gateway, ui-web: the static file server is a card), T4
+- Blocked: P8-F1-T10: card P8-L1 (user). P8-F3, P8-F4: not approved
+- Watch out: no Docker daemon in the cloud container: the images are built and checked by GitHub Actions only (about 4 minutes a run; all seven check runs about 12 minutes). Gradle in a retry loop (Maven 429; 10 tries were not enough at 11:10 UTC)
+- For the user: (1) card P8-L1 (inbox 2027-01-01 00:50) still waits: may `conftest.set_time` get a Postgres branch (A, recommended)? (2) PR #16 is merged unreviewed: the PC reviews it (`review-pending`) and pushes the tag `p10-done` at 3b2c0f9. (3) Taken by default, reversible: card P8-L2 = A; one Dockerfile on `python:3.12-slim`; `GRPC_HOST`
+
 ## 2027-01-01 05:50 · P8-F2-T1 done (images of the 2python services); next P8-F2-T2 · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
 - Goal: P8-F2: one image per service, built and probed in CI; no cloud, no cost
 - Status: done P8-F2-T1: `2python/Dockerfile` (one file for the five services, `--build-arg SERVICE=<package>`, `python:3.12-slim`, user 10001, `PORT` default 8080), `.dockerignore`, `scripts/image_check.py python`, the CI job `images (python)`, `GRPC_HOST` (the image sets 0.0.0.0; not set: both loopback addresses as before). The code is in fa50133 and 02d790e; this commit sets `passes: true` and the task board. Earlier in this run: PR #16 (P10) merged into `main` (3b2c0f9, unreviewed, `review-pending`), `origin/main` merged in, base of PR #17 is `main`. Done on this lane: P8-F0-T1, P8-F1-T1 to T9, P8-F2-T1 (11 of 15). Left: P8-F2-T2 to T4; P8-F1-T10 blocked. The run started 10:55 UTC and goes on with P8-F2-T2: the lane is taken until a handoff entry
