@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-31 23:23 · Fix #15 round 6 finding 1: done, PR #15 needs-review · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P9 host listings to `main`
+- Status: done Fix #15 round 6 finding 1 (P1): `changeReservationDates` reads `instantBook` again once the replacement hold is written (`changes.replace_hold(held=...)`, `Changes.replaceHold(..., Runnable held)`); `false` then: `CANNOT_CHANGE`, the new hold released, the old hold and dates kept. Both stacks; the code is in the WIP commit dedca62. Report marked fixed; the inbox entry of 2026-12-31 22:40 closed
+- Branch: claude/p9-f1-listings · PR: #15 (draft, needs-review) · Base: main@83a3cc1
+- Verified: dedca62's tree (this commit adds docs only) · both new tests red before the fix · `UI_PORT=5174 python scripts/verify.py phase P9` → green (python) · `STACK=java UI_PORT=5174 python scripts/verify.py phase P9` → green · `scripts/probes/parity.py` not run
+- Review: needs-review (round 7 to come; PC review of PR #14 round 8 still pending)
+- Next: PR #15: label `reviewed`, or `needs-review` older than 60 minutes with no review and CI green → merge (`gh api -X PUT repos/Dark417/3sequoia-drive/pulls/15/merge -f merge_method=merge`; unreviewed: label `review-pending`); then PR #16: merge `origin/main` in, base to `main`. The lane `claude/p10-f1-reviews` merges this lane in and fixes `Fix #16` finding 1 (P2, `Reviews.tsx`)
+- Blocked: none
+- Watch out: cold container: `python scripts/gen_proto.py` before `pip install -e "2python[dev]"`; Gradle: `./gradlew assemble testClasses bootJar --max-workers=1` in a retry loop (Maven 429). The PC must push the tag `p9-done` after the merge
+- For the user: none
+
 ## 2026-12-31 23:27 · WIP Fix #15 round 6 finding 1: python green, java written and not compiled yet · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
 - Goal: P9 host listings to `main`
 - Status: in progress Fix #15 round 6 finding 1. Steps: [x] red test on python (`test_a_host_who_turns_instant_book_off_while_the_dates_change_keeps_the_old_dates`: the change went through before the fix) · [x] python: `changes.replace_hold(held=...)` runs once the new hold is written, `change_reservation_dates` reads the offer again there (`CANNOT_CHANGE`, new hold released, old hold kept) · [x] phase P9 on python · [ ] java: the same test (`aHostWhoTurnsInstantBookOffWhileTheDatesChangeKeepsTheOldDates`) and fix (`Changes.replaceHold(..., Runnable held)`) are written, not compiled: Maven Central answers 429 in this cold container · [ ] phase P9 on java · [ ] report marked, PR #15 `needs-review`
