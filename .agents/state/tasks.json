@@ -2156,9 +2156,9 @@
       ],
       "spec": "docs/Tasks.md#p10-f3-t1",
       "check": "P10 的对应测试",
-      "passes": false,
-      "status": "blocked",
-      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges. 2026-12-30 (cloud): written (Reservation.customerRating: hosts' public reviews of the customer, any host; for the host of this reservation only; one GROUP BY per request via a loader, reviews.customer_ratings). Unit: test_reviews.py, 6 host rows -> 1 query on reviews. Acceptance test_only_the_host_who_got_the_request_sees_the_guest_rating: every assert passes up to its last step, a new booking of the just-returned vehicle (VEHICLE_UNAVAILABLE) = card P10-L1. verify.py --api-only green."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges. 2026-12-30 (cloud): written (Reservation.customerRating: hosts' public reviews of the customer, any host; for the host of this reservation only; one GROUP BY per request via a loader, reviews.customer_ratings). Unit: test_reviews.py, 6 host rows -> 1 query on reviews. Acceptance test_only_the_host_who_got_the_request_sees_the_guest_rating: every assert passes up to its last step, a new booking of the just-returned vehicle (VEHICLE_UNAVAILABLE) = card P10-L1. verify.py --api-only green. 2026-12-31 21:40 (cloud): card P10-L1 = A built (911abe2) and P10-L2 = A (f2666b1): `STACK=python python scripts/verify.py phase P10 --api-only` green, P10 API tests 22 of 22."
     },
     {
       "id": "P10-F3-T2",
