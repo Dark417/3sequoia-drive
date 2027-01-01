@@ -15,6 +15,18 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2027-01-01 05:24 · in progress P8-F2-T3, the graphql-gateway half (start mark); card P8-L3 written · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P8-F2: one image per service, built and probed in CI; no cloud, no cost
+- Status: in progress P8-F2-T3 (run started 10:55 UTC; this lane is taken). The task has two halves. `ui-web`: blocked on card P8-L3 (inbox 2027-01-01 11:24): its static file server is a new dependency, which waits for the user (A, recommended: nginx without root). graphql-gateway: being built now, it needs nothing new. Done in this run: PR #16 merged (3b2c0f9, `review-pending`), P8-F2-T1 (c8ac209), P8-F2-T2 (13c82ee). Done on this lane: 12 of 15
+- Steps of the graphql-gateway half: [ ] `graphql-gateway/Dockerfile` (`node:22-slim`, `npm ci --omit=dev`, `node compose.mjs` at start, user 10001) · [ ] group `gateway` in `scripts/image_check.py`, `gateway` in the matrix of the CI job `images` · [ ] green on PR #17 · [ ] docs, decisions, commit as `WIP P8-F2-T3` (the task stays open)
+- Branch: claude/p8-f1-postgres · PR: #17 (draft, base main) · Base: main@3b2c0f9
+- Verified: 5311e66 (the commits since add docs only) · CI on 5311e66, 8 of 8 green · in the container: graphql-gateway started in the image's way (`npm ci --omit=dev`, `node compose.mjs && hive-gateway supergraph --host 0.0.0.0 --port $PORT`) → `/healthz` 200
+- Review: n.a. (lane not done). PR #16: review pending (inbox 2027-01-01 10:57)
+- Next: the steps above. After them nothing on this lane is free of a card: P8-F2-T3 (`ui-web`) waits for P8-L3, P8-F2-T4 depends on T3, P8-F1-T10 waits for P8-L1
+- Blocked: P8-F2-T3 (`ui-web` half): card P8-L3 (user). P8-F2-T4: depends on P8-F2-T3. P8-F1-T10: card P8-L1 (user). P8-F3, P8-F4: not approved
+- Watch out: no Docker daemon in the cloud container: images are built and checked by GitHub Actions only. `compose.mjs` writes `supergraph.graphql` next to itself: in the image that one file must belong to user 10001. `tests/e2e/test_smoke.py` (the check of P8-F2-T4) asks `localhost` ports 9080 to 9089 or 8080 to 8089 and also `local-cache`
+- For the user: (1) card P8-L3 (inbox 11:24): the static file server of the `ui-web` image, A = nginx without root (recommended), a new dependency. (2) Card P8-L1 (inbox 00:50): may `conftest.set_time` get a Postgres branch (A, recommended)? (3) PR #16 is merged unreviewed: PC review (`review-pending`) and the tag `p10-done` at 3b2c0f9. (4) Taken by default, reversible: card P8-L2 = A; the Dockerfiles on `python:3.12-slim` and `eclipse-temurin:21-jre`; `GRPC_HOST`
+
 ## 2027-01-01 05:21 · P8-F2-T2 done (images of the 1java services); next P8-F2-T3 · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
 - Goal: P8-F2: one image per service, built and probed in CI; no cloud, no cost
 - Status: done P8-F2-T2: `1java/Dockerfile` (one file for the five services, `--build-arg SERVICE=<module>`, the boot jar in `eclipse-temurin:21-jre`, user 10001, `PORT` default 8080), `GRPC_HOST` in `LoopbackGrpcServer` (not set: the loopback addresses as before), `scripts/image_check.py java`, `java` in the CI job `images`. The code is in 5311e66; this commit sets `passes: true` and the task board. Done in this run: PR #16 (P10) merged into `main` (3b2c0f9, unreviewed, `review-pending`), P8-F2-T1 (c8ac209), P8-F2-T2. Done on this lane: 12 of 15. Left: P8-F2-T3, T4; P8-F1-T10 blocked. The run started 10:55 UTC and goes on: the lane is taken until a handoff entry

@@ -180,7 +180,7 @@
   - [ ] **P8-F2** (2/4)
     - [x] `P8-F2-T1` Images: the 2python services
     - [x] `P8-F2-T2` Images: the 1java services
-    - [ ] `P8-F2-T3` Images: graphql-gateway and ui-web as static files
+    - [ ] `P8-F2-T3` Images: graphql-gateway and ui-web as static files · blocked
     - [ ] `P8-F2-T4` F2 exit: CI builds every image and a stack from images answers
 - [x] **P9** (16/16)
   - [x] **P9-F0** (1/1)

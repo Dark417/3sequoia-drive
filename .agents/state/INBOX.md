@@ -3,6 +3,17 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2027-01-01 11:24 · from cloud session (P8-F2-T3, for the user) · open
+
+**Card P8-L3: what serves the static files of `ui-web` in its image.** The browser only ever asks the relative `/graphql`, so whatever serves `dist/` must also pass `/graphql` on to api-gateway, at an address given when the container starts. Nothing in `docs/Design Doc.md` 7.2 or in the approved list of P8 (Postgres driver, Redis client, Flyway, containers in CI) does that.
+
+- A (recommended): nginx, the official image that runs without root (`nginxinc/nginx-unprivileged`, stable, alpine): serves `dist/`, forwards `/graphql` to `GRAPHQL_TARGET` (the image's own template step fills it in at start). Cost: one new base image and a config file of about 15 lines; no new package in any lock file. If the load balancer of P8-F3 routes `/graphql` itself one day, that block is simply unused.
+- B: no new software: `node:22-slim` (the base of the graphql-gateway image) with a hand-written static server and proxy on `node:http`, about 60 lines and its tests. Cost: server code written by hand where a proven server exists (your rule of 2026-12-13 says not to).
+- C: Caddy (official image): as A with a shorter config; less common, one more thing to know.
+- Not offered: files in object storage behind a CDN. That is P8-F3 (costs money, not approved).
+
+Not taken by default: A is a new dependency ("another dependency than these: card, and wait", inbox 2027-01-01 00:10). Until you answer, the `ui-web` half of P8-F2-T3 waits, and with it P8-F2-T4 (it depends on T3). The graphql-gateway half of T3 is built now. Answer here, e.g. `P8-L3 = A`.
+
 ## 2027-01-01 10:57 · from scheduled merge check (cloud, for the user) · open
 
 PR #16 (P10) is merged without a PC review (3b2c0f9): `needs-review` since 09:26 UTC, no review after 60 minutes, CI green, phase P10 green on both stacks. Labelled `review-pending`.

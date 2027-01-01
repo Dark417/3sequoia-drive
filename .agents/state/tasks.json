@@ -2468,8 +2468,8 @@
       "spec": "docs/Tasks.md#p8-f2-t3",
       "check": "CI 里两个镜像都能起；`ui-web` 的镜像不含 Vite 的开发服务器，首页是 200",
       "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved."
+      "status": "blocked",
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved. BLOCKED (the `ui-web` half) on card P8-L3 (inbox 2027-01-01 11:24): the static file server is a new dependency (A, recommended: nginx without root; not in Design Doc 7.2, not in the approved list of P8), so it waits for the user. The graphql-gateway half does not depend on it and is built."
     },
     {
       "id": "P8-F2-T4",
