@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2027-01-01 · Claude Code cloud session (Linux container, scheduled continue, 01:55 to 03:45) · claude/p8-f1-postgres
+- Done: P8-F1-T4 finished (2python: a catalogue change locks its vehicle or the rate's location first; `lock_timeout` 5 s; booking's jobs needed no change; the five probes 3 runs each green on Postgres). P8-F1-T5 (1java starts and answers on Postgres: `PostgresSwitch` by the JDBC URL, `SqlErrors` for what the two databases say in their own words). P8-F1-T6 (1java takes the same locks as 2python; the five probes 3 runs each green with `STACK=java DB=postgres`). The stale inbox entry for PR #15 (merged 06:04 UTC) is closed. No orchestrated subagents in this run: the session did the tasks itself.
+- Decisions: see docs/decisions.md (lock wait 5 s; database by URL and untyped text parameters in 1java; the same locks in 1java).
+- Next: P8-F1-T8 (1java `RedisCounterStore`), then T9 and P8-F2; PR #16 is `needs-fixes` (round 3) and comes first for a free session; card P8-L1 is the user's.
+
 ## 2027-01-01 · Claude Code cloud session (Linux container, scheduled continue, 00:09 to 01:47, second half) · claude/p8-f1-postgres
 - Done: P8-F1-T3 (the four 2python services start and answer on Postgres; `BigId`; the seed sets the identity sequences); P8-F1-T7 (`RedisCounterStore`, one Lua script in `infra/redis/`, api-gateway and user-service count there); P8-F1-T4 as WIP (fleet holds, payment ledger and booking hand-overs queue their writers on Postgres; every concurrency test of P1, P5, P6, P7, P8, P9 green on Postgres). The first half is the entry below; its "Next" is overtaken.
 - Decisions: see docs/decisions.md (row lock per vehicle, advisory lock per payment key, Redis clock and keys).
