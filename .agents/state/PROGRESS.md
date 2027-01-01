@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2027-01-01 01:52 · Handoff: Fix #16 round 2 done (both findings), PR #16 needs-review · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: done Fix #16 round 2 (`reports/review/Codex Review PR16 2027-01-01.md`, 2 P2, both fixed and marked): the reviews of a list of reservations are one query, shared by `myReview` and `reviews`; Python 377072f (`reviews.of_reservations`, loader `_reservation_reviews`), Java 0149c2f (`Reviews.ofReservations`, `ReviewsLoader`). Inbox entry of 2027-01-01 00:30 closed. Every task of this lane's board is done
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, needs-review, base main) · Base: main@aef0d4a
+- Verified: 0149c2f (this commit adds docs only) · `UI_PORT=5174 python scripts/verify.py phase P10` → green (python) · `STACK=java UI_PORT=5174 python scripts/verify.py phase P10` → green · `python scripts/probes/parity.py` → green (417 steps, 0 different) · `./gradlew :booking-service:test` → green (941)
+- Review: needs-review (PR #16 since this commit, round 3 to come; READY (self-check))
+- Next: PR #16: label `reviewed`, or `needs-review` for 60 minutes with no review and CI green → make it ready (`POST .../pulls/16/ccr/ready_for_review`), merge (`gh api -X PUT repos/Dark417/3sequoia-drive/pulls/16/merge -f merge_method=merge`; unreviewed: label `review-pending`). Then on the P8 lane: merge `origin/main` in (never rebase), change the base of PR #17 to `main`. `needs-fixes`: fix first
+- Blocked: none on this lane (the tag `p10-done` needs the PC)
+- Watch out: this lane is free again. The P8 lane (`claude/p8-f1-postgres`, PR #17) is stacked on this one and does not have these two fixes yet. `STACK=java verify.py phase P10` takes 9 to 11 minutes in the cloud container: run it in the background, a 10-minute tool limit killed it once at its last step. Cold container: Gradle needed 8 tries (Maven 429)
+- For the user: nothing new to decide. The PC must push the tag `p10-done` after PR #16 merges
+
 ## 2027-01-01 01:18 · Fix #16 round 2 finding 2 (Java) · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
 - Goal: P10 reviews, ratings and host earnings on both stacks
 - Status: in progress Fix #16 round 2. Steps: [x] finding 1 (Python, 377072f) · [x] finding 2 (Java): confirmed with a test (red: `ofReservations` never called, one `ofReservation` per row and field); `Reviews.ofReservations`, the new `ReviewsLoader` (`@DgsDataLoader`, as `RatingsLoader`), `myReview` and `reviews` return futures from it; `submitReview` and `hideReview` clear it · [ ] phase P10 on both stacks, parity, report marked, inbox entry closed, PR #16 `needs-review`

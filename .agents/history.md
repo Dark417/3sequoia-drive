@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2027-01-01 · Claude Code cloud session (Linux container, scheduled continue, 00:55) · claude/p10-f1-reviews
+- Done: Fix #16 round 2, both P2 findings (one review query per reservation per field): Python 377072f (`reviews.of_reservations`, loader `_reservation_reviews`), Java 0149c2f (`Reviews.ofReservations`, `ReviewsLoader`); a counting test first on each stack (16 queries, now 1). Phase P10 green on both stacks, parity 417 steps with 0 different; report marked, inbox entry closed, PR #16 labelled `needs-review`.
+- Decisions: the loader's cache is dropped by `submitReview` and `hideReview` (row in `docs/decisions.md`).
+- Next: PR #16: `reviewed`, or 60 minutes of `needs-review` with no review and CI green → merge, label `review-pending`; then the P8 lane merges `origin/main` in and PR #17 gets base `main`.
+
 ## 2026-12-31 · Claude Code cloud session (Linux container, scheduled continue, 22:55) · claude/p10-f1-reviews
 - Done: merged `claude/p9-f1-listings` in (a8ea3cb: Fix #15 round 6 finding 1, done by this session on that lane); Fix #16 finding 1 (P2): the review form counts code points as the contract does (`reviewTextFits`), no native `maxLength`; phase P10 green on both stacks; PR #16 labelled `needs-review`.
 - Decisions: the form checks before the call and shows the `INVALID_REVIEW` text; the API stays the judge.
