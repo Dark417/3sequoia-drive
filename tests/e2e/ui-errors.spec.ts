@@ -108,6 +108,28 @@ test('PR #15 round 3, finding 2: a PENDING request can be cancelled, but its dat
   await expect(page.getByTestId('cancel-button')).toHaveCount(0);
 });
 
+test('merged PR #16, finding 2: a review an Admin hid does not say it waits for the other side', async ({ page }) => {
+  await signedIn(page);
+  const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+  const theirs = { id: '9', authorRole: 'HOST', author: { displayName: 'Hana' }, stars: 5, text: null, createdAt: ago(1) };
+  const trip = (n: number, returnedAt: string, reviews: object[]) => ({
+    ...hostTrip('COMPLETED'), id: String(n), confirmationCode: `SQ-HOST0${n}`, returnedAt, myReview: { id: String(n), public: false }, reviews,
+  });
+  await page.route('**/graphql', async (route) => {
+    if (!route.request().postDataJSON().query.includes('reservations')) return route.continue();
+    // 1: inside the 14 days, the host has not written. 2: both wrote, mine is still not shown. 3: the 14 days are over.
+    await route.fulfill({ json: { data: { reservations: [trip(1, ago(1), []), trip(2, ago(1), [theirs]), trip(3, ago(20), [])], rentalOptions: [] } } });
+  });
+  await page.goto('/#/trips');
+  const trips = page.getByTestId('trip-row');
+  await expect(trips).toHaveCount(3);
+  await expect(trips.nth(0).getByTestId('review-waiting')).toHaveText('Your review is shown once the other side writes theirs.');
+  for (const n of [1, 2]) {
+    await expect(trips.nth(n).getByTestId('review-not-shown')).toHaveText('Your review is not shown.');
+    await expect(trips.nth(n).getByTestId('review-waiting')).toHaveCount(0);
+  }
+});
+
 // What the gateway answers while booking-service is down (seen 2027-01-01): the data of fleet, `null` in the
 // fields of booking, and one error for each of them with a path that ends in the field.
 async function bookingDown(page: import('@playwright/test').Page, operation: string, root: string, fields: string[]) {

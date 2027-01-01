@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { canReview, reviewTextFits } from './format';
+import { canReview, reviewTextFits, reviewWaits } from './format';
 import { ApiError, failureText, gql } from './graphql';
 
 /** P10: a public review, as the contract gives it. */
@@ -101,8 +101,9 @@ export default function TripReviews({ code, status, returnedAt, mine, reviews, n
           <button type="button" className="primary" data-testid="review-submit" disabled={busy} onClick={submit}>Submit review</button>
         </div>
       )}
-      {written && !written.public && !reviews.some((r) => r.id === written.id) && (
-        <p className="meta" data-testid="review-waiting">Your review is shown once the other side writes theirs.</p>
+      {written && !written.public && !reviews.some((r) => r.id === written.id) && (reviewWaits(returnedAt, reviews.length > 0, now)
+        ? <p className="meta" data-testid="review-waiting">Your review is shown once the other side writes theirs.</p>
+        : <p className="meta" data-testid="review-not-shown">Your review is not shown.</p>
       )}
       {error && <p className="trip-error" role="alert">{error}</p>}
       <ReviewList reviews={reviews} />

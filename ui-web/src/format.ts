@@ -193,6 +193,12 @@ export function canReview(status: string, returnedAt: string | null, written: bo
   return status === 'COMPLETED' && !written && returnedAt !== null && now.getTime() < Date.parse(returnedAt) + REVIEW_DAYS_MS;
 }
 
+/** P10, merged PR #16 finding 2: whether a review that is not shown yet will be: the 14 days still run and the other side's is not shown
+ * (one that both sides wrote, or that is older than 14 days, and is still not shown was hidden by an Admin). */
+export function reviewWaits(returnedAt: string | null, otherShown: boolean, now: Date): boolean {
+  return !otherShown && returnedAt !== null && now.getTime() < Date.parse(returnedAt) + REVIEW_DAYS_MS;
+}
+
 /** P10, PR #16 finding 1: the contract's limit of a review text: 1000 Unicode code points, spaces (U+0020) at both ends not counted. */
 export function reviewTextFits(text: string): boolean {
   return [...text.replace(/^ +| +$/g, '')].length <= 1000;
