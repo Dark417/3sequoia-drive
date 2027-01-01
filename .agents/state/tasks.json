@@ -2359,9 +2359,9 @@
       ],
       "spec": "docs/Tasks.md#p8-f1-t6",
       "check": "和 P8-F1-T4 一样，`STACK=java`",
-      "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved. DONE 2027-01-01, mirrors the list of P8-F1-T4. common/SqlErrors.onPostgres runs a locking SELECT on Postgres only (SQLite: BEGIN IMMEDIATE has queued the writers). fleet Holds.lockVehicles (FOR UPDATE on the vehicle rows by id): create (plus the hold's own row, against a release at the same moment), moveVehicle, createClass (every company vehicle of the class at the location), addMaintenance, blockDays, unblockDays; Catalogue: vehicle() and ownVehicle() lock before they read, rateLocation() locks the location's row. payment Ledger.lock: pg_advisory_xact_lock(hashtextextended(base key, 0)), the same name as 2python, so both stacks could share a database. booking CommitBy.lockVehicle: the reservation's row, then an advisory lock on the vehicle id; Counter.pickUp and Changes.update when it has conditions. PostgresSwitch: options=-c lock_timeout=5000; the pool stays 4. CHECK with STACK=java DB=postgres GATEWAY_RL_STORE=local_cache on Postgres 16: the five probes 3 runs each, 15 of 15 exit 0 (crash_booking about 9 min a run on the JVM); folders: P1 31/31, P6 73/75, P7 55/57, P9 30/31, P10 20/22, P5 30/38 on a fresh stack, all red ones conftest.set_time (card P8-L1); P8 11/12 (red: the Redis counter, P8-F1-T8); verify.py phase P3 --api-only green; STACK=java verify.py --api-only on SQLite green (java unit tests included). NOT DONE: a lock wait that runs out (SQLSTATE 55P03) is not CommitBy.gaveUp, so it is an unexpected error and not 'busy for too long' (2python: the same, DBAPIError); no Java unit test drives the locks directly (2python has tests/db/test_locks_postgres.py), the acceptance tests and the probes do; the gap of P8-F1-T4 (a vehicle that moves into a location while a class hold waits) is the same here."
     },
     {
       "id": "P8-F1-T7",
