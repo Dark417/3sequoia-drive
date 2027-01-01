@@ -2,6 +2,7 @@
 import contextlib
 import os
 import pathlib
+import re
 import secrets
 import shutil
 import subprocess
@@ -12,6 +13,7 @@ import urllib.request
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
+import databases  # noqa: E402
 import gen_proto  # noqa: E402
 PORT_BASE = {"python": 9080, "java": 8080}
 STARTUP_SECONDS = 30
@@ -187,6 +189,11 @@ def _taken_message(svc: dict) -> str:
             f"  Stop it first (find it with `{find}`), or set SEQUOIA_REUSE=1 to use it as it is.")
 
 
+def _hide_passwords(text: str) -> str:
+    """A service that cannot start may print its database URL (DB=postgres)."""
+    return re.sub(r"(password=)[^&\s\"',]+|(://[^:/@\s]+:)[^@/\s]+(?=@)", lambda m: (m[1] or m[2]) + "***", text)
+
+
 class Stack:
     """The running services; `stop(name)` and `start(name)` take one down and bring it back (P3-6)."""
 
@@ -218,7 +225,7 @@ class Stack:
         while not _responds(svc["url"]):
             if proc.poll() is not None or time.time() > deadline:
                 print(f"{svc['name']} did not become ready within {STARTUP_SECONDS}s; its output:")
-                print(log.read_text(errors="replace"))
+                print(_hide_passwords(log.read_text(errors="replace")))
                 raise SystemExit(1)
             time.sleep(0.3)
         print(f"{svc['name']}: ready at {svc['url']}")
@@ -258,8 +265,14 @@ def start_stack(stack: str = "python"):
         running.stop_all()
 
 
+def dev_databases(stack: str):
+    """DB=postgres: the fixed databases sequoia_dev_<service>, kept between runs. Else each service's own SQLite file."""
+    return databases.postgres(stack, run="dev") if databases.postgres_wanted() else contextlib.nullcontext()
+
+
 if __name__ == "__main__":
-    with start_stack(os.environ.get("STACK", "python")):
+    name = os.environ.get("STACK", "python")
+    with dev_databases(name), start_stack(name):
         print("ready")
         try:
             while True:

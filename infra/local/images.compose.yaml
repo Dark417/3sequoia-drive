@@ -1,0 +1,68 @@
+# One stack from its images (P8-F2-T4), on the Postgres and Redis of compose.yaml. Started by `python scripts/image_stack.py
+# <python|java>`, which builds the images, makes the databases and sets every ${...} below; not meant to be started by hand.
+# Inside the network every service listens on 8080; the host gets the ports of `scripts/dev.py` (9080-9089 or 8080-8089),
+# on 127.0.0.1 only. The secret and the database URLs exist in the environment of the run only.
+x-service: &service
+  restart: "no"
+  depends_on: [postgres, redis]
+
+services:
+  local-cache:  # only for the smoke test of the `local` counter store; the stack itself counts in Redis
+    <<: *service
+    image: sequoia-${STACK}-local-cache
+    ports: ["127.0.0.1:${HTTP_PREFIX}9:8080"]
+  user-service:
+    <<: *service
+    image: sequoia-${STACK}-user-service
+    ports: ["127.0.0.1:${HTTP_PREFIX}2:8080"]
+    environment:
+      USER_DB_URL: ${USER_DB_URL}
+      JWT_SECRET: ${JWT_SECRET}
+      REDIS_URL: redis://redis:6379/15
+      USER_GRPC_PORT: "50052"
+  fleet-service:
+    <<: *service
+    image: sequoia-${STACK}-fleet-service
+    ports: ["127.0.0.1:${HTTP_PREFIX}3:8080"]
+    environment:
+      FLEET_DB_URL: ${FLEET_DB_URL}
+      JWT_SECRET: ${JWT_SECRET}
+      FLEET_GRPC_PORT: "50053"
+      USER_GRPC_TARGET: user-service:50052
+  payment-service:
+    <<: *service
+    image: sequoia-${STACK}-payment-service
+    ports: ["127.0.0.1:${HTTP_PREFIX}6:8080"]
+    environment:
+      PAYMENT_DB_URL: ${PAYMENT_DB_URL}
+      PAYMENT_GRPC_PORT: "50055"
+  booking-service:
+    <<: *service
+    image: sequoia-${STACK}-booking-service
+    ports: ["127.0.0.1:${HTTP_PREFIX}4:8080"]
+    environment:
+      BOOKING_DB_URL: ${BOOKING_DB_URL}
+      JWT_SECRET: ${JWT_SECRET}
+      FLEET_GRPC_TARGET: fleet-service:50053
+      USER_GRPC_TARGET: user-service:50052
+      PAYMENT_GRPC_TARGET: payment-service:50055
+  graphql-gateway: &graphql-gateway
+    <<: *service
+    image: sequoia-graphql-gateway
+    ports: ["127.0.0.1:${HTTP_PREFIX}1:8080"]
+    environment:
+      FLEET_URL: http://fleet-service:8080
+      BOOKING_URL: http://booking-service:8080
+      USER_URL: http://user-service:8080
+  graphql-gateway-b:
+    <<: *graphql-gateway
+    ports: ["127.0.0.1:${HTTP_PREFIX}5:8080"]
+  api-gateway:
+    <<: *service
+    image: sequoia-${STACK}-api-gateway
+    ports: ["127.0.0.1:${HTTP_PREFIX}0:8080"]
+    environment:
+      GATEWAY_UPSTREAMS: http://graphql-gateway:8080,http://graphql-gateway-b:8080
+      GATEWAY_RL_STORE: redis
+      REDIS_URL: redis://redis:6379/15
+      JWT_SECRET: ${JWT_SECRET}

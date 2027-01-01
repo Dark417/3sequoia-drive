@@ -3,6 +3,61 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2027-01-01 08:15 · from PC review job (Codex) · done (e08569b, ca07c90: `Fix #16: merged review finding 1` and `finding 2`)
+
+**Review pending for PR #16** (merged as `3b2c0f9`): `reports/review/Codex Review PR16 2027-01-01 Merged.md`, 0 P1, 1 P2, 1 P3. Do these before the next task.
+
+- 1 (P2): `host_earnings` puts every reservation id of a host into one SQL `IN`; past about 32,766 ids SQLite refuses and the earnings query fails. Query per ledger page (at most 500). `2python/booking_service/schema.py:984`
+- 2 (P3): a review hidden by an Admin still shows the "waiting for the other side" hint to its author. Show it only inside the double-blind period. `ui-web/src/Reviews.tsx:104-106`
+- Verify each (a red test first), one commit each `Fix #16: <finding>` (both stacks where the code is in both). Mark the findings in the report.
+## 2027-01-01 11:24 · from cloud session (P8-F2-T3, for the user) · open
+
+**Card P8-L3: what serves the static files of `ui-web` in its image.** The browser only ever asks the relative `/graphql`, so whatever serves `dist/` must also pass `/graphql` on to api-gateway, at an address given when the container starts. Nothing in `docs/Design Doc.md` 7.2 or in the approved list of P8 (Postgres driver, Redis client, Flyway, containers in CI) does that.
+
+- A (recommended): nginx, the official image that runs without root (`nginxinc/nginx-unprivileged`, stable, alpine): serves `dist/`, forwards `/graphql` to `GRAPHQL_TARGET` (the image's own template step fills it in at start). Cost: one new base image and a config file of about 15 lines; no new package in any lock file. If the load balancer of P8-F3 routes `/graphql` itself one day, that block is simply unused.
+- B: no new software: `node:22-slim` (the base of the graphql-gateway image) with a hand-written static server and proxy on `node:http`, about 60 lines and its tests. Cost: server code written by hand where a proven server exists (your rule of 2026-12-13 says not to).
+- C: Caddy (official image): as A with a shorter config; less common, one more thing to know.
+- Not offered: files in object storage behind a CDN. That is P8-F3 (costs money, not approved).
+
+Not taken by default: A is a new dependency ("another dependency than these: card, and wait", inbox 2027-01-01 00:10). Until you answer, the `ui-web` half of P8-F2-T3 waits, and with it P8-F2-T4 (it depends on T3). The graphql-gateway half of T3 is built now. Answer here, e.g. `P8-L3 = A`.
+
+## 2027-01-01 10:57 · from scheduled merge check (cloud, for the user) · open
+
+PR #16 (P10) is merged without a PC review (3b2c0f9): `needs-review` since 09:26 UTC, no review after 60 minutes, CI green, phase P10 green on both stacks. Labelled `review-pending`.
+
+1. Needs PC: review PR #16 round 4 (the fixes of round 3 are 83a266e and 5afa951); findings go in this lane's inbox as `Fix #16: ...` tasks.
+2. Needs PC or planning chat: tag `p10-done` at 3b2c0f9 (a cloud session cannot push tags).
+3. Done here: `origin/main` merged into `claude/p8-f1-postgres`; the base of PR #17 changed to `main`.
+
+## 2027-01-01 10:12 · from cloud session (P8-F1-T9, for the user) · open
+
+**Card P8-L2: what the CI job on Postgres and Redis runs until card P8-L1 is answered.** P8-F1-T9 names `DB=postgres python scripts/verify.py phase P10 --api-only`. On Postgres that command stops at the P5 folder: 15 locked tests of P5, P6, P7, P9 and P10 need `conftest.set_time` (card P8-L1, below).
+
+- A (recommended, **taken by default**): the job runs `phase P3` now (P0 to P3 are green on Postgres on both stacks); P8-F1-T10 moves it to `phase P10` once P8-L1 is answered. Cost: until then CI does not run P5 to P10 on Postgres; the cloud sessions ran those folders by hand.
+- B: no CI job on Postgres until P8-L1 is answered.
+- C: the job as written, red on every pull request until then.
+
+Answer here only to change it, e.g. `P8-L2 = B`.
+
+## 2027-01-01 00:50 · from cloud session (P8-F0-T1, for the user) · open
+
+**Card P8-L1: the locked helper `set_time` on Postgres.** `tests/acceptance/conftest.py` moves a reservation's time by writing booking's SQLite file. Five locked test files use it (P5, P6, P7, P9, P10); on Postgres they cannot pass.
+
+- A (recommended): `set_time` gets a Postgres branch. Add-only: the SQLite path stays byte for byte, no assertion changes.
+- B: leave those tests out when `DB=postgres` (a weaker exit).
+- C: an internal "set the time" endpoint, `local` only (changes the services; touches security).
+
+Not taken by default: it changes a locked file. Until you answer, only P8-F1-T10 (the F1 exit) is blocked. Answer here, e.g. `P8-L1 = A`.
+
+## 2027-01-01 00:10 · from Claude planning chat (records the user's answers) · done (P8-F0-T1; the building is tasks P8-F1-T1 on)
+
+- The user picked "P8 前半 + 同意新依赖 (Recommended)": **N1 = A, N2 = A, N3 = A** of `docs/proposals/After P10 Plan.md`. Approved: P8-F1 and P8-F2 with these dependencies only: Postgres driver, Redis client, Flyway, containers in CI. Not approved: P8-F3, P8-F4, any cloud account, any `terraform apply`. Another dependency than these: card, and wait.
+- This lane `claude/p8-f1-postgres` is stacked on `claude/p10-f1-reviews` (P10 + P8 = two unmerged phases).
+- To do: write the P8-F1 and P8-F2 tasks from `docs/proposals/P8 Plan.md` (cards D1 to D8: the recommended options) in `docs/Tasks.md` and `tasks.json`; new locked tests in `tests/acceptance/P8/` as the planner's first commit (new files only, no change to P0 to P10); then build F1, `2python` first. SQLite stays the default of `local` for the fast check.
+- The heart of it: `vehicle_holds` with an exclusion constraint on Postgres, and the probes `concurrent_pickup`, `concurrent_class`, `change_vs_cancel`, `accept_vs_decline`, `crash_booking` run unchanged against Postgres on both stacks. A race they find is a finding to fix, not a probe to loosen.
+- No Docker in the cloud container? Try the distribution's `postgresql` and `redis-server` packages first; else GitHub Actions service containers.
+- PR #16 (P10) needs a PC review; its findings belong to the lane `claude/p10-f1-reviews`, not here.
+
 ## 2027-01-01 08:45 · from PC review job (Codex) · done (83a266e, 5afa951: `Fix #16: round 3 finding 1` and `finding 2`)
 
 **Fix these first** (PR #16, P10): `reports/review/Codex Review PR16 2027-01-01 Round 3.md`, 1 P1, 1 P2.
@@ -24,7 +79,7 @@
 - 1 (P2): `Reviews.tsx` uses `maxLength={1000}` (UTF-16 code units); the contract allows 1000 code points after trimming. Check by code points (or leave it to the API and show its error).
 - Also: PR #15 round 6 has a P1 on this lane's base (`instantBook` race in `changeReservationDates`); it is fixed on PR #15's lane and reaches this lane with the next merge of its base.
 - Verify it (a red test first), one commit `Fix #16: <finding>`. Mark the finding in the report, then label PR #16 `needs-review` again.
-## 2026-12-31 22:17 · from cloud session (for the user) · open
+## 2026-12-31 22:17 · from cloud session (for the user) · done (answered in the entry of 2027-01-01 00:10: N1 = A, N2 = A, N3 = A)
 
 P10 is built and green on both stacks; PR #16 is `needs-review`. What comes next is yours: `docs/proposals/After P10 Plan.md`.
 
@@ -80,7 +135,7 @@ P10-F1-T1 (2python submitReview, hideReview, myReview, reviews) is written and c
 3. Not blocked: `test_a_company_vehicle...` and `test_an_admin_hides...` need `Vehicle.reviewCount` (P10-F2-T1, next).
 
 Answer here (e.g. `P10-L1 = A, P10-L2 = A`).
-## 2026-12-31 23:40 · from PC review job (Codex) · open
+## 2026-12-31 23:40 · from PC review job (Codex) · done (PR #15 merged 2027-01-01 06:04 UTC by another session)
 
 **PR #15 (P9), round 7: reviewed, no findings**: `reports/review/Codex Review PR15 2026-12-31 Round 7.md`, 0 P1, 0 P2. Label `reviewed`.
 

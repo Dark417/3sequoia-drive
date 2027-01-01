@@ -9,6 +9,35 @@
 > - Next: <next task>
 
 
+## 2027-01-01 · Claude Code cloud session (Linux container, scheduled continue, 08:55 to 10:05) · claude/p8-f1-postgres
+- Done: the two findings of the PC review of the merged PR #16 (inbox 2027-01-01 08:15), each confirmed with a red test first. Finding 1 (e08569b): `hostEarnings` put every reservation id of the host into one `IN` (with 33,000 ids `2python` answered `too many SQL variables`); both stacks now read booking's rows once per ledger page of at most 500 and sort at the end. Finding 2 (ca07c90): a review an Admin hid no longer says it waits for the other side (`reviewWaits` in `ui-web/src/format.ts`; the new text "Your review is not shown."). Report marked, inbox entry closed.
+- Decisions: the wording and the rule of the second hint (row in `docs/decisions.md`; not yet seen by the user). No contract change.
+- Next: nothing on this lane is free of a card: P8-F2-T3 and T4 wait for card P8-L3, P8-F1-T10 for card P8-L1 (both the user's).
+
+## 2027-01-01 · Claude Code cloud session (Linux container, scheduled continue, 04:55 to 05:35) · claude/p8-f1-postgres
+- Done: PR #16 (P10) merged into `main` at 3b2c0f9 without a PC review (`needs-review` for 90 minutes, CI green; labelled `review-pending`); `origin/main` merged into this lane, base of PR #17 changed to `main`. P8-F2-T1 (c8ac209: one `2python/Dockerfile`, `scripts/image_check.py`, CI job `images`, `GRPC_HOST`), P8-F2-T2 (13c82ee: `1java/Dockerfile` from the boot jars, `GRPC_HOST` in `LoopbackGrpcServer`). P8-F2-T3, graphql-gateway half (d68aff0, WIP). P8-F2-T4 built ahead as WIP (59d9e1f: `infra/local/images.compose.yaml`, `scripts/image_stack.py`, CI job `stack from images`; the smoke test passes on both stacks from images on Postgres and Redis). CI on 59d9e1f: 11 of 11 green.
+- Decisions: see docs/decisions.md (one Dockerfile per stack, base images, `GRPC_HOST`, the supergraph composed at start, the stack as one compose project with a `local-cache` container). Card P8-L3 (static file server of `ui-web`) waits for the user: a new dependency.
+- Next: after `P8-L3`: the `ui-web` image (rest of P8-F2-T3), its container in the stack (P8-F2-T4). After `P8-L1`: P8-F1-T10. Nothing else on this lane is free of a card.
+
+## 2027-01-01 · Claude Code cloud session (Linux container, scheduled continue, 02:55) · claude/p8-f1-postgres
+- Done: after Fix #16 round 3 on the P10 lane (entry below or above, same run): P8-F1-T8 (d56aab0: `1java` counts rate limits and login attempts in Redis with the shared Lua script, fails open), P8-F1-T9 (CI job `postgres + redis` for both stacks on service containers, green on PR #17), the base lane merged in (0d8b64a) because PR #17 conflicted with it and got no CI runs.
+- Decisions: card P8-L2 = A by default (CI on Postgres runs `phase P3` until P8-L1 is answered); the Redis client of `1java` is built by hand in two copies (rows in `docs/decisions.md`).
+- Next: P8-F2-T1 to T4 (images); P8-F1-T10 waits for card P8-L1 (user).
+
+## 2027-01-01 · Claude Code cloud session (Linux container, scheduled continue, 01:55 to 03:45) · claude/p8-f1-postgres
+- Done: P8-F1-T4 finished (2python: a catalogue change locks its vehicle or the rate's location first; `lock_timeout` 5 s; booking's jobs needed no change; the five probes 3 runs each green on Postgres). P8-F1-T5 (1java starts and answers on Postgres: `PostgresSwitch` by the JDBC URL, `SqlErrors` for what the two databases say in their own words). P8-F1-T6 (1java takes the same locks as 2python; the five probes 3 runs each green with `STACK=java DB=postgres`). The stale inbox entry for PR #15 (merged 06:04 UTC) is closed. No orchestrated subagents in this run: the session did the tasks itself.
+- Decisions: see docs/decisions.md (lock wait 5 s; database by URL and untyped text parameters in 1java; the same locks in 1java).
+- Next: P8-F1-T8 (1java `RedisCounterStore`), then T9 and P8-F2; PR #16 is `needs-fixes` (round 3) and comes first for a free session; card P8-L1 is the user's.
+
+## 2027-01-01 · Claude Code cloud session (Linux container, scheduled continue, 00:09 to 01:47, second half) · claude/p8-f1-postgres
+- Done: P8-F1-T3 (the four 2python services start and answer on Postgres; `BigId`; the seed sets the identity sequences); P8-F1-T7 (`RedisCounterStore`, one Lua script in `infra/redis/`, api-gateway and user-service count there); P8-F1-T4 as WIP (fleet holds, payment ledger and booking hand-overs queue their writers on Postgres; every concurrency test of P1, P5, P6, P7, P8, P9 green on Postgres). The first half is the entry below; its "Next" is overtaken.
+- Decisions: see docs/decisions.md (row lock per vehicle, advisory lock per payment key, Redis clock and keys).
+- Next: the rest of P8-F1-T4 (`catalogue.py`, booking jobs, lock-wait limit, the five probes on Postgres), then P8-F1-T5; card P8-L1 is the user's.
+
+## 2027-01-01 · Claude Code cloud session (Linux container, scheduled continue, 00:09) · claude/p8-f1-postgres
+- Done: P8-F0-T1 (planner: 15 tasks for P8-F1 and P8-F2, conventions in `docs/Tasks.md` 13.1, 12 locked tests in `tests/acceptance/P8`, the three constraint tests tried on a scratch Postgres 16); P8-F1-T1 (Flyway migrations for user, fleet, booking, payment; `scripts/migrate.py`; a column comparison with SQLite); P8-F1-T2 (`DB=postgres` in `dev.py`, `verify.py` and the probes; `infra/local/compose.yaml`). Inbox entries of 2027-01-01 00:10 and 2026-12-31 22:17 closed.
+- Decisions: see docs/decisions.md (P8 conventions, `order_id` generated, partial constraint, column types, `dev.py` databases). Card P8-L1 waits for the user.
+- Next: P8-F1-T3 (2python on Postgres), then T4 (concurrency, hard); PR #16 may be merged on green from 06:38 UTC by a session on its lane.
 ## 2027-01-01 · Claude Code cloud session (Linux container, scheduled continue, 02:55) · claude/p10-f1-reviews
 - Done: Fix #16 round 3, both findings (the UI dropped fleet's data when booking could not answer the rating fields): 83a266e (`gql()` takes the fields a page can do without; `BrowsePage`), 5afa951 (`DetailPage`). Reproduced first with booking-service stopped; red tests first (unit and browser). Phase P10 green on both stacks; report marked, inbox entry closed, PR #16 labelled `needs-review`.
 - Decisions: the optional fields are named by the page, per query (row in `docs/decisions.md`).

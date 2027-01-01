@@ -1,4 +1,5 @@
-# Runs `python scripts/verify.py logic` (typecheck + unit tests, no running stack) for both stacks on Linux and Windows.
+# Runs `python scripts/verify.py logic` (typecheck + unit tests, no running stack) for both stacks on Linux and Windows,
+# the stacks on Postgres and Redis (P8-F1-T9) and the image checks (P8-F2).
 # A red job shows on the pull request; nothing merges automatically (Tasks P4-F5-T3, decision D3).
 name: verify
 
@@ -61,3 +62,133 @@ jobs:
 
       - name: verify.py logic
         run: python scripts/verify.py logic
+
+  # P8-F1-T9: the same stacks on real Postgres and Redis (service containers), Linux only. `phase P3` until card P8-L1
+  # is answered (on Postgres the folders from P5 on need `conftest.set_time`); P8-F1-T10 moves it to `phase P10`.
+  postgres:
+    name: postgres + redis (${{ matrix.stack }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        stack: [python, java]
+    env:
+      STACK: ${{ matrix.stack }}
+      DB: postgres
+    services:
+      # As infra/local/compose.yaml; verify.py reads the defaults of PG_URL and REDIS_URL.
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: sequoia
+          POSTGRES_PASSWORD: sequoia
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sequoia -d postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: 2python/pyproject.toml
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            ui-web/package-lock.json
+            graphql-gateway/package-lock.json
+
+      # Both stacks: Flyway (1java/migrate) applies the migrations.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install -e "2python[dev]"
+          python scripts/gen_proto.py
+          python -m pip install --no-deps -e 2python
+
+      - name: Install ui-web dependencies
+        working-directory: ui-web
+        run: npm ci
+
+      - name: Install graphql-gateway dependencies
+        working-directory: graphql-gateway
+        run: npm ci
+
+      - name: verify.py phase P3 on Postgres and Redis
+        run: python scripts/verify.py phase P3 --api-only
+
+  # P8-F2: every image is built, started and checked (`/healthz`, not root, no `.data/`, no secret). Nothing is pushed.
+  images:
+    name: images (${{ matrix.group }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [python, java, gateway]
+    steps:
+      - uses: actions/checkout@v4
+
+      # 1java/Dockerfile copies the boot jars: image_check.py builds them first.
+      - uses: actions/setup-java@v4
+        if: matrix.group == 'java'
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: image_check.py
+        run: python3 scripts/image_check.py ${{ matrix.group }}
+
+  # P8-F2-T4: one stack from its images, on Postgres and Redis containers, answers the smoke test. Nothing is pushed.
+  image-stack:
+    name: stack from images (${{ matrix.stack }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        stack: [python, java]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: 2python/pyproject.toml
+
+      # Both stacks: Flyway (1java/migrate) applies the migrations; java also builds the boot jars.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      # The script and the smoke test run on the runner: asyncpg, pytest, httpx.
+      - name: Install Python dependencies
+        run: |
+          python -m pip install -e "2python[dev]"
+          python scripts/gen_proto.py
+          python -m pip install --no-deps -e 2python
+
+      - name: image_stack.py
+        run: python scripts/image_stack.py ${{ matrix.stack }}

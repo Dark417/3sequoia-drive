@@ -73,6 +73,8 @@ async def replace_hold(sessions: async_sessionmaker[AsyncSession], fleet: FleetC
     changed = None
     try:
         async with sessions() as session:
+            if only_if:
+                await db.lock_vehicle(session, Reservation.id == row.id, vehicle_id)
             changed = await session.scalar(update(Reservation).where(
                 Reservation.id == row.id, Reservation.status == "CONFIRMED", holds_with(row.hold), *only_if,
             ).values(hold_key=new, vehicle_id=vehicle_id, **values).returning(Reservation))

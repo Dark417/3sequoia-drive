@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from sequoia_common.auth import load_secret, normalize_email
 from sequoia_common.ratelimit import (DEFAULT_POLICY_FILE, InProcessCounterStore, LocalCacheCounterStore,
-                                      RateLimitCounterStore, load_policy_file)
+                                      RateLimitCounterStore, RedisCounterStore, load_policy_file)
 from user_service.db import init_db, make_engine, make_session_factory
 from user_service.grpc_server import start_grpc_server
 from user_service.models import User
@@ -31,7 +31,12 @@ def utc_now() -> datetime:
 
 
 def build_login_store(client: httpx.AsyncClient) -> RateLimitCounterStore:
-    """The local-cache service when LOCAL_CACHE_URL is set (fails open), else counters in this process."""
+    """Redis when REDIS_URL is set, else the local-cache service when LOCAL_CACHE_URL is set (both fail open), else
+    counters in this process."""
+    # [SWITCH: RATE_LIMIT_STORE] REDIS_URL, then LOCAL_CACHE_URL
+    redis_url = os.environ.get("REDIS_URL", "").strip()
+    if redis_url:
+        return RedisCounterStore(redis_url)
     url = os.environ.get("LOCAL_CACHE_URL", "").strip()
     if url:
         return LocalCacheCounterStore(url, client)
@@ -71,11 +76,13 @@ async def lifespan(app: FastAPI):
     policy_file = os.environ.get("GATEWAY_RL_POLICY_FILE", "").strip() or DEFAULT_POLICY_FILE
     app.state.login_rules = load_policy_file(policy_file)["login"].rules()
     cache_client = httpx.AsyncClient(timeout=1.0)
-    app.state.login_store = build_login_store(cache_client)
+    app.state.login_store = login_store = build_login_store(cache_client)
     grpc_server, _ = await start_grpc_server(app.state.session_factory, int(os.environ.get("USER_GRPC_PORT", "50062")))
     yield
     await grpc_server.stop(grace=1)
     await cache_client.aclose()
+    if isinstance(login_store, RedisCounterStore):
+        await login_store.client.aclose()
     await engine.dispose()
 
 

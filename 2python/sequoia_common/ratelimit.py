@@ -1,10 +1,12 @@
-"""Sliding-window rate limiting: rules, the sliding log, the counter store port, the in-process store (Design Doc 4.9)."""
+"""Sliding-window rate limiting: rules, the sliding log, the counter store port, and the in-process, local-cache and Redis
+stores (Design Doc 4.9)."""
 
 import asyncio
 import json
 import logging
 import threading
 import time
+import uuid
 from bisect import bisect_right, insort
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -12,11 +14,16 @@ from pathlib import Path
 from typing import Protocol
 
 import httpx
+import redis.asyncio as redis
+from redis.asyncio.retry import Retry
+from redis.backoff import NoBackoff
 
 log = logging.getLogger(__name__)
 
 BURST_WINDOW_MS = 1000
 DEFAULT_POLICY_FILE = Path(__file__).with_name("policies.json")  # package data; shared by api-gateway and user-service
+# Package data too: a copy of infra/redis/record_and_allow.lua, the file 1java loads as well.
+REDIS_SCRIPT_FILE = Path(__file__).with_name("record_and_allow.lua")
 
 
 @dataclass(frozen=True)
@@ -100,21 +107,17 @@ class InProcessCounterStore:
             return self._log.record_and_allow(key, rules, self._clock())
 
 
-class LocalCacheCounterStore:
-    """Counts in the `local-cache` service. Any failure allows the request (fail open), logs an ERROR at most every 10 s,
+class _FailOpenCounterStore:
+    """Counters in another process, asked by `_ask`. Any failure allows the request (fail open), logs an ERROR at most every 10 s,
     and starts a cool-down: calls during it are allowed without a request. After it one call probes; the others are
     allowed until the probe has answered. `clock` returns seconds (monotonic)."""
 
     LOG_EVERY_S = 10.0
     COOL_DOWN_S = 5.0
     MAX_CONCURRENT = 10  # calls in flight; the rest wait here, so they can see a cool-down that opened meanwhile
-    # 1 s to connect, send and answer; waiting for a free connection in our own pool is not a local-cache failure.
-    CALL_TIMEOUT = httpx.Timeout(1.0, pool=None)
+    NAME: str  # of the other process, for the log
 
-    def __init__(self, base_url: str, client: httpx.AsyncClient | None = None,
-                 clock: Callable[[], float] = time.monotonic) -> None:
-        self._url = base_url.rstrip("/") + "/v1/record"
-        self._client = client or httpx.AsyncClient(timeout=1.0)
+    def __init__(self, clock: Callable[[], float]) -> None:
         self._clock = clock
         self._last_logged: float | None = None
         self._retry_at: float | None = None  # set by a failure: no request before this time; None again after a success
@@ -142,25 +145,72 @@ class LocalCacheCounterStore:
         return self._retry_at is not None and self._clock() < self._retry_at
 
     async def _call(self, key: str, rules: Sequence[Rule]) -> Decision:
-        body = {"key": key, "rules": [{"limit": r.limit, "window_ms": r.window_ms} for r in rules]}
         failures_before = self._failures
         try:
-            r = await self._client.post(self._url, json=body, timeout=self.CALL_TIMEOUT)
-            if r.status_code != 200:
-                raise RuntimeError(f"local-cache answered {r.status_code}")
-            data = r.json()
-            decision = Decision(bool(data["allowed"]), int(data["retry_after_ms"]))
+            decision = await self._ask(key, rules)
         except Exception as e:  # connect error, timeout, bad status, bad body
             now = self._clock()
             self._failures += 1
             self._retry_at = now + self.COOL_DOWN_S
             if self._last_logged is None or now - self._last_logged >= self.LOG_EVERY_S:
                 self._last_logged = now
-                log.error("local-cache unavailable, allowing the request: %s: %s", type(e).__name__, e)
+                log.error("%s unavailable, allowing the request: %s: %s", self.NAME, type(e).__name__, e)
             return Decision(True, 0)
         if self._failures == failures_before:  # an older call's late success must not end a newer cool-down
             self._retry_at = None
         return decision
+
+
+class LocalCacheCounterStore(_FailOpenCounterStore):
+    """Counts in the `local-cache` service; fails open."""
+
+    NAME = "local-cache"
+    # 1 s to connect, send and answer; waiting for a free connection in our own pool is not a local-cache failure.
+    CALL_TIMEOUT = httpx.Timeout(1.0, pool=None)
+
+    def __init__(self, base_url: str, client: httpx.AsyncClient | None = None,
+                 clock: Callable[[], float] = time.monotonic) -> None:
+        super().__init__(clock)
+        self._url = base_url.rstrip("/") + "/v1/record"
+        self._client = client or httpx.AsyncClient(timeout=1.0)
+
+    async def _ask(self, key: str, rules: Sequence[Rule]) -> Decision:
+        body = {"key": key, "rules": [{"limit": r.limit, "window_ms": r.window_ms} for r in rules]}
+        r = await self._client.post(self._url, json=body, timeout=self.CALL_TIMEOUT)
+        if r.status_code != 200:
+            raise RuntimeError(f"local-cache answered {r.status_code}")
+        data = r.json()
+        return Decision(bool(data["allowed"]), int(data["retry_after_ms"]))
+
+
+class RedisCounterStore(_FailOpenCounterStore):
+    """Counts in Redis: one sorted set per key, checked and recorded by one Lua script; fails open.
+
+    The time is the Redis server's, so every gateway counts on one clock; `now_ms` replaces it (tests). `clock` is only
+    for the cool-down. No retries: a script that ran but whose answer got lost would record the request twice."""
+
+    NAME = "Redis"
+
+    def __init__(self, url: str, prefix: str = "rl:", now_ms: Callable[[], int] | None = None,
+                 clock: Callable[[], float] = time.monotonic) -> None:
+        super().__init__(clock)
+        self.client = redis.Redis.from_url(url, socket_connect_timeout=1.0, socket_timeout=1.0,
+                                           retry=Retry(NoBackoff(), 0))  # the owner closes it
+        self._script = self.client.register_script(REDIS_SCRIPT_FILE.read_text(encoding="utf-8"))
+        self._prefix = prefix
+        self._now_ms = now_ms
+
+    async def record_and_allow(self, key: str, rules: Sequence[Rule]) -> Decision:
+        if not rules:
+            return Decision(True, 0)
+        return await super().record_and_allow(key, rules)
+
+    async def _ask(self, key: str, rules: Sequence[Rule]) -> Decision:
+        args = ["" if self._now_ms is None else self._now_ms(), uuid.uuid4().hex]
+        for r in rules:
+            args += [r.limit, r.window_ms]
+        allowed, retry_after_ms = await self._script(keys=[self._prefix + key], args=args)
+        return Decision(bool(allowed), int(retry_after_ms))
 
 
 @dataclass(frozen=True)

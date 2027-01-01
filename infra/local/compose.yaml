@@ -1,0 +1,14 @@
+# Postgres and Redis for `DB=postgres` on the PC: docker compose -f infra/local/compose.yaml up -d
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: sequoia
+      POSTGRES_PASSWORD: sequoia
+      POSTGRES_DB: postgres
+    ports:
+      - "127.0.0.1:5432:5432"
+  redis:
+    image: redis:7
+    ports:
+      - "127.0.0.1:6379:6379"

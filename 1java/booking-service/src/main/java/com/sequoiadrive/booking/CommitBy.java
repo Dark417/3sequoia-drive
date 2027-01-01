@@ -1,5 +1,6 @@
 package com.sequoiadrive.booking;
 
+import com.sequoiadrive.common.SqlErrors;
 import com.sequoiadrive.common.UncodedException;
 import io.grpc.Deadline;
 import jakarta.persistence.EntityManager;
@@ -7,7 +8,6 @@ import java.util.concurrent.TimeUnit;
 import org.hibernate.Session;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
-import org.sqlite.SQLiteConnection;
 import org.sqlite.SQLiteErrorCode;
 import org.sqlite.SQLiteException;
 
@@ -28,19 +28,40 @@ final class CommitBy {
             throw tooLong(nothing, null);
         }
         em.unwrap(Session.class).doWork(connection -> {
-            SQLiteConnection sqlite = connection.unwrap(SQLiteConnection.class);
-            int usual = sqlite.getBusyTimeout();
-            sqlite.setBusyTimeout(Math.min(left, usual));
+            int usual = SqlErrors.busyTimeout(connection);
+            if (usual < 0) {
+                return;
+            }
+            SqlErrors.setBusyTimeout(connection, Math.min(left, usual));
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
                 public void afterCompletion(int status) { // before the connection goes back to the pool
                     try {
-                        sqlite.setBusyTimeout(usual);
+                        SqlErrors.setBusyTimeout(connection, usual);
                     } catch (java.sql.SQLException e) {
                         throw new IllegalStateException("cannot reset the SQLite busy timeout", e);
                     }
                 }
             });
+        });
+    }
+
+    /**
+     * [SWITCH: HAND_OVER_LOCK] Before an UPDATE of one reservation whose conditions read the other reservations of a vehicle.
+     * local SQLite: nothing to do, one writer at a time. dev Postgres (P8): such UPDATEs of one vehicle queue on an advisory lock,
+     * taken after the reservation's own row, so two callers never deadlock. The same as 2python's db.lock_vehicle.
+     *
+     * @param reservation SQL over the columns of `reservations` with one ?, for `key`
+     * @param vehicleId the vehicle to be handed over; null: the one the reservation has
+     */
+    static void lockVehicle(EntityManager em, String reservation, String key, String vehicleId) {
+        em.unwrap(Session.class).doWork(connection -> {
+            String rows = "(select vehicle_id from reservations where " + reservation + " for update) r";
+            if (vehicleId == null) {
+                SqlErrors.onPostgres(connection, "select pg_advisory_xact_lock(hashtextextended(r.vehicle_id, 0)) from " + rows, key);
+            } else {
+                SqlErrors.onPostgres(connection, "select pg_advisory_xact_lock(hashtextextended(?, 0)) from " + rows, vehicleId, key);
+            }
         });
     }
 

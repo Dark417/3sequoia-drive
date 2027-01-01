@@ -46,6 +46,10 @@
 - sqlite-jdbc begins the next transaction inside `commit()`; with `transaction_mode=IMMEDIATE` that broke pooled connections under load. `common/SqliteDriver` ends it only (P7): after `commit()` the connection is in auto-commit mode.
 - A cold cloud container: run `scripts/gen_proto.py` before `pip install -e 2python` (else `sequoia_proto` is not found), and warm Gradle with `--max-workers=1`, again after a 429 from Maven Central.
 - Probes that kill a service must time it right after a restart: a cold JVM takes ten times longer.
+- A cloud container has no Docker daemon: `scripts/image_check.py` and `scripts/image_stack.py` (P8-F2) run in GitHub Actions only; a push cancels the check runs of the commit before it.
+- In an image the gRPC servers listen on `GRPC_HOST` (0.0.0.0); without it on the loopback addresses only, which no other container reaches.
+- Scratch Postgres in the cloud container does not run as root: `runuser -u postgres -- /usr/lib/postgresql/16/bin/initdb -D /var/lib/postgresql/<dir> -U postgres --auth=trust`, then `pg_ctl -D <dir> -o "-p 5433 -k /tmp" -w start` the same way; keep the data folder under `/var/lib/postgresql/`.
+- A cold cloud container may also lack `graphql-gateway/node_modules` and `ui-web/node_modules` (the stack waits for Vite): `npm ci` in each; start a scratch `redis-server` outside the repo (it writes `dump.rdb`).
 
 ## Commands That Work
 

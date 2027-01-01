@@ -1,5 +1,6 @@
 package com.sequoiadrive.payment;
 
+import com.sequoiadrive.common.SqlErrors;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import java.time.Instant;
@@ -63,9 +64,43 @@ public class Ledger {
     private EntityManager em;
     static int perPage = 500; // smaller in a test
 
+    /**
+     * [SWITCH: LEDGER_LOCK] Call it first in a write transaction. local SQLite: nothing to do, one writer at a time. dev Postgres
+     * (P8): an advisory lock per key until the transaction ends; a row lock cannot do it, the row of a new key is not there yet.
+     * A key and the keys derived from it share one lock (clashes and used read across them). Sorted, so two calls with the same
+     * keys never deadlock. The same as 2python's ledger._writing.
+     */
+    private void lock(String... keys) {
+        java.util.TreeSet<String> names = new java.util.TreeSet<>();
+        for (String key : keys) {
+            if (key != null) {
+                names.add(lockName(key));
+            }
+        }
+        em.unwrap(org.hibernate.Session.class).doWork(connection -> {
+            for (String name : names) {
+                SqlErrors.onPostgres(connection, "select pg_advisory_xact_lock(hashtextextended(?, 0))", name);
+            }
+        });
+    }
+
+    static String lockName(String key) {
+        for (boolean cut = true; cut; ) {
+            cut = false;
+            for (String[] derived : DERIVED) {
+                if (key.endsWith(derived[0])) {
+                    key = key.substring(0, key.length() - derived[0].length());
+                    cut = true;
+                }
+            }
+        }
+        return key;
+    }
+
     /** False: declined, and nothing is written. */
     @Transactional
     public boolean authorize(String key, String reservationId, int amountCents, boolean declined, Instant now) {
+        lock(key);
         LedgerEntry same = row(key);
         if (same != null) {
             if (!same.getKind().equals("AUTHORIZE") || !same.getReservationId().equals(reservationId) || same.getAmountCents() != amountCents) {
@@ -102,6 +137,7 @@ public class Ledger {
     @Transactional
     public Taken capture(String key, String reservationId, String authorizationKey, int amountCents, Instant now, String hostId, int shareBaseCents,
             int feePercent) {
+        lock(key, authorizationKey);
         String chargeKey = key + ":charge", hostKey = key + ":host", feeKey = key + ":fee";
         LedgerEntry capture = row(key);
         LedgerEntry charge = row(chargeKey);
@@ -193,6 +229,7 @@ public class Ledger {
     /** Also before the authorization is there: the row (amount 0) closes its key. */
     @Transactional
     public void voidAuthorization(String authorizationKey, String reservationId, Instant now) {
+        lock(authorizationKey);
         LedgerEntry authorized = row(authorizationKey);
         LedgerEntry end = endOf(authorizationKey);
         if (authorized != null && (!authorized.getKind().equals("AUTHORIZE") || !authorized.getReservationId().equals(reservationId))

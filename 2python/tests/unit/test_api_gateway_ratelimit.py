@@ -17,7 +17,7 @@ from api_gateway.ratelimit import too_many
 from api_gateway.routing import NaivePrefixRouter
 from sequoia_common.auth import issue_token
 from sequoia_common.ratelimit import (Decision, InProcessCounterStore, LocalCacheCounterStore, Policy,
-                                      load_policy_file, parse_policies)
+                                      RedisCounterStore, load_policy_file, parse_policies)
 
 SECRET = "edge-test-secret-" + "x" * 32
 A = "http://replica-a"
@@ -261,9 +261,16 @@ def test_the_counter_store_is_chosen_by_the_environment(monkeypatch, tmp_path):
     edge = build_edge()
     assert isinstance(edge.store, InProcessCounterStore)
     edge.policy_source.close()
-    monkeypatch.setenv("GATEWAY_RL_STORE", "redis")
+    monkeypatch.setenv("GATEWAY_RL_STORE", "memcached")
     with pytest.raises(ValueError, match="GATEWAY_RL_STORE"):
         build_edge()
+    monkeypatch.setenv("GATEWAY_RL_STORE", "redis")
+    with pytest.raises(ValueError, match="REDIS_URL"):
+        build_edge()
+    monkeypatch.setenv("REDIS_URL", "redis://localhost:1/0")  # nothing connects before the first request
+    edge = build_edge()
+    assert isinstance(edge.store, RedisCounterStore) and edge.store.client in edge.other_clients
+    edge.policy_source.close()
 
 
 async def test_two_gateways_sharing_one_local_cache_do_not_double_the_limit():

@@ -27,6 +27,9 @@ class PaymentStartup {
 
     @PostConstruct
     void run() {
+        if (!SqliteColumns.isSqlite(dataSource)) {
+            return;
+        }
         SqliteColumns.addMissing(dataSource, "ledger_entries", ADDED_COLUMNS);
         new JdbcTemplate(dataSource).execute("CREATE INDEX IF NOT EXISTS ix_ledger_entries_host_id ON ledger_entries (host_id)");
     }

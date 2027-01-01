@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cancelErrorText, canCancel, dateErrorText, formatAddress, formatSpecs, isInstant, formatClass, formatCount, formatDays, formatLocation, formatInstant, formatMoney, formatRange, formatRate, localToUtcIso, rentalDays, validateDates, formatStatus, utcIsoToLocal, adminErrorText, dollarsToCents, formatTripVehicle, formatRating, formatGuestRating, canReview, monthSums, reviewTextFits } from './format';
+import { cancelErrorText, canCancel, dateErrorText, formatAddress, formatSpecs, isInstant, formatClass, formatCount, formatDays, formatLocation, formatInstant, formatMoney, formatRange, formatRate, localToUtcIso, rentalDays, validateDates, formatStatus, utcIsoToLocal, adminErrorText, dollarsToCents, formatTripVehicle, formatRating, formatGuestRating, canReview, monthSums, reviewTextFits, reviewWaits } from './format';
 
 describe('format', () => {
   it('formats rates', () => {
@@ -150,6 +150,13 @@ describe('P10 reviews', () => {
     expect(canReview('COMPLETED', back, false, new Date('2030-01-15T12:00:00Z'))).toBe(false);
     expect(canReview('COMPLETED', back, true, new Date('2030-01-02T00:00:00Z'))).toBe(false);
     expect(canReview('ACTIVE', null, false, new Date('2030-01-02T00:00:00Z'))).toBe(false);
+  });
+  it('merged PR #16 finding 2: a review that is not shown waits only inside the 14 days, while the other side has not written', () => {
+    const back = '2030-01-01T12:00:00Z';
+    expect(reviewWaits(back, false, new Date('2030-01-15T11:59:59Z'))).toBe(true);
+    expect(reviewWaits(back, false, new Date('2030-01-15T12:00:00Z'))).toBe(false); // hidden: after 14 days it would be public
+    expect(reviewWaits(back, true, new Date('2030-01-02T00:00:00Z'))).toBe(false); // hidden: both wrote and it is still not shown
+    expect(reviewWaits(null, false, new Date('2030-01-02T00:00:00Z'))).toBe(false);
   });
   it('PR #16 finding 1: a review text has at most 1000 code points, spaces at both ends not counted', () => {
     expect(reviewTextFits('')).toBe(true);

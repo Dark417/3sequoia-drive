@@ -12,6 +12,7 @@ import uuid
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
+import databases  # noqa: E402
 import gen_proto  # noqa: E402
 from dev import PORT_BASE, Stack, start_stack  # noqa: E402
 from probes import failover, xff_spoof  # noqa: E402
@@ -62,11 +63,17 @@ def logic() -> None:
 
 
 @contextlib.contextmanager
-def fresh_databases():
-    """Point the stack under test at empty SQLite files in a temp folder; no stack's own `.data/` is touched."""
+def fresh_databases(stack: str | None = None):
+    """Point the stack under test at empty databases: SQLite files in a temp folder, or with DB=postgres new Postgres
+    databases that are dropped again; no stack's own `.data/` is touched."""
+    java = JAVA if stack is None else stack == "java"
+    if databases.postgres_wanted():
+        with databases.postgres("java" if java else "python"):
+            yield
+        return
     with tempfile.TemporaryDirectory(prefix="sequoia-verify-", ignore_cleanup_errors=True) as tmp:
         folder = pathlib.Path(tmp).as_posix()
-        scheme = "jdbc:sqlite:" if JAVA else "sqlite+aiosqlite:///"
+        scheme = "jdbc:sqlite:" if java else "sqlite+aiosqlite:///"
         names = {"USER_DB_URL": "user", "BOOKING_DB_URL": "booking", "FLEET_DB_URL": "fleet",
                  "PAYMENT_DB_URL": "payment"}
         saved = {k: os.environ.get(k) for k in names}
@@ -118,11 +125,15 @@ def main(argv: list[str]) -> None:
     mode = args[0] if args else "all"
     if mode not in ("all", "logic", "phase") or (mode == "phase" and len(args) != 2):
         sys.exit("usage: verify.py [logic | phase P<n>] [--api-only]")
+    postgres = databases.postgres_wanted()
     gen_proto.generate()
     logic()
     if mode != "logic":
         os.environ["NO_SHOW_GRACE_HOURS"] = "24"  # the P5 tests are written for the default, whatever this shell has set
         playwright = HAS_UI and not api_only
+        if postgres and mode == "phase" and not JAVA:
+            os.environ.setdefault("PG_URL", databases.DEFAULT_PG_URL)
+            pytest("database tests", "2python/tests/db")
         with fresh_databases(), start_stack(os.environ.get("STACK", "python")) as stack:
             if mode == "phase" and int(args[1].lstrip("Pp")) >= 5:
                 seed_staff(stack)
@@ -138,6 +149,9 @@ def main(argv: list[str]) -> None:
                     print("\n".join(failover.check_owned(stack)))
                     sys.exit(1)
                 for k in range(last + 1):
+                    if k == 8 and not postgres:  # Postgres and Redis behaviour: nothing to test on SQLite
+                        print("== acceptance P8 (needs DB=postgres: not run)", flush=True)
+                        continue
                     pytest(f"acceptance P{k} api", f"tests/acceptance/P{k}")
                     if playwright:
                         step(f"acceptance P{k} browser", npx_playwright(f"tests/acceptance/P{k}/"))

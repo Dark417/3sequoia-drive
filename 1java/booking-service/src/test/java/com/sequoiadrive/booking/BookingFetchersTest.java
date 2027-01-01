@@ -1121,4 +1121,32 @@ class BookingFetchersTest {
         assertTrue(FLEET.released().get(0).contains("#"));
         assertEquals(1, FLEET.holds().size(), "the old hold is still there");
     }
+
+    // --- review of the merged PR #16 (2027-01-01), finding 1: a host's earnings are read per ledger page ---
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void theEarningsOfAHostAreReadPerLedgerPage() {
+        trip("1", "7", false);
+        trip("2", "7", false);
+        trip("3", "7", false);
+        String first = "trip-" + (trips - 2);
+        String second = "trip-" + (trips - 1);
+        String third = "trip-" + trips;
+        for (int n = 0; n < 1200; n++) { // the ledger knows them, booking does not: left out, as before
+            BANK.shares.add("gone-" + n);
+        }
+        BANK.shares.set(0, first); // the first page, its last row, the last page
+        BANK.shares.set(499, third);
+        BANK.shares.set(1199, second);
+        ExecutionResult result = executeAs("7", "{ hostEarnings { reservation { id } baseCents platformFeeCents earningCents } }", Map.of());
+        assertTrue(result.getErrors().isEmpty(), result.getErrors().toString());
+        List<Map<String, Object>> rows = (List<Map<String, Object>>) ((Map<String, Object>) result.getData()).get("hostEarnings");
+        assertEquals(List.of(third, second, first), rows.stream().map(r -> ((Map<String, Object>) r.get("reservation")).get("id")).toList(),
+                "the same return time: the higher id first");
+        assertEquals(Map.of("reservation", Map.of("id", third), "baseCents", 10, "platformFeeCents", 2, "earningCents", 8), rows.get(0));
+        org.mockito.ArgumentCaptor<java.util.Set<String>> asked = org.mockito.ArgumentCaptor.forClass(java.util.Set.class);
+        verify(reservations, times(3)).forHost(asked.capture(), anyString());
+        assertEquals(List.of(500, 500, 200), asked.getAllValues().stream().map(java.util.Set::size).toList(), "one statement per page, at most its 500 ids");
+    }
 }

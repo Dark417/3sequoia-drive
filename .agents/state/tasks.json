@@ -2258,6 +2258,234 @@
       "passes": true,
       "status": "done",
       "notes": "Approved by the user 2026-12-15 (inbox 17:15: every open card takes its recommended option). Start on a new lane claude/p10-f1-reviews from main after P9 merges. 2026-12-31 22:25 (cloud): done on 576caad plus this commit. `python scripts/verify.py phase P10` green on STACK=python and STACK=java, with the browser (P10 api 22, P10 browser 1, P9 browser 4 on each). `scripts/probes/parity.py`: 417 steps (39 new in review_steps: reviews from both sides, every error code of submitReview and hideReview, ratings, pages, the guest rating, a second booking of the same days after the return, host earnings), 0 different, 0 not run; the answers of the 39 steps were read once on 2python. Ledger: 1000 random bases through Capture and read back with ListHostEarnings in two pages, earning + fee = base, fee = round half up of 20 % (test_ledger.py, LedgerTest.java; the python test takes about 20 s). One SQL for the ratings of a search page was already checked in P10-F2-T1 / T2. Docs: no command changed, so README and AGENTS stay. Self-check only: READY (self-check), the PC review decides."
+    },
+    {
+      "id": "P8-F0-T1",
+      "phase": "P8",
+      "group": "P8-F0",
+      "title": "Planner: P8-F1 and P8-F2 tasks, locked P8 tests",
+      "tier": "normal",
+      "depends": [],
+      "spec": "docs/Tasks.md#p8-f0-t1",
+      "check": "锁定测试现在是红的（12 条）；3 条约束测试在一个原型库上跑过是绿的",
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved. 2027-01-01 (cloud): done. tests/acceptance/P8/test_postgres_redis_api.py: 12 tests, red today (the stack has no Postgres). The three constraint tests were run green against a scratch Postgres 16 with the table of Tasks 13.1 (generated order_id, partial EXCLUDE with tsrange), so the SQL of the plan works as written there."
+    },
+    {
+      "id": "P8-F1-T1",
+      "phase": "P8",
+      "group": "P8-F1",
+      "title": "Migrations (Flyway) for the four databases, and `scripts/migrate.py`",
+      "tier": "normal",
+      "depends": [
+        "P8-F0-T1"
+      ],
+      "spec": "docs/Tasks.md#p8-f1-t1",
+      "check": "对一个空的 Postgres 跑两次 `python scripts/migrate.py`（第二次什么都不做）；P8 的三条约束测试和“时间列”测试对迁移出来的库通过；一条测试比较 SQLite 和 Postgres 两边的表和列",
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved. Done 2027-01-01: infra/db/migrations/<user|fleet|booking|payment>/V1__init.sql; 1java/migrate (Flyway 11.7.2 and postgresql 42.7.11 from the Boot BOM); scripts/migrate.py (migrate(service, url)); 2python/tests/db/test_migrations.py (asyncpg added to 2python dependencies). Booleans are Postgres boolean: SQLAlchemy Mapped[bool] (asyncpg) and Hibernate boolean both bind a real boolean, so no converter. Autoincrement ids and the columns that point at them are bigint identity (Java Long); other integers are integer, ids of another service stay varchar. Checked on a scratch Postgres 16: migrate twice per database (1 then 0 applied); the 4 locked tests database_itself/one_order/one_way/time_columns green after loading the fleet seed (they read min(id) FROM vehicles); column test 4/4; one-off: types, nullability, indexes and foreign keys equal SQLAlchemy's except bigint for those ids, and python init_db changes nothing on a migrated database. For the next tasks: (1) the seed writes locations and vehicles with explicit ids, which leaves their identity sequences at 1, so the next insert without an id collides (T3, T5); (2) create_all on an empty Postgres fails on Vehicle.instant_book server_default text('1') (never runs on a migrated one); (3) expected, not tried: Java's UtcDateTimeText binds a String, which Postgres refuses for a timestamp column (T5). Not run: Windows (gradlew.bat)."
+    },
+    {
+      "id": "P8-F1-T2",
+      "phase": "P8",
+      "group": "P8-F1",
+      "title": "`DB=postgres` in dev.py, verify.py and the probes",
+      "tier": "normal",
+      "depends": [
+        "P8-F1-T1"
+      ],
+      "spec": "docs/Tasks.md#p8-f1-t2",
+      "check": "`DB=postgres python scripts/verify.py phase P8` 走到服务启动那一步（服务还不会 Postgres，所以在那里红）；`python scripts/verify.py phase P10` 不带 `DB` 时和以前一字不差地绿，且不跑 P8 目录；`test_verify_script.py`、`test_dev_script.py` 有新用例",
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved. | Done 2027-01-01. scripts/databases.py (DB, PG_URL, REDIS_URL, create/migrate/drop); verify.fresh_databases and with it every probe switches; parity.py uses it too. dev.py with DB=postgres keeps sequoia_dev_<service> (created when missing, never dropped). All three probes read through scripts/probes/stored.py; no condition changed. Checks: the two script test files 13 passed; unit 668 passed (also with DB=postgres after clearing DB in two tests that fake the stack); verify.py logic OK; verify.py phase P10 --api-only without DB: VERIFY OK, P8 skipped with its line (so the plain verify.py --api-only run was not run separately); change_vs_cancel (6 rounds) and crash_booking (8 rounds) green on SQLite. DB=postgres phase P8: four databases created and migrated, every service ready up to api-gateway, which stops with \"unknown GATEWAY_RL_STORE 'redis'\" (a later task), databases dropped, no port left open. The first such run stopped earlier because graphql-gateway had no node_modules (npm ci, then run again). Not run: dev.py DB=postgres on a real server (unit test with a fake only), any probe or java stack with DB=postgres, browser tests, compose.yaml (no docker here)."
+    },
+    {
+      "id": "P8-F1-T3",
+      "phase": "P8",
+      "group": "P8-F1",
+      "title": "2python: the four services start and answer on Postgres",
+      "tier": "normal",
+      "depends": [
+        "P8-F1-T2"
+      ],
+      "spec": "docs/Tasks.md#p8-f1-t3",
+      "check": "`DB=postgres python scripts/verify.py phase P3 --api-only` 绿；P8 的“表在 Postgres”“各有各的库”“一张订单和它的 hold”三组测试绿；不带 `DB` 的 `verify.py` 仍然绿",
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved. From P8-F1-T1 (2027-01-01): (1) the fleet seed writes explicit ids, so on Postgres the identity sequences of `locations` and `vehicles` stay at 1 and the next insert without an id collides: set them after the seed (`setval`), on both stacks. (2) `create_all` on an empty Postgres fails on `instant_book` (`server_default=text(\"1\")`); it must not run there anyway. DONE 2027-01-01 (claude-sonnet-5-6). Changed: create_all / add_missing_* on SQLite only, on Postgres `require_tables` (error names scripts/migrate.py); `BigId` (bigint on Postgres, INTEGER on SQLite) for id columns; seed sets the identity sequences; PRAGMA busy_timeout only on SQLite; a refused commit of a hold answers HoldOverlapError / maintenance conflict; databases.py keeps a GATEWAY_RL_STORE already set. Results with GATEWAY_RL_STORE=local_cache DB=postgres: phase P3 api VERIFY OK (burst test included); every folder run on past red ones (scratch runner, failover and XFF probes stubbed there): P5 8 failed/30 (all set_time, card P8-L1), P6 4/71 (2 set_time, 2 concurrency), P7 4/53 (2 set_time, 2 ledger concurrency), P8 1/11 (Redis, T7), P9 1/30 (set_time), P10 2/20 (set_time). Without DB: verify.py --api-only OK, 669 unit. FOR P8-F1-T4: (a) ledger.py: no lock on Postgres; the same key at once and capture against void are an unhandled IntegrityError (gRPC UNKNOWN): P7 test_one_key_twenty_times_at_once_is_one_row, test_capture_and_void_at_the_same_time_one_wins. (b) create_class_hold: a refused row is now HoldOverlapError, it must try the next vehicle: P6 test_twenty_at_once_for_three_vehicles_three_succeed. (c) counter.py: P6 test_two_reservations_of_one_vehicle_handed_over_at_the_same_time_one_wins. (d) holds.py: a retry of the same key at the same moment answers overlap instead of success; two date changes of one order; OWNER_BLOCK against booking; block_days of one day twice at once (unique key, unhandled); create_hold reads retired_at / location_id without a lock (also move_vehicle). (e) catalogue.py: every `_writing` check (update / retire against a new hold, host vehicle's temporary code H-new-<owner>) has no lock. (f) booking: commit_by and no_show._until cannot bound a wait for a row lock on Postgres (no lock_timeout); review pending.py, changes.py, orphans.py. Not checked (not concurrency): a string with NUL in a lookup argument is refused by Postgres text and was not tried."
+    },
+    {
+      "id": "P8-F1-T4",
+      "phase": "P8",
+      "group": "P8-F1",
+      "title": "2python: no double booking on Postgres, under concurrency",
+      "tier": "hard",
+      "depends": [
+        "P8-F1-T3"
+      ],
+      "spec": "docs/Tasks.md#p8-f1-t4",
+      "check": "`DB=postgres` 下：P8 目录全绿（Redis 那条除外）；五个 probe（`concurrent_pickup`、`concurrent_class`、`change_vs_cancel`、`accept_vs_decline`、`crash_booking`）各连跑 3 次都是 exit 0；P1、P6、P9 里的并发测试绿",
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved. SLICE 1 (2027-01-01, WIP). Lock: fleet takes SELECT ... FOR UPDATE on the vehicle's row (`fleet_service/db.py` begin_write); a class hold locks every company vehicle of the class at the location in id order, so a retry of the same key queues too (SKIP LOCKED would answer 'none free' while a holder rolls back). Payment takes pg_advisory_xact_lock per key, derived keys (:charge, :void, :host, :fee) under the lock of their base key, because a new key has no row to lock. SQLite keeps BEGIN IMMEDIATE, no new query there. Places that counted on one writer. DONE: holds.py create_hold, create_class_hold, move_vehicle, add_maintenance, block_days, unblock_days; ledger.py authorize, capture, void. Test: 2python/tests/db/test_locks_postgres.py (2 tests, both red with the locks switched off). DONE in the second commit: booking counter.py _change and changes.py replace_hold when they carry is_back / no_booking_before (NOT EXISTS in the UPDATE sees only committed rows, so two reservations of one vehicle were both handed over): `booking_service/db.py` lock_vehicle locks the reservation's row, then an advisory lock on the vehicle id (booking has no vehicles table). NOT DONE: catalogue.py:29 (retire or move a vehicle against a booking: must use begin_write); not looked at: pending.py, no_show.py, orphans.py, reviews.py, db.commit_by and lock timeouts; the five probes. Seen: a vehicle that moves INTO a location while a class hold waits is not locked by it; if it is then picked and booked at that moment the constraint answers 'overlap' instead of the next vehicle. No lock timeout is set on Postgres: a waiting writer waits as long as the holder (SQLite: 5 s). Whole folders on Postgres: P1 31, P8 12 green; P5 8, P6 2, P7 2, P9 1 red, every one in conftest.set_time (card P8-L1). Run P1 and P5 on a fresh stack: after P6 or P7 they pick vehicles those tests left ACTIVE, or loop over hundreds of them, and fail for that. SLICE 2 (2027-01-01, done). catalogue.py: update_vehicle, set_retired, update_host_vehicle, retire_host_vehicle take the vehicle's row lock first (begin_write; it locks nothing when no vehicle is named), set_rate and clear_rate lock the location's row (two merges of one new rate were a unique violation). Looked at, nothing to change: booking pending.py, no_show.py, schema.py (_cancel_confirmed, _host_changes, _insert, submit_review) are one UPDATE whose conditions are on the row itself (Postgres checks them again after a wait) or an INSERT a unique key decides; orphans.py and reviews.py only read. Lock wait: lock_timeout 5 s on every connection of fleet, booking, payment (sequoia_common/lock_wait.py); a wait that runs out is DBAPIError 55P03, not mapped to a business error (SQLite: OperationalError, the same). tests/db/test_locks_postgres.py: 4 tests, the new two red without the lock and without the timeout. CHECK on Postgres 16 + Redis 7: the five probes 3 runs each, 15 of 15 exit 0 (crash_booking: 40 kills, 0 wrong); folders on one fresh stack: P1 31/31, P8 12/12, P6 73/75, P9 30/31, P7 55/57, P10 20/22, all 7 red in conftest.set_time (card P8-L1), no concurrency test red; DB=postgres verify.py phase P3 --api-only green; verify.py --api-only without DB green. NOT CLOSED: a vehicle that moves into a location while a class hold of that class waits there is not locked by it; if it is booked directly at that moment, the class hold hears 'overlap' instead of the next vehicle (no double booking; the caller can try again)."
+    },
+    {
+      "id": "P8-F1-T5",
+      "phase": "P8",
+      "group": "P8-F1",
+      "title": "1java: the four services start and answer on Postgres",
+      "tier": "normal",
+      "depends": [
+        "P8-F1-T2"
+      ],
+      "spec": "docs/Tasks.md#p8-f1-t5",
+      "check": "`STACK=java DB=postgres python scripts/verify.py phase P3 --api-only` 绿；P8 的同三组测试绿；不带 `DB` 的 `STACK=java verify.py` 仍然绿",
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved. From P8-F1-T1 (2027-01-01): the same identity sequences after the seed as in P8-F1-T3; `UtcDateTimeText` binds a String, which Postgres is expected to refuse for a `timestamp` column (not tried). DONE 2027-01-01. common/PostgresSwitch (EnvironmentPostProcessor, META-INF/spring.factories): a jdbc:postgresql: URL sets org.postgresql.Driver, PostgreSQLDialect, spring.sql.init.mode=never and stringtype=unspecified, so the text the UtcDateTimeText converters write goes into timestamp columns and compares with them; no entity changed. The SQLite-only hikari properties (busy_timeout, transaction_mode) still reach the Postgres driver, which ignores them. common/SqlErrors: unique and constraint violations by SQLite result code or SQLSTATE 23xxx, and the busy timeout (nothing on Postgres); used by Reservations, Catalogue, UserFetchers, CommitBy, Pending, NoShows. SqliteColumns.addMissing and the CREATE INDEX of BookingStartup and PaymentStartup run on SQLite only. Pending: `= false` in place of `= 0`. FleetGrpcService: a constraint violation at the commit of CreateHold or CreateClassHold is ALREADY_EXISTS (P1 test_concurrent_bookings_of_staggered_overlapping_windows was red 1 run in 2 without it). CHECK: STACK=java DB=postgres GATEWAY_RL_STORE=local_cache verify.py phase P3 --api-only green (e2e 48, P0 16, P1 31, P2 56, P3 27); P1 folder 4 more runs 31/31; P8 folder 11/12, the red one is the Redis counter (P8-F1-T8); STACK=java verify.py --api-only without DB green. FOR P8-F1-T6, seen on java + Postgres (one run of each folder): P5 30/38, P6 70/75, P7 52/57, P9 29/31, P10 20/22; 15 red are conftest.set_time (card P8-L1); the others are concurrency: P6 twenty_at_once_for_three_vehicles, two_staff_swap_to_the_same_vehicle, two_reservations_of_one_vehicle_handed_over; P7 ledger one_key_twenty_times, capture_and_void_at_the_same_time, a_one_way_rental_and_a_later_booking; P9 a_block_and_a_booking_of_the_same_day (answers DOWNSTREAM_SERVICE_ERROR / UNKNOWN). Pool size stays 4 and no lock_timeout on Postgres yet."
+    },
+    {
+      "id": "P8-F1-T6",
+      "phase": "P8",
+      "group": "P8-F1",
+      "title": "1java: no double booking on Postgres, under concurrency",
+      "tier": "hard",
+      "depends": [
+        "P8-F1-T5",
+        "P8-F1-T4"
+      ],
+      "spec": "docs/Tasks.md#p8-f1-t6",
+      "check": "和 P8-F1-T4 一样，`STACK=java`",
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved. DONE 2027-01-01, mirrors the list of P8-F1-T4. common/SqlErrors.onPostgres runs a locking SELECT on Postgres only (SQLite: BEGIN IMMEDIATE has queued the writers). fleet Holds.lockVehicles (FOR UPDATE on the vehicle rows by id): create (plus the hold's own row, against a release at the same moment), moveVehicle, createClass (every company vehicle of the class at the location), addMaintenance, blockDays, unblockDays; Catalogue: vehicle() and ownVehicle() lock before they read, rateLocation() locks the location's row. payment Ledger.lock: pg_advisory_xact_lock(hashtextextended(base key, 0)), the same name as 2python, so both stacks could share a database. booking CommitBy.lockVehicle: the reservation's row, then an advisory lock on the vehicle id; Counter.pickUp and Changes.update when it has conditions. PostgresSwitch: options=-c lock_timeout=5000; the pool stays 4. CHECK with STACK=java DB=postgres GATEWAY_RL_STORE=local_cache on Postgres 16: the five probes 3 runs each, 15 of 15 exit 0 (crash_booking about 9 min a run on the JVM); folders: P1 31/31, P6 73/75, P7 55/57, P9 30/31, P10 20/22, P5 30/38 on a fresh stack, all red ones conftest.set_time (card P8-L1); P8 11/12 (red: the Redis counter, P8-F1-T8); verify.py phase P3 --api-only green; STACK=java verify.py --api-only on SQLite green (java unit tests included). NOT DONE: a lock wait that runs out (SQLSTATE 55P03) is not CommitBy.gaveUp, so it is an unexpected error and not 'busy for too long' (2python: the same, DBAPIError); no Java unit test drives the locks directly (2python has tests/db/test_locks_postgres.py), the acceptance tests and the probes do; the gap of P8-F1-T4 (a vehicle that moves into a location while a class hold waits) is the same here."
+    },
+    {
+      "id": "P8-F1-T7",
+      "phase": "P8",
+      "group": "P8-F1",
+      "title": "2python: RedisCounterStore, one Lua script",
+      "tier": "normal",
+      "depends": [
+        "P8-F1-T2"
+      ],
+      "spec": "docs/Tasks.md#p8-f1-t7",
+      "check": "`ratelimit_contract.py` 的同一套契约测试对真的 Redis 通过；`DB=postgres` 下 P3 目录和 P8 的 Redis 测试绿",
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved. DONE 2027-01-01: `RedisCounterStore` in `sequoia_common/ratelimit.py`, script `infra/redis/record_and_allow.lua` (copy in `sequoia_common`, byte test; T8 loads the infra file). Time: Redis `TIME` in the script; `now_ms` injected only by tests so the same contract can drive the clock (KEYS[1] sorted set; ARGV now or \"\", unique member, limit/window pairs; returns {allowed, retry_after_ms}; key prefix `rl:`). Checks: unit 672 passed; tests/db 13 passed (9 Redis); `DB=postgres verify.py phase P3 --api-only` VERIFY OK (e2e 48, P0 16, P1 31, P2 56, P3 27); P8 folder against a dev.py stack 12 passed, Redis holds `rl:user:*` and `rl:login:*`; `verify.py logic` OK. Not run: browser tests, STACK=java, parity.py, probes, a live stack with Redis stopped. Note: counters in Redis outlive a stack restart (up to the window, 60 s), unlike local-cache."
+    },
+    {
+      "id": "P8-F1-T8",
+      "phase": "P8",
+      "group": "P8-F1",
+      "title": "1java: RedisCounterStore, the same script",
+      "tier": "normal",
+      "depends": [
+        "P8-F1-T7",
+        "P8-F1-T5"
+      ],
+      "spec": "docs/Tasks.md#p8-f1-t8",
+      "check": "Java 的契约测试对真的 Redis 通过；`STACK=java DB=postgres` 下 P3 目录和 P8 的 Redis 测试绿",
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved. DONE 2027-01-01. api-gateway `RedisCounterStore` (GATEWAY_RL_STORE=redis, needs REDIS_URL) and user-service `RedisLoginCounter` (REDIS_URL first, then LOCAL_CACHE_URL), both on spring-data-redis + lettuce-core (versions from the Spring Boot BOM), the script from infra/redis by processResources; keys `rl:<key>`, time = Redis TIME, a test clock only in tests. Fail open as LocalCacheClient (5 s cool-down, one probe, 10 in flight, ERROR at most every 10 s). CHECK (Redis 7 and Postgres 16 in the container): `REDIS_URL=... ./gradlew test` 1739 tests, 0 failed, 7 skipped (CounterStoreContractTest$Redis 6 of 6, LoginCounterTest 6 of 6); `STACK=java DB=postgres python scripts/verify.py phase P3 --api-only` VERIFY OK with the default GATEWAY_RL_STORE=redis (e2e 48, P0 16, P1 31, P2 56, P3 27); P8 folder against a `STACK=java DB=postgres` dev.py stack 12 of 12 (was 11); Redis held `rl:ip:*` and, after one login, `rl:login:*` with a TTL of 60 s; `STACK=java python scripts/verify.py --api-only` on SQLite VERIFY OK. Not run: browser tests, parity.py, the probes, a live stack with Redis stopped (only the unit tests with a closed port), many connections against Redis. Open: the fail-open logic now exists four times in 1java (two LocalCacheClient, two Redis classes); Lettuce reconnects by itself and may send again a command that was written when the connection broke (2python: no retry), so one request could be counted twice after a broken connection; Spring Boot's Redis auto-configuration now finds Redis classes in both services; what it creates there was not looked at (both start and pass their tests with and without Redis)."
+    },
+    {
+      "id": "P8-F1-T9",
+      "phase": "P8",
+      "group": "P8-F1",
+      "title": "CI: both stacks on Postgres and Redis containers",
+      "tier": "normal",
+      "depends": [
+        "P8-F1-T6",
+        "P8-F1-T8"
+      ],
+      "spec": "docs/Tasks.md#p8-f1-t9",
+      "check": "PR 上新的 job 是绿的（`gh api repos/<owner>/<repo>/commits/<sha>/check-runs`）",
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved. DONE 2027-01-01 with card P8-L2 (A, recommended, taken by default; inbox 2027-01-01 10:12): the job runs `phase P3`, not `phase P10`, because on Postgres the folders from P5 on need `conftest.set_time` (card P8-L1); P8-F1-T10 moves it to P10. `.github/workflows/verify.yml` job `postgres`: ubuntu, matrix python and java, service containers postgres:16 (role sequoia, as infra/local/compose.yaml) and redis:7 with health checks, JDK 21 on both stacks (Flyway), `npm ci` in ui-web and graphql-gateway, `DB=postgres python scripts/verify.py phase P3 --api-only`. CHECK: check runs of 0d8b64a on PR #17: `postgres + redis (python)` success, `postgres + redis (java)` success, the four `logic` runs success; the P3 burst test was green in both. Seen on the way: GitHub starts no run for a pull request that conflicts with its base (PR #17 had none since 06:17 UTC, conflict in INBOX.md); the base lane was merged in (0d8b64a). Not done: the job does not run P5 to P10 on Postgres, nor the probes."
+    },
+    {
+      "id": "P8-F1-T10",
+      "phase": "P8",
+      "group": "P8-F1",
+      "title": "F1 exit: everything on Postgres and Redis, both stacks; docs",
+      "tier": "normal",
+      "depends": [
+        "P8-F1-T9"
+      ],
+      "spec": "docs/Tasks.md#p8-f1-t10",
+      "check": "两个 stack：`DB=postgres python scripts/verify.py phase P10` 绿；五个 probe 和 `parity.py` 在 Postgres 上绿；不带 `DB` 的 `phase P10` 仍然绿",
+      "passes": false,
+      "status": "blocked",
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved. BLOCKED on card P8-L1 (inbox 2027-01-01 00:50): `conftest.set_time` writes booking's SQLite file; on Postgres the tests of P5, P6, P7, P9 and P10 that use it cannot pass. Changing a locked file is the user's call. Everything before this task does not depend on the card."
+    },
+    {
+      "id": "P8-F2-T1",
+      "phase": "P8",
+      "group": "P8-F2",
+      "title": "Images: the 2python services",
+      "tier": "normal",
+      "depends": [
+        "P8-F1-T3"
+      ],
+      "spec": "docs/Tasks.md#p8-f2-t1",
+      "check": "CI 里构建每个镜像、起容器、`/healthz` 是 200、容器里的用户不是 root",
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved. DONE 2027-01-01: one `2python/Dockerfile` (`--build-arg SERVICE=<package>`, `python:3.12-slim`, user 10001, `PORT` default 8080, `GRPC_HOST=0.0.0.0`), `.dockerignore`, `scripts/image_check.py python`, CI job `images (python)`. Check: CI on 02d790e, `images (python)` green: five images built, each `/healthz` 200, uid 10001, no `.data`, no JWT_SECRET. First run (fa50133) red on api-gateway only: the check gave it no counter store (now `GATEWAY_RL_STORE=in_process`). The containers of the check use SQLite in `/tmp`; gRPC between containers is first exercised in P8-F2-T4. `--no-proxy-headers` for all five (dev.py: api-gateway only; for the others it changes nothing, uvicorn trusts forwarded headers from 127.0.0.1 only). The image holds all five packages; the build argument only picks the module."
+    },
+    {
+      "id": "P8-F2-T2",
+      "phase": "P8",
+      "group": "P8-F2",
+      "title": "Images: the 1java services",
+      "tier": "normal",
+      "depends": [
+        "P8-F1-T5",
+        "P8-F2-T1"
+      ],
+      "spec": "docs/Tasks.md#p8-f2-t2",
+      "check": "同 P8-F2-T1，Java 的五个服务",
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved. DONE 2027-01-01: one `1java/Dockerfile` (`--build-arg SERVICE=<module>`; the boot jar, built outside the image, in `eclipse-temurin:21-jre`; user 10001; `--server.port=${PORT}`, default 8080; `GRPC_HOST=0.0.0.0`), `.dockerignore` lets `1java/*/build/libs/*.jar` through, `LoopbackGrpcServer.listenAddresses` with `LoopbackGrpcServerTest` (3), `scripts/image_check.py java` (runs `gradlew bootJar` first), `java` in the matrix of the CI job `images`. Check: CI on 5311e66, 8 of 8 green; `images (java)`: five images built, each `/healthz` 200, uid 10001, no `.data`, no JWT_SECRET. In the container: the five jars started in the image's way (`GRPC_HOST=0.0.0.0`, SQLite in a scratch folder) answered `/healthz` and logged gRPC on 0.0.0.0. Not exercised yet: gRPC between containers (P8-F2-T4)."
+    },
+    {
+      "id": "P8-F2-T3",
+      "phase": "P8",
+      "group": "P8-F2",
+      "title": "Images: graphql-gateway and ui-web as static files",
+      "tier": "normal",
+      "depends": [
+        "P8-F2-T1"
+      ],
+      "spec": "docs/Tasks.md#p8-f2-t3",
+      "check": "CI 里两个镜像都能起；`ui-web` 的镜像不含 Vite 的开发服务器，首页是 200",
+      "passes": false,
+      "status": "blocked",
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved. BLOCKED (the `ui-web` half) on card P8-L3 (inbox 2027-01-01 11:24): the static file server is a new dependency (A, recommended: nginx without root; not in Design Doc 7.2, not in the approved list of P8), so it waits for the user. The graphql-gateway half does not depend on it and is built. The graphql-gateway half: `graphql-gateway/Dockerfile` (`node:22-slim`, `npm ci --omit=dev`, composes at start, user 10001), `scripts/image_check.py gateway`; CI on d68aff0: `images (gateway)` green."
+    },
+    {
+      "id": "P8-F2-T4",
+      "phase": "P8",
+      "group": "P8-F2",
+      "title": "F2 exit: CI builds every image and a stack from images answers",
+      "tier": "normal",
+      "depends": [
+        "P8-F2-T2",
+        "P8-F2-T3"
+      ],
+      "spec": "docs/Tasks.md#p8-f2-t4",
+      "check": "CI 的 job：用镜像加 Postgres、Redis 容器起一套（每个 stack 一次），`tests/e2e/test_smoke.py` 通过",
+      "passes": false,
+      "status": "todo",
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved. WIP 2027-01-01 (not done: it depends on P8-F2-T3, whose `ui-web` half waits for card P8-L3): the part that needs no card is built ahead: `infra/local/images.compose.yaml`, `scripts/image_stack.py <python|java>`, CI job `stack from images`, unit test `test_image_stack_script.py`. To finish after T3: add the `ui-web` container to the compose file and the script."
     }
   ]
 }

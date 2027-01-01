@@ -8,6 +8,7 @@ from sqlalchemy import event, select
 from booking_service import reviews
 from booking_service.db import init_db, make_engine, make_session_factory
 from booking_service.models import Reservation, Review
+from booking_service.payment_client import HostShare
 from booking_service.schema import schema
 
 RETURNED = datetime(2026, 12, 1, 12, tzinfo=timezone.utc)
@@ -169,3 +170,39 @@ async def test_the_reviews_of_a_list_of_reservations_are_one_query(db):
     assert got["21"] == ({"stars": 3}, [{"authorRole": "CUSTOMER", "stars": 5}, {"authorRole": "HOST", "stars": 3}])
     assert got["22"] == ({"stars": 4}, []) and got["23"] == (None, []) and got["30"] == (None, [])
     assert len(selects) == 1, selects
+
+
+# --- review of the merged PR #16, finding 1: a host's earnings are read per ledger page ------------------------------------
+
+EARNINGS = "{ hostEarnings { reservation { id } returnedAt baseCents platformFeeCents earningCents } }"
+
+
+class PagedPayments:
+    """The ledger as payment-service answers it: pages of at most 500 shares, newest capture first."""
+
+    def __init__(self, ids):
+        self.ids = ids
+
+    async def host_earnings(self, host_id, page):
+        start = int(page or 0)
+        found = [HostShare(rid, 2, 8) for rid in self.ids[start:start + 500]]
+        return found, str(start + 500) if start + 500 < len(self.ids) else ""
+
+
+async def test_a_host_with_more_reservations_than_one_statement_takes_still_sees_the_earnings(db):
+    """SQLite takes 32,766 values in one statement: every id of the ledger in one IN failed from there on."""
+    async with make_session_factory(db)() as session:
+        for n, day in ((1, 3), (2, 1), (3, 2)):
+            session.add(Reservation(id=f"mine-{n}", confirmation_code=f"MINE{n}", vehicle_id="1", customer_id="1", pickup_at=RETURNED, return_at=RETURNED,
+                                    status="COMPLETED", days=1, daily_rate_cents=1, subtotal_cents=1, tax_cents=0, total_cents=1, created_at=RETURNED,
+                                    returned_at=RETURNED + timedelta(days=day), host_id="7"))
+        await session.commit()
+    ids = [f"gone-{n}" for n in range(33_000)]  # the ledger knows them, booking does not: left out, as before
+    ids[0], ids[499], ids[32_999] = "mine-2", "mine-1", "mine-3"  # the first page, its last row, the last page
+    selects = []
+    event.listen(db.sync_engine, "before_cursor_execute", lambda *a: selects.append(len(a[3])) if "FROM reservations" in a[2] else None)
+    ctx = {"session_factory": make_session_factory(db), "clock": lambda: RETURNED, "customer_id": "7", "payments": PagedPayments(ids)}
+    result = await schema.execute(EARNINGS, context_value=ctx)
+    assert result.errors is None, result.errors
+    assert [(e["reservation"]["id"], e["baseCents"]) for e in result.data["hostEarnings"]] == [("mine-1", 10), ("mine-3", 10), ("mine-2", 10)], "newest return first"
+    assert len(selects) == 66 and max(selects) <= 501, "one statement per ledger page, at most its 500 ids and the host"

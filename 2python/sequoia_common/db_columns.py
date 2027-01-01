@@ -14,6 +14,14 @@ def add_missing_columns(conn: Connection, metadata: MetaData) -> None:
                 conn.exec_driver_sql(f"ALTER TABLE {table.name} ADD COLUMN {ddl}")
 
 
+def require_tables(conn: Connection, metadata: MetaData, service: str) -> None:
+    """Postgres (P8): a service creates and changes no table there; scripts/migrate.py does."""
+    missing = sorted(set(metadata.tables) - set(inspect(conn).get_table_names()))
+    if missing:
+        raise RuntimeError(f"the database {conn.engine.url.database!r} lacks the tables {', '.join(missing)}: run "
+                           f"`python scripts/migrate.py {service} postgresql://user:password@host:port/{conn.engine.url.database}`")
+
+
 def add_missing_indexes(conn: Connection, metadata: MetaData) -> None:
     """After add_missing_columns, for the same reason."""
     for table in metadata.sorted_tables:

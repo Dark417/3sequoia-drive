@@ -1,6 +1,7 @@
 import json
 import pathlib
 
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from fleet_service.models import Location, Vehicle
@@ -19,4 +20,8 @@ async def load_seed(session: AsyncSession) -> None:
         )
         for v in data["vehicles"]
     )
+    if session.bind.dialect.name == "postgresql":  # the rows above have explicit ids: the next one without an id comes after them
+        await session.flush()
+        for table in ("locations", "vehicles"):
+            await session.execute(text(f"SELECT setval(pg_get_serial_sequence('{table}', 'id'), (SELECT max(id) FROM {table}))"))
     await session.commit()

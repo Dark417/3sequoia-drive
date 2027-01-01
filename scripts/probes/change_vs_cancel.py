@@ -9,11 +9,9 @@ In a round without a cancel at least one change succeeds, and the new dates stan
 import argparse
 import os
 import pathlib
-import sqlite3
 import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing
 from datetime import datetime, timedelta, timezone
 
 import httpx
@@ -22,6 +20,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 import verify  # noqa: E402
 
 import invariants  # noqa: E402
+import stored  # noqa: E402
 
 CREATE = "mutation($v: ID!, $p: DateTime!, $r: DateTime!) { createReservation(vehicleId: $v, pickupAt: $p, returnAt: $r) { id confirmationCode } }"
 CHANGE = "mutation($c: String!, $p: DateTime!, $r: DateTime!) { changeReservationDates(confirmationCode: $c, pickupAt: $p, returnAt: $r) { status } }"
@@ -44,11 +43,9 @@ def problem(reservation: dict, holds: list[tuple[str, str]], codes: set, must_be
 
 
 def holds_of(reservation_id: str) -> list[tuple[str, str]]:
-    file = os.environ["FLEET_DB_URL"].removeprefix("sqlite+aiosqlite:///").removeprefix("jdbc:sqlite:")
-    with closing(sqlite3.connect(f"file:{file}?mode=ro", uri=True, timeout=10)) as db:
-        rows = db.execute("SELECT start_at, end_at FROM vehicle_holds WHERE reservation_id = ? OR reservation_id LIKE ?",
-                          (reservation_id, reservation_id + "#%")).fetchall()
-    return [tuple(text[:19].replace(" ", "T") + "Z" for text in row) for row in rows]
+    rows = stored.rows(os.environ["FLEET_DB_URL"], "SELECT start_at, end_at FROM vehicle_holds WHERE reservation_id = ? OR reservation_id LIKE ?",
+                       (reservation_id, reservation_id + "#%"))
+    return [tuple(text[:19].replace(" ", "T") + "Z" for text in row.values()) for row in rows]
 
 
 def run(rounds: int) -> tuple[list[str], dict[str, int]]:

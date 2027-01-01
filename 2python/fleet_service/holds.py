@@ -4,9 +4,10 @@ from datetime import datetime, timedelta, timezone
 from typing import NamedTuple
 
 from sqlalchemy import delete, exists, func, or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from fleet_service.db import IMMEDIATE
+from fleet_service.db import begin_write
 from fleet_service.models import Location, Vehicle, VehicleHold
 from fleet_service.rates import class_daily_rate
 
@@ -39,6 +40,14 @@ class HoldOverlapError(Exception):
 
 class UnknownDropoffError(NotAllowedError):
     """P7: dropoff_location_id names no location."""
+
+
+async def _commit_hold(session: AsyncSession) -> None:
+    """Postgres: the constraint on vehicle_holds (or the unique key) refused the row; answered as an overlap found by the query."""
+    try:
+        await session.commit()
+    except IntegrityError:
+        raise HoldOverlapError("the vehicle is held during that window") from None
 
 
 def ends_after(when: datetime):
@@ -82,10 +91,9 @@ async def create_hold(
     if end_at <= start_at:
         raise ValueError("end_at must be after start_at")
     async with session_factory() as session:
-        # [SWITCH: HOLD_LOCK] local SQLite: BEGIN IMMEDIATE serialises writers across processes.
-        # dev Postgres (P8): an EXCLUDE USING gist constraint rejects the overlapping row instead.
-        await session.connection(execution_options=IMMEDIATE)
-        same = await session.scalar(select(VehicleHold).where(VehicleHold.reservation_id == reservation_id))
+        await begin_write(session, Vehicle.id == vehicle_id)
+        # FOR UPDATE (Postgres only): a release at the same moment is over before this reads, or waits for it.
+        same = await session.scalar(select(VehicleHold).where(VehicleHold.reservation_id == reservation_id).with_for_update())
         if same is not None:
             if ((same.vehicle_id, same.start_at, same.end_at) == (vehicle_id, start_at, end_at)
                     and same.dropoff_location_id == await _one_way_to(session, (await session.get(Vehicle, vehicle_id)).location_id, dropoff_location_id)):
@@ -115,15 +123,16 @@ async def create_hold(
         session.add(VehicleHold(vehicle_id=vehicle_id, start_at=start_at, end_at=end_at, reservation_id=reservation_id,
                                 kind="RESERVATION", created_at=datetime.now(timezone.utc), confirmation_code=confirmation_code or None,
                                 dropoff_location_id=one_way_to))
-        await session.commit()
+        await _commit_hold(session)
 
 
 async def move_vehicle(session_factory: async_sessionmaker[AsyncSession], reservation_id: str) -> None:
     """P7, the return of a one-way rental: the vehicle belongs to the drop-off location, and the hold ends like any other. The two
     in one transaction, so no booking sees only one of them. Nothing to do when there is no such hold or it was done before."""
     async with session_factory() as session:
-        await session.connection(execution_options=IMMEDIATE)
-        hold = await session.scalar(select(VehicleHold).where(VehicleHold.reservation_id == reservation_id, VehicleHold.dropoff_location_id.is_not(None)))
+        await begin_write(session, Vehicle.id == select(VehicleHold.vehicle_id).where(VehicleHold.reservation_id == reservation_id).scalar_subquery())
+        hold = await session.scalar(select(VehicleHold).where(
+            VehicleHold.reservation_id == reservation_id, VehicleHold.dropoff_location_id.is_not(None)).with_for_update())
         if hold is not None:
             (await session.get(Vehicle, hold.vehicle_id)).location_id = hold.dropoff_location_id
             hold.dropoff_location_id = None
@@ -151,7 +160,8 @@ async def create_class_hold(session_factory: async_sessionmaker[AsyncSession], l
                             dropoff_location_id: int | None = None) -> ClassOffer | None:
     """P6: pick and hold in one write transaction, so twenty at once never get the same vehicle. Answers as class_offer."""
     async with session_factory() as session:
-        await session.connection(execution_options=IMMEDIATE)
+        # Every vehicle of the class there: the next caller, and a retry of this key, read what this one wrote.
+        await begin_write(session, Vehicle.location_id == location_id, Vehicle.vehicle_class == vehicle_class, Vehicle.owner_id.is_(None))
         same = await session.scalar(select(VehicleHold).where(VehicleHold.reservation_id == reservation_id))
         if same is not None:
             if (same.start_at, same.end_at, same.dropoff_location_id) != (
@@ -166,7 +176,7 @@ async def create_class_hold(session_factory: async_sessionmaker[AsyncSession], l
                                     kind="RESERVATION", created_at=datetime.now(timezone.utc), confirmation_code=confirmation_code or None,
                                     dropoff_location_id=await _one_way_to(session, location_id, dropoff_location_id),
                                     daily_rate_cents=offer.daily_rate_cents, airport_fee_cents=offer.airport_fee_cents))
-            await session.commit()
+            await _commit_hold(session)
         return offer
 
 
@@ -202,7 +212,7 @@ ID_DIGITS = 15  # hexadecimal, 60 bits: within the ids parse_id accepts
 async def add_maintenance(session_factory: async_sessionmaker[AsyncSession], vehicle_id: int, start_at: datetime, end_at: datetime) -> int:
     """P6, card D4: the same overlap check and the same lock as create_hold. Returns its maintenance_id."""
     async with session_factory() as session:
-        await session.connection(execution_options=IMMEDIATE)
+        await begin_write(session, Vehicle.id == vehicle_id)
         if await session.get(Vehicle, vehicle_id) is None:
             raise VehicleNotFoundError(vehicle_id)
         in_the_way = (await session.scalars(select(VehicleHold).where(
@@ -212,7 +222,10 @@ async def add_maintenance(session_factory: async_sessionmaker[AsyncSession], veh
         row = VehicleHold(vehicle_id=vehicle_id, start_at=start_at, end_at=end_at, reservation_id=f"maintenance:{uuid.uuid4()}",
                           kind="MAINTENANCE", created_at=datetime.now(timezone.utc))
         session.add(row)
-        await session.commit()
+        try:
+            await _commit_hold(session)
+        except HoldOverlapError:  # Postgres: a booking took the window meanwhile
+            raise MaintenanceConflictError([]) from None
         return maintenance_id(row.reservation_id)
 
 
@@ -255,7 +268,7 @@ async def block_days(session_factory: async_sessionmaker[AsyncSession], vehicle_
     """P9: an OWNER_BLOCK hold for [day, day + 1) each, under the same lock as create_hold, so a booking of the same day and the
     block never both win. Refused as a whole when a reservation overlaps one of the days; a day blocked already stays as it is."""
     async with session_factory() as session:
-        await session.connection(execution_options=IMMEDIATE)
+        await begin_write(session, Vehicle.id == vehicle_id)
         await _host_vehicle(session, vehicle_id, owner_id)
         booked = [day for day in days if await session.scalar(select(exists().where(
             VehicleHold.vehicle_id == vehicle_id, VehicleHold.kind == "RESERVATION", overlaps(day, day + DAY))))]
@@ -274,7 +287,7 @@ async def block_days(session_factory: async_sessionmaker[AsyncSession], vehicle_
 async def unblock_days(session_factory: async_sessionmaker[AsyncSession], vehicle_id: int, owner_id: str, days: list[datetime]) -> None:
     """P9: the days can be booked again; a day that is not blocked changes nothing."""
     async with session_factory() as session:
-        await session.connection(execution_options=IMMEDIATE)
+        await begin_write(session, Vehicle.id == vehicle_id)
         await _host_vehicle(session, vehicle_id, owner_id)
         await session.execute(delete(VehicleHold).where(
             VehicleHold.kind == "OWNER_BLOCK", VehicleHold.reservation_id.in_([_block_key(vehicle_id, day) for day in days])))

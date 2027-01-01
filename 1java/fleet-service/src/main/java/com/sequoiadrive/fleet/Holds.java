@@ -1,5 +1,6 @@
 package com.sequoiadrive.fleet;
 
+import com.sequoiadrive.common.SqlErrors;
 import io.grpc.Context;
 import io.grpc.Status;
 import jakarta.persistence.EntityManager;
@@ -13,6 +14,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import org.hibernate.Session;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -78,6 +80,25 @@ public class Holds {
     }
 
     /**
+     * [SWITCH: HOLD_LOCK] Call it first in a write transaction: until it ends nobody else holds or moves these vehicles. local
+     * SQLite: nothing to do, BEGIN IMMEDIATE made this the one writer. dev Postgres (P8): the rows of these vehicles are locked, in
+     * the order of their ids (no deadlock), so the writers of one vehicle queue; the constraint on vehicle_holds stays behind it.
+     * The same as 2python's db.begin_write.
+     *
+     * @param where SQL over the columns of `vehicles`, with ? for each of `parameters`
+     */
+    static void lockVehicles(EntityManager em, String where, Object... parameters) {
+        em.unwrap(Session.class).doWork(connection -> SqlErrors.onPostgres(connection,
+                "select id from vehicles where " + where + " order by id for update", parameters));
+    }
+
+    /** Postgres only: a release of this hold at the same moment is over before the transaction reads it, or waits for it. */
+    private void lockHold(String reservationId) {
+        em.unwrap(Session.class).doWork(connection -> SqlErrors.onPostgres(connection,
+                "select id from vehicle_holds where reservation_id = ? for update", reservationId));
+    }
+
+    /**
      * Check and insert in one transaction. {@code replaces} (P6): the key of the hold the caller will release next; it is no
      * overlap. Same vehicle, or same class and location. [SWITCH: HOLD_LOCK] local SQLite: every connection begins its transaction
      * with BEGIN IMMEDIATE (transaction_mode=IMMEDIATE in application.properties), so writers are serialised across
@@ -92,6 +113,8 @@ public class Holds {
         if (!endAt.isAfter(startAt)) {
             throw new IllegalArgumentException("end_at must be after start_at");
         }
+        lockVehicles(em, "id = ?", vehicleId);
+        lockHold(reservationId);
         VehicleHold same = find(reservationId);
         checkCallerIsThere();
         if (same != null) {
@@ -137,6 +160,7 @@ public class Holds {
      */
     @Transactional
     public void moveVehicle(String reservationId) {
+        lockVehicles(em, "id = (select vehicle_id from vehicle_holds where reservation_id = ?)", reservationId);
         VehicleHold hold = find(reservationId);
         if (hold != null && hold.getDropoffLocationId() != null) {
             em.find(Vehicle.class, hold.getVehicleId()).moveTo(em.find(Location.class, hold.getDropoffLocationId()));
@@ -151,6 +175,8 @@ public class Holds {
     @Transactional
     public Optional<FleetData.Offer> createClass(long locationId, String vehicleClass, Instant startAt, Instant endAt, String reservationId,
             String confirmationCode, Long dropoffLocationId) {
+        // Every company vehicle of the class there: the next caller, and a retry of this key, read what this one wrote.
+        lockVehicles(em, "location_id = ? and vehicle_class = ? and owner_id is null", locationId, vehicleClass);
         VehicleHold same = find(reservationId);
         checkCallerIsThere();
         if (same != null) {
@@ -214,6 +240,7 @@ public class Holds {
     /** P6, card D4: the same overlap check and the same lock as {@link #create}. Its {@link #maintenanceId}. */
     @Transactional
     public long addMaintenance(long vehicleId, Instant startAt, Instant endAt) {
+        lockVehicles(em, "id = ?", vehicleId);
         if (em.find(Vehicle.class, vehicleId) == null) {
             throw new VehicleNotFoundException(vehicleId);
         }
@@ -279,6 +306,7 @@ public class Holds {
      */
     @Transactional
     public void blockDays(long vehicleId, String ownerId, List<Instant> days) {
+        lockVehicles(em, "id = ?", vehicleId);
         hostVehicle(vehicleId, ownerId);
         List<Instant> booked = days.stream().filter(day -> !em.createQuery("select h.id from VehicleHold h where h.vehicleId = :v"
                         + " and h.kind = 'RESERVATION' and h.startAt < :endAt and " + ENDS_AFTER + ":startAt)", Long.class)
@@ -300,6 +328,7 @@ public class Holds {
     /** P9: the days can be booked again; a day that is not blocked changes nothing. */
     @Transactional
     public void unblockDays(long vehicleId, String ownerId, List<Instant> days) {
+        lockVehicles(em, "id = ?", vehicleId);
         hostVehicle(vehicleId, ownerId);
         em.createQuery("delete from VehicleHold h where h.kind = 'OWNER_BLOCK' and h.reservationId in :keys")
                 .setParameter("keys", days.stream().map(day -> blockKey(vehicleId, day)).toList()).executeUpdate();

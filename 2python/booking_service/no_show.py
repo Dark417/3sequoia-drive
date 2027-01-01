@@ -39,15 +39,18 @@ def load_grace() -> timedelta:
 @contextlib.asynccontextmanager
 async def _until(sessions: async_sessionmaker[AsyncSession], stop_at: float):
     """One connection for the whole round; TimeoutError when the pool has none free before `stop_at`. Each statement is its
-    own transaction and waits for SQLite's lock until `stop_at` at the latest, not for the usual 5 s."""
+    own transaction and waits for SQLite's lock until `stop_at` at the latest, not for the usual 5 s.
+    [SWITCH: LOCK_WAIT] Postgres (P8): no such setting; a statement waits for a row's lock as long as it is held."""
     async with asyncio.timeout(stop_at - time.monotonic()):
         conn = await sessions.kw["bind"].connect()
     async with contextlib.aclosing(conn):
-        usual = (await conn.exec_driver_sql("PRAGMA busy_timeout")).scalar_one()
+        sqlite = conn.dialect.name == "sqlite"
+        usual = (await conn.exec_driver_sql("PRAGMA busy_timeout")).scalar_one() if sqlite else None
 
         async def execute(statement):
-            left = max(0, round((stop_at - time.monotonic()) * 1000))
-            await conn.exec_driver_sql(f"PRAGMA busy_timeout = {left}")
+            if sqlite:
+                left = max(0, round((stop_at - time.monotonic()) * 1000))
+                await conn.exec_driver_sql(f"PRAGMA busy_timeout = {left}")
             result = await conn.execute(statement)
             await conn.commit()
             return result
@@ -56,7 +59,8 @@ async def _until(sessions: async_sessionmaker[AsyncSession], stop_at: float):
             yield execute
         finally:  # the connection goes back to the pool
             await conn.rollback()
-            await conn.exec_driver_sql(f"PRAGMA busy_timeout = {usual}")
+            if sqlite:
+                await conn.exec_driver_sql(f"PRAGMA busy_timeout = {usual}")
 
 
 async def mark_no_shows(sessions: async_sessionmaker[AsyncSession], fleet: FleetClient, payments: PaymentClient, now: datetime, grace: timedelta) -> int:

@@ -1,7 +1,10 @@
 """SQLAlchemy column types shared by every Python service."""
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, TypeDecorator
+from sqlalchemy import BigInteger, DateTime, Integer, TypeDecorator
+
+# An id column: bigint on Postgres (an id of up to 2^63-1 may be asked for); INTEGER on SQLite, which only then numbers the rows itself.
+BigId = BigInteger().with_variant(Integer(), "sqlite")
 
 
 class UtcDateTime(TypeDecorator):

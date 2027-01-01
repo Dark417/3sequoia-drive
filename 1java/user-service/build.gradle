@@ -3,12 +3,16 @@ dependencies {
     implementation project(':common')
     implementation libs.spring.boot.starter.data.jpa
     implementation libs.sqlite.jdbc
+    runtimeOnly libs.postgresql // dev (P8): the database URL chooses, common/PostgresSwitch
     implementation libs.hibernate.community.dialects
     implementation libs.spring.security.crypto
     implementation libs.bcprov
     implementation libs.jjwt.api
     runtimeOnly libs.jjwt.impl
     runtimeOnly libs.jjwt.jackson
+    // P8: login attempts counted in Redis (REDIS_URL).
+    implementation libs.spring.data.redis
+    implementation libs.lettuce.core
     testImplementation testFixtures(project(':common'))
 }
 
@@ -19,4 +23,5 @@ processResources {
         into 'schema'
     }
     from('../api-gateway/src/main/resources/policies.json')
+    from('../../infra/redis/record_and_allow.lua') // the shared script itself (P8)
 }

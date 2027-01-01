@@ -1,13 +1,13 @@
 """The only place that writes ledger_entries (contracts/proto/payment/v1/payment.proto). Rows are added, never changed.
 
-Every call is one BEGIN IMMEDIATE transaction: it reads what is there and writes with the write lock held, so of two calls at
-the same time the second sees the first one's rows.
+Every call is one transaction that takes its lock first (_writing), then reads what is there and writes, so of two calls at the
+same time the second sees the first one's rows.
 """
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import exists, or_, select
+from sqlalchemy import exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import aliased
 
@@ -31,9 +31,14 @@ class UnknownAuthorizationError(Exception):
 
 
 @asynccontextmanager
-async def _writing(sessions: async_sessionmaker[AsyncSession]):
+async def _writing(sessions: async_sessionmaker[AsyncSession], *keys: str | None):
+    """local SQLite: BEGIN IMMEDIATE, one writer at a time. dev Postgres (P8): an advisory lock per key until the transaction ends;
+    a row lock cannot do it, the row of a new key is not there yet. Sorted, so two calls with the same keys never deadlock."""
     async with sessions() as session:
-        await session.connection(execution_options=IMMEDIATE)
+        connection = await session.connection(execution_options=IMMEDIATE)
+        if connection.dialect.name == "postgresql":
+            for key in sorted({_lock_name(k) for k in keys if k is not None}):
+                await session.execute(select(func.pg_advisory_xact_lock(func.hashtextextended(key, 0))))
         yield session
         await session.commit()
 
@@ -48,6 +53,13 @@ async def _charged_under(session: AsyncSession, key: str) -> bool:
 
 
 DERIVED = {":charge": "CHARGE", ":void": "VOID", ":host": "HOST_EARNING", ":fee": "PLATFORM_FEE"}
+
+
+def _lock_name(key: str) -> str:
+    """A key and the keys derived from it share one lock: _clashes and _used read across them."""
+    while suffix := next((s for s in DERIVED if key.endswith(s)), None):
+        key = key[: -len(suffix)]
+    return key
 
 
 async def _clashes(session: AsyncSession, key: str) -> bool:
@@ -72,7 +84,7 @@ async def _used(session: AsyncSession, key: str) -> bool:
 
 async def authorize(sessions: async_sessionmaker[AsyncSession], key: str, reservation_id: str, amount_cents: int, declined: bool, now: datetime) -> bool:
     """False: declined, and nothing is written."""
-    async with _writing(sessions) as session:
+    async with _writing(sessions, key) as session:
         same = await _row(session, key)
         if same is not None:
             if (same.kind, same.reservation_id, same.amount_cents) != ("AUTHORIZE", reservation_id, amount_cents):
@@ -107,7 +119,7 @@ async def capture(sessions: async_sessionmaker[AsyncSession], key: str, reservat
                   now: datetime, host_id: str | None = None, share_base_cents: int = 0, fee_percent: int = 0) -> Captured:
     """CAPTURE and CHARGE, and with a host's share base above 0 its HOST_EARNING and PLATFORM_FEE, all in one transaction."""
     charge_key, host_key, fee_key = f"{key}:charge", f"{key}:host", f"{key}:fee"
-    async with _writing(sessions) as session:
+    async with _writing(sessions, key, authorization_key) as session:
         rows = (await session.scalars(select(LedgerEntry).where(LedgerEntry.key.in_((key, charge_key, host_key, fee_key))))).all()
         if rows:
             done = {r.kind: r.amount_cents for r in rows}
@@ -151,7 +163,7 @@ async def capture(sessions: async_sessionmaker[AsyncSession], key: str, reservat
 
 async def void(sessions: async_sessionmaker[AsyncSession], authorization_key: str, reservation_id: str, now: datetime) -> None:
     """Also before the authorization is there: the row (amount 0) closes its key."""
-    async with _writing(sessions) as session:
+    async with _writing(sessions, authorization_key) as session:
         authorized, end = await _row(session, authorization_key), await _end_of(session, authorization_key)
         for known in (authorized, end):
             if known is not None and known.reservation_id != reservation_id:

@@ -139,6 +139,64 @@ class CounterStoreContractTest {
         }
     }
 
+    /** P8: against a real Redis, only when REDIS_URL is set (`REDIS_URL=redis://localhost:6379/15 ./gradlew
+     * :api-gateway:test`). Every key has a random prefix of this test; only those are deleted. */
+    @Nested
+    @org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable(named = "REDIS_URL", matches = ".+")
+    class Redis extends Contract {
+        private final String prefix = "test:" + java.util.UUID.randomUUID() + ":";
+        private final List<RedisCounterStore> stores = new ArrayList<>();
+
+        @Override
+        RateLimitCounterStore newStore() {
+            RedisCounterStore s = new RedisCounterStore(System.getenv("REDIS_URL"), prefix, () -> 1_700_000_000_000L + now, () -> 0.0);
+            stores.add(s);
+            // An unreachable Redis fails the test here: the store itself would allow.
+            assertEquals("PONG", s.redis().execute((org.springframework.data.redis.core.RedisCallback<String>) c -> c.ping()));
+            return s;
+        }
+
+        @AfterEach
+        void clean() {
+            RedisCounterStore s = stores.get(0);
+            s.redis().delete(s.redis().keys(prefix + "*"));
+            stores.forEach(RedisCounterStore::close);
+        }
+
+        @Test
+        void twoStoresCountTogetherOnTheClockOfRedisAndTheKeyExpires() {
+            RedisCounterStore a = new RedisCounterStore(System.getenv("REDIS_URL"), prefix, null, () -> 0.0);
+            RedisCounterStore b = new RedisCounterStore(System.getenv("REDIS_URL"), prefix, null, () -> 0.0);
+            stores.add(a);
+            stores.add(b);
+            List<Rule> rules = List.of(new Rule(4, 60_000), new Rule(10, 1000));
+            List<Boolean> allowed = new ArrayList<>();
+            for (RedisCounterStore s : List.of(a, b, a, b, a, b)) {
+                allowed.add(s.recordAndAllow("k", rules).allowed());
+            }
+            assertEquals(List.of(true, true, true, true, false, false), allowed);
+            Long ttl = a.redis().getExpire(prefix + "k", java.util.concurrent.TimeUnit.MILLISECONDS);
+            assertTrue(ttl > 0 && ttl <= 60_000, "ttl " + ttl);
+        }
+    }
+
+    @Test
+    void redisThatDoesNotAnswerAllowsTheRequestAndIsNotAskedAgainDuringTheCoolDown() throws IOException {
+        int closed;
+        try (java.net.ServerSocket s = new java.net.ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+            closed = s.getLocalPort();
+        }
+        double[] clock = {0.0};
+        try (RedisCounterStore store = new RedisCounterStore("redis://127.0.0.1:" + closed, "rl:", null, () -> clock[0])) {
+            assertEquals(Decision.ALLOWED, store.recordAndAllow("k", List.of(new Rule(1, 1000))));
+            long before = System.nanoTime();
+            for (int i = 0; i < 1000; i++) {
+                assertEquals(Decision.ALLOWED, store.recordAndAllow("k", List.of(new Rule(1, 1000))));
+            }
+            assertTrue(System.nanoTime() - before < 500_000_000L, "1000 calls during the cool-down asked Redis");
+        }
+    }
+
     /** local-cache's /v1/record over HTTP, counting with this module's SlidingWindowLog on the test's clock. */
     static final class FakeLocalCache {
         private static final ObjectMapper JSON = new ObjectMapper();

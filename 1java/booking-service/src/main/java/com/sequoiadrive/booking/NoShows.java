@@ -1,5 +1,6 @@
 package com.sequoiadrive.booking;
 
+import com.sequoiadrive.common.SqlErrors;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -20,7 +21,6 @@ import org.springframework.context.SmartLifecycle;
 import org.springframework.jdbc.CannotGetJdbcConnectionException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
-import org.sqlite.SQLiteConnection;
 import org.sqlite.SQLiteErrorCode;
 
 /**
@@ -98,12 +98,11 @@ public class NoShows implements SmartLifecycle {
         // Java/Spring-specific: plain JDBC, one connection for the whole round, so that its wait for the lock can be set.
         try {
             return jdbc.execute((Connection connection) -> {
-                SQLiteConnection sqlite = connection.unwrap(SQLiteConnection.class);
-                int usual = sqlite.getBusyTimeout();
+                int usual = SqlErrors.busyTimeout(connection);
                 try {
-                    return mark(rule, connection, sqlite, before, stopAt);
+                    return mark(rule, connection, before, stopAt);
                 } finally { // the connection goes back to the pool
-                    sqlite.setBusyTimeout(usual);
+                    SqlErrors.setBusyTimeout(connection, usual);
                 }
             });
         } catch (CannotGetJdbcConnectionException e) { // after hikari.connection-timeout, which is MARK_TIME: nothing is marked yet
@@ -113,7 +112,7 @@ public class NoShows implements SmartLifecycle {
     }
 
     /** Each statement is its own transaction and waits for SQLite's lock until `stopAt` at the latest, not for the usual 5 s. */
-    private int mark(Rule rule, Connection connection, SQLiteConnection sqlite, String before, long stopAt) throws SQLException {
+    private int mark(Rule rule, Connection connection, String before, long stopAt) throws SQLException {
         Semaphore slots = new Semaphore(RELEASES_AT_ONCE);
         int marked = 0;
         // close() waits for every release, also when an UPDATE fails: what is marked is released.
@@ -121,14 +120,14 @@ public class NoShows implements SmartLifecycle {
                 PreparedStatement update = connection.prepareStatement("UPDATE reservations SET status = '" + rule.to() + "',"
                         + " payment_pending = authorization_key IS NOT NULL WHERE id = ?"
                         + " AND status = '" + rule.from() + "' AND " + rule.due() + " RETURNING coalesce(hold_key, id), authorization_key")) {
-            sqlite.setBusyTimeout(millisUntil(stopAt));
+            SqlErrors.setBusyTimeout(connection, millisUntil(stopAt));
             for (String id : late(rule, connection, before)) {
                 slots.acquireUninterruptibly();
                 int left = millisUntil(stopAt);
                 if (left == 0) {
                     break;
                 }
-                sqlite.setBusyTimeout(left);
+                SqlErrors.setBusyTimeout(connection, left);
                 update.setString(1, id);
                 update.setString(2, before);
                 String hold; // as they are now: the customer may have changed the dates meanwhile (P6)

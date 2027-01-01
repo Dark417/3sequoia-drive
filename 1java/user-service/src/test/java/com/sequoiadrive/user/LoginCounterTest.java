@@ -62,6 +62,43 @@ class LoginCounterTest {
         return new LoginCounter.LocalCache(new LocalCacheClient(url, LocalCacheClient.defaultClient(), () -> now[0]), LOGIN);
     }
 
+    /** P8: against a real Redis, only when REDIS_URL is set. Every key has a random prefix of this test. */
+    @Test
+    @org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable(named = "REDIS_URL", matches = ".+")
+    void redisRefusesThe11thAndDoesNotRecordRefusals() {
+        long[] ms = {1_700_000_000_000L};
+        String prefix = "test:" + java.util.UUID.randomUUID() + ":";
+        try (RedisLoginCounter c = new RedisLoginCounter(System.getenv("REDIS_URL"), LOGIN, prefix, () -> ms[0], () -> 0.0)) {
+            assertEquals("PONG", c.redis().execute((org.springframework.data.redis.core.RedisCallback<String>) r -> r.ping()));
+            try {
+                for (int i = 0; i < 10; i++) {
+                    assertTrue(c.allow("k"), "attempt " + i);
+                    ms[0] += 1000;
+                }
+                assertFalse(c.allow("k"));
+                assertTrue(c.allow("other"));
+                ms[0] = 1_700_000_060_000L;
+                assertTrue(c.allow("k"));
+                assertFalse(c.allow("k"));
+            } finally {
+                c.redis().delete(c.redis().keys(prefix + "*"));
+            }
+        }
+    }
+
+    @Test
+    void redisThatDoesNotAnswerAllowsTheAttempt() throws IOException {
+        int closed;
+        try (java.net.ServerSocket s = new java.net.ServerSocket(0, 1, java.net.InetAddress.getLoopbackAddress())) {
+            closed = s.getLocalPort();
+        }
+        try (RedisLoginCounter c = new RedisLoginCounter("redis://127.0.0.1:" + closed, LOGIN, "rl:", null, () -> 0.0)) {
+            for (int i = 0; i < 20; i++) {
+                assertTrue(c.allow("k"));
+            }
+        }
+    }
+
     @Test
     void inProcessRefusesThe11thAndDoesNotRecordRefusals() {
         long[] ms = {0};

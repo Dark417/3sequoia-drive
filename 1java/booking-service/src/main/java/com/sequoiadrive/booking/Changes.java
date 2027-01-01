@@ -133,6 +133,9 @@ public class Changes {
 
     /** One UPDATE that names the status and the hold it starts from, then the row as it wrote it; null when no row matched. */
     private Reservation update(Reservation row, String newHold, String vehicleId, Map<String, Object> values, String onlyIf) {
+        if (!onlyIf.isEmpty()) {
+            CommitBy.lockVehicle(em, "id = ?", row.getId(), vehicleId);
+        }
         String sets = values.keySet().stream().map(name -> ", r." + name + " = :" + name).collect(Collectors.joining());
         Query update = em.createQuery("update Reservation r set r.holdKey = :newHold, r.vehicleId = :vehicle" + sets
                         + " where r.id = :id and r.status = :confirmed and coalesce(r.holdKey, r.id) = :oldHold" + onlyIf)

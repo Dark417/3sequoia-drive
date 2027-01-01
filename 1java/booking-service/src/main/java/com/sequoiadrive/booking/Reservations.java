@@ -1,6 +1,7 @@
 package com.sequoiadrive.booking;
 
 import com.sequoiadrive.common.BusinessException;
+import com.sequoiadrive.common.SqlErrors;
 import io.grpc.Deadline;
 import jakarta.persistence.EntityManager;
 import java.security.SecureRandom;
@@ -13,7 +14,6 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.sqlite.SQLiteException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -79,14 +79,8 @@ public class Reservations {
         }
     }
 
-    /** Hibernate's SQLite dialect does not translate a unique violation, so look for SQLite's own result code. */
     static boolean isConstraintViolation(Throwable e) {
-        for (; e != null; e = e.getCause()) {
-            if (e instanceof SQLiteException s && s.getResultCode().name().startsWith("SQLITE_CONSTRAINT")) {
-                return true;
-            }
-        }
-        return false;
+        return SqlErrors.isConstraintViolation(e);
     }
 
     /** The customer's reservation with that code; another customer's looks like none. */
