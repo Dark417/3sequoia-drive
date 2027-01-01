@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2027-01-01 01:57 · in progress P8-F1-T4 (start mark, slice 2) · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
+- Status: in progress P8-F1-T4; the lane is taken since 01:57 (07:57 UTC). Done before: P8-F0-T1, P8-F1-T1, T2, T3, T7; T4 slice 1 (8a0f804, 5f31346). Steps of slice 2: [ ] fleet `catalogue.py:29` with `begin_write` · [ ] booking `pending.py`, `no_show.py`, `orphans.py`, `reviews.py` looked at · [ ] a limit on lock waits on Postgres · [ ] the five probes on Postgres, 3 runs each · [ ] P8 folder and the concurrency tests of P1, P6, P9 on Postgres
+- Branch: claude/p8-f1-postgres (stacked on claude/p10-f1-reviews) · PR: #17 (draft, base claude/p10-f1-reviews) · Base: main@aef0d4a
+- Verified: 5f31346 (by the session before) · `DB=postgres python scripts/verify.py phase P3 --api-only` → green · nothing run yet in this session
+- Review: n.a. (lane not done)
+- Next: P8-F1-T4 the steps above; then P8-F1-T5 (1java on Postgres)
+- Blocked: P8-F1-T10: card P8-L1 (user). P8-F3, P8-F4: not approved
+- Watch out: on Postgres `verify.py phase P<n>` stops at the P5 folder (card P8-L1): run later folders by hand against a `DB=postgres python scripts/dev.py` stack, P1 and P5 on a fresh one. `STACK=java DB=postgres` needs `GATEWAY_RL_STORE=local_cache` until P8-F1-T8. PR #16 (P10) is `needs-review` since 07:45 UTC: after 60 minutes with no review and a green CI a session merges it; then merge `origin/main` into this lane (never rebase) and change the base of PR #17 to `main`
+- For the user: card P8-L1 (inbox 2027-01-01 00:50): may `conftest.set_time` get a Postgres branch (A, recommended, add-only)? Only the F1 exit (P8-F1-T10) waits for it
+
 ## 2027-01-01 01:47 · Handoff: P8-F0-T1, P8-F1-T1, T2, T3, T7 done; P8-F1-T4 WIP · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2; implementers claude-sonnet-5-6, T4 by implementer-hard)
 - Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
 - Status: handoff near the 2-hour run limit (run started 00:09); the lane is free. Done: P8-F0-T1 (1f8c898), P8-F1-T1 (bbce262), P8-F1-T2 (9f3202a), P8-F1-T3 (c2c3200), P8-F1-T7 (0d85470). In progress, committed as WIP: P8-F1-T4 (8a0f804, 5f31346): [x] the list of places in the task's notes · [x] fleet `holds.py` (row lock on the vehicle, `begin_write`) · [x] payment `ledger.py` (advisory lock per key) · [x] booking `counter.py` and the hand-over in `changes.py` · [ ] fleet `catalogue.py:29` (retire or move a vehicle against a booking) · [ ] booking `pending.py`, `no_show.py`, `orphans.py`, `reviews.py` · [ ] a limit on lock waits on Postgres (`commit_by`; SQLite gives up after 5 s) · [ ] the five probes on Postgres, 3 runs each
