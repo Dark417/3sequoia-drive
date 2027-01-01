@@ -4,7 +4,7 @@ import pathlib
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 
-from fleet_service.models import Base, Location
+from fleet_service.models import Base, Location, Vehicle
 from fleet_service.seed import load_seed
 from sequoia_common.db_columns import add_missing_columns, require_tables
 from sequoia_common.sqlite_commit import drop_connection_on_failed_commit
@@ -27,6 +27,15 @@ def make_engine(url: str | None = None) -> AsyncEngine:
 
 def make_session_factory(engine: AsyncEngine) -> async_sessionmaker[AsyncSession]:
     return async_sessionmaker(engine, expire_on_commit=False)
+
+
+async def begin_write(session: AsyncSession, *vehicles) -> None:
+    """[SWITCH: HOLD_LOCK] Start a write transaction; until it ends nobody else holds or moves these vehicles (SQL conditions).
+    local SQLite: BEGIN IMMEDIATE, one writer at a time. dev Postgres (P8): the rows of these vehicles are locked, in the order of
+    their ids (no deadlock), so the writers of one vehicle queue; the constraint on vehicle_holds stays behind it."""
+    connection = await session.connection(execution_options=IMMEDIATE)
+    if connection.dialect.name == "postgresql":
+        await session.execute(select(Vehicle.id).where(*vehicles).order_by(Vehicle.id).with_for_update())
 
 
 async def init_db(engine: AsyncEngine) -> None:
