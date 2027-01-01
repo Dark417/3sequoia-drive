@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2027-01-01 · Claude Code cloud session (Linux container, scheduled continue, 02:55) · claude/p10-f1-reviews
+- Done: Fix #16 round 3, both findings (the UI dropped fleet's data when booking could not answer the rating fields): 83a266e (`gql()` takes the fields a page can do without; `BrowsePage`), 5afa951 (`DetailPage`). Reproduced first with booking-service stopped; red tests first (unit and browser). Phase P10 green on both stacks; report marked, inbox entry closed, PR #16 labelled `needs-review`.
+- Decisions: the optional fields are named by the page, per query (row in `docs/decisions.md`).
+- Next: PC review of PR #16 round 4, then the merge by `AGENTS.md` section 8; then the P8 lane merges `origin/main` in and PR #17 gets the base `main`.
+
 ## 2027-01-01 · Claude Code cloud session (Linux container, scheduled continue, 00:55) · claude/p10-f1-reviews
 - Done: Fix #16 round 2, both P2 findings (one review query per reservation per field): Python 377072f (`reviews.of_reservations`, loader `_reservation_reviews`), Java 0149c2f (`Reviews.ofReservations`, `ReviewsLoader`); a counting test first on each stack (16 queries, now 1). Phase P10 green on both stacks, parity 417 steps with 0 different; report marked, inbox entry closed, PR #16 labelled `needs-review`.
 - Decisions: the loader's cache is dropped by `submitReview` and `hideReview` (row in `docs/decisions.md`).

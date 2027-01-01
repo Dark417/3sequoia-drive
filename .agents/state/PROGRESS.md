@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2027-01-01 03:52 · Handoff: Fix #16 round 3 done (both findings), PR #16 needs-review · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: done Fix #16 round 3 (`reports/review/Codex Review PR16 2027-01-01 Round 3.md`, 1 P1, 1 P2, both fixed and marked): `gql(query, variables, optional)` in `ui-web/src/graphql.ts` keeps the data when only the named fields of booking failed; `BrowsePage` (83a266e) and `DetailPage` (5afa951) name them. UI only, no contract and no backend change. Inbox entry of 2027-01-01 08:45 closed. Every task of this lane's board is done
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, needs-review, base main) · Base: main@aef0d4a
+- Verified: 5afa951 (this commit adds docs only) · `cd ui-web && npx tsc --noEmit && npx vitest run` → green (48) · `UI_PORT=5174 python scripts/verify.py phase P10` → green (python) · `STACK=java UI_PORT=5174 python scripts/verify.py phase P10` → green · `python scripts/probes/parity.py` not run (no backend change since its last green run at 0149c2f)
+- Review: needs-review (PR #16 since this commit, round 4 to come; READY (self-check))
+- Next: PR #16: label `reviewed`, or `needs-review` for 60 minutes with no review and CI green → make it ready (`POST .../pulls/16/ccr/ready_for_review`), merge (`gh api -X PUT repos/Dark417/3sequoia-drive/pulls/16/merge -f merge_method=merge`; unreviewed: label `review-pending`). Then on the P8 lane: merge `origin/main` in (never rebase), change the base of PR #17 to `main`. `needs-fixes`: fix first
+- Blocked: none on this lane (the tag `p10-done` needs the PC)
+- Watch out: this lane is free again. The P8 lane (`claude/p8-f1-postgres`, PR #17) is stacked on this one and does not have these two fixes yet. `scripts/dev.py` does not stop its other servers when one of them was killed: stop them by pid before `verify.py`. `STACK=java verify.py phase P10` took about 12 minutes here: run it in the background. Cold container: `gen_proto.py` before `pip install -e 2python`; Gradle needed 8 tries (Maven 429)
+- For the user: nothing new to decide. The PC must push the tag `p10-done` after PR #16 merges
+
 ## 2027-01-01 03:32 · Fix #16 round 3 finding 2 (P2) · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
 - Goal: P10 reviews, ratings and host earnings on both stacks
 - Status: in progress Fix #16 round 3; this lane is taken since 02:58 (08:58 UTC), this run ends by 04:55 (10:55 UTC). Steps: [x] reproduced both with booking-service stopped · [x] finding 1 (P1): 83a266e, `gql(query, variables, optional)` · [x] finding 2 (P2, this commit): `DetailPage` passes `rating`, `reviewCount` and `reviews` as optional, with and without dates; a quote that fails is still an error. Red first: the browser test "PR #16 round 3, finding 2" · [x] `verify.py phase P10` on python · [ ] the same with `STACK=java` (running) · [ ] inbox entry of 2027-01-01 08:45 closed, PR #16 `needs-review`. Correction of the entry of 03:12: its `npx vitest run` was red, 47 of 48. The new unit test used the code `UNAUTHENTICATED`, which makes `gql()` touch `window` (not there under vitest); it uses `FORBIDDEN` now, fixed in this commit. The code of 83a266e was right
