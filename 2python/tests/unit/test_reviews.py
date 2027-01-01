@@ -146,3 +146,26 @@ async def test_the_guest_rating_is_the_host_s_only_and_one_query(db):
     guest = {**ctx, "customer_id": "21"}
     result = await schema.execute('{ reservations { customerRating } }', context_value=guest)
     assert result.errors is None and {r["customerRating"] for r in result.data["reservations"]} == {None}, "not for the customer"
+
+
+BOTH_FIELDS = "{ hostReservations { customer { id } myReview { stars } reviews { authorRole stars } } }"
+
+
+async def test_the_reviews_of_a_list_of_reservations_are_one_query(db):
+    """Fix #16 round 2 finding 1: `myReview` and `reviews` of every reservation of a list share one query."""
+    async with make_session_factory(db)() as session:
+        await trip(session, "1", "7", ("CUSTOMER", 5), ("HOST", 3), customer="21")   # both wrote: both public
+        await trip(session, "2", "7", ("HOST", 4), customer="22")                     # the host's own, not public yet
+        await trip(session, "3", "7", ("CUSTOMER", 2), customer="23")                 # the customer's, not public yet: the host sees none
+        for n in range(5):
+            await trip(session, str(10 + n), "7", customer=str(30 + n))                # no review
+        await session.commit()
+    selects = []
+    event.listen(db.sync_engine, "before_cursor_execute", lambda *a: selects.append(a[2]) if "FROM reviews" in a[2] else None)
+    ctx = {"session_factory": make_session_factory(db), "clock": lambda: RETURNED + timedelta(hours=1), "customer_id": "7"}
+    result = await schema.execute(BOTH_FIELDS, context_value=ctx)
+    assert result.errors is None, result.errors
+    got = {r["customer"]["id"]: (r["myReview"], r["reviews"]) for r in result.data["hostReservations"]}
+    assert got["21"] == ({"stars": 3}, [{"authorRole": "CUSTOMER", "stars": 5}, {"authorRole": "HOST", "stars": 3}])
+    assert got["22"] == ({"stars": 4}, []) and got["23"] == (None, []) and got["30"] == (None, [])
+    assert len(selects) == 1, selects

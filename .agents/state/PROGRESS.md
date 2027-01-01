@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2027-01-01 01:16 · Fix #16 round 2 finding 1 (Python) · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: in progress Fix #16 round 2. Steps: [x] finding 1 (Python): confirmed with a test that counts (8 reservations, `myReview` + `reviews`: 16 queries on `reviews`, now 1); `reviews.of_reservations` and the request-scoped `_reservation_reviews` loader in `schema.py`, shared by both fields; `submitReview` and `hideReview` drop the loader so a later field of the same request reads the new state · [ ] finding 2 (Java): written, `./gradlew :booking-service:test` green, next commit · [ ] phase P10 on both stacks, report marked, inbox entry closed, PR #16 `needs-review`
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, needs-fixes, base main) · Base: main@aef0d4a
+- Verified: this commit's tree without the Java files · `python scripts/verify.py logic` → green (unit 661 passed) · live stack not run yet
+- Review: needs-fixes (round 2 of 2027-01-01, 0 P1, 2 P2)
+- Next: commit finding 2 (Java, in the working tree of this session), then `verify.py phase P10` on both stacks
+- Blocked: none on this lane
+- Watch out: this lane is taken by this session until a handoff entry follows. The P8 lane (`claude/p8-f1-postgres`, PR #17) is stacked on this one: it must merge this lane in after the fixes. Cold container: Gradle needed 8 tries of `./gradlew assemble testClasses bootJar --max-workers=1` (Maven 429)
+- For the user: none new
+
 ## 2027-01-01 00:58 · Start mark: Fix #16 round 2 findings 1 and 2 · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
 - Goal: P10 reviews, ratings and host earnings on both stacks
 - Status: in progress Fix #16 round 2 (`reports/review/Codex Review PR16 2027-01-01.md`, 2 P2). Steps: [ ] finding 1 (Python): a test that counts the review queries of a list, then one request-scoped loader by reservation id shared by `myReview` and `reviews` · [ ] finding 2 (Java): the same with a loader like `RatingsLoader` · [ ] phase P10 on both stacks, report marked, inbox entry closed, PR #16 `needs-review`
