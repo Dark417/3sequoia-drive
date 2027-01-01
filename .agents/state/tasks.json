@@ -2406,9 +2406,9 @@
       ],
       "spec": "docs/Tasks.md#p8-f1-t9",
       "check": "PR 上新的 job 是绿的（`gh api repos/<owner>/<repo>/commits/<sha>/check-runs`）",
-      "passes": false,
-      "status": "todo",
-      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved."
+      "passes": true,
+      "status": "done",
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved. DONE 2027-01-01 with card P8-L2 (A, recommended, taken by default; inbox 2027-01-01 10:12): the job runs `phase P3`, not `phase P10`, because on Postgres the folders from P5 on need `conftest.set_time` (card P8-L1); P8-F1-T10 moves it to P10. `.github/workflows/verify.yml` job `postgres`: ubuntu, matrix python and java, service containers postgres:16 (role sequoia, as infra/local/compose.yaml) and redis:7 with health checks, JDK 21 on both stacks (Flyway), `npm ci` in ui-web and graphql-gateway, `DB=postgres python scripts/verify.py phase P3 --api-only`. CHECK: check runs of 0d8b64a on PR #17: `postgres + redis (python)` success, `postgres + redis (java)` success, the four `logic` runs success; the P3 burst test was green in both. Seen on the way: GitHub starts no run for a pull request that conflicts with its base (PR #17 had none since 06:17 UTC, conflict in INBOX.md); the base lane was merged in (0d8b64a). Not done: the job does not run P5 to P10 on Postgres, nor the probes."
     },
     {
       "id": "P8-F1-T10",

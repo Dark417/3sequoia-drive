@@ -9,6 +9,11 @@
 > - Next: <next task>
 
 
+## 2027-01-01 · Claude Code cloud session (Linux container, scheduled continue, 02:55) · claude/p8-f1-postgres
+- Done: after Fix #16 round 3 on the P10 lane (entry below or above, same run): P8-F1-T8 (d56aab0: `1java` counts rate limits and login attempts in Redis with the shared Lua script, fails open), P8-F1-T9 (CI job `postgres + redis` for both stacks on service containers, green on PR #17), the base lane merged in (0d8b64a) because PR #17 conflicted with it and got no CI runs.
+- Decisions: card P8-L2 = A by default (CI on Postgres runs `phase P3` until P8-L1 is answered); the Redis client of `1java` is built by hand in two copies (rows in `docs/decisions.md`).
+- Next: P8-F2-T1 to T4 (images); P8-F1-T10 waits for card P8-L1 (user).
+
 ## 2027-01-01 · Claude Code cloud session (Linux container, scheduled continue, 01:55 to 03:45) · claude/p8-f1-postgres
 - Done: P8-F1-T4 finished (2python: a catalogue change locks its vehicle or the rate's location first; `lock_timeout` 5 s; booking's jobs needed no change; the five probes 3 runs each green on Postgres). P8-F1-T5 (1java starts and answers on Postgres: `PostgresSwitch` by the JDBC URL, `SqlErrors` for what the two databases say in their own words). P8-F1-T6 (1java takes the same locks as 2python; the five probes 3 runs each green with `STACK=java DB=postgres`). The stale inbox entry for PR #15 (merged 06:04 UTC) is closed. No orchestrated subagents in this run: the session did the tasks itself.
 - Decisions: see docs/decisions.md (lock wait 5 s; database by URL and untyped text parameters in 1java; the same locks in 1java).
