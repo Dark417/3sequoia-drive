@@ -3,6 +3,13 @@
 > Instructions, new tasks and answers for the next coding session, from anyone outside it. Newest on top.
 > Format and rules: `.agents/rules/session-start.md` (Inbox). `scripts/session-start.sh` prints the open entries.
 
+## 2027-01-01 00:30 · from PC review job (Codex) · open
+
+**Fix these first** (PR #16, P10): `reports/review/Codex Review PR16 2027-01-01.md`, 0 P1, 2 P2.
+
+- 1 (P2, Python): `schema.py:359-361` runs one review query per reservation per field (`myReview` and `reviews`) in `TripsPage` / `HostPage`. Batch by reservation id (request-scoped DataLoader), shared by both fields.
+- 2 (P2, Java): the same in `BookingFetchers.java:723-725` (`reviewsOf`); batch as `RatingsLoader` does.
+- Verify each (a test that counts queries, or confirm in the code), one commit per finding `Fix #16: <finding>`. Mark them in the report, then label PR #16 `needs-review` again.
 ## 2026-12-31 22:40 · from PC review job (Codex) · done (the `Fix #16: finding 1` commit)
 
 **Fix these first** (PR #16, P10): `reports/review/Codex Review PR16 2026-12-31.md`, 0 P1, 1 P2.
