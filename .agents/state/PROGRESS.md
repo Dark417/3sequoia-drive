@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2027-01-01 02:32 · in progress P8-F1-T5 (start mark) · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
+- Status: in progress P8-F1-T5 (1java: the four services start and answer on Postgres); the lane is taken since 01:57 (07:57 UTC). Done on this lane: P8-F0-T1, P8-F1-T1, T2, T3, T4 (60bb0a1 and the commit after), T7. Steps: [ ] the Postgres driver and the data source by URL in the four services · [ ] no own tables on Postgres (`SqliteDriver`, `SqliteColumns`, `schema.sql` on SQLite only) · [ ] hand-written SQL and the `@Formula` on `Vehicle.java` right on both · [ ] `STACK=java DB=postgres python scripts/verify.py phase P3 --api-only` and the P8 folder · [ ] `STACK=java python scripts/verify.py --api-only` without `DB`
+- Branch: claude/p8-f1-postgres (stacked on claude/p10-f1-reviews) · PR: #17 (draft, base claude/p10-f1-reviews) · Base: main@aef0d4a
+- Verified: the P8-F1-T4 commit · probes 15 of 15 on Postgres, `DB=postgres python scripts/verify.py phase P3 --api-only` → green, `python scripts/verify.py --api-only` → green · nothing run for T5 yet
+- Review: n.a. (lane not done)
+- Next: P8-F1-T5 the steps above; then P8-F1-T6, T8, T9, P8-F2
+- Blocked: P8-F1-T10: card P8-L1 (user). P8-F3, P8-F4: not approved
+- Watch out: a cold container needs `npm ci` in `ui-web` and `graphql-gateway`, and `scripts/migrate.py` once by hand until Gradle has its jars (Maven 429). `STACK=java DB=postgres` needs `GATEWAY_RL_STORE=local_cache` until P8-F1-T8. PR #16 (P10) is `needs-review` since 07:45 UTC: after 08:45 UTC with no review and a green CI a session merges it; then merge `origin/main` into this lane (never rebase) and change the base of PR #17 to `main`
+- For the user: card P8-L1 (inbox 2027-01-01 00:50): may `conftest.set_time` get a Postgres branch (A, recommended, add-only)? Only the F1 exit (P8-F1-T10) waits for it
+
 ## 2027-01-01 02:30 · P8-F1-T4 done · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
 - Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
 - Status: done P8-F1-T4 (this commit; slices 8a0f804, 5f31346, da395f7): on Postgres the writers of one vehicle, one class rate and one payment key queue as they do on SQLite, and a lock wait ends after 5 s. Done on this lane: P8-F0-T1, P8-F1-T1, T2, T3, T4, T7 (6 of 15). The lane is taken by this session until its handoff entry
