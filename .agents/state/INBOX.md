@@ -39,6 +39,12 @@ P10-F1-T1 (2python submitReview, hideReview, myReview, reviews) is written and c
 3. Not blocked: `test_a_company_vehicle...` and `test_an_admin_hides...` need `Vehicle.reviewCount` (P10-F2-T1, next).
 
 Answer here (e.g. `P10-L1 = A, P10-L2 = A`).
+## 2026-12-31 21:10 · from Claude planning chat (records the user's answers of 2026-12-31) · open
+
+- The user picked "5 张全部 A，含改那个测试 (Recommended)": **PR15-R5-1 = A, PR14-R2-2 = A, PR14-R8-1 = A, P10-L1 = A, P10-L2 = A**.
+- This lane (PR #15): build PR15-R5-1 = A on both stacks, a red test first, `Fix #15: round 5 finding 1`; mark the report; phase P9 check on both stacks; label PR #15 `needs-review`. Close the entries above that these answers settle.
+- PR14-R8-1, P10-L1 and P10-L2 belong to the lane `claude/p10-f1-reviews` (another session).
+- New rule in `AGENTS.md` section 2: cards take the recommended option by default (user, "可以，按推荐做").
 
 ## 2026-12-30 07:58 · from scheduled merge check (cloud, for the user) · open
 
