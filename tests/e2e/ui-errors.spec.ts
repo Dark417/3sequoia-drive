@@ -107,3 +107,32 @@ test('PR #15 round 3, finding 2: a PENDING request can be cancelled, but its dat
   await expect(page.getByTestId('trip-status')).toHaveText('Cancelled');
   await expect(page.getByTestId('cancel-button')).toHaveCount(0);
 });
+
+// What the gateway answers while booking-service is down (seen 2027-01-01): the data of fleet, `null` in the
+// fields of booking, and one error for each of them with a path that ends in the field.
+async function bookingDown(page: import('@playwright/test').Page, operation: string, root: string, fields: string[]) {
+  await page.route('**/graphql', async (route) => {
+    if (!route.request().postDataJSON().query.includes(operation)) return route.continue();
+    const body = await (await route.fetch()).json();
+    for (const item of [body.data[root]].flat()) for (const f of fields) item[f] = null;
+    const errors = fields.map((f) => ({ message: 'Unexpected error.', path: [root, f], extensions: { code: 'INTERNAL_SERVER_ERROR' } }));
+    await route.fulfill({ json: { data: body.data, errors } });
+  });
+}
+
+test('PR #16 round 3, finding 1: the search shows its vehicles, all "New", when booking cannot answer the ratings', async ({ page }) => {
+  await bookingDown(page, 'query Vehicles', 'vehicles', ['rating', 'reviewCount']);
+  await page.goto('/#/');
+  await expect(page.getByTestId('vehicle-card').first()).toBeVisible();
+  await expect(page.getByTestId('error-state')).toHaveCount(0);
+  await expect(page.getByTestId('vehicle-rating').first()).toHaveText('New');
+});
+
+test('PR #16 round 3, finding 1: a search that fails in fleet still shows the error', async ({ page }) => {
+  await page.route('**/graphql', async (route) => {
+    if (!route.request().postDataJSON().query.includes('query Vehicles')) return route.continue();
+    await route.fulfill({ json: { data: null, errors: [{ message: 'Unexpected error.', path: ['vehicles'], extensions: { code: 'INTERNAL_SERVER_ERROR' } }] } });
+  });
+  await page.goto('/#/');
+  await expect(page.getByTestId('error-state')).toHaveText('Could not load vehicles. Please try again.');
+});

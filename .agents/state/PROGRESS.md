@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2027-01-01 03:12 · Fix #16 round 3 finding 1 (P1) · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P10 reviews, ratings and host earnings on both stacks
+- Status: in progress Fix #16 round 3; this lane is taken since 02:58 (08:58 UTC), this run ends by 04:55 (10:55 UTC). Steps: [x] reproduced both with booking-service stopped: the gateway answers HTTP 200 with the fleet data, `null` in `rating` / `reviewCount` / `reviews`, and one error for each with the path `["vehicles", "rating"]` (no index) · [x] finding 1 (P1, this commit): `gql(query, variables, optional)` in `ui-web/src/graphql.ts` (add-only third parameter) drops an error whose path goes through an optional field when the data is there; `BrowsePage` names `rating` and `reviewCount`. Red first: 2 of 3 new unit tests in `graphql.test.ts`, the new browser test in `tests/e2e/ui-errors.spec.ts` · [ ] finding 2 (P2): `DetailPage` (its red browser test is written, not in this commit) · [ ] `verify.py` and `verify.py phase P10` on both stacks · [ ] report marked (finding 1 is marked here), inbox entry of 2027-01-01 08:45 closed, PR #16 `needs-review`
+- Branch: claude/p10-f1-reviews · PR: #16 (draft, needs-fixes, base main) · Base: main@aef0d4a
+- Verified: this commit · `cd ui-web && npx tsc --noEmit && npx vitest run` → green · `UI_PORT=5174 npx playwright test tests/e2e/ui-errors.spec.ts -g "PR #16 round 3"` → green (2, on a python stack with booking-service really stopped) · not run yet: `python scripts/verify.py`, phase P10
+- Review: needs-fixes (round 3, PC, Codex: 1 P1 fixed here, 1 P2 open)
+- Next: Fix #16 round 3 finding 2: `DetailPage.tsx` passes `['rating', 'reviewCount', 'reviews']` to both detail queries; its test: "PR #16 round 3, finding 2" in `tests/e2e/ui-errors.spec.ts`
+- Blocked: none on this lane (the tag `p10-done` needs the PC)
+- Watch out: the P8 lane (`claude/p8-f1-postgres`, PR #17) is taken by another session until about 09:55 UTC and is stacked on this lane. `STACK=java verify.py phase P10` takes 9 to 11 minutes in the cloud container: run it in the background
+- For the user: nothing new to decide
+
 ## 2027-01-01 02:58 · Start mark: Fix #16 round 3 (2 findings) · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
 - Goal: P10 reviews, ratings and host earnings on both stacks
 - Status: in progress Fix #16 round 3 (`reports/review/Codex Review PR16 2027-01-01 Round 3.md`, 1 P1, 1 P2); this lane is taken since 02:58 (08:58 UTC), this run ends by 04:55 (10:55 UTC). Steps: [ ] reproduce both with booking-service stopped (what the gateway answers) · [ ] finding 1 (P1): `BrowsePage` keeps `data.vehicles` when only `rating` / `reviewCount` fail; a red test first; commit `Fix #16: round 3 finding 1` · [ ] finding 2 (P2): `DetailPage` opens when the review fields fail; a red test first; commit `Fix #16: round 3 finding 2` · [ ] `verify.py phase P10` on both stacks · [ ] report marked, inbox entry of 2027-01-01 08:45 closed, PR #16 `needs-review`
