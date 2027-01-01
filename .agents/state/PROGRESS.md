@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2026-12-31 21:58 · Handoff: PR #15 needs-review since 03:53 UTC; the P10 lane is another session's · Claude Code cloud session (Linux container, scheduled continue)
+- Goal: P9 host listings to `main`
+- Status: Fix #15 round 5 finding 1 is done (27fa76b; the code is in the WIP commit 36bedf8; the entry below names it 2ba29ab, which is wrong). PR #15 labelled `needs-review`, the time is in its body. This run stops: every P9 task is done, and `claude/p10-f1-reviews` has a session in progress (P10-F6-T1, start mark 21:50)
+- Branch: claude/p9-f1-listings · PR: #15 (draft, needs-review) · Base: main@83a3cc1
+- Verified: 36bedf8's tree (later commits: docs only) · `UI_PORT=5174 python scripts/verify.py phase P9` → green (python) · `STACK=java UI_PORT=5174 python scripts/verify.py phase P9` → green · CI for 27fa76b was still running at the handoff
+- Review: needs-review (since 2027-01-01 03:53 UTC)
+- Next: PR #15: label `reviewed`, or no review by 04:53 UTC and CI green → merge it (`gh api -X PUT .../pulls/15/merge -f merge_method=merge`), label `review-pending`; then PR #16: merge `origin/main` in, base to `main`
+- Blocked: none
+- Watch out: Maven Central 429 for about 25 minutes in a cold container: loop `./gradlew testClasses bootJar --max-workers=1`. The P10 lane has not merged 27fa76b yet
+- For the user: none
+
 ## 2026-12-31 21:52 · Fix #15 round 5 finding 1: done, PR #15 needs-review · Claude Code cloud session (Linux container, scheduled continue)
 - Goal: P9 host listings to `main`
 - Status: done Fix #15 round 5 finding 1 (card PR15-R5-1 = A): `quoteChange` and `changeReservationDates` answer `CANNOT_CHANGE` for a host booking whose vehicle is `instantBook=false`, both stacks. Report marked fixed; inbox entries of 2026-12-31 21:10, 2026-12-29 23:45 and 23:40 closed
