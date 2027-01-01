@@ -2469,7 +2469,7 @@
       "check": "CI 里两个镜像都能起；`ui-web` 的镜像不含 Vite 的开发服务器，首页是 200",
       "passes": false,
       "status": "blocked",
-      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved. BLOCKED (the `ui-web` half) on card P8-L3 (inbox 2027-01-01 11:24): the static file server is a new dependency (A, recommended: nginx without root; not in Design Doc 7.2, not in the approved list of P8), so it waits for the user. The graphql-gateway half does not depend on it and is built."
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved. BLOCKED (the `ui-web` half) on card P8-L3 (inbox 2027-01-01 11:24): the static file server is a new dependency (A, recommended: nginx without root; not in Design Doc 7.2, not in the approved list of P8), so it waits for the user. The graphql-gateway half does not depend on it and is built. The graphql-gateway half: `graphql-gateway/Dockerfile` (`node:22-slim`, `npm ci --omit=dev`, composes at start, user 10001), `scripts/image_check.py gateway`; CI on d68aff0: `images (gateway)` green."
     },
     {
       "id": "P8-F2-T4",
@@ -2485,7 +2485,7 @@
       "check": "CI 的 job：用镜像加 Postgres、Redis 容器起一套（每个 stack 一次），`tests/e2e/test_smoke.py` 通过",
       "passes": false,
       "status": "todo",
-      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved."
+      "notes": "Approved by the user 2027-01-01 (inbox 00:10: N1 = A, N2 = A, N3 = A; dependencies: Postgres driver, Redis client, Flyway, containers in CI only). P8-F3 and P8-F4 are not approved. WIP 2027-01-01 (not done: it depends on P8-F2-T3, whose `ui-web` half waits for card P8-L3): the part that needs no card is built ahead: `infra/local/images.compose.yaml`, `scripts/image_stack.py <python|java>`, CI job `stack from images`, unit test `test_image_stack_script.py`. To finish after T3: add the `ui-web` container to the compose file and the script."
     }
   ]
 }

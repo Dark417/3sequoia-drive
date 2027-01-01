@@ -60,9 +60,20 @@ def wait_for_healthz(url: str, seconds: int = 90) -> None:
     raise RuntimeError(f"{url} did not answer 200 within {seconds} s (last: {last})")
 
 
-def check(image: str, dockerfile: str, build_args: dict, env: dict) -> None:
+def build(image: str, dockerfile: str, build_args: dict) -> None:
     args = [a for k, v in build_args.items() for a in ("--build-arg", f"{k}={v}")]
     docker("build", "-f", dockerfile, *args, "-t", image, ".")
+
+
+def boot_jars() -> None:
+    """1java/Dockerfile copies the boot jars (as scripts/dev.py builds them)."""
+    wrapper = REPO / "1java" / ("gradlew.bat" if os.name == "nt" else "gradlew")
+    if subprocess.run([str(wrapper), "bootJar", "-q"], cwd=REPO / "1java").returncode != 0:
+        raise RuntimeError("gradlew bootJar failed")
+
+
+def check(image: str, dockerfile: str, build_args: dict, env: dict) -> None:
+    build(image, dockerfile, build_args)
     config = json.loads(docker("image", "inspect", "--format", "{{json .Config}}", image))
     if any(e.startswith("JWT_SECRET=") for e in config.get("Env") or []):
         raise RuntimeError("the image holds a JWT_SECRET")
@@ -94,10 +105,11 @@ def main() -> int:
     if group not in GROUPS:
         print(f"usage: python scripts/image_check.py <{' | '.join(GROUPS)}>")
         return 2
-    if group == "java":  # 1java/Dockerfile copies the boot jars (as scripts/dev.py builds them)
-        wrapper = REPO / "1java" / ("gradlew.bat" if os.name == "nt" else "gradlew")
-        if subprocess.run([str(wrapper), "bootJar", "-q"], cwd=REPO / "1java").returncode != 0:
-            print("gradlew bootJar failed")
+    if group == "java":
+        try:
+            boot_jars()
+        except RuntimeError as exc:
+            print(exc)
             return 1
     failed = []
     for image, dockerfile, build_args, env in GROUPS[group]:

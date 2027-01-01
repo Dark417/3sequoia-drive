@@ -157,3 +157,38 @@ jobs:
 
       - name: image_check.py
         run: python3 scripts/image_check.py ${{ matrix.group }}
+
+  # P8-F2-T4: one stack from its images, on Postgres and Redis containers, answers the smoke test. Nothing is pushed.
+  image-stack:
+    name: stack from images (${{ matrix.stack }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        stack: [python, java]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: 2python/pyproject.toml
+
+      # Both stacks: Flyway (1java/migrate) applies the migrations; java also builds the boot jars.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      # The script and the smoke test run on the runner: asyncpg, pytest, httpx.
+      - name: Install Python dependencies
+        run: |
+          python -m pip install -e "2python[dev]"
+          python scripts/gen_proto.py
+          python -m pip install --no-deps -e 2python
+
+      - name: image_stack.py
+        run: python scripts/image_stack.py ${{ matrix.stack }}
