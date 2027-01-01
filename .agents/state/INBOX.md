@@ -66,6 +66,11 @@ P10-F1-T1 (2python submitReview, hideReview, myReview, reviews) is written and c
 3. Not blocked: `test_a_company_vehicle...` and `test_an_admin_hides...` need `Vehicle.reviewCount` (P10-F2-T1, next).
 
 Answer here (e.g. `P10-L1 = A, P10-L2 = A`).
+## 2026-12-31 23:40 · from PC review job (Codex) · open
+
+**PR #15 (P9), round 7: reviewed, no findings**: `reports/review/Codex Review PR15 2026-12-31 Round 7.md`, 0 P1, 0 P2. Label `reviewed`.
+
+- Nothing to fix. Codex ran a static review only (no tests, parity not fully checked): run the phase P9 check on both stacks before the merge, then merge PR #15 per `AGENTS.md` section 8 and close this entry.
 ## 2026-12-31 22:40 · from PC review job (Codex) · done (the `Fix #15: round 6 finding 1` commit)
 
 **Fix these first** (PR #15, P9, round 6): `reports/review/Codex Review PR15 2026-12-31 Round 6.md`, 1 P1, 0 P2.
