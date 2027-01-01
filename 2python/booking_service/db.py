@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from booking_service.models import Base, Reservation
 from sequoia_common.db_columns import add_missing_columns, add_missing_indexes, require_tables
+from sequoia_common.lock_wait import engine_options
 from sequoia_common.sqlite_commit import drop_connection_on_failed_commit
 
 DATA_DIR = pathlib.Path(__file__).resolve().parents[1] / ".data"
@@ -20,7 +21,7 @@ def make_engine(url: str | None = None) -> AsyncEngine:
     if not url:
         DATA_DIR.mkdir(exist_ok=True)
         url = f"sqlite+aiosqlite:///{(DATA_DIR / 'booking.db').as_posix()}"
-    engine = create_async_engine(url)
+    engine = create_async_engine(url, **engine_options(url))
     if engine.dialect.name == "sqlite":
         drop_connection_on_failed_commit(engine)
 

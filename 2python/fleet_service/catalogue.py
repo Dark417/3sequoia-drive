@@ -1,6 +1,6 @@
 """What an Admin changes in the catalogue (P6): vehicles, locations and class rates. Rules and error codes: contracts/graphql/fleet.graphqls.
 
-Every change is one BEGIN IMMEDIATE transaction, so it never runs between the check and the insert of a hold (holds.py).
+Every change is one write transaction of `db.begin_write`, so it never runs between the check and the insert of a hold (holds.py).
 """
 import re
 from contextlib import asynccontextmanager
@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import joinedload
 
-from fleet_service.db import IMMEDIATE
+from fleet_service.db import begin_write
 from fleet_service.holds import ends_after
 from fleet_service.models import ClassRate, Location, Vehicle, VehicleHold
 from sequoia_common.gql import business_error
@@ -23,10 +23,14 @@ YEARS, SEATS, RATES, AIRPORT_FEES = range(1990, 2101), range(1, 16), range(100, 
 
 
 @asynccontextmanager
-async def _writing(session_factory: async_sessionmaker[AsyncSession]):
-    """A transaction that has the write lock from the start; committed unless the block raises."""
+async def _writing(session_factory: async_sessionmaker[AsyncSession], vehicle_id: str | None = None, rates_of: str | None = None):
+    """A transaction that has the write lock from the start; committed unless the block raises. Postgres (P8): the lock is the row
+    of the vehicle that changes, as for a hold, or the row of the location whose rates change (two writers of one rate)."""
     async with session_factory() as session:
-        await session.connection(execution_options=IMMEDIATE)
+        key = parse_id(vehicle_id) if vehicle_id is not None else None
+        await begin_write(session, *([Vehicle.id == key] if key is not None else []))
+        if rates_of is not None and session.get_bind().dialect.name == "postgresql":
+            await session.execute(select(Location.id).where(Location.id == parse_id(rates_of)).with_for_update())
         yield session
         await session.commit()
 
@@ -72,7 +76,7 @@ async def add_vehicle(session_factory, columns: dict, vehicle_class: str, transm
 
 async def update_vehicle(session_factory, vehicle_id: str, columns: dict, vehicle_class: str, transmission: str, location_id: str,
                          now: datetime) -> int:
-    async with _writing(session_factory) as session:
+    async with _writing(session_factory, vehicle_id) as session:
         row = await _vehicle(session, vehicle_id)
         if row.owner_id:  # P9: a host vehicle is the host's to change (PR #15 round 2)
             raise business_error("VEHICLE_NOT_FOUND", f"vehicle '{vehicle_id}' does not exist")
@@ -88,7 +92,7 @@ async def update_vehicle(session_factory, vehicle_id: str, columns: dict, vehicl
 
 async def set_retired(session_factory, vehicle_id: str, retired_at: datetime | None) -> int:
     """`retired_at` None: in use again. A vehicle that is retired already keeps its time."""
-    async with _writing(session_factory) as session:
+    async with _writing(session_factory, vehicle_id) as session:
         row = await _vehicle(session, vehicle_id)
         if retired_at is None or row.retired_at is None:
             row.retired_at = retired_at
@@ -134,14 +138,14 @@ async def _rate_key(session: AsyncSession, location_id: str, vehicle_class: str)
 async def set_rate(session_factory, location_id: str, vehicle_class: str, daily_rate_cents: int) -> Location:
     if daily_rate_cents not in RATES:
         raise business_error("INVALID_RATE", "the daily rate is out of range")
-    async with _writing(session_factory) as session:
+    async with _writing(session_factory, rates_of=location_id) as session:
         key = await _rate_key(session, location_id, vehicle_class)
         await session.merge(ClassRate(location_id=key[0], vehicle_class=vehicle_class, daily_rate_cents=daily_rate_cents))
         return await session.get(Location, key[0])
 
 
 async def clear_rate(session_factory, location_id: str, vehicle_class: str) -> bool:
-    async with _writing(session_factory) as session:
+    async with _writing(session_factory, rates_of=location_id) as session:
         row = await session.get(ClassRate, await _rate_key(session, location_id, vehicle_class))
         if row is not None:
             await session.delete(row)
@@ -190,7 +194,7 @@ async def list_host_vehicle(session_factory, owner_id: str, columns: dict, vehic
 async def update_host_vehicle(session_factory, owner_id: str, vehicle_id: str, columns: dict, vehicle_class: str, transmission: str,
                               place: dict, instant_book: bool, now: datetime) -> int:
     """The location row stays the vehicle's own: a new place changes it in place."""
-    async with _writing(session_factory) as session:
+    async with _writing(session_factory, vehicle_id) as session:
         row = await _own_vehicle(session, vehicle_id, owner_id)
         place_now = {"city": row.location.city, "state": row.location.state, "address": row.pickup_address}
         if (row.vehicle_class, place_now) != (vehicle_class, place) and await session.scalar(select(exists().where(
@@ -204,7 +208,7 @@ async def update_host_vehicle(session_factory, owner_id: str, vehicle_id: str, c
 
 
 async def retire_host_vehicle(session_factory, owner_id: str, vehicle_id: str, now: datetime) -> int:
-    async with _writing(session_factory) as session:
+    async with _writing(session_factory, vehicle_id) as session:
         row = await _own_vehicle(session, vehicle_id, owner_id)
         if row.retired_at is None:
             row.retired_at = now

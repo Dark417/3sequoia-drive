@@ -8,13 +8,15 @@ from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit, urlunsplit
 
 from sqlalchemy import select
+from sqlalchemy.exc import DBAPIError
 from test_migrations import PG_URL, _ask, migrate
 
 from fleet_service import db as fleet_db
-from fleet_service import holds
-from fleet_service.models import Vehicle, VehicleHold
+from fleet_service import catalogue, holds
+from fleet_service.models import ClassRate, Location, Vehicle, VehicleHold
 from payment_service import db as payment_db
 from payment_service import ledger
+from sequoia_common import lock_wait
 
 NOW = datetime(2040, 1, 1, tzinfo=timezone.utc)
 DAY = timedelta(days=1)
@@ -63,6 +65,35 @@ async def test_fleet_writers_at_the_same_moment():
             assert both.count(None) == 1 and isinstance(next(b for b in both if b), (holds.DaysBookedError, holds.HoldOverlapError))
         async with sessions() as s:
             assert len((await s.scalars(select(VehicleHold).where(VehicleHold.reservation_id.startswith("c")))).all()) == ROUNDS
+
+
+async def test_catalogue_writers_at_the_same_moment():
+    async with sessions_of("fleet", fleet_db) as sessions:
+        async with sessions() as s:
+            here, there = (await s.scalars(select(Location).order_by(Location.id).limit(2))).all()
+            cars = (await s.scalars(select(Vehicle).where(Vehicle.location_id == here.id, Vehicle.owner_id.is_(None)).order_by(Vehicle.id).limit(ROUNDS))).all()
+        assert len(cars) == ROUNDS
+        for i, car in enumerate(cars):
+            # the vehicle moves while it is booked where it was: one of the two is refused, as when one writes at a time
+            columns = {"make": car.make, "model": car.model, "year": car.year, "seats": car.seats, "daily_rate_cents": car.daily_rate_cents}
+            both = await at_once([
+                catalogue.update_vehicle(sessions, str(car.id), columns, car.vehicle_class, car.transmission, str(there.id), NOW),
+                holds.create_hold(sessions, car.id, NOW + DAY, NOW + 2 * DAY, f"m{i}", location_id=here.id)])
+            assert sum(b is None or isinstance(b, int) for b in both) == 1, both
+            # one rate set twice at the same moment: both hear success
+            assert [type(r) for r in await at_once(catalogue.set_rate(sessions, str(here.id), "SUV", 5000 + k) for k in range(5))] == [Location] * 5
+        async with sessions() as s:
+            assert len((await s.scalars(select(ClassRate).where(ClassRate.location_id == here.id, ClassRate.vehicle_class == "SUV"))).all()) == 1
+
+
+async def test_a_writer_gives_up_after_the_lock_wait(monkeypatch):
+    monkeypatch.setattr(lock_wait, "LOCK_WAIT_MILLISECONDS", 300)
+    async with sessions_of("fleet", fleet_db) as sessions:
+        async with sessions() as holder:
+            car = await holder.scalar(select(Vehicle).order_by(Vehicle.id).with_for_update())  # and keeps its transaction open
+            async with asyncio.timeout(5):
+                refused = (await at_once([holds.create_hold(sessions, car.id, NOW, NOW + DAY, "w")]))[0]
+            assert isinstance(refused, DBAPIError) and refused.orig.sqlstate == "55P03", refused  # lock_not_available
 
 
 async def test_ledger_writers_at_the_same_moment():

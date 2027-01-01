@@ -15,6 +15,17 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2027-01-01 02:13 · WIP P8-F1-T4 (slice 2: catalogue, lock wait) · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
+- Status: in progress P8-F1-T4; the lane is taken since 01:57 (07:57 UTC). Steps of slice 2: [x] fleet `catalogue.py`: a vehicle that changes or retires takes its row's lock first (`begin_write`), two writers of one class rate queue on the location's row · [x] booking `pending.py`, `no_show.py`, `orphans.py`, `reviews.py`, `schema.py` looked at: every write is one UPDATE with its conditions on the row itself, or an INSERT a unique key decides; nothing to change · [x] a limit on lock waits on Postgres: `lock_timeout` 5 s on every connection of fleet, booking and payment (`sequoia_common/lock_wait.py`) · [ ] the five probes on Postgres, 3 runs each (running) · [ ] P8 folder and the concurrency tests of P1, P6, P9 on Postgres
+- Branch: claude/p8-f1-postgres (stacked on claude/p10-f1-reviews) · PR: #17 (draft, base claude/p10-f1-reviews) · Base: main@aef0d4a
+- Verified: this commit · `python scripts/verify.py logic` → green · `PG_URL=... python -m pytest 2python/tests/db/test_locks_postgres.py -q` → green (4; the two new ones red without the locks and without the timeout) · not run yet: a live stack, the probes
+- Review: n.a. (lane not done)
+- Next: P8-F1-T4: the five probes with `DB=postgres`, 3 runs each; the P8 folder and the concurrency tests of P1, P6, P9 against a `DB=postgres python scripts/dev.py` stack; then the task commit. Then P8-F1-T5 (1java on Postgres)
+- Blocked: P8-F1-T10: card P8-L1 (user). P8-F3, P8-F4: not approved
+- Watch out: a cold container also needs `cd ui-web && npm install` before a probe (the stack waits for Vite), and `scripts/migrate.py` once by hand until Gradle has its jars (Maven 429). On Postgres `verify.py phase P<n>` stops at the P5 folder (card P8-L1). `STACK=java DB=postgres` needs `GATEWAY_RL_STORE=local_cache` until P8-F1-T8. PR #16 (P10) is `needs-review` since 07:45 UTC: after 60 minutes with no review and a green CI a session merges it; then merge `origin/main` into this lane (never rebase) and change the base of PR #17 to `main`
+- For the user: card P8-L1 (inbox 2027-01-01 00:50): may `conftest.set_time` get a Postgres branch (A, recommended, add-only)? Only the F1 exit (P8-F1-T10) waits for it. Taken by default in this slice (row in `docs/decisions.md`, reversible): on Postgres a writer gives up after 5 s of waiting for a lock, as on SQLite
+
 ## 2027-01-01 01:57 · in progress P8-F1-T4 (start mark, slice 2) · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
 - Goal: P8-F1 and P8-F2: the same behaviour on real Postgres and Redis, and images; no cloud, no cost
 - Status: in progress P8-F1-T4; the lane is taken since 01:57 (07:57 UTC). Done before: P8-F0-T1, P8-F1-T1, T2, T3, T7; T4 slice 1 (8a0f804, 5f31346). Steps of slice 2: [ ] fleet `catalogue.py:29` with `begin_write` · [ ] booking `pending.py`, `no_show.py`, `orphans.py`, `reviews.py` looked at · [ ] a limit on lock waits on Postgres · [ ] the five probes on Postgres, 3 runs each · [ ] P8 folder and the concurrency tests of P1, P6, P9 on Postgres

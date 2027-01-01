@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from fleet_service.models import Base, Location, Vehicle
 from fleet_service.seed import load_seed
 from sequoia_common.db_columns import add_missing_columns, require_tables
+from sequoia_common.lock_wait import engine_options
 from sequoia_common.sqlite_commit import drop_connection_on_failed_commit
 from sequoia_common.sqlite_tx import IMMEDIATE, emit_own_begin  # noqa: F401  IMMEDIATE is re-exported for holds and catalogue
 
@@ -18,7 +19,7 @@ def make_engine(url: str | None = None) -> AsyncEngine:
     if not url:
         DATA_DIR.mkdir(exist_ok=True)
         url = f"sqlite+aiosqlite:///{(DATA_DIR / 'fleet.db').as_posix()}"
-    engine = create_async_engine(url)
+    engine = create_async_engine(url, **engine_options(url))
     if engine.dialect.name == "sqlite":
         emit_own_begin(engine)
         drop_connection_on_failed_commit(engine)
@@ -34,7 +35,7 @@ async def begin_write(session: AsyncSession, *vehicles) -> None:
     local SQLite: BEGIN IMMEDIATE, one writer at a time. dev Postgres (P8): the rows of these vehicles are locked, in the order of
     their ids (no deadlock), so the writers of one vehicle queue; the constraint on vehicle_holds stays behind it."""
     connection = await session.connection(execution_options=IMMEDIATE)
-    if connection.dialect.name == "postgresql":
+    if vehicles and connection.dialect.name == "postgresql":
         await session.execute(select(Vehicle.id).where(*vehicles).order_by(Vehicle.id).with_for_update())
 
 
