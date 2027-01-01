@@ -16,7 +16,7 @@ REPO = Path(__file__).resolve().parents[1]
 # group -> [(image, Dockerfile, build args, environment of the check)]. The databases of the check are SQLite files in
 # /tmp of the container: this checks the image, not the database (that is P8-F2-T4).
 PYTHON = [
-    ("api-gateway", "api_gateway", {"GATEWAY_UPSTREAMS": "http://localhost:9"}),
+    ("api-gateway", "api_gateway", {"GATEWAY_UPSTREAMS": "http://localhost:9", "GATEWAY_RL_STORE": "in_process"}),
     ("user-service", "user_service", {"USER_DB_URL": "sqlite+aiosqlite:////tmp/user.db"}),
     ("fleet-service", "fleet_service", {"FLEET_DB_URL": "sqlite+aiosqlite:////tmp/fleet.db"}),
     ("booking-service", "booking_service", {"BOOKING_DB_URL": "sqlite+aiosqlite:////tmp/booking.db"}),
@@ -64,7 +64,8 @@ def check(image: str, dockerfile: str, build_args: dict, env: dict) -> None:
         try:
             wait_for_healthz(f"http://127.0.0.1:{host_port}/healthz")
         except RuntimeError:
-            print(docker("logs", "--tail", "60", container))
+            logs = subprocess.run(["docker", "logs", "--tail", "60", container], capture_output=True, text=True)
+            print(logs.stdout + logs.stderr, flush=True)
             raise
         uid = docker("exec", container, "id", "-u")
         if uid == "0":

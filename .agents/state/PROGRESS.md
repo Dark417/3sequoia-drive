@@ -15,6 +15,18 @@
 > - Watch out: <traps the next agent would hit> | none
 > - For the user: <open questions> | none
 
+## 2027-01-01 05:28 · WIP P8-F2-T1 (first CI run: 4 of 5 images green; api-gateway check fixed, docs written) · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
+- Goal: P8-F2: one image per service, built and probed in CI; no cloud, no cost
+- Status: in progress P8-F2-T1 (run started 10:55 UTC; this lane is taken). CI on fa50133: `images (python)` red on one image only: api-gateway did not start, because the check gave it no counter store (`GATEWAY_RL_STORE=local_cache needs LOCAL_CACHE_URL`); user, fleet, booking, payment: `/healthz` 200, uid 10001, no `.data`, no secret. This commit: the check starts api-gateway with `GATEWAY_RL_STORE=in_process` and prints the container's stderr on a failure; `AGENTS.md` section 4, README, three rows in `docs/decisions.md`. Earlier in this run: PR #16 merged (3b2c0f9, `review-pending`), `origin/main` merged in, base of PR #17 is `main`
+- Steps of P8-F2-T1: [x] one Dockerfile for the `2python` services · [x] a CI job that builds the five images, starts each container, asks `/healthz` and checks that the user is not root · [x] docs and decisions · [ ] green on PR #17 · [ ] tasks.json, task board, commit
+- Branch: claude/p8-f1-postgres · PR: #17 (draft, base main) · Base: main@3b2c0f9
+- Verified: this commit's tree · `cd 2python && python -m pytest tests/unit -q` → green (676, at fa50133) · api-gateway started outside Docker with the check's environment → `/healthz` 200 · `scripts/image_check.py python` → CI on fa50133: red (4 of 5, see Status); on this commit: not run yet · `verify.py` → not run
+- Review: n.a. (lane not done). PR #16: review pending (inbox 2027-01-01 10:57)
+- Next: read the check runs of this commit: `images (python)` green → finish P8-F2-T1 (`passes: true`, `python3 scripts/task-board.py`, history, chat log), then P8-F2-T2 (`1java/Dockerfile` from the boot jars, `GRPC_HOST` in `LoopbackGrpcServer`, group `java` in `image_check.py`)
+- Blocked: P8-F1-T10: card P8-L1 (user). P8-F3, P8-F4: not approved
+- Watch out: no Docker daemon in the cloud container: the images are built and checked by GitHub Actions only (about 4 minutes a run). `docker logs` writes the container's stderr to its own stderr. A cold container: install, `gen_proto.py`, then `pip install --no-deps -e 2python` again
+- For the user: (1) card P8-L1 (inbox 2027-01-01 00:50) still waits: may `conftest.set_time` get a Postgres branch (A, recommended)? (2) PR #16 is merged unreviewed: the PC reviews it (`review-pending`) and pushes the tag `p10-done` at 3b2c0f9. (3) Card P8-L2 = A taken by default (inbox 10:12)
+
 ## 2027-01-01 05:12 · WIP P8-F2-T1 (image, check and CI job written; waiting for the first CI run) · Claude Code cloud session (scheduled continue, Linux container, claude-fable-5-2)
 - Goal: P8-F2: one image per service, built and probed in CI; no cloud, no cost
 - Status: in progress P8-F2-T1 (run started 10:55 UTC; this lane is taken). Written: `2python/Dockerfile` (one file, `--build-arg SERVICE=<package>`, user 10001), `.dockerignore`, `scripts/image_check.py python` (build, start, `/healthz`, not root, no `.data/`, no secret), the CI job `images (python)`, `GRPC_HOST` in `sequoia_common/grpc_loopback.py` (the image sets 0.0.0.0; without it the two loopback addresses as before). Earlier in this run: PR #16 merged (3b2c0f9, `review-pending`), `origin/main` merged in, base of PR #17 is `main`
